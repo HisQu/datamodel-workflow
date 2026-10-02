@@ -4,17 +4,12 @@
 
 ## Where the core stands
 
-- **One pipeline (M1–M3).** The implementation is ready for independent re-check against the recipe, run, batch, human-step and deletion criteria.
-- **Size and boundaries.** Backend statements are 23,095 versus 29,271 before the core rewrite. Package cycles and upward layer imports are both zero, with empty baselines. Capabilities and steps use explicit ports; concrete implementations live in runtime. All retained routes now reach source, storage and provider I/O through composition services. The 12 permanent adapter bindings belong only to the six allowed entry points: app, worker, API client, authentication, CLI and request logging. Five unused ontology endpoints, the unused annotation-tags endpoint and their obsolete schemas/examples were deleted; active frontend and local-script callers were retained. The test-only corpus example-eligibility helper was deleted; the active shared example selector remains the authority.
-- **Review corrections.** Stage call limits, complete recorded exchanges, recipe automation, generic saved-result selection, usable compaction and current annotation acceptance are ready for independent re-check. Local verification passes: 1,560 offline tests (three opt-in live skips), 150 disposable Mongo tests (four real-store skips), and strict types, lint, format, complexity and API checks. Frontend lint, types and 384 tests also pass; only its generated API contract changed.
-- **Recorded comparison.** Owner-scoped recording reads and the offline paired comparison are ready for independent re-check. Resume, result reuse and comparison share one history verifier. Provider replay state is excluded from the public response and schema. Exact source revisions are paired; unknown usage and uncheckpointed outcomes remain unknown. WP11's held-out quality comparison still waits for Johannes.
-- **Frozen lookup tools.** Ontology axioms and guideline lookup are ready for independent re-check on the existing tool path. Bounded canonical subsets preserve OWL blank-node structures; consumed guideline text and source receipts identify one revision. Missing released guideline text stays unavailable. Checkpoints retain tool exchanges and usage, and resume does not repeat calls.
-- **Versioned prompt selections.** Named example slots reuse the accepted-result selector, with exact ontology and consumed-guideline revisions, similarity ranking and caller-defined counts. Equivalent selectors rank once; rules, source/result identities, scores and rendered bytes are frozen. Ontology template references reuse the same bounded module/term selector. Recipes without these optional selections retain their identity.
-- **Neutral identity contracts.** The installed annotation, NER & OPA and released-extraction recipes retain exact references for RG and nonnumeric corpus IDs. Interrupted source capture retries without duplicates or changes to originals and accepted CQ bytes. Branch checks now belong to shared preparation; duplicated route/error remapping is deleted. One HTTP JSON boundary accepts advertised arrays without relaxing strict domain models, and generated request/response schemas are unchanged.
-- **External owners.** Contracts §8a assigns provider transport to GTA and store execution to a capability-based external triplestore. The NRESE checkout was audited read-only, but its integration is not a prerequisite. The backend-agnostic API requirements and mock-reply testing direction are recorded in WorkOrder §9. No new DMW store/reasoner was added. Failed/unavailable CQ execution and comparison now block current and accepted-example reports consistently; deliberate skipped checks remain nonblocking. GTA `4236dbf` supplies API services and transport policy; DMW uses the factory without overrides, keeps per-attempt metering/access checks and its run-deadline backstop, and leaves local Connect unchanged. Actual sampling checkpoint capture remains a follow-up. The review agent’s annotation-ID feedback and opt-in live tests were integrated; a Windows socket-guard correction is covered offline. The single authorized KISSKI session passed annotation and a two-document batch; NER & OPA was rejected with `candidate.term_not_owned` after corrections, with no reported timeout or JSON failure.
-- **Re-check evidence.** Criteria the re-check found without a direct test now have one: pilot registration and release approval, including replay, conflicts and a rejected pilot (WP20 AC5, WP21 AC6); revoked source access stops the next provider call before anything is metered (WP29 AC9); polling and the events feed report the same finished result without starting a run (WP9 AC5); and the example index loads once per path and revision (WP6 AC1).
-- **Proof.** Scripted-provider tests run NER & OPA on one document and as a batch of three through the same code. The run pauses at review, resumes without repeating a model call, and ends in an accepted result with provenance. Integration tests against a disposable MongoDB cover acceptance, batch enqueue, claims, recovery, continuation and released extraction through to the export loader.
-- **Not yet shown.** Real-model quality, the real frontend, real stores and accounts. These wait for the people named below.
+- **One pipeline (M1-M3).** Recipes share preparation, execution, checkpoints, human steps, acceptance and symbolic provenance. Scripted tests cover NER & OPA on one document and a batch of three, review/resume without repeating calls, and released extraction. The old workflow-family middle is deleted.
+- **Designer baseline.** The isolated fictional demo, activated login and seven API/worker states are ready for independent re-check. GTA is pinned to `c7667e1`; its factory owns API transport and shared limiting, with DMW metering/access wrappers.
+- **Maintainability remains open.** Part C ends with +57 net lines (backend -48 physical lines, +23 statements), 15 loose roots and 18,094 runtime lines. Ownership/reuse corrections pass gates, but the overall reduction, root and under-9,000 runtime targets are not met. The stop-rule proposal is in WorkOrder section 9; no coverage was cut to manufacture savings.
+- **Editor/store contracts.** Typed graph reads reuse the recipe resolver. Layout has independent owner/project CAS revisions. Exact result history/lineage use recorded authorities and current source access. Store declarations and complete, identity-bound mock replies use the shared checker/comparator; no store or reasoner was added.
+- **Collaboration/Connect contracts.** CQ capture is disabled by default and requires explicit project-shared visibility; captured ratings/examples confer no approval. Separate disabled-by-default grants share exact recorded results within a project, preserve producer identity and deny private history. Revocation rechecks before each call and retains completed checkpoints. Release/publishing authority is unchanged. Connect guidance reports observations and recovery actions; native UI, signing and actual download/restart evidence remain waiting.
+- **Verification.** Full local/cloud results and current measurements are in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183). Recorded comparison, frozen lookup tools, versioned examples/prompt selections, neutral document IDs and acceptance/release checks remain ready for independent re-check. Real-model/domain quality, real stores/accounts and delivered frontend are not shown by software fixtures.
 
 ## Deliveries
 
@@ -51,19 +46,19 @@
 | [16](Workpackage16.md) | AC2–AC4; AC1 with a non-RG fixture project | AC1 a real second project (Johannes) | |
 | [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |
 | [18](Workpackage18.md) | AC1–AC5 | Native profile and disconnect review (Johannes) | |
-| [19](Workpackage19.md) | | | AC1–AC6 |
+| [19](Workpackage19.md) | AC4-AC6 backend guidance/reconnect parts | AC3 native frontend; real setup/recovery and signing evidence (Johannes, Patrick) | Signed channel and actual download/restart verification |
 | [20](Workpackage20.md) | AC1–AC5 | Release policy (Johannes); FCO mapping before any public export (Lotta) | |
 | [21](Workpackage21.md) | AC1, AC3–AC6, AC8; AC7 mechanics (send an exact result back to a design thread, source unchanged) | AC2 semantic threshold; AC7 historian revision under the rubric (Johannes) | |
 | [22](Workpackage22.md) | AC1–AC4, AC6 | AC5, AC7 evidence on real Fuseki/QLever stores (Johannes) | |
 | [23](Workpackage23.md) | AC1–AC4: neutral recipe parity, retry-safe source capture and shared preparation | | |
-| [24](Workpackage24.md) | | | AC1–AC4 |
-| [25](Workpackage25.md) | | Reviewed pilot expectations (Johannes) | AC1–AC6 capability API/mock-reply checks and pilot; real-store integration later |
+| [24](Workpackage24.md) | AC2-AC3 with scoped fixture store | AC1 real second project/store; AC4 identity-provider deployment (Johannes) | |
+| [25](Workpackage25.md) | Backend-agnostic capability/mock-reply contract at the shared checker | Reviewed pilot expectations and actual store adapter (Johannes) | ROBOT/ODK pilot and remaining AC1-AC6 release evidence |
 | [26](Workpackage26.md) | AC1–AC4, AC7; AC5 Unicode/segments/offsets | AC6 browser correction flow (Johannes, Patrick) | AC5 source-pinned search-index re-check |
 | [27](Workpackage27.md) | AC1–AC4, AC6; AC5 encoding, duplicates, limits and unavailable-source fixtures; full paged scan/replay/activation uses existing code | AC7 a real read-only connector (Johannes) | AC5 expired-credential/rate-limit evidence |
 | [28](Workpackage28.md) | AC1–AC5 (cleaning runs as `map` steps) | AC6 comparison in the real interface (Johannes, Patrick) | |
 | [29](Workpackage29.md) | AC3, AC6, AC8–AC12 | AC1, AC5, AC7 interface (Johannes, Patrick); AC4 real NER/OPA run (Johannes); AC13 historian walkthrough (Johannes) | AC2 graph authoring (WP30) |
-| [30](Workpackage30.md) | AC3 backend freezing of example rules, revisions and ontology references | Interface design (Johannes, Patrick) | Remaining graph/editor criteria |
-| [31](Workpackage31.md) | AC3 | AC1, AC2 HYP-001 review with the `decide` step (Johannes) | AC4 CQ-Manager capture, cross-owner sharing |
+| [30](Workpackage30.md) | Typed graph/port reads, no-run recipe validation, separate layout CAS, exact result lineage/history; AC3 frozen example/ontology selections | Interface design and graph interaction criteria (Johannes, Patrick) | |
+| [31](Workpackage31.md) | AC3; AC4 switched project-shared capture and revocable same-project recorded-result grants | AC1-AC2 HYP-001 review; real CQ-Manager installation/project binding (Johannes) | |
 
 ## What others supply
 
@@ -71,7 +66,7 @@
 - **Johannes and Patrick:** the frontend design.
 - **Lotta:** the FCO mapping.
 
-Production TLS and firewall, login throttling and the upstream branch review stay separate (Phase 5). The GTA continuation authorizes one KISSKI live-tier run; broader real-model evaluation remains Johannes's.
+Production TLS and firewall, login throttling and the upstream branch review stay separate (Phase 5). The authorized GTA KISSKI run was used once (one pass, two xfails); no further model calls were made. Broader real-model evaluation remains Johannes's.
 
 Designer demo: ready for independent re-check. `python scripts/local_demo.py start`
 reuses the local launcher with fictional file-imported documents and scripted seeds.

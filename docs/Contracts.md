@@ -409,16 +409,17 @@ new frontend work. The current harness aliases remain until the design team deci
 
 | Resource | Main mounted endpoints | Screen responsibility |
 |---|---|---|
-| Corpus | `/api/corpus/source`, `/history`, `/revisions`, `/records/search`; `/api/corpus/imports/upload`, `/imports/{import_id}/activate`, `/derivatives`, `/derivative` | Source browsing, correction and import |
-| Recipes | `/api/prompt-sets/default`, `/starters`, `/stage-types`, personal recipe reads/writes and preview | Choose/edit versioned recipes; existing `prompt-sets` name |
+| Corpus | `/api/corpus/source`, `/history`, `/revisions`, `/records/search`; `/api/corpus/imports/upload`, `/imports/{import_id}/activate`, `/derivatives`, `/derivative`; `POST /api/corpus/captures/cq-manager` | Source browsing, correction, import and explicit project-shared evidence capture |
+| Recipes | `/api/prompt-sets/default`, `/starters`, `/stage-types`, personal recipe reads/writes and preview; `GET /api/recipes/{recipe_id}/graph`, `POST /validate`, `GET/PUT /layout` | Choose/edit versioned recipes, validate typed bindings without running, save presentation separately |
 | Steps | `GET /api/steps` | Registry-derived step palette |
 | Threads | `/api/threads`, `/{id}`, `/{id}/items`, `/events`, `/continue`, `/continue-in-new-thread`, `/send-to-design` | Inbox, history and continuation |
 | Runs | `POST /api/runs`, `/runs/preview`; `GET /api/runs/{id}`, `/{id}/recording`; `POST /api/runs/{id}/cancel` | Prepare, start, track and audit one recipe |
 | Batches | `POST /api/batches`; `/api/thread-batches` list/create, preview and `/{batch_id}` | Apply the same recipe to many documents |
 | Human input | `POST /api/runs/{id}/human-input`; thread review/accept and CQ decisions | Submit recorded review, edits, decisions and acceptance |
-| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance` | Inspect/reuse typed results and provenance; no separate result store |
+| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance`; `POST /api/results/lineage`, `/history`, `/read`, `/grants`, `/grants/{grant_id}/revoke` | Inspect/reuse exact results and provenance; explicit grants share one recorded result and keep producer history private |
 | Releases | `/api/threads/extraction-releases/prepare`, `/pilots`, `/approve`, `/{release_sha256}`; thread publication readiness/prepare/publish | Review pilots and publish/release the model |
 | Exports | `/api/threads/extraction-exports`, `/download`, `/{operation_id}`, `/{operation_id}/retry` | Download or resume accepted-data export |
+| ResearchSpace | `GET /api/projects/{project_id}/researchspace/entity-link`, `/connection` | Scoped accepted-entity links and safe, recoverable connection status; real store adapter is separate |
 | Connections | `/api/connections`, `/{connection_id}/test`, `/{connection_id}/usage`, `/{connection_id}/usage-policy` | Personal encrypted keys and usage guards |
 | Runners | `/api/runners`, pairing operations, `/{device_id}`; websocket `/api/runners/connect` | Pair, inspect and revoke a local provider device |
 
@@ -454,7 +455,9 @@ re-implement, hard-code or work around the other project's mechanics.
 - Settings that change a run's result (model, requested temperature, output cap) are
   frozen into the prepared run. Transport settings are not part of its identity.
 - When a setting is left open, GTA applies its model default and reports the actual
-  sampling settings. Recording those reported settings remains a follow-up below.
+  sampling settings. Every successful response records the reported settings in its
+  checkpoint; absent values remain unknown. Repeating inputs and settings does not
+  guarantee an identical model output.
 
 **Must hold:**
 - no concrete API adapter selection or provider transport policy in DMW;
@@ -465,12 +468,16 @@ re-implement, hard-code or work around the other project's mechanics.
   section 9 and use GTA's interface when delivered; do not patch around it in DMW
 
 **Known follow-ups:**
-- Record `CompletionResponse.sampling` in checkpoints for exact repeatability.
 - Schema-constrained structured output belongs in GTA; do not repair model JSON in DMW.
 
 The store interface is backend-agnostic: NRESE is one possible implementation, not a
 prerequisite. Define the API contract and test it with mock replies before end-to-end
 store integration. A backend must declare and satisfy the capabilities a run requires.
+`validation/store_execution.py` defines the isolated draft-check port and mock-tested
+selection contract: operation, project/owner, frozen input hashes, build, semantics,
+profile and resource limits must match terminal, complete replies. The shared checker
+keeps its existing answer comparator; missing or incomplete required checks block.
+Real backend transport remains an independently installed adapter.
 
 ---
 
