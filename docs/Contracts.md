@@ -469,6 +469,9 @@ re-implement, hard-code or work around the other project's mechanics.
 
 **Known follow-ups:**
 - Schema-constrained structured output belongs in GTA; do not repair model JSON in DMW.
+- Run/stage call caps currently count logical completions, while GTA can retry them.
+  Enforcing actual-attempt caps requires the GTA per-completion hook proposed in
+  WorkOrder section 9; the cap contract remains open until a new dependency pin.
 
 The store interface is backend-agnostic: NRESE is one possible implementation, not a
 prerequisite. Define the API contract and test it with mock replies before end-to-end

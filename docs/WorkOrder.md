@@ -377,14 +377,15 @@ Authentication/source I/O now has honest owners; relocating it cannot meet the 9
 Proposal: review the remaining mixed roots and runtime target separately; no bulk moves or
 coverage cuts to manufacture savings. Targets stay open; proceed to Part D under the stop rule.
 
-GTA follow-ups from the live-test work order: schema-constrained structured output
-should prevent long JSON answers failing to parse at their source; DMW must not add
-JSON repair. Record GTA's reported `CompletionResponse.sampling` in checkpoints to
-preserve the actual defaults used when requested settings are omitted. These are
-follow-ups, not extra implementation in the dependency upgrade.
-The one authorized live run: annotation and a two-document batch passed; NER & OPA
-was rejected after corrections with `candidate.term_not_owned`. No timeout or JSON
-parse failure was reported. Do not relax the namespace/ownership check to pass it.
+GTA structured output remains an upstream requirement; DMW must not repair model JSON.
+Reported sampling is stored in checkpoints, ready for independent re-check.
+The authorized KISSKI results are recorded in PR #183; no further live calls were made.
+
+Actual-attempt budgets (2026-10-02 audit): one frozen call can currently cause two GTA retry attempts.
+GTA requirement: a request-scoped per-completion adapter wrapper, without mutating the service.
+It must surround every retry/emulated repair and expose successful replies even if a later attempt fails.
+DMW will reuse its run/stage budget to reserve before each attempt and retain its recorded facts.
+No transport override or scoped mutable binding is added; actual-attempt caps stay unproven until a new pin.
 
 Store execution boundary (Johannes's direction, 2026-10-02): use a capability-based
 API for any suitable triplestore; NRESE is one possible independently owned backend.
