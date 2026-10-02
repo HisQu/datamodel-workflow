@@ -331,7 +331,7 @@ async def test_route_never_returns_secret_and_rechecks_revocation_after_discover
             return []
 
         monkeypatch.setattr(
-            "datamodel_workflow.routes.connections.list_registered_model_capabilities",
+            "datamodel_workflow.runtime.model_catalog.list_registered_model_capabilities",
             discover,
         )
         checked = await client.post(f"/api/connections/{connection_id}/test")
@@ -382,7 +382,7 @@ async def test_failed_discovery_still_checks_for_concurrent_revocation(
             raise AuthenticationError("private transport detail")
 
         monkeypatch.setattr(
-            "datamodel_workflow.routes.connections.list_registered_model_capabilities",
+            "datamodel_workflow.runtime.model_catalog.list_registered_model_capabilities",
             discover,
         )
         checked = await client.post(f"/api/connections/{connection_id}/test")

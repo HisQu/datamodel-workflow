@@ -6,9 +6,8 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, UTC
 from typing import Any, Literal
 
+from ..runtime.model_catalog import connection_models
 from fastapi import APIRouter, Depends, HTTPException, Query
-from gta.capabilities import list_registered_model_capabilities
-from gta.completion.errors import GTAProviderError
 
 from .provider_responses import ConnectionPage, ConnectionTestResult
 
@@ -104,17 +103,11 @@ def create_connections_router(
             credentials = await connections.credentials(
                 owner_id, connection_id, metadata.provider
             )
-            models = await list_registered_model_capabilities(
-                credentials_by_provider={metadata.provider: credentials},
-                prefer_live=True,
-                text_generation_only=True,
-            )
+            models = await connection_models(metadata.provider, credentials)
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
         except ConnectionKeyUnavailable as error:
             raise HTTPException(503, "Connection encryption is unavailable") from error
-        except GTAProviderError:
-            models = None
         current = await connections.metadata(owner_id, connection_id)
         if current is None or current.status != "active":
             raise HTTPException(404, "Connection not found")

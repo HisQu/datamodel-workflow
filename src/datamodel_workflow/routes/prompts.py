@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
 
 import asyncio
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any, Literal
 
-import requests
+from ..runtime.io_failures import SOURCE_FAILURES, remote_status
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -33,7 +32,6 @@ from .prompt_responses import (
 from datamodel_workflow.http_errors import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
-from ..datamodel_snapshots.errors import SnapshotSourceError
 from ..pipeline.models import Recipe
 from ..pipeline.recipes import load_recipe, resolve
 from datamodel_workflow.steps.kinds.installed import REGISTRY
@@ -64,7 +62,7 @@ def prompt_errors() -> Iterator[None]:
     with domain_errors():
         try:
             yield
-        except (requests.RequestException, SourceReadError, SnapshotSourceError):
+        except SOURCE_FAILURES:
             raise HTTPException(
                 503,
                 detail={
@@ -135,7 +133,7 @@ def create_prompt_router(
     async def last_changed_at(source: PromptSource) -> str | None:
         try:
             return await asyncio.to_thread(date_reader, source)
-        except (requests.RequestException, SourceReadError, SnapshotSourceError):
+        except SOURCE_FAILURES:
             return None
 
     async def checked_recipe(
@@ -330,24 +328,11 @@ def create_prompt_router(
                 )
                 try:
                     content = await asyncio.to_thread(read_pinned_prompt, pinned_source)
-                except requests.HTTPError as error:
-                    status = (
-                        404
-                        if error.response is not None
-                        and error.response.status_code == 404
-                        else 503
-                    )
+                except SOURCE_FAILURES as error:
+                    status = 404 if remote_status(error) == 404 else 503
                     raise HTTPException(
                         status, "personal prompt revision is unavailable"
                     ) from error
-                except (
-                    requests.RequestException,
-                    SourceReadError,
-                    SnapshotSourceError,
-                ):
-                    raise HTTPException(
-                        503, "personal prompt revision is unavailable"
-                    ) from None
                 current = BranchPrompt(
                     commit_sha, content, git_blob_sha(content.encode("utf-8"))
                 )
@@ -421,11 +406,8 @@ def create_prompt_router(
                     receipt = await asyncio.to_thread(
                         writer, repo, branch, path, content, current.blob_sha
                     )
-                except requests.HTTPError as error:
-                    if error.response is not None and error.response.status_code in {
-                        409,
-                        422,
-                    }:
+                except SOURCE_FAILURES as error:
+                    if remote_status(error) in {409, 422}:
                         raise HTTPException(
                             409, "personal prompt changed during save"
                         ) from error

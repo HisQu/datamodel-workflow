@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
+from ..runtime.model_catalog import InstallationCredentials
 from fastapi import APIRouter, Depends, HTTPException, Request
-from gta.capabilities import ProviderType
-from gta.completion import Credentials
 
 from .provider_responses import ModelCatalogue
 
@@ -28,7 +27,7 @@ def create_model_catalog_router(
     connections: Callable[[], Awaitable[ConnectionService]],
     runners: Callable[[], Awaitable[RunnerService]],
     routing_policy: ConnectionRoutingPolicy | None = None,
-    installation_credentials: dict[ProviderType, Credentials] | None = None,
+    installation_credentials: InstallationCredentials | None = None,
 ) -> APIRouter:
     router = APIRouter(tags=["model catalogue"])
     policy = routing_policy or ConnectionRoutingPolicy()

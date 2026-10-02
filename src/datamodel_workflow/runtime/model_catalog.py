@@ -23,6 +23,21 @@ from datamodel_workflow.core.errors import IntegrityViolation
 logger = logging.getLogger(__name__)
 
 
+InstallationCredentials = dict[ProviderType, Credentials]
+
+
+async def connection_models(provider: ProviderType, credentials: Credentials) -> Any:
+    """Live text models for one personal connection; None when the provider fails."""
+    try:
+        return await list_registered_model_capabilities(
+            credentials_by_provider={provider: credentials},
+            prefer_live=True,
+            text_generation_only=True,
+        )
+    except GTAProviderError:
+        return None
+
+
 async def _provider_catalog(
     provider: ProviderType,
     credentials: Credentials,

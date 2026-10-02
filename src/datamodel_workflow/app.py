@@ -371,7 +371,9 @@ app.include_router(
 )
 app.include_router(
     create_core_preview_router(
-        settings=application_settings,
+        project_id=application_settings.project.project_id,
+        catalog=application_settings.snapshot_catalog,
+        knowledge=application_settings.workflow.knowledge,
         source_factory=get_snapshot_source,
     ),
     tags=["ontology"],

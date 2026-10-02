@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
-
 
 import asyncio
 from collections.abc import Callable
 from typing import Annotated, Any
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Path
-from pymongo.errors import PyMongoError
+from ..runtime.io_failures import SOURCE_FAILURES, STORAGE_FAILURES
 
 from ..auth import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
@@ -119,7 +116,7 @@ def create_snapshot_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except (requests.RequestException, SourceReadError) as error:
+        except SOURCE_FAILURES as error:
             raise HTTPException(
                 status_code=502,
                 detail={
@@ -127,7 +124,7 @@ def create_snapshot_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except (PyMongoError, TimeoutError) as error:
+        except STORAGE_FAILURES as error:
             raise HTTPException(
                 status_code=503, detail="Snapshot source unavailable."
             ) from error
@@ -166,7 +163,7 @@ def create_snapshot_router(
                 IntegrityViolation("Historical snapshot integrity check failed."),
                 cause=error,
             ) from error
-        except (PyMongoError, TimeoutError) as error:
+        except STORAGE_FAILURES as error:
             raise HTTPException(
                 status_code=503, detail="Snapshot cache unavailable."
             ) from error

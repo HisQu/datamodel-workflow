@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
-
 
 import asyncio
 from collections.abc import Callable
 from typing import Annotated, Any
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pymongo.errors import PyMongoError
+from ..runtime.io_failures import SOURCE_FAILURES, STORAGE_FAILURES
 from pydantic import TypeAdapter
 
-from ..application_settings import ApplicationSettings
+from ..datamodel_snapshots.config import SnapshotCatalog
+from ..knowledge.config import KnowledgeConfig
 from ..auth import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.errors import SnapshotIntegrityError
@@ -32,7 +30,9 @@ from ..services.core_preview import (
 
 def create_core_preview_router(
     *,
-    settings: ApplicationSettings,
+    project_id: str,
+    catalog: SnapshotCatalog | None,
+    knowledge: KnowledgeConfig | None,
     source_factory: Callable[[], SnapshotSource],
 ) -> APIRouter:
     router = APIRouter()
@@ -43,16 +43,15 @@ def create_core_preview_router(
         response_model_exclude_unset=True,
     )
     async def get_core_preview(
-        project_id: str | None = None,
+        requested_project: str | None = Query(default=None, alias="project_id"),
         module_id: str = Query(default="combined", min_length=1),
         closure_sha256: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> CorePreviewResponse:
         if not current_user.get("_id"):
             raise HTTPException(status_code=401, detail="Authentication required.")
-        if project_id is not None and project_id != settings.project.project_id:
+        if requested_project is not None and requested_project != project_id:
             raise HTTPException(status_code=403, detail="Project access denied.")
-        catalog = settings.snapshot_catalog
         if catalog is None:
             return TypeAdapter(CorePreviewResponse).validate_python(
                 {"success": True, "enabled": False}
@@ -62,7 +61,7 @@ def create_core_preview_router(
                 await asyncio.to_thread(
                     read_core_preview,
                     catalog=catalog,
-                    knowledge=settings.workflow.knowledge,
+                    knowledge=knowledge,
                     resolver=snapshot_resolver(source_factory()),
                     module_id=module_id,
                     closure_sha256=closure_sha256,
@@ -93,7 +92,7 @@ def create_core_preview_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except (requests.RequestException, SourceReadError) as error:
+        except SOURCE_FAILURES as error:
             raise HTTPException(
                 status_code=502,
                 detail={
@@ -101,7 +100,7 @@ def create_core_preview_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except (PyMongoError, TimeoutError) as error:
+        except STORAGE_FAILURES as error:
             raise HTTPException(
                 status_code=503, detail="Snapshot source unavailable."
             ) from error

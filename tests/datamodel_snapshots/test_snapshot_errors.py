@@ -47,7 +47,9 @@ def test_snapshot_source_fault_classification(
     if endpoint == "core":
         app.include_router(
             create_core_preview_router(
-                settings=ApplicationSettings(snapshot_catalog=catalog()),
+                project_id=ApplicationSettings().project.project_id,
+                catalog=catalog(),
+                knowledge=None,
                 source_factory=source,
             )
         )

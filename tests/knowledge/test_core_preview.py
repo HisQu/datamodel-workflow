@@ -138,7 +138,9 @@ def client(
     app = FastAPI()
     app.include_router(
         create_core_preview_router(
-            settings=config,
+            project_id=config.project.project_id,
+            catalog=config.snapshot_catalog,
+            knowledge=config.workflow.knowledge,
             source_factory=lambda: reader,  # type: ignore[arg-type]
         )
     )
