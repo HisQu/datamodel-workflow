@@ -7,6 +7,7 @@ import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from typing import cast
 
 from pydantic import BaseModel, JsonValue, TypeAdapter
 
@@ -23,6 +24,7 @@ from datamodel_workflow.generation.execution import (
     ProviderExecution,
     RunBudget,
     StageExecution,
+    StageInterrupted,
     ToolRuntime,
     run_stage,
 )
@@ -218,6 +220,34 @@ async def _produce(
     return execution
 
 
+async def _produce_bounded_step(
+    prepared: PreparedRun,
+    step: PreparedStep,
+    spec: StepSpec,
+    frame: StepFrame,
+    ports: RunPorts,
+    budget: RunBudget,
+    request: HumanInput | None,
+) -> tuple[StageExecution[BaseModel], Exception | None]:
+    """Bound non-provider work and retain interrupted AI work for checkpointing."""
+    if spec.mode == "ai" and request is None:
+        try:
+            return await _produce(
+                prepared, step, spec, frame, ports, budget, request
+            ), None
+        except StageInterrupted as error:
+            # This producer evaluates only BaseModel outputs.
+            return cast(StageExecution[BaseModel], error.partial), error.cause
+    try:
+        async with asyncio.timeout(budget.remaining_seconds()):
+            execution = await _produce(
+                prepared, step, spec, frame, ports, budget, request
+            )
+        return execution, None
+    except TimeoutError:
+        return StageExecution(None, _deadline_report(), ()), None
+
+
 def _result(
     spec: StepSpec,
     step: PreparedStep,
@@ -322,18 +352,9 @@ async def run(
         if ports.execution.before_sensitive_use is not None:
             await ports.execution.before_sensitive_use()
         frame = _live_sources(StepFrame(bound, context, services), ports)
-        if spec.mode == "ai" and request is None:
-            execution = await _produce(
-                prepared, step, spec, frame, ports, budget, request
-            )
-        else:
-            try:
-                async with asyncio.timeout(budget.remaining_seconds()):
-                    execution = await _produce(
-                        prepared, step, spec, frame, ports, budget, request
-                    )
-            except TimeoutError:
-                execution = StageExecution(None, _deadline_report(), ())
+        execution, interruption = await _produce_bounded_step(
+            prepared, step, spec, frame, ports, budget, request
+        )
         output, report = execution.output, execution.report
         result = (
             _result(spec, step, output, report, frame, ports.registry)
@@ -366,6 +387,8 @@ async def run(
         )
         await ports.checkpoint(checkpoint)
         checkpoints.append(checkpoint)
+        if interruption is not None:
+            raise interruption
         if not report.valid or result is None:
             return RunResult(
                 run_id=prepared.run_id, status="invalid", checkpoints=tuple(checkpoints)

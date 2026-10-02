@@ -31,6 +31,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.execution import (
     RunBudget,
+    StageInterrupted,
     ToolRuntime,
     run_stage,
 )
@@ -380,7 +381,7 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
             )
         ]
     )
-    with pytest.raises(ToolContextError) as failure:
+    with pytest.raises(StageInterrupted) as failure:
         await run_stage(
             Prepared(),
             evaluate=evaluate,
@@ -390,7 +391,9 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
             tools=ToolRuntime(request_tool_context()),
         )
 
-    assert failure.value is corruption
+    assert failure.value.cause is corruption
+    assert failure.value.partial.transcript[-1].tool_calls[0].id == "bad"
+    assert not failure.value.partial.report.valid
     assert len(fatal_adapter.requests) == 1
 
 
@@ -447,7 +450,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
             )
         ]
     )
-    with pytest.raises(IntegrityViolation) as failure:
+    with pytest.raises(StageInterrupted) as failure:
         await run_stage(
             prepared,
             evaluate=evaluate,
@@ -455,7 +458,8 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
             finish=FINISH_MESSAGES,
             execution=build_provider_execution(CompletionService(unexpected_adapter)),
         )
-    assert failure.value.code == ("integrity_violation")
+    assert isinstance(failure.value.cause, IntegrityViolation)
+    assert failure.value.cause.code == ("integrity_violation")
     assert len(unexpected_adapter.requests) == 1
 
 
@@ -485,7 +489,7 @@ async def test_reused_native_tool_id_is_rejected_before_another_call() -> None:
             response(calls=(repeated,)),
         ]
     )
-    with pytest.raises(IntegrityViolation) as failure:
+    with pytest.raises(StageInterrupted) as failure:
         await run_stage(
             Prepared(),
             evaluate=evaluate,
@@ -494,7 +498,8 @@ async def test_reused_native_tool_id_is_rejected_before_another_call() -> None:
             execution=build_provider_execution(CompletionService(adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
-    assert failure.value.code == ("integrity_violation")
+    assert isinstance(failure.value.cause, IntegrityViolation)
+    assert failure.value.cause.code == ("integrity_violation")
     assert len(adapter.requests) == 2
 
 
@@ -583,7 +588,7 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
         for index in range(13)
     )
     adapter = MockAdapter([response(calls=calls)])
-    with pytest.raises(IntegrityViolation) as failure:
+    with pytest.raises(StageInterrupted) as failure:
         await run_stage(
             Prepared(),
             evaluate=evaluate,
@@ -592,7 +597,8 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
             execution=build_provider_execution(CompletionService(adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
-    assert failure.value.code == ("integrity_violation")
+    assert isinstance(failure.value.cause, IntegrityViolation)
+    assert failure.value.cause.code == ("integrity_violation")
     assert len(adapter.requests) == 1
     oversized_id_adapter = MockAdapter(
         [
@@ -607,7 +613,7 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
             )
         ]
     )
-    with pytest.raises(IntegrityViolation) as failure:
+    with pytest.raises(StageInterrupted) as failure:
         await run_stage(
             Prepared(),
             evaluate=evaluate,
@@ -616,7 +622,8 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
             execution=build_provider_execution(CompletionService(oversized_id_adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
-    assert failure.value.code == ("integrity_violation")
+    assert isinstance(failure.value.cause, IntegrityViolation)
+    assert failure.value.cause.code == ("integrity_violation")
     assert len(oversized_id_adapter.requests) == 1
 
 
@@ -916,3 +923,118 @@ async def test_failed_call_has_no_fabricated_sampling_receipt():
     assert len(adapter.requests) == 2
     assert len(result.sampling_by_call) == len(result.usage_by_call) == 1
     assert result.sampling_by_call[0].temperature == 0.3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "phase", ["evaluation", "tool_access", "next_access", "provider"]
+)
+async def test_interrupted_stage_retains_received_response_before_processing(phase):
+    from gta.completion.models import SamplingSettings
+
+    cause = InvalidRequest("private-failure-detail", code="test.access_denied")
+    call = ToolCall(
+        id="lookup", name="term_details", arguments={"iri": str(EX.Petition)}
+    )
+    first = response(calls=(call,)) if phase == "tool_access" else response("invalid")
+    first = first.model_copy(
+        update={"sampling": SamplingSettings(temperature=0.3, source="model_default")}
+    )
+    adapter = MockAdapter([first, cause])
+
+    async def check_access():
+        if phase in {"tool_access", "next_access"} and adapter.requests:
+            raise cause
+
+    async def evaluate_response(raw):
+        if phase == "evaluation":
+            raise cause
+        return await evaluate(raw)
+
+    with pytest.raises(StageInterrupted) as failure:
+        await run_stage(
+            Prepared(),
+            evaluate=evaluate_response,
+            feedback=feedback,
+            finish=FINISH_MESSAGES,
+            execution=build_provider_execution(
+                CompletionService(adapter), before_sensitive_use=check_access
+            ),
+            tools=ToolRuntime(request_tool_context())
+            if phase == "tool_access"
+            else None,
+        )
+    interrupted = failure.value
+    partial = interrupted.partial
+    assert interrupted.cause is interrupted.__cause__ is cause
+    assert not partial.report.valid
+    assert "stage_interrupted" in {issue.code for issue in partial.report.issues}
+    assert [
+        message.content for message in partial.transcript if message.role == "assistant"
+    ] == [first.message.content]
+    assert len(partial.usage_by_call) == len(partial.sampling_by_call) == 1
+    assert partial.sampling_by_call[0].temperature == 0.3
+    if phase == "evaluation":
+        assert partial.turns[0].raw_response == "invalid"
+        assert partial.turns[0].messages == Prepared().messages
+        assert not partial.turns[0].report.valid
+    assert "private-failure-detail" not in repr(partial)
+    assert len(adapter.requests) == (2 if phase == "provider" else 1)
+
+
+@pytest.mark.asyncio
+async def test_later_tool_failure_preserves_earlier_completed_tool_reply(monkeypatch):
+    from datamodel_workflow.generation.execution import execute_request_tool
+
+    cause = ToolContextError("private-context-detail")
+
+    def execute(name, arguments, context):
+        if name == "term_search":
+            raise cause
+        return execute_request_tool(name, arguments, context)
+
+    monkeypatch.setattr(
+        "datamodel_workflow.generation.execution.execute_request_tool", execute
+    )
+    calls = (
+        ToolCall(id="first", name="term_details", arguments={"iri": str(EX.Petition)}),
+        ToolCall(id="second", name="term_search", arguments={"query": "petition"}),
+    )
+    adapter = MockAdapter([response(calls=calls)])
+    with pytest.raises(StageInterrupted) as failure:
+        await run_stage(
+            Prepared(),
+            evaluate=evaluate,
+            feedback=feedback,
+            finish=FINISH_MESSAGES,
+            execution=build_provider_execution(CompletionService(adapter)),
+            tools=ToolRuntime(request_tool_context()),
+        )
+    partial = failure.value.partial
+    assert failure.value.cause is cause
+    assert partial.transcript[-2].tool_calls == calls
+    assert partial.transcript[-1].tool_call_id == "first"
+    assert json.loads(partial.transcript[-1].content)["label"] == "Petition"
+    assert partial.sampling_by_call == (None,)
+    assert len(adapter.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_access_failure_before_first_response_preserves_original_error():
+    cause = InvalidRequest("denied", code="test.access_denied")
+
+    async def check_access():
+        raise cause
+
+    adapter = MockAdapter([response("final")])
+    with pytest.raises(InvalidRequest) as failure:
+        await run_stage(
+            Prepared(),
+            evaluate=evaluate,
+            feedback=feedback,
+            execution=build_provider_execution(
+                CompletionService(adapter), before_sensitive_use=check_access
+            ),
+        )
+    assert failure.value is cause
+    assert adapter.requests == []

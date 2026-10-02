@@ -179,6 +179,14 @@ class StageExecution[Output]:
     sampling_by_call: tuple[SamplingSettings | None, ...] = ()
 
 
+class StageInterrupted[Output](Exception):
+    """Retained exchange history for checkpointing before the original error escapes."""
+
+    def __init__(self, partial: StageExecution[Output], cause: Exception) -> None:
+        super().__init__("stage interrupted after a provider response")
+        self.partial, self.cause = partial, cause
+
+
 def _incomplete(report: StageReport | None, code: str, message: str) -> StageReport:
     issue = Issue(code=code, location="request", message=message)
     return StageReport(valid=False, issues=(*(report.issues if report else ()), issue))
@@ -214,10 +222,10 @@ async def _tool_answers(
     seen: set[str],
     *,
     exhausted: bool,
+    record_reply: Callable[[Message], None],
     before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
-) -> tuple[tuple[Message, ...], bool]:
+) -> bool:
     """Answer every call with its ID; a new input error permits one correction."""
-    replies: list[Message] = []
     progress = False
     for call in calls:
         if exhausted:
@@ -240,8 +248,8 @@ async def _tool_answers(
         if not exhausted and identity not in seen:
             progress = True
         seen.add(identity)
-        replies.append(Message(role="tool", tool_call_id=call.id, content=body))
-    return tuple(replies), progress
+        record_reply(Message(role="tool", tool_call_id=call.id, content=body))
+    return progress
 
 
 @dataclass
@@ -263,6 +271,20 @@ class _StageProgress[Output]:
     seen_results: set[str] = field(default_factory=set)
     seen_call_ids: set[str] = field(default_factory=set)
     finish_only: bool = False
+
+    def record_message(self, message: Message) -> None:
+        self.messages = (*self.messages, message)
+
+    def build_execution(self) -> StageExecution[Output]:
+        assert self.report is not None
+        return StageExecution(
+            self.output,
+            self.report,
+            tuple(self.turns),
+            self.messages,
+            tuple(self.usage_by_call),
+            tuple(self.sampling_by_call),
+        )
 
 
 async def _complete_round[Output](
@@ -357,6 +379,7 @@ async def _complete_round[Output](
     progress.usage_by_call.append(response.usage)
     progress.sampling_by_call.append(response.sampling)
     progress.session = response.session
+    progress.record_message(response.message)
     return response
 
 
@@ -390,14 +413,14 @@ async def _tool_round[Output](
         or progress.tool_rounds >= tools.max_rounds
         or progress.tool_calls + len(calls) > tools.max_calls
     )
-    answers, made_progress = await _tool_answers(
+    made_progress = await _tool_answers(
         calls,
         tools,
         progress.seen_results,
         exhausted=exhausted,
+        record_reply=progress.record_message,
         before_sensitive_use=before_sensitive_use,
     )
-    progress.messages = (*progress.messages, response.message, *answers)
     progress.tool_rounds += 1
     progress.tool_calls += len(calls)
     if progress.finish_only:
@@ -428,17 +451,21 @@ async def _draft_round[Output](
 ) -> bool:
     """Record the evaluated answer before deciding whether to add correction messages."""
     raw = response.message.content or ""
-    progress.output, progress.report = await evaluate(raw)
     progress.turns.append(
         GenerationTurn(
-            messages=progress.messages,
+            messages=progress.messages[:-1],
             raw_response=raw,
             usage=response.usage,
-            report=progress.report,
+            report=_incomplete(
+                None, "evaluation_incomplete", "response evaluation did not complete"
+            ),
             assistant_message=response.message,
         )
     )
-    progress.messages = (*progress.messages, response.message)
+    progress.output, progress.report = await evaluate(raw)
+    progress.turns[-1] = progress.turns[-1].model_copy(
+        update={"report": progress.report}
+    )
     if progress.report.valid:
         return False
     if progress.finish_only or progress.feedback_attempts >= feedback_limit:
@@ -492,37 +519,47 @@ async def run_stage[Output](
             scope=uuid4().hex,
         )
     max_provider_calls = prepared.run_limits.max_provider_calls_per_stage
-    while progress.provider_calls < max_provider_calls:
-        response = await _complete_round(
-            prepared,
-            progress,
-            definitions,
-            service,
-            tools,
-            run_budget,
-            execution.before_sensitive_use,
-        )
-        if response is None:
-            break
-        if response.message.tool_calls:
-            if not await _tool_round(
+    try:
+        while progress.provider_calls < max_provider_calls:
+            response = await _complete_round(
+                prepared,
+                progress,
+                definitions,
+                service,
+                tools,
+                run_budget,
+                execution.before_sensitive_use,
+            )
+            if response is None:
+                break
+            if response.message.tool_calls:
+                if not await _tool_round(
+                    response,
+                    progress,
+                    tools,
+                    definitions,
+                    max_provider_calls,
+                    finish,
+                    execution.before_sensitive_use,
+                ):
+                    break
+            elif not await _draft_round(
                 response,
                 progress,
-                tools,
-                definitions,
-                max_provider_calls,
-                finish,
-                execution.before_sensitive_use,
+                prepared.run_limits.feedback_limit,
+                evaluate,
+                feedback,
             ):
                 break
-        elif not await _draft_round(
-            response,
-            progress,
-            prepared.run_limits.feedback_limit,
-            evaluate,
-            feedback,
-        ):
-            break
+    except Exception as error:
+        if not progress.usage_by_call:
+            raise
+        progress.report = _incomplete(
+            progress.report,
+            "stage_interrupted",
+            "stage processing interrupted after a provider response",
+        )
+        raise StageInterrupted(progress.build_execution(), error) from error
     if progress.report is None:
         progress.report = _incomplete(
             None, "provider_call_limit", "stage ended before a draft response"
@@ -535,11 +572,4 @@ async def run_stage[Output](
         progress.report = _incomplete(
             progress.report, "provider_call_limit", "stage provider-call limit reached"
         )
-    return StageExecution(
-        progress.output,
-        progress.report,
-        tuple(progress.turns),
-        progress.messages,
-        tuple(progress.usage_by_call),
-        tuple(progress.sampling_by_call),
-    )
+    return progress.build_execution()

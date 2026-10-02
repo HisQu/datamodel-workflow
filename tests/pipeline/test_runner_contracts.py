@@ -139,6 +139,103 @@ async def test_failed_parse_retains_exchange_and_rejects_resume():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("worker_mode", [False, True])
+async def test_access_revocation_after_response_retains_failed_audit_and_blocks_replay(
+    worker_mode,
+):
+    from gta.completion import (
+        CompletionResponse,
+        CompletionService,
+        Message,
+        MockAdapter,
+        Usage,
+    )
+    from gta.completion.models import SamplingSettings
+    from datamodel_workflow.pipeline.models import Checkpoint
+    from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+    from datamodel_workflow.threads.pipeline import (
+        CheckpointBody,
+        PipelineWorker,
+        RunNeedsInput,
+        StatusBody,
+    )
+    from tests.pipeline.fixtures import Database
+
+    value = await prepared(REGISTRY, name="annotation")
+    cause = RunNeedsInput("result_unavailable")
+    reply = CompletionResponse(
+        message=Message(
+            role="assistant",
+            content='Header:\nEntities: [Person: "Alice"]\nSubentries:',
+        ),
+        usage=Usage(input_tokens=7, output_tokens=3),
+        sampling=SamplingSettings(temperature=0.4, source="model_default"),
+    )
+    adapter = MockAdapter([reply])
+
+    async def check_access():
+        if adapter.requests:
+            raise cause
+
+    service = CompletionService(adapter)
+    saved = []
+
+    async def save(checkpoint):
+        saved.append(Checkpoint.model_validate_json(checkpoint.model_dump_json()))
+
+    def ports(save_checkpoint):
+        return RunPorts(
+            REGISTRY,
+            build_provider_execution(service, before_sensitive_use=check_access),
+            StepServices(run_bounded),
+            save_checkpoint,
+        )
+
+    if worker_mode:
+        store = PipelineStore(Database())
+        thread = await store.enqueue(value, branch="main")
+        thread = await store.append(
+            thread,
+            StatusBody(status="running"),
+            actor_id="dmw",
+            changes={"status": "running", "claim_token": "claim"},
+        )
+
+        async def build_ports(preparation, current, save_checkpoint):
+            return ports(save_checkpoint)
+
+        outcome = await PipelineWorker(store, build_ports).execute(thread)
+        current = await store.get(thread.thread_id, value.scope)
+        saved = list(await store.checkpoints(current))
+        assert outcome.status == "invalid" and outcome.checkpoints == tuple(saved)
+        assert (current.status, current.claim_token) == ("draft", None)
+        assert current.items[-1].body == StatusBody(
+            status="draft", reason="result_unavailable"
+        )
+        assert sum(isinstance(item.body, CheckpointBody) for item in current.items) == 1
+    else:
+        with pytest.raises(RunNeedsInput) as rejected:
+            await run(value, ports(save))
+        assert rejected.value is cause
+
+    assert len(saved) == 1 and len(adapter.requests) == 1
+    checkpoint = saved[0]
+    assert not checkpoint.report.valid and checkpoint.result is None
+    assert {issue.code for issue in checkpoint.report.issues} == {"stage_interrupted"}
+    assert checkpoint.calls_used == 1
+    assert checkpoint.turns[0].raw_response == reply.message.content
+    assert not checkpoint.turns[0].report.valid
+    assert checkpoint.transcript[-1].content == reply.message.content
+    assert checkpoint.usage_by_call[0].model_dump() == reply.usage.model_dump()
+    assert checkpoint.sampling_by_call[0].temperature == 0.4
+    assert checkpoint.sampling_by_call[0].source == "model_default"
+    with pytest.raises(InvalidRequest) as rejected_resume:
+        await run(value, ports(save), resume=tuple(saved))
+    assert rejected_resume.value.code == "pipeline.resume_invalid"
+    assert len(saved) == 1 and len(adapter.requests) == 1
+
+
+@pytest.mark.asyncio
 async def test_resume_rejects_modified_input_hash():
     value = await prepared(REGISTRY)
     async with scripted_service(
