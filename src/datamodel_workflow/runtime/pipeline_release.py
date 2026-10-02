@@ -8,10 +8,10 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import Field, TypeAdapter
+from pydantic import TypeAdapter
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
@@ -20,7 +20,6 @@ from datamodel_workflow.core.errors import (
 )
 from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, SourceRequest
@@ -28,6 +27,12 @@ from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.export_journal import ExportRepository
 from datamodel_workflow.export.service import DestinationResolver, ExportService
 from datamodel_workflow.extraction.models import ExtractionProposal
+from datamodel_workflow.extraction.acceptance import (
+    DatasetReview,
+    ExtractionDatasetInput,
+    check_extraction_dataset,
+    require_dataset_review_revision,
+)
 from datamodel_workflow.extraction.candidate import (
     ExtractionContract,
     prepare_candidate,
@@ -60,14 +65,10 @@ from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.rdf.graphs import RdfInput, canonical_rdf_input
 from datamodel_workflow.validation.datasets import (
     DatasetCheck,
-    DatasetChange,
     DatasetMember,
     DatasetSnapshot,
-    check_dataset,
     dataset_manifest_sha256,
-    member_fingerprint,
 )
-from datamodel_workflow.ontology_design.checks import contract_issues
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,
@@ -98,12 +99,6 @@ class ExtractionAcceptance:
     next_dataset: dict[str, Any]
     checked: DatasetCheck
     supersedes: SupersededAcceptance | None = None
-
-
-class DatasetReview(FrozenModel):
-    expected_dataset_revision: int = Field(ge=0)
-    dataset_review_revision: str = Field(min_length=1)
-    corpus_expectations: dict[str, ExpectedAnswer]
 
 
 class PipelineRelease:
@@ -649,59 +644,26 @@ class PipelineRelease:
         )
         head = await self.database["accepted_results"].find_one({"_id": key})
         expected = head["revision"] if head is not None else 0
-        if review is not None and review.expected_dataset_revision != expected:
-            raise InvalidRequest(
-                "Accepted dataset changed since review",
-                code="pipeline.accept_dataset_conflict",
-            )
+        require_dataset_review_revision(review, expected)
         snapshot = (
             TypeAdapter(DatasetSnapshot).validate_json(json.dumps(head["snapshot"]))
             if head is not None
             else DatasetSnapshot("0", dataset_manifest_sha256(()), ())
         )
-        member_id = json_sha256((source.corpus_id, source.document_id))
-        prior = next(
-            (member for member in snapshot.members if member.member_id == member_id),
-            None,
-        )
-        abox = RdfInput(
-            "extraction.ttl", proposal.abox.encode(), utf8_sha256(proposal.abox)
-        )
-        member = DatasetMember(member_id, str(expected + 1), source, abox)
-        change = DatasetChange(
-            "replace" if prior else "add",
-            member_id,
-            member_fingerprint(prior) if prior else None,
-            member,
-        )
-        contract = replace(
-            release.candidate.contract,
-            policy=replace(
-                release.candidate.contract.policy, scope="corpus", require_reviewed=True
+        dataset = check_extraction_dataset(
+            ExtractionDatasetInput(
+                contract=release.candidate.contract,
+                project_id=prepared.scope.project_id,
+                source=source,
+                proposal=proposal,
+                snapshot=snapshot,
+                expected_revision=expected,
+                review=review,
+                corpus_expectations=corpus_expectations,
             ),
-        )
-        if review is not None or corpus_expectations is not None:
-            contract = replace(
-                contract,
-                current_sample_expectations=dict(
-                    review.corpus_expectations
-                    if review is not None
-                    else corpus_expectations or {}
-                ),
-            )
-        checked = check_dataset(
-            contract,
-            snapshot,
-            (change,),
-            project_id=prepared.scope.project_id,
-            corpus_id=source.corpus_id,
             bounded_executor=self.bounded_executor,
         )
-        if contract_issues(checked.report):
-            raise InvalidRequest(
-                "Prospective extraction dataset did not pass all checks",
-                code="pipeline.accept_dataset",
-            )
+        checked = dataset.check
         recorded = await self.results.recorded(result.reference, prepared.scope)
         graph = await asyncio.to_thread(
             build_provenance,
@@ -717,17 +679,12 @@ class PipelineRelease:
             expected + 1,
             datetime.now(UTC),
             operation_id,
-            abox,
+            dataset.member.rdf,
             provenance,
             checked.composition.manifest_sha256,
             checked.check_sha256,
             str(expected + 1),
-            replace(contract, abox=checked.composition.abox),
-        )
-        next_snapshot = DatasetSnapshot(
-            str(expected + 1),
-            checked.composition.manifest_sha256,
-            checked.composition.members,
+            replace(dataset.contract, abox=checked.composition.abox),
         )
         row = {
             "_id": key,
@@ -738,11 +695,11 @@ class PipelineRelease:
             "release_sha256": release.release_sha256,
             "revision": expected + 1,
             "snapshot": TypeAdapter(DatasetSnapshot).dump_python(
-                next_snapshot, mode="json"
+                dataset.snapshot, mode="json"
             ),
         }
         supersedes = await self.replaced_dataset_member(
-            prepared, branch, release, prior
+            prepared, branch, release, dataset.previous
         )
         return ExtractionAcceptance(accepted, key, expected, row, checked, supersedes)
 

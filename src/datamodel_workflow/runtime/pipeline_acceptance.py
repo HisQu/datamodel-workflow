@@ -9,12 +9,12 @@ from pydantic import TypeAdapter, ValidationError
 from pydantic_settings import SettingsError
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.extraction.release import AcceptedExtraction
+from datamodel_workflow.extraction.acceptance import DatasetReview
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
 from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.runtime.pipeline_release import (
-    DatasetReview,
     ExtractionAcceptance,
     PipelineRelease,
 )
