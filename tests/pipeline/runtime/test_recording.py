@@ -351,6 +351,7 @@ async def test_recording_removes_replay_state_from_all_message_homes_and_roundtr
         "calls_cap",
         "tokens_cap",
         "usage_delta",
+        "sampling_count",
         "result_type",
     ],
 )
@@ -380,6 +381,7 @@ async def test_recording_rejects_corrupt_checkpoint_identity(monkeypatch, tamper
             "estimated_tokens_used": frozen.limits.max_total_estimated_tokens + 1
         },
         "usage_delta": {"usage_by_call": (Usage(),) * 3},
+        "sampling_count": {"sampling_by_call": (None, None)},
         "result_type": {
             "result": result.model_copy(
                 update={
@@ -462,3 +464,30 @@ async def test_recorded_usage_cannot_decrease_between_ai_and_human_checkpoints()
         verified_recorded_results(
             RecordedRun(prepared=frozen, checkpoints=(first, failed_review)), REGISTRY
         )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sampling", [(), (None,), ("reported",)])
+async def test_stored_recording_preserves_reported_and_unknown_sampling(
+    monkeypatch, sampling
+):
+    from datamodel_workflow.core.completion import SamplingSettings
+
+    frozen = await prepared(REGISTRY, name="annotation")
+    values = tuple(
+        SamplingSettings(temperature=0.4, top_p=0.9, source="model_default")
+        if value == "reported"
+        else value
+        for value in sampling
+    )
+    saved = checkpoint(frozen).model_copy(update={"sampling_by_call": values})
+    service, thread = await stored_run(frozen, checkpoint=saved)
+    visible(monkeypatch)
+    recorded = await service.recording(thread.thread_id, SCOPE, frozen.run_id)
+    loaded = RecordedRun.model_validate_json(recorded.model_dump_json())
+    assert loaded.checkpoints[0].sampling_by_call == values
+    response = client(service).get(f"/api/runs/{thread.thread_id}/recording")
+    assert response.status_code == 200
+    assert response.json()["checkpoints"][0]["sampling_by_call"] == [
+        value.model_dump(mode="json") if value is not None else None for value in values
+    ]

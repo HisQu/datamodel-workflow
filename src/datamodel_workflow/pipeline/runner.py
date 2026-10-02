@@ -341,6 +341,7 @@ async def run(
             turns=execution.turns,
             transcript=execution.transcript,
             usage_by_call=execution.usage_by_call,
+            sampling_by_call=execution.sampling_by_call,
             calls_used=budget.calls_used,
             estimated_tokens_used=budget.estimated_tokens_used,
             elapsed_seconds=budget.elapsed_seconds(),

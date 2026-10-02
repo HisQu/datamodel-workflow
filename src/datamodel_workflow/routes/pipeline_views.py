@@ -73,7 +73,14 @@ def modelling(
                     "proposal": value.model_dump(mode="json"),
                     "report": checkpoint.report.model_dump(mode="json"),
                     "transcript": [],
-                    "usage_by_call": [],
+                    "usage_by_call": [
+                        item.model_dump(mode="json")
+                        for item in checkpoint.usage_by_call
+                    ],
+                    "sampling_by_call": [
+                        item.model_dump(mode="json") if item is not None else None
+                        for item in checkpoint.sampling_by_call
+                    ],
                     "rounds": [],
                     "candidate": None,
                 }

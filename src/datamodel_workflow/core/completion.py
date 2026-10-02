@@ -85,7 +85,16 @@ class CompletionRequest(FrozenModel):
     temperature: float | None = None
 
 
+class SamplingSettings(FrozenModel):
+    """Values the adapter reports sending; not proof of provider-effective sampling."""
+
+    temperature: float | None = None
+    top_p: float | None = None
+    source: Literal["request", "model_default"]
+
+
 class CompletionResponse(FrozenModel):
     message: Message
     usage: Usage = Field(default_factory=Usage)
+    sampling: SamplingSettings | None = None
     session: SessionState | None = None

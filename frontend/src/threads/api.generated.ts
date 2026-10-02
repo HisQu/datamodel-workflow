@@ -3690,6 +3690,8 @@ export interface components {
             result: components["schemas"]["StepResult"] | null;
             /** Run Id */
             run_id: string;
+            /** Sampling By Call */
+            sampling_by_call: (components["schemas"]["SamplingSettings"] | null)[];
             /** Step Id */
             step_id: string;
             /** Transcript */
@@ -4098,6 +4100,21 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /**
+         * SamplingSettings
+         * @description Values the adapter reports sending; not proof of provider-effective sampling.
+         */
+        SamplingSettings: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "request" | "model_default";
+            /** Temperature */
+            temperature?: number | null;
+            /** Top P */
+            top_p?: number | null;
+        };
         /** SavedArtifactCandidateView */
         SavedArtifactCandidateView: {
             /** Created At */
@@ -4423,6 +4440,11 @@ export interface components {
             report: components["schemas"]["StageReport"];
             /** Rounds */
             rounds: components["schemas"]["DurableRound"][];
+            /**
+             * Sampling By Call
+             * @default []
+             */
+            sampling_by_call?: (components["schemas"]["SamplingSettings"] | null)[];
             /** Source Id */
             source_id: string | null;
             /** Stage Id */

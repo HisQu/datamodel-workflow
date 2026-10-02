@@ -289,11 +289,14 @@ async def test_repeated_request_stops_after_one_finish_instruction() -> None:
             arguments={"query": "petition"},
         )
 
+    from gta.completion.models import SamplingSettings
+
+    reported = SamplingSettings(temperature=0.2, source="request")
     adapter = MockAdapter(
         [
             response(calls=(call("one"),)),
             response(calls=(call("two"),)),
-            response("final"),
+            response("final").model_copy(update={"sampling": reported}),
         ]
     )
     result = await run_stage(
@@ -311,6 +314,10 @@ async def test_repeated_request_stops_after_one_finish_instruction() -> None:
         if message.role == "tool"
     ] == ["one", "two"]
     assert "Finish now" in (adapter.requests[2].messages[-1].content or "")
+
+    assert result.sampling_by_call[:2] == (None, None)
+    assert result.sampling_by_call[2].temperature == 0.2
+    assert result.sampling_by_call[2].source == "request"
 
 
 @pytest.mark.asyncio
@@ -846,3 +853,66 @@ async def test_frozen_lookups_share_transcript_usage_and_stage_call_cap():
         replies["guideline"]["revision_sha256"]
         == lookup_context().guidelines.revision_sha256
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("requested", [None, 0.2])
+async def test_reported_sampling_tracks_tool_and_correction_responses(requested):
+    from gta.completion.models import SamplingSettings as GTASampling
+    from datamodel_workflow.core.completion import SamplingSettings
+
+    reported = GTASampling(
+        temperature=0.6 if requested is None else requested,
+        top_p=0.9,
+        source="model_default" if requested is None else "request",
+    )
+    call = ToolCall(
+        id="lookup", name="term_details", arguments={"iri": str(EX.Petition)}
+    )
+    replies = [
+        response(calls=(call,)),
+        response("invalid"),
+        response("final"),
+    ]
+    replies = [
+        reply.model_copy(update={"sampling": reported if index % 2 == 0 else None})
+        for index, reply in enumerate(replies)
+    ]
+    adapter = MockAdapter(replies)
+    result = await run_stage(
+        Prepared(temperature=requested),
+        evaluate=evaluate,
+        feedback=feedback,
+        finish=FINISH_MESSAGES,
+        execution=build_provider_execution(CompletionService(adapter)),
+        tools=ToolRuntime(request_tool_context()),
+    )
+    assert result.report.valid and result.output == "final"
+    assert len(adapter.requests) == len(result.usage_by_call) == 3
+    expected = SamplingSettings.model_validate_json(reported.model_dump_json())
+    assert result.sampling_by_call == (expected, None, expected)
+    assert all(request.temperature == requested for request in adapter.requests)
+
+
+@pytest.mark.asyncio
+async def test_failed_call_has_no_fabricated_sampling_receipt():
+    from gta.completion.models import SamplingSettings
+
+    reported = SamplingSettings(temperature=0.3, source="model_default")
+    adapter = MockAdapter(
+        [
+            response("invalid").model_copy(update={"sampling": reported}),
+            RateLimitedError(retry_after=0.0),
+        ]
+    )
+    result = await run_stage(
+        Prepared(),
+        evaluate=evaluate,
+        feedback=feedback,
+        finish=FINISH_MESSAGES,
+        execution=build_provider_execution(TerminalCompletionService(adapter)),
+    )
+    assert not result.report.valid
+    assert len(adapter.requests) == 2
+    assert len(result.sampling_by_call) == len(result.usage_by_call) == 1
+    assert result.sampling_by_call[0].temperature == 0.3

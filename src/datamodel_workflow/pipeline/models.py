@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, JsonValue
 
 from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.completion import SamplingSettings
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.steps.models import HumanInput, StepResult
@@ -99,6 +100,7 @@ class Checkpoint(FrozenModel):
     turns: tuple[GenerationTurn, ...] = ()
     transcript: tuple[Message, ...] = ()
     usage_by_call: tuple[Usage, ...] = ()
+    sampling_by_call: tuple[SamplingSettings | None, ...] = ()
     calls_used: int = Field(ge=0)
     estimated_tokens_used: int = Field(ge=0)
     elapsed_seconds: float = Field(ge=0)

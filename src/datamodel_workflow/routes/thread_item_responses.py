@@ -31,7 +31,7 @@ from datamodel_workflow.core.scopes import AcceptedScope
 from ..threads.run_preview import SelectedAnnotationPreview, SelectedArtifactPreview
 from ..generation.modelling_inputs import SelectedCQs
 from ..threads.models import Status
-from datamodel_workflow.core.completion import ToolCall, Usage
+from datamodel_workflow.core.completion import SamplingSettings, ToolCall, Usage
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.reports import StageReport as GenerationReport
 from ..generation.modelling_output import (
@@ -148,6 +148,7 @@ class StageView(PublicReference):
     report: GenerationReport
     transcript: tuple[TranscriptMessageView, ...]
     usage_by_call: tuple[Usage, ...]
+    sampling_by_call: tuple[SamplingSettings | None, ...] = ()
     rounds: tuple[DurableRound, ...]
     candidate: DurableCandidate | None
 

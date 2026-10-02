@@ -56,6 +56,10 @@ async def test_ner_opa_pauses_resumes_and_accepts_with_provenance(count):
             assert paused.pending_step_id == "review"
             assert len(paused.checkpoints) == 3
             assert paused.checkpoints[-1].calls_used == 3
+            assert all(
+                checkpoint.sampling_by_call == (None,)
+                for checkpoint in paused.checkpoints
+            )
             human = {
                 "review": HumanInput(
                     step_id="review",
@@ -75,6 +79,11 @@ async def test_ner_opa_pauses_resumes_and_accepts_with_provenance(count):
             )
             assert result.status == "complete"
             assert len(saved) == 5
+            assert result.checkpoints[:3] == paused.checkpoints
+            assert all(
+                checkpoint.sampling_by_call == ()
+                for checkpoint in result.checkpoints[3:]
+            )
             assert result.checkpoints[-1].calls_used == 3
             assert result.checkpoints[-1].result.reference.kind == "accepted"
             assert all(
@@ -186,7 +195,10 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
             Message(role="user", content="Correct the answer"),
             Message(role="assistant", content="invalid correction"),
         )
+    from datamodel_workflow.core.completion import SamplingSettings
+
     usage = (Usage(input_tokens=4, output_tokens=3),) * calls
+    sampling = (SamplingSettings(temperature=0.2, source="request"), None)[:calls]
 
     async def execute(*args, **kwargs):
         return StageExecution(
@@ -202,6 +214,7 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
             (),
             transcript,
             usage,
+            sampling,
         )
 
     monkeypatch.setattr("datamodel_workflow.pipeline.runner.run_stage", execute)
@@ -217,6 +230,7 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
         ),
     )
     assert failed.status == "invalid"
+    assert saved[0].sampling_by_call == sampling
     assert saved[0].turns == ()
     assert saved[0].transcript == transcript and saved[0].usage_by_call == usage
     graph = build_provenance(value, tuple(saved), REGISTRY)

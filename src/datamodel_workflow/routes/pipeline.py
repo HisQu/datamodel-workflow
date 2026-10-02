@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.core.completion import Usage
+from datamodel_workflow.core.completion import SamplingSettings, Usage
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.models import PreparedRun
@@ -69,6 +69,7 @@ class RecordedCheckpointView(PublicReference):
     turns: tuple[GenerationTurnView, ...]
     transcript: tuple[TranscriptMessageView, ...]
     usage_by_call: tuple[Usage, ...]
+    sampling_by_call: tuple[SamplingSettings | None, ...]
     calls_used: int
     estimated_tokens_used: int
     elapsed_seconds: float

@@ -33,6 +33,10 @@ def verified_recorded_results(
             or checkpoint.estimated_tokens_used
             > prepared.limits.max_total_estimated_tokens
             or len(checkpoint.usage_by_call) > checkpoint.calls_used - previous_calls
+            or (
+                checkpoint.sampling_by_call
+                and len(checkpoint.sampling_by_call) != len(checkpoint.usage_by_call)
+            )
         ):
             raise IntegrityViolation(
                 "Recorded usage differs from cumulative calls or frozen limits"
