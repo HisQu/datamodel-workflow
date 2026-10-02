@@ -1,5 +1,4 @@
 import datetime
-import hashlib
 import secrets
 import logging
 from datetime import timedelta
@@ -17,7 +16,6 @@ from pymongo.errors import (
 )
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
-from pydantic import BaseModel, EmailStr, Field
 from bson import ObjectId
 from jose import jwt, JWTError  # type: ignore[import-untyped]  # python-jose ships no stubs.
 from argon2 import PasswordHasher
@@ -28,11 +26,8 @@ import time
 import resend
 
 from MongoDBAPI.database_connector import get_collection
-from .auth_responses import (
-    AuthSuccess,
-    AuthTokenRequestResult,
-    TokenResponse as TokenOut,
-)
+from .core.content_hash import utf8_sha256
+from .http_transport import authentication
 from datamodel_workflow.runtime.settings.deployment import (
     get_jwt_settings,
     load_auth_policy_settings,
@@ -40,7 +35,6 @@ from datamodel_workflow.runtime.settings.deployment import (
     load_mail_settings,
 )
 from .i18n import resolve_locale, t as _t
-from .profile_portrait import portrait_data_url
 from .http_transport.errors import domain_errors
 
 TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
@@ -67,12 +61,6 @@ PASSWORD_RESET_TOKENS_COLLECTION = "password_reset_tokens"
 
 # --- Settings
 JWT_ALG = "HS256"
-ACCESS_TTL_SECONDS = auth_policy_settings.access_ttl_seconds
-REFRESH_TTL_SECONDS = auth_policy_settings.refresh_ttl_seconds
-COOKIE_DOMAIN = auth_policy_settings.cookie_domain
-COOKIE_SECURE = auth_policy_settings.cookie_secure
-COOKIE_SAMESITE = auth_policy_settings.cookie_samesite
-ISSUER = auth_policy_settings.jwt_issuer
 
 # --- Email
 ph = PasswordHasher()
@@ -206,7 +194,7 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict[str, Any]:
 
 def make_refresh_token() -> tuple[str, str]:
     tok = secrets.token_urlsafe(32)
-    th = hashlib.sha256(tok.encode("utf-8")).hexdigest()
+    th = utf8_sha256(tok)
     return tok, th
 
 
@@ -314,55 +302,6 @@ async def _create_password_reset_token(user_id: str) -> str:
         }
     )
     return token
-
-
-#  Schemas
-class RegisterIn(BaseModel):
-    username: str = Field(min_length=3, max_length=30)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=200)
-
-
-class LoginIn(BaseModel):
-    login: str  # username or email
-    password: str
-
-
-class UserOut(BaseModel):
-    id: str
-    username: str
-    email: EmailStr
-    email_verified: bool
-    permission_level: int = 0
-    portrait_data_url: str | None = None
-
-
-def user_out(user: dict[str, Any], portrait: bytes | None = None) -> UserOut:
-    return UserOut(
-        id=str(user["_id"]),
-        username=user["username"],
-        email=user["email"],
-        email_verified=bool(user.get("email_verified", False)),
-        permission_level=int(user.get("permission_level") or 0),
-        portrait_data_url=portrait_data_url(portrait),
-    )
-
-
-class VerifyEmailRequestIn(BaseModel):
-    email: EmailStr
-
-
-class VerifyEmailConfirmIn(BaseModel):
-    token: str
-
-
-class PasswordResetRequestIn(BaseModel):
-    email: EmailStr
-
-
-class PasswordResetConfirmIn(BaseModel):
-    token: str
-    new_password: str = Field(min_length=8, max_length=200)
 
 
 #  Dependency
@@ -496,8 +435,10 @@ async def _send_password_reset_email(to_email: str, token: str, *, locale: str) 
     )
 
 
-@router.post("/register", response_model=UserOut)
-async def register(payload: RegisterIn, request: Request) -> UserOut:
+@router.post("/register", response_model=authentication.UserOut)
+async def register(
+    payload: authentication.RegisterIn, request: Request
+) -> authentication.UserOut:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     doc = {
@@ -523,11 +464,13 @@ async def register(payload: RegisterIn, request: Request) -> UserOut:
         token = await _create_verification_token(user_id)
         await _send_verification_email(payload.email, token, locale=locale)
 
-    return user_out({**doc, "_id": res.inserted_id})
+    return authentication.user_out({**doc, "_id": res.inserted_id})
 
 
-@router.post("/login", response_model=TokenOut)
-async def login(payload: LoginIn, response: Response, request: Request) -> TokenOut:
+@router.post("/login", response_model=authentication.TokenResponse)
+async def login(
+    payload: authentication.LoginIn, response: Response, request: Request
+) -> authentication.TokenResponse:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     q = {
@@ -551,15 +494,15 @@ async def login(payload: LoginIn, response: Response, request: Request) -> Token
 
     csrf_token = make_csrf_token()
     set_refresh_cookies(response, refresh_plain, csrf_token)
-    return TokenOut(access_token=access)
+    return authentication.TokenResponse(access_token=access)
 
 
-@router.post("/refresh", response_model=TokenOut)
+@router.post("/refresh", response_model=authentication.TokenResponse)
 async def refresh(
     request: Request,
     response: Response,
     x_csrf_token: str | None = Header(default=None),
-) -> TokenOut | JSONResponse:
+) -> authentication.TokenResponse | JSONResponse:
     locale = resolve_locale(request.headers.get("accept-language"))
     csrf_cookie = request.cookies.get("csrf_refresh")
     if not csrf_cookie or not x_csrf_token or csrf_cookie != x_csrf_token:
@@ -569,7 +512,7 @@ async def refresh(
     if not refresh_cookie:
         raise HTTPException(401, detail=_t("auth.missing_refresh_cookie", locale))
 
-    refresh_hash = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
+    refresh_hash = utf8_sha256(refresh_cookie)
     doc = await find_refresh(refresh_hash)
     expires_at = doc.get("expires_at") if doc else None
     if (
@@ -599,64 +542,72 @@ async def refresh(
     access = make_access_token(user_id)
     csrf_token = make_csrf_token()
     set_refresh_cookies(response, new_plain, csrf_token)
-    return TokenOut(access_token=access)
+    return authentication.TokenResponse(access_token=access)
 
 
-@router.post("/logout", response_model=AuthSuccess, response_model_exclude_unset=True)
-async def logout(request: Request, response: Response) -> AuthSuccess:
+@router.post(
+    "/logout",
+    response_model=authentication.AuthSuccess,
+    response_model_exclude_unset=True,
+)
+async def logout(request: Request, response: Response) -> authentication.AuthSuccess:
     refresh_cookie = request.cookies.get("refresh_token")
     if refresh_cookie:
-        rh = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
+        rh = utf8_sha256(refresh_cookie)
         try:
             await revoke_refresh_token(rh)
         except PyMongoError as error:
             logger.warning("Could not revoke refresh token (%s)", type(error).__name__)
     clear_refresh_cookies(response)
-    return AuthSuccess.model_validate({"success": True})
+    return authentication.AuthSuccess.model_validate({"success": True})
 
 
-@router.get("/me", response_model=UserOut)
-async def me(current: dict[str, Any] = Depends(get_current_user)) -> UserOut:
+@router.get("/me", response_model=authentication.UserOut)
+async def me(
+    current: dict[str, Any] = Depends(get_current_user),
+) -> authentication.UserOut:
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     portrait = await users.find_one({"_id": current["_id"]}, {"portrait_data": 1})
-    return user_out(current, portrait.get("portrait_data") if portrait else None)
+    return authentication.user_out(
+        current, portrait.get("portrait_data") if portrait else None
+    )
 
 
 @router.post(
     "/verify-email/request",
-    response_model=AuthTokenRequestResult,
+    response_model=authentication.AuthTokenRequestResult,
     response_model_exclude_unset=True,
 )
 async def verify_email_request(
-    payload: VerifyEmailRequestIn, request: Request
-) -> AuthTokenRequestResult:
+    payload: authentication.VerifyEmailRequestIn, request: Request
+) -> authentication.AuthTokenRequestResult:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
     # Return success even if user not found or already verified (to avoid info leak)
     if not user:
-        return AuthTokenRequestResult.model_validate({"success": True})
+        return authentication.AuthTokenRequestResult.model_validate({"success": True})
     if user.get("email_verified"):
-        return AuthTokenRequestResult.model_validate({"success": True})
+        return authentication.AuthTokenRequestResult.model_validate({"success": True})
 
     token = await _create_verification_token(str(user["_id"]))
     await _send_verification_email(user["email"], token, locale=locale)
     # In dev mode, return token for easy testing
     if not mail_settings.send_emails:
-        return AuthTokenRequestResult.model_validate(
+        return authentication.AuthTokenRequestResult.model_validate(
             {"success": True, "dev_token": token}
         )
-    return AuthTokenRequestResult.model_validate({"success": True})
+    return authentication.AuthTokenRequestResult.model_validate({"success": True})
 
 
 @router.post(
     "/verify-email/confirm",
-    response_model=AuthSuccess,
+    response_model=authentication.AuthSuccess,
     response_model_exclude_unset=True,
 )
 async def verify_email_confirm(
-    payload: VerifyEmailConfirmIn, request: Request
-) -> AuthSuccess:
+    payload: authentication.VerifyEmailConfirmIn, request: Request
+) -> authentication.AuthSuccess:
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     tok = await coll.find_one({"token": payload.token, "purpose": "email_verification"})
@@ -673,41 +624,41 @@ async def verify_email_confirm(
     )
 
     await coll.update_one({"_id": tok["_id"]}, {"$set": {"used_at": _now_utc()}})
-    return AuthSuccess.model_validate({"success": True})
+    return authentication.AuthSuccess.model_validate({"success": True})
 
 
 @router.post(
     "/password-reset/request",
-    response_model=AuthTokenRequestResult,
+    response_model=authentication.AuthTokenRequestResult,
     response_model_exclude_unset=True,
 )
 async def password_reset_request(
-    payload: PasswordResetRequestIn, request: Request
-) -> AuthTokenRequestResult:
+    payload: authentication.PasswordResetRequestIn, request: Request
+) -> authentication.AuthTokenRequestResult:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
     # Return success even if user not found (avoid info leak)
     if not user:
-        return AuthTokenRequestResult.model_validate({"success": True})
+        return authentication.AuthTokenRequestResult.model_validate({"success": True})
     token = await _create_password_reset_token(str(user["_id"]))
     await _send_password_reset_email(user["email"], token, locale=locale)
     # In dev mode, return token for testing
     if not mail_settings.send_emails:
-        return AuthTokenRequestResult.model_validate(
+        return authentication.AuthTokenRequestResult.model_validate(
             {"success": True, "dev_token": token}
         )
-    return AuthTokenRequestResult.model_validate({"success": True})
+    return authentication.AuthTokenRequestResult.model_validate({"success": True})
 
 
 @router.post(
     "/password-reset/confirm",
-    response_model=AuthSuccess,
+    response_model=authentication.AuthSuccess,
     response_model_exclude_unset=True,
 )
 async def password_reset_confirm(
-    payload: PasswordResetConfirmIn, response: Response, request: Request
-) -> AuthSuccess:
+    payload: authentication.PasswordResetConfirmIn, response: Response, request: Request
+) -> authentication.AuthSuccess:
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     token = await coll.find_one({"token": payload.token, "purpose": "password_reset"})
@@ -736,4 +687,4 @@ async def password_reset_confirm(
     await revoke_chain_for_user(user_id)
     clear_refresh_cookies(response)
 
-    return AuthSuccess.model_validate({"success": True})
+    return authentication.AuthSuccess.model_validate({"success": True})

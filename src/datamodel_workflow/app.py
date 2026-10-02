@@ -37,7 +37,7 @@ from .runtime.snapshots import (
     get_snapshot_source,
 )
 from .i18n import tr as _tr
-from .request_logging import (
+from .http_transport.request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
     sanitize_validation_errors,

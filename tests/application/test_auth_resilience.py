@@ -10,6 +10,7 @@ from pymongo.errors import (
 import pytest
 
 import datamodel_workflow.auth as auth_module
+from datamodel_workflow.http_transport.authentication import RegisterIn
 
 
 def _build_request(accept_language: str = "en") -> Request:
@@ -99,7 +100,7 @@ async def test_registration_duplicate_classification_is_typed_and_safe(
     )
     with pytest.raises(HTTPException) as failure:
         await auth_module.register(
-            auth_module.RegisterIn(
+            RegisterIn(
                 username="tester", email="tester@example.org", password="testpassword"
             ),
             _build_request(),

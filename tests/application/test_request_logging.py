@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import pytest
 
-from datamodel_workflow.request_logging import (
+from datamodel_workflow.http_transport.request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
     sanitize_validation_errors,

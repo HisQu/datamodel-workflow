@@ -137,7 +137,7 @@ containers = [
     "datamodel_workflow"
 ]
 layers = [
-    "api : api_models : app : auth : auth_responses : cli : e2e_batch_runner : http_transport : request_logging : routes : worker",
+    "api : api_models : app : auth : cli : e2e_batch_runner : http_transport : routes : worker",
     "mongo_topology : runtime",
     "threads",
     "generation : pipeline",

@@ -7,7 +7,8 @@ from fastapi import Response
 from jose import jwt
 
 from datamodel_workflow.runtime import github_auth
-from datamodel_workflow import auth, request_logging
+from datamodel_workflow import auth
+from datamodel_workflow.http_transport import request_logging
 from datamodel_workflow.runtime.settings.deployment import (
     load_auth_policy_settings,
     load_github_settings,

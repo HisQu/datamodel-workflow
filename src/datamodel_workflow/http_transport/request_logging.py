@@ -20,17 +20,13 @@ _SENSITIVE_KEY_MARKERS = (
 )
 
 
-def _is_sensitive_path(path: str) -> bool:
-    return any(path.startswith(prefix) for prefix in SENSITIVE_PATH_PREFIXES)
-
-
 def should_omit_request_body_logging(path: str) -> bool:
-    return _is_sensitive_path(path)
+    return any(path.startswith(prefix) for prefix in SENSITIVE_PATH_PREFIXES)
 
 
 def sanitize_validation_errors(errors: list[Any], path: str) -> list[Any]:
     """Pydantic inputs can contain the same private content as the request body."""
-    if not _is_sensitive_path(path):
+    if not should_omit_request_body_logging(path):
         return errors
     return [
         {key: value for key, value in error.items() if key not in {"input", "ctx"}}

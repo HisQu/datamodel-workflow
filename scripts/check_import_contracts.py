@@ -83,7 +83,13 @@ def native_policy(project: str, graph: grimp.ImportGraph) -> configparser.Config
                 # grouping settings under runtime. New owners receive no permission.
                 entry_points = {
                     root + "." + name
-                    for name in ("api", "app", "auth", "request_logging", "worker")
+                    for name in (
+                        "api",
+                        "app",
+                        "auth",
+                        "http_transport.request_logging",
+                        "worker",
+                    )
                 }
                 contract["source_modules"] = sorted(
                     set(contract["source_modules"]) - entry_points

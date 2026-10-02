@@ -5,7 +5,7 @@ from typing import Any
 import requests
 from pydantic import ValidationError
 
-from .auth_responses import TokenResponse
+from .http_transport.authentication import TokenResponse
 from datamodel_workflow.runtime.settings.deployment import load_cli_password
 
 

@@ -142,7 +142,10 @@ def test_configured_owner_is_shared_by_signing_and_verification(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "different-fixture-signing-key-32-bytes")
     token = auth.make_access_token("fixture-user")
     external_claims = jwt.decode(
-        token, secret, algorithms=[auth.JWT_ALG], issuer=auth.ISSUER
+        token,
+        secret,
+        algorithms=[auth.JWT_ALG],
+        issuer=auth.auth_policy_settings.jwt_issuer,
     )
     assert external_claims["sub"] == "fixture-user"
     assert get_jwt_settings() is configured
