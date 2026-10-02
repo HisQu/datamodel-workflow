@@ -40,6 +40,7 @@ from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.runtime.connection_policy import require_selection_route
 from datamodel_workflow.generation.context import (
@@ -66,6 +67,7 @@ from datamodel_workflow.pipeline.models import (
     PreparedRun,
     PreparedStep,
     Recipe,
+    RecordedRun,
 )
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.pipeline.recipes import load_recipe
@@ -128,6 +130,20 @@ class PipelineRuntime(PipelineService):
         self.settings, self.registry = settings, registry
         self.results, self.release = build_result_resolver(
             store, registry, CurrentCorpusAccess(settings, store.database)
+        )
+
+    async def recording(
+        self, thread_id: str, scope: ThreadScope, run_id: str | None = None
+    ) -> RecordedRun:
+        access = CurrentCorpusAccess(self.settings, self.store.database)
+
+        async def check_sources(
+            scope: ThreadScope, references: tuple[DocumentRef, ...]
+        ) -> None:
+            await access.require_readonly_sources(scope.owner_id, references)
+
+        return await self.results.recording(
+            thread_id, scope, run_id=run_id, check_sources=check_sources
         )
 
     def recipe_source_for(

@@ -94,6 +94,13 @@ class Checkpoint(FrozenModel):
     elapsed_seconds: float = Field(ge=0)
 
 
+class RecordedRun(FrozenModel):
+    """Frozen preparation and saved checkpoints; no claim of uncheckpointed usage."""
+
+    prepared: PreparedRun
+    checkpoints: tuple[Checkpoint, ...]
+
+
 class RunResult(FrozenModel):
     run_id: str
     status: Literal["complete", "paused", "invalid"]

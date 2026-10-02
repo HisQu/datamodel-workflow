@@ -17,7 +17,9 @@ from datamodel_workflow.core.errors import (
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
+from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RecordedRun
+from datamodel_workflow.pipeline.recording import verified_recorded_results
+from datamodel_workflow.core.completion import Message
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepFrame, StepServices
@@ -40,6 +42,7 @@ from .pipeline_storage import PipelineStore
 
 def frozen_source_references(prepared: PreparedRun) -> tuple[DocumentRef, ...]:
     references = [document.document for document in prepared.documents]
+    references.extend(prepared.recipe.materials.values())
 
     def visit(value: object) -> None:
         if isinstance(value, dict):
@@ -54,6 +57,8 @@ def frozen_source_references(prepared: PreparedRun) -> tuple[DocumentRef, ...]:
 
     for step in prepared.steps:
         visit(step.context)
+    for result in prepared.bound_inputs.values():
+        visit(result.payload)
     return tuple(dict.fromkeys(references))
 
 
@@ -91,7 +96,7 @@ class PipelineResults:
         )
 
     def discovered_sources(
-        self, recorded: RecordedResult
+        self, recorded: RecordedResult | RecordedRun
     ) -> tuple[SourceDocument, ...]:
         session = None
         for checkpoint in recorded.checkpoints:
@@ -121,7 +126,12 @@ class PipelineResults:
         return session.discovered_sources if session is not None else ()
 
     async def recorded(
-        self, reference: ArtifactRef, scope: ThreadScope
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
     ) -> RecordedResult:
         origin = reference.origin
         if origin is None:
@@ -160,28 +170,12 @@ class PipelineResults:
         prefix = checkpoints[: selected.ordinal + 1]
         if len(prefix) != selected.ordinal + 1:
             raise IntegrityViolation("Saved checkpoint prefix is incomplete")
-        for ordinal, checkpoint in enumerate(prefix):
-            if (
-                checkpoint.ordinal != ordinal
-                or checkpoint.input_sha256 != prepared.input_sha256
-                or ordinal >= len(prepared.steps)
-                or checkpoint.step_id != prepared.steps[ordinal].id
-            ):
-                raise IntegrityViolation(
-                    "Saved checkpoint differs from its preparation"
-                )
-            result = checkpoint.result
-            if (
-                result is None
-                or result.report != checkpoint.report
-                or json_sha256(result.payload) != result.reference.sha256
-            ):
-                raise IntegrityViolation(
-                    "Saved checkpoint result identity is inconsistent"
-                )
-            self.registry.codec(result.reference.kind).decode(result)
+        verified_recorded_results(
+            RecordedRun(prepared=prepared, checkpoints=prefix), self.registry
+        )
         result = prefix[-1].result
-        assert result is not None
+        if result is None:
+            raise IntegrityViolation("Saved checkpoint contains no result")
         if result.reference != reference:
             raise IntegrityViolation(
                 "Saved reference differs from its recorded checkpoint"
@@ -203,10 +197,17 @@ class PipelineResults:
                 )
             )
         )
-        await self.check_sources(scope, references)
+        await (check_sources or self.check_sources)(scope, references)
         return recorded
 
-    async def lookup(self, reference: ArtifactRef, scope: ThreadScope) -> StoredResult:
+    async def lookup(
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
+    ) -> StoredResult:
         if reference.origin is None:
             loader = self.external_loaders.get(reference.kind)
             if loader is None:
@@ -224,9 +225,61 @@ class PipelineResults:
                     "Immutable authority differs from its saved reference"
                 )
             self.registry.codec(reference.kind).decode(loaded.result)
-            await self.check_sources(scope, loaded.documents)
+            await (check_sources or self.check_sources)(scope, loaded.documents)
             return loaded
-        return (await self.recorded(reference, scope)).stored
+        return (
+            await self.recorded(reference, scope, check_sources=check_sources)
+        ).stored
+
+    async def recording(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        run_id: str | None,
+        check_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ],
+    ) -> RecordedRun:
+        thread = await self.store.get(thread_id, scope)
+        selected = next(
+            (
+                item.body
+                for item in reversed(thread.items)
+                if isinstance(item.body, PreparedBody)
+                and (run_id is None or item.body.run_id == run_id)
+            ),
+            None,
+        )
+        if selected is None:
+            raise ResourceNotFound("Recorded run does not exist")
+        historical = thread.model_copy(update={"prepared": selected})
+        prepared = await self.store.prepared_for(historical)
+        recorded = RecordedRun(
+            prepared=prepared, checkpoints=await self.store.checkpoints(historical)
+        )
+        verified_recorded_results(recorded, self.registry)
+        references = (
+            *frozen_source_references(prepared),
+            *(source.document for source in self.discovered_sources(recorded)),
+        )
+        await check_sources(scope, tuple(dict.fromkeys(references)))
+        for result in prepared.bound_inputs.values():
+            stored = await self.lookup(
+                result.reference, scope, check_sources=check_sources
+            )
+            if stored.result != result:
+                raise IntegrityViolation(
+                    "Frozen input differs from its recorded authority"
+                )
+        return recorded.model_copy(
+            update={
+                "checkpoints": tuple(
+                    portable_checkpoint(checkpoint)
+                    for checkpoint in recorded.checkpoints
+                )
+            }
+        )
 
     async def lookup_selector(
         self, selector: ResultSelector, scope: ThreadScope
@@ -352,3 +405,35 @@ class PipelineResults:
             return await codec.check(codec.decode(result), original)
 
         return check
+
+
+def portable_checkpoint(checkpoint: Checkpoint) -> Checkpoint:
+    """Remove opaque provider replay state from every recorded message home."""
+
+    def message(value: Message) -> Message:
+        return value.model_copy(
+            update={
+                "provider_state": None,
+                "content": value.content
+                if value.content is not None or value.tool_calls
+                else "",
+            }
+        )
+
+    turns = tuple(
+        turn.model_copy(
+            update={
+                "messages": tuple(message(value) for value in turn.messages),
+                "assistant_message": message(turn.assistant_message)
+                if turn.assistant_message is not None
+                else None,
+            }
+        )
+        for turn in checkpoint.turns
+    )
+    return checkpoint.model_copy(
+        update={
+            "transcript": tuple(message(value) for value in checkpoint.transcript),
+            "turns": turns,
+        }
+    )

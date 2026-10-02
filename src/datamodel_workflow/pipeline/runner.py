@@ -28,8 +28,9 @@ from datamodel_workflow.generation.execution import (
 )
 from datamodel_workflow.core.limits import RunLimits
 
-from .context import render, render_feedback, render_finish, verify_prepared
-from .models import Checkpoint, PreparedRun, PreparedStep, RunResult
+from .context import render, render_feedback, render_finish
+from .recording import verified_recorded_results
+from .models import Checkpoint, PreparedRun, PreparedStep, RunResult, RecordedRun
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.steps.registry import StepRegistry, StepSpec
 from datamodel_workflow.steps.models import StepFrame, StepServices
@@ -61,37 +62,16 @@ def _restore(
     resume: tuple[Checkpoint, ...],
     budget: RunBudget,
 ) -> dict[str, StepResult]:
-    results = dict(prepared.bound_inputs)
-    for result in results.values():
-        registry.codec(result.reference.kind).decode(result)
-    for ordinal, checkpoint in enumerate(resume):
-        if (
-            checkpoint.run_id != prepared.run_id
-            or checkpoint.input_sha256 != prepared.input_sha256
-            or checkpoint.ordinal != ordinal
-            or ordinal >= len(prepared.steps)
-            or checkpoint.step_id != prepared.steps[ordinal].id
-        ):
-            raise IntegrityViolation("Checkpoint does not belong to this exact run")
-        if not checkpoint.report.valid or checkpoint.result is None:
-            raise InvalidRequest(
-                "An invalid run needs a new preparation", code="pipeline.resume_invalid"
-            )
-        step = prepared.steps[ordinal]
-        spec = registry.get(step.kind)
-        output_type = (
-            results[step.inputs[spec.output_from]].reference.kind
-            if spec.output_from is not None
-            else spec.output.name
+    results = verified_recorded_results(
+        RecordedRun(prepared=prepared, checkpoints=resume), registry
+    )
+    if any(
+        not checkpoint.report.valid or checkpoint.result is None
+        for checkpoint in resume
+    ):
+        raise InvalidRequest(
+            "An invalid run needs a new preparation", code="pipeline.resume_invalid"
         )
-        if (
-            checkpoint.result.report != checkpoint.report
-            or checkpoint.result.reference.kind != output_type
-            or checkpoint.result.reference.producer_id != step.id
-        ):
-            raise IntegrityViolation("Checkpoint result differs from its prepared step")
-        registry.codec(checkpoint.result.reference.kind).decode(checkpoint.result)
-        results[checkpoint.step_id] = checkpoint.result
     if resume:
         last = resume[-1]
         budget.restore_usage(
@@ -283,11 +263,10 @@ async def run(
     resume: tuple[Checkpoint, ...] = (),
     human_inputs: Mapping[str, HumanInput] | None = None,
 ) -> RunResult:
-    verify_prepared(prepared)
-    if ports.execution.before_sensitive_use is not None:
-        await ports.execution.before_sensitive_use()
     budget = RunBudget(prepared.limits)
     results = _restore(prepared, ports.registry, resume, budget)
+    if ports.execution.before_sensitive_use is not None:
+        await ports.execution.before_sensitive_use()
     checkpoints = list(resume)
 
     async def check_result(result: StepResult, frame: StepFrame) -> StageReport:

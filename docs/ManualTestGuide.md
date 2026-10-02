@@ -58,7 +58,34 @@ For each run in B and C, check:
 a thread's usage (`GET /api/threads/{thread_id}/usage`). Unknown cost must show as unknown,
 never as 0.
 
-## 4. Results template
+## 4. Compare saved runs offline
+
+After B and C, download each recording from the logged-in local frontend. In the
+browser's developer console, replace the two IDs and run:
+
+```javascript
+const response = await fetch('/api/runs/<thread_id>/recording?run_id=<run_id>', {
+  headers: { Accept: 'application/json' }, credentials: 'include'
+});
+if (!response.ok) throw new Error(`Recording unavailable: ${response.status}`);
+const link = document.createElement('a');
+link.href = URL.createObjectURL(await response.blob());
+link.download = 'recording.json'; link.click(); URL.revokeObjectURL(link.href);
+```
+
+Put B recordings in a `baseline` folder and C recordings in a `variant` folder,
+one attempt per exact document revision. From the repository, run:
+
+```powershell
+.venv_test/Scripts/python.exe scripts/compare_recorded_runs.py baseline variant
+```
+
+The report pairs exact document identities and lists recorded calls, tokens,
+checks and decisions. Changed source revisions remain unpaired. Missing usage
+stays unknown; figures cover saved checkpoints, not billing or a provider quota.
+The script makes no model calls. Fill in the quality grades yourself below.
+
+## 5. Results template
 
 Copy this table once per run set (B, C) and fill one row per record.
 

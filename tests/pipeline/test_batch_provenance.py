@@ -24,6 +24,8 @@ from datamodel_workflow.pipeline.models import (
     RecipeStep,
 )
 from datamodel_workflow.pipeline.provenance import build_provenance
+from datamodel_workflow.pipeline.context import _input_facts
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.steps.registry import ResultCodec, StepRegistry, StepSpec
 
 
@@ -56,7 +58,7 @@ def fixtures():
         run_id="run",
         scope=ThreadScope(project_id="p", owner_id="owner"),
         recipe=recipe,
-        recipe_sha256="a" * 64,
+        recipe_sha256=json_sha256(recipe.model_dump(mode="json")),
         snapshot=DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64),
         documents=(document,),
         steps=(PreparedStep(id="act", kind="custom"),),
@@ -64,6 +66,9 @@ def fixtures():
         limits=RunLimits(),
         automation=AutomationPolicy(),
         input_sha256="c" * 64,
+    )
+    prepared = prepared.model_copy(
+        update={"input_sha256": json_sha256(_input_facts(prepared))}
     )
     return recipe, document, prepared
 

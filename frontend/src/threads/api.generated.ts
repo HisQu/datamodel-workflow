@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{thread_id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording */
+        get: operations["recording_api_runs__thread_id__recording_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/preview": {
         parameters: {
             query?: never;
@@ -3582,6 +3599,50 @@ export interface components {
             /** Updated At */
             updated_at?: string;
         };
+        /**
+         * RecordedCheckpointView
+         * @description Portable checkpoint fields; provider replay state is never public.
+         */
+        RecordedCheckpointView: {
+            action: components["schemas"]["HumanInput"] | null;
+            /** Actor Id */
+            actor_id: string;
+            /**
+             * Actor Mode
+             * @enum {string}
+             */
+            actor_mode: "person" | "software";
+            /** Calls Used */
+            calls_used: number;
+            /** Created At */
+            created_at: string;
+            /** Elapsed Seconds */
+            elapsed_seconds: number;
+            /** Estimated Tokens Used */
+            estimated_tokens_used: number;
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Ordinal */
+            ordinal: number;
+            report: components["schemas"]["StageReport"];
+            result: components["schemas"]["StepResult"] | null;
+            /** Run Id */
+            run_id: string;
+            /** Step Id */
+            step_id: string;
+            /** Transcript */
+            transcript: components["schemas"]["TranscriptMessageView"][];
+            /** Turns */
+            turns: components["schemas"]["GenerationTurnView"][];
+            /** Usage By Call */
+            usage_by_call: components["schemas"]["Usage"][];
+        };
+        /** RecordedRunView */
+        RecordedRunView: {
+            /** Checkpoints */
+            checkpoints: components["schemas"]["RecordedCheckpointView"][];
+            prepared: components["schemas"]["PreparedRun"];
+        };
         /** RegisterPilot */
         RegisterPilot: {
             /** Candidate Sha256 */
@@ -4947,6 +5008,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeThread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_api_runs__thread_id__recording_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedRunView"];
                 };
             };
             /** @description Validation Error */
