@@ -20,7 +20,7 @@ from datamodel_workflow.runtime.settings.deployment import (
     load_cli_password,
     load_corpus_source_uri,
     load_database_settings,
-    load_export_bearer_token,
+    load_bearer_token,
     load_github_settings,
     load_http_settings,
     load_installation_provider_settings,
@@ -240,7 +240,7 @@ def test_named_dynamic_secrets_resolve_per_use_and_preserve_owner_validation():
         == "mongodb://first.test"
     )
     assert (
-        load_export_bearer_token(target, environ=source).get_secret_value()
+        load_bearer_token(target.bearer_token_env, environ=source).get_secret_value()
         == "first-token"
     )
     assert (
@@ -259,7 +259,7 @@ def test_named_dynamic_secrets_resolve_per_use_and_preserve_owner_validation():
         == "mongodb://rotated.test"
     )
     assert (
-        load_export_bearer_token(target, environ=source).get_secret_value()
+        load_bearer_token(target.bearer_token_env, environ=source).get_secret_value()
         == "rotated-token"
     )
     assert (
@@ -268,7 +268,7 @@ def test_named_dynamic_secrets_resolve_per_use_and_preserve_owner_validation():
     )
     assert load_cli_password(environ=source).get_secret_value() == "fallback-password"
     source["STORE_TOKEN"] = "invalid\r\ntoken"
-    assert load_export_bearer_token(target, environ=source) is None
+    assert load_bearer_token(target.bearer_token_env, environ=source) is None
     assert load_corpus_source_uri(connection, environ={}) is None
 
 

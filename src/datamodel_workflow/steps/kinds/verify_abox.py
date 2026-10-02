@@ -53,7 +53,11 @@ async def produce(frame: StepFrame) -> BaseModel:
                 utf8_sha256(abox.abox),
             ),
         )
-        report = run_check(checked, bounded_executor=frame.services.bounded_executor)
+        report = run_check(
+            checked,
+            bounded_executor=frame.services.bounded_executor,
+            store_selection=frame.services.store_selection,
+        )
         status: Literal["passed", "failed", "unassessed"] = (
             "failed" if report.blocking else "passed"
         )
@@ -85,6 +89,7 @@ async def produce(frame: StepFrame) -> BaseModel:
         edit=context.edit,
         shape_modules=context.shape_modules,
         bounded_executor=frame.services.bounded_executor,
+        store_selection=frame.services.store_selection,
     )
 
     return VerificationResult(

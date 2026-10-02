@@ -89,11 +89,43 @@ class DatamodelSourceConfig(BaseModel):
         return values
 
 
+class StoreCheckConfig(BaseModel):
+    """An installed draft-check endpoint; credentials stay in the environment."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    url: str
+    profile: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    require_reasoning: bool = False
+    bearer_token_env: str | None = Field(
+        default=None, pattern=r"^[A-Z][A-Z0-9_]{0,119}$"
+    )
+
+    @field_validator("url")
+    @classmethod
+    def credential_free_endpoint(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or any(character.isspace() for character in value)
+        ):
+            raise ValueError("store URL must be HTTP(S), without credentials or query")
+        return value
+
+
 class ProjectConfig(BaseModel):
     """Installed project configuration; selecting an ID never grants data access."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
+    store_check: StoreCheckConfig | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     researchspace: ResearchSpaceConfig | None = Field(
         default=None, exclude_if=lambda value: value is None
     )

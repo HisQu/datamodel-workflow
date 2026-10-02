@@ -89,6 +89,7 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
         shape_modules=context.shape_modules,
         evidence_requirements=policy(frame),
         bounded_executor=frame.services.bounded_executor,
+        store_selection=frame.services.store_selection,
     ).report
 
 

@@ -5,7 +5,7 @@ from datamodel_workflow.runtime.bounded_execution import run_bounded
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
-from datamodel_workflow.runtime.settings.deployment import load_export_bearer_token
+from datamodel_workflow.runtime.settings.deployment import load_bearer_token
 from datamodel_workflow.core.errors import ResourceNotFound
 from ..export.config import ExportConfig
 from ..export.errors import ExportWriteDenied
@@ -51,7 +51,7 @@ def export_service(
             raise ExportWriteDenied("export destination write access denied")
         headers = {}
         if target.bearer_token_env is not None:
-            token = load_export_bearer_token(target, environ=environ)
+            token = load_bearer_token(target.bearer_token_env, environ=environ)
             if token is None:
                 raise ExportWriteDenied("export destination credentials unavailable")
             headers["Authorization"] = "Bearer " + token.get_secret_value()

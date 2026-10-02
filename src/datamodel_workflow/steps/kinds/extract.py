@@ -119,7 +119,11 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
                 utf8_sha256(proposal.abox),
             ),
         )
-        report = run_check(checked, bounded_executor=frame.services.bounded_executor)
+        report = run_check(
+            checked,
+            bounded_executor=frame.services.bounded_executor,
+            store_selection=frame.services.store_selection,
+        )
         issues.extend(contract_issues(report))
         if report.shape_syntax.status != "passed" or report.shacl.status != "passed":
             issues.append(

@@ -99,6 +99,7 @@ from .pipeline_storage import PipelineStore
 from .prompt_repository import read_pinned_prompt
 from .pipeline_acceptance import PipelineAcceptance, build_result_resolver
 from .pipeline_results import frozen_source_references
+from .store_check import configured_store_selection
 
 
 class PrepareCommand(FrozenModel):
@@ -728,6 +729,12 @@ class PipelineExecutor:
                 )
 
         await check_access()
+        try:
+            store = await asyncio.to_thread(
+                configured_store_selection, self.project.store_check, prepared.scope
+            )
+        except InvalidRequest as error:
+            raise RunNeedsInput(error.code) from error
         needs_provider = requires_provider(
             prepared.steps[len(resume) :], self.registry, prepared.automation
         )
@@ -750,6 +757,7 @@ class PipelineExecutor:
             build_provider_execution(service, credentials, check_access),
             StepServices(
                 run_bounded,
+                store_selection=store,
                 result_check=results.checker(prepared.scope),
                 accept=self.acceptance
                 or PipelineAcceptance(

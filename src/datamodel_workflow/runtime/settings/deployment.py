@@ -10,7 +10,6 @@ from typing import Any, Literal
 from pydantic import ValidationError, field_validator
 from pydantic_settings import SettingsError
 from ...corpus.imports.config import MongoConnection
-from ...export.config import ExportTarget
 
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -308,15 +307,12 @@ def load_corpus_source_uri(
     return SecretStr(value) if value else None
 
 
-def load_export_bearer_token(
-    target: ExportTarget, *, environ: Mapping[str, str] | None = None
+def load_bearer_token(
+    variable: str | None, *, environ: Mapping[str, str] | None = None
 ) -> SecretStr | None:
+    """Resolve only the selected credential name, without serializing its value."""
     source = os.environ if environ is None else environ
-    value = (
-        source.get(target.bearer_token_env)
-        if target.bearer_token_env is not None
-        else None
-    )
+    value = source.get(variable) if variable is not None else None
     return (
         SecretStr(value) if value and "\r" not in value and "\n" not in value else None
     )

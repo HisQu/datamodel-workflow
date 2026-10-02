@@ -13,6 +13,22 @@ from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
 
+def _validate_shape_metadata(shapes: str) -> None:
+    """Check SHACL-SHACL independently of a store's shape compilation flag."""
+    from pyshacl.entrypoints import meta_validate
+    from pyshacl.errors import ReportableRuntimeError, ValidationFailure
+
+    graph = Graph().parse(data=shapes, format="nt")
+    try:
+        conforms, result, report = meta_validate(
+            graph, inference="none", do_owl_imports=False, advanced=False
+        )
+    except ReportableRuntimeError as error:
+        raise ValueError(f"invalid SHACL graph: {str(error)[:10_000]}") from error
+    if isinstance(result, ValidationFailure) or not conforms:
+        raise ValueError(f"invalid SHACL graph: {str(report)[:10_000]}")
+
+
 def _validate_shacl_graphs(
     data: str, subclasses: str, shapes: str
 ) -> tuple[bool, str, bool]:

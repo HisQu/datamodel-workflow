@@ -9,6 +9,7 @@ from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.execution import BoundedExecutor
+from datamodel_workflow.validation.store_execution import StoreSelection
 
 
 class StepResult(FrozenModel):
@@ -31,6 +32,8 @@ class StepServices:
     result_check: Callable[[StepResult, StepFrame], Awaitable[StageReport]] | None = (
         None
     )
+
+    store_selection: StoreSelection | None = None
 
 
 @dataclass(frozen=True)

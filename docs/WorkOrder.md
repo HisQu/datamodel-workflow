@@ -371,6 +371,13 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Store-check recording (2026-10-03): model/extraction checks retain validity and issues,
+but discard the full check report; verification results retain it. External evidence
+therefore needs one shared checkpoint/check-report contract, not per-step wrappers.
+Proposal: extend that recording contract to preserve successful store evidence for
+every checked result. This requires an agreed schema/generated-client change;
+the current wiring preserves the existing HTTP contract and makes no such claim.
+
 Part C stop-rule (2026-10-02): two bounded ownership/reuse audits leave +57 net lines
 (backend -48 lines, +23 statements); runtime 18,094 lines and 15 root modules remain.
 Authentication/source I/O now has honest owners; relocating it cannot meet the 9,000-line aim.

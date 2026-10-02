@@ -28,7 +28,7 @@ from .models import (
     StoreLimits,
     ValidationInput,
 )
-from .shacl import _validate_shacl_graphs
+from .shacl import _validate_shacl_graphs, _validate_shape_metadata
 
 StoreOperation = Literal["shacl", "query", "reasoning"]
 
@@ -100,6 +100,7 @@ class StoreSelection:
     semantics_id: str
     execute: DraftStoreExecutor
     require_reasoning: bool = False
+    max_seconds: float | None = None
 
 
 class StoreCommandError(ValueError):
@@ -168,7 +169,11 @@ class SelectedStoreExecutor:
     def _limits(self, seconds: float) -> StoreLimits:
         policy = self.value.policy
         return StoreLimits(
-            min(seconds, policy.max_seconds), policy.max_results, policy.max_triples
+            min(seconds, policy.max_seconds, self.selection.max_seconds)
+            if self.selection.max_seconds is not None
+            else min(seconds, policy.max_seconds),
+            policy.max_results,
+            policy.max_triples,
         )
 
     def __call__[T](
@@ -182,6 +187,14 @@ class SelectedStoreExecutor:
     ) -> T:
         if function is _validate_shacl_graphs:
             data, schema, shapes = cast(tuple[str, str, str], args)
+            # The protocol flag means the backend compiled the shapes. It does
+            # not establish SHACL-SHACL conformance, which remains a local check.
+            self.local(
+                _validate_shape_metadata,
+                (shapes,),
+                seconds=seconds,
+                label="SHACL shape metadata",
+            )
             reply = self._execute(
                 "shacl", self._limits(seconds), ActiveStoreInputs(data, schema, shapes)
             )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datamodel_workflow.core.execution import BoundedExecutor
+from datamodel_workflow.validation.store_execution import StoreSelection
 
 from datamodel_workflow.core.errors import InvalidRequest
 
@@ -123,6 +124,7 @@ def check_candidate(
     shape_modules: tuple[RdfInput, ...] = (),
     evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
     bounded_executor: BoundedExecutor,
+    store_selection: StoreSelection | None = None,
 ) -> CandidateCheck:
     """Current ABox CQs lack an oracle; reviewed regression expectations stay intact.
 
@@ -233,6 +235,7 @@ def check_candidate(
             shapes_origin=f"proposal:{revision}",
         ),
         bounded_executor=bounded_executor,
+        store_selection=store_selection,
     )
     issues.extend(contract_issues(contracts))
     return CandidateCheck(

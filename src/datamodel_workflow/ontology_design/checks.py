@@ -30,7 +30,7 @@ def contract_issues(report: ContractReport) -> tuple[Issue, ...]:
             sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.comparison"] = (
                 cq.comparison
             )
-    return tuple(
+    issues = tuple(
         Issue(
             code="contract_check_failed",
             location=name,
@@ -38,4 +38,13 @@ def contract_issues(report: ContractReport) -> tuple[Issue, ...]:
         )
         for name, section in sections.items()
         if section.status in {"failed", "unavailable"}
+    )
+    return issues + tuple(
+        Issue(
+            code=evidence.code or "contract_check_failed",
+            location=f"store.{evidence.operation}.{index}",
+            message="; ".join((evidence.outcome.detail, *evidence.outcome.issues)),
+        )
+        for index, evidence in enumerate(report.store_evidence)
+        if evidence.outcome.blocking
     )

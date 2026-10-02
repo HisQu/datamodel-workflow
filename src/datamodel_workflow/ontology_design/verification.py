@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datamodel_workflow.core.execution import BoundedExecutor
+from datamodel_workflow.validation.store_execution import StoreSelection
 
 from datamodel_workflow.core.errors import IntegrityViolation
 
@@ -101,6 +102,7 @@ def verify_abox(
     edit: DraftEditScope,
     shape_modules: tuple[RdfInput, ...],
     bounded_executor: BoundedExecutor,
+    store_selection: StoreSelection | None = None,
 ) -> VerificationArtifact:
     """A computed failing report is evidence, while malformed bindings are errors."""
     if base.manifest_json is None or base.policy.require_reviewed:
@@ -185,7 +187,9 @@ def verify_abox(
         shapes_origin="draft-verification",
     )
     report, applicable = run_check_with_applicability(
-        check_input, bounded_executor=bounded_executor
+        check_input,
+        bounded_executor=bounded_executor,
+        store_selection=store_selection,
     )
     candidate_tree = check_input.candidate_tree_sha256
     assert candidate_tree is not None

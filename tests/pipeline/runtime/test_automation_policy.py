@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.ontology_branches import BranchNotFoundError
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
@@ -229,7 +230,7 @@ async def test_executor_resolves_provider_only_for_automatic_ai(manual):
 
     executor = PipelineExecutor(
         REGISTRY,
-        project=SimpleNamespace(),
+        project=ProjectConfig(),
         connections=SimpleNamespace(),
         usage=SimpleNamespace(),
         access=SimpleNamespace(

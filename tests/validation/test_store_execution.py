@@ -7,105 +7,78 @@ from pydantic import TypeAdapter
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.rdf.graphs import RdfInput
 from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.models import (
-    CompetencyQuestion,
     DatasetCheckReport,
     ExpectedAnswer,
     RegressionFixture,
     RdfTerm,
     StoreLimits,
-    ValidationInput,
 )
 from datamodel_workflow.validation.store_execution import (
-    StoreCapabilities,
-    StoreReply,
     StoreRequest,
-    StoreSelection,
 )
 
-
-def rdf(path, text):
-    content = text.encode()
-    return RdfInput(path, content, digest(content))
+from tests.support.store_check import cq, local, rdf, reply, selection, value
 
 
-def value(*queries):
-    return ValidationInput(
-        "a" * 64,
-        (rdf("core.ttl", "<urn:Person> a <http://www.w3.org/2002/07/owl#Class> ."),),
-        rdf("sample.ttl", "<urn:one> a <urn:Person> ."),
-        rdf(
+def test_store_shape_compilation_does_not_replace_shacl_shacl_validation():
+    calls = []
+
+    def execute(request):
+        calls.append(request)
+        return reply(request, shacl_meta_validated=True)
+
+    malformed = replace(
+        value(),
+        shapes=rdf(
             "shapes.ttl",
-            "@prefix sh: <http://www.w3.org/ns/shacl#> . <urn:shape> a sh:NodeShape; sh:targetClass <urn:Person>; sh:class <urn:Person> .",
+            "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+            "<urn:shape> a sh:NodeShape; sh:targetClass <urn:Person>; "
+            'sh:minCount "not an integer" .',
         ),
-        tuple(queries),
     )
-
-
-def cq(identity, query, expected):
-    return CompetencyQuestion(
-        identity,
-        "question",
-        "fixture",
-        "v1",
-        "core",
-        "document",
-        query,
-        expected=expected,
+    report = run_check(
+        malformed, bounded_executor=local, store_selection=selection(execute)
     )
+    assert report.blocking
+    assert report.shape_syntax.status == "failed"
+    assert "invalid SHACL graph" in report.shape_syntax.detail
+    assert calls == []
 
 
-def local(function, args, **options):
-    assert function.__name__ not in {"_validate_shacl_graphs", "_evaluate_query"}, (
-        "local evaluation would duplicate selected store execution"
+def test_valid_store_shapes_have_independent_local_meta_validation():
+    local_calls = []
+
+    def metadata_executor(function, args, **options):
+        local_calls.append(function.__name__)
+        return local(function, args, **options)
+
+    report = run_check(
+        value(), bounded_executor=metadata_executor, store_selection=selection(reply)
     )
-    return function(*args, **(options.get("kwargs") or {}))
+    assert not report.blocking
+    assert "_validate_shape_metadata" in local_calls
+    assert "_validate_shacl_graphs" not in local_calls
+    assert report.shape_syntax.detail == "SHACL graph parsed and meta-validated"
 
 
-def reply(request, **changes):
-    fields = dict(
-        operation=request.operation,
-        request_sha256=request.request_sha256,
-        scope=request.scope,
-        build_id=request.build_id,
-        semantics_id=request.semantics_id,
-        profile=request.profile,
-        input_hashes=dict(request.input_hashes),
-        effective_limits=request.limits,
-        terminal_status="completed",
-        complete=True,
+def test_declared_store_time_limit_caps_policy_limit():
+    calls = []
+
+    def execute(request):
+        calls.append(request)
+        return reply(request)
+
+    report = run_check(
+        value(),
+        bounded_executor=local,
+        store_selection=selection(execute, max_seconds=0.5),
     )
-    if request.operation == "shacl":
-        fields.update(
-            shacl_conforms=True, shacl_applicable=True, shacl_meta_validated=True
-        )
-    elif request.operation == "query":
-        if request.active.query.text.startswith("SELECT"):
-            fields["observed_rows"] = ()
-        else:
-            fields["observed_ask"] = False
-    else:
-        fields["logical_consistent"] = True
-    return StoreReply(**fields).model_copy(update=changes)
-
-
-def selection(execute, **changes):
-    base = StoreSelection(
-        StoreCapabilities(
-            operations=frozenset({"query", "shacl", "reasoning"}),
-            profiles=frozenset({"fixture-profile"}),
-            semantics=frozenset({"fixture-semantics"}),
-            build_id="fixture-build-v1",
-        ),
-        ThreadScope(project_id="one", owner_id="alice"),
-        "fixture-profile",
-        "fixture-semantics",
-        execute,
-    )
-    return replace(base, **changes)
+    assert not report.blocking
+    assert calls[0].limits.max_seconds == 0.5
+    assert report.store_evidence[0].effective_limits.max_seconds == 0.5
 
 
 def test_false_and_empty_answers_use_one_selected_executor_and_one_oracle():

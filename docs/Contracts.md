@@ -480,7 +480,42 @@ store integration. A backend must declare and satisfy the capabilities a run req
 selection contract: operation, project/owner, frozen input hashes, build, semantics,
 profile and resource limits must match terminal, complete replies. The shared checker
 keeps its existing answer comparator; missing or incomplete required checks block.
-Real backend transport remains an independently installed adapter.
+`runtime/store_check.py` supplies the HTTP adapter for `dmw-store-check/1`.
+**NRESE implements this protocol at `/api/v1/draft-check`**, with capability
+discovery at `/api/v1/draft-check/capabilities` (OWL-RS branch
+`feature/dmw-draft-check`). Its `shacl_meta_validated` flag means the shapes were
+well-formed when compiled; it does **not** mean SHACL-SHACL validation. DMW retains
+a separate bounded local SHACL-SHACL check before remote conformance execution.
+
+An optional `project.store_check` selects a store for pipeline validation:
+
+```yaml
+project:
+  store_check:
+    url: http://127.0.0.1:7878
+    profile: owl2-rl
+    require_reasoning: true
+    bearer_token_env: STORE_CHECK_TOKEN
+```
+
+The URL and profile above are examples; the configured backend must declare the
+profile and operations. Omit `bearer_token_env` for an endpoint without bearer
+authentication. Only the variable **name** is configuration; its value stays
+in the worker environment. A configured missing credential or unavailable store
+blocks the run; there is no silent offline fallback.
+
+Runtime builds one selection when the worker starts or resumes a run and passes it
+through `StepServices` to model, extraction and ABox verification, including the
+ontology-design full checks and checks after human edits. Checks within that
+execution share the declared build, semantics and profile; returned check reports
+bind exact input identity and effective limits. Verification results persist these
+reports; model/extraction steps currently retain their validity and issues only
+(the shared recording extension is proposed in WorkOrder §9).
+A resume rediscovers the declaration; completed
+steps are retained, and their recorded evidence is not replaced. Requests respect
+both DMW's limits and the store's declared maximum duration. Without this setting,
+validation remains entirely offline. Publication and accepted-dataset rechecks
+retain their existing local checker; accepted writes still use `ExportDestination`.
 
 ---
 

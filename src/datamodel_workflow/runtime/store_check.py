@@ -11,12 +11,16 @@ already classifies: `TimeoutError` as a timeout, `OSError` as an unavailable sto
 from __future__ import annotations
 
 from dataclasses import asdict
+from collections.abc import Mapping
 from typing import Any
 
 import requests
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.projects.config import StoreCheckConfig
+from datamodel_workflow.runtime.settings.deployment import load_bearer_token
 from datamodel_workflow.validation.rdf import load_graphs
 from datamodel_workflow.validation.store_execution import (
     StoreCapabilities,
@@ -41,7 +45,7 @@ class DeclaredCapabilities(BaseModel):
     profiles: tuple[str, ...]
     semantics: tuple[str, ...]
     build_id: str
-    max_seconds: float
+    max_seconds: float = Field(gt=0, allow_inf_nan=False)
 
     def capabilities(self) -> StoreCapabilities:
         return StoreCapabilities.model_validate(
@@ -88,7 +92,7 @@ def fetch_capabilities(
 ) -> DeclaredCapabilities:
     """The store's declaration; a store of another protocol is refused."""
     response = _send(
-        session or requests.Session(),
+        session or requests,
         "GET",
         base_url.rstrip("/") + CAPABILITIES_PATH,
         timeout=timeout,
@@ -147,7 +151,7 @@ class HttpStoreExecutor:
     ) -> None:
         self.url = base_url.rstrip("/") + CHECK_PATH
         self.token = token
-        self.session = session or requests.Session()
+        self.session = session or requests
 
     def __call__(self, request: StoreRequest) -> StoreReply:
         response = _send(
@@ -188,4 +192,44 @@ def store_selection(
         semantics_id=semantics_id,
         execute=HttpStoreExecutor(base_url, token=token, session=session),
         require_reasoning=require_reasoning,
+        max_seconds=declared.max_seconds,
     )
+
+
+def configured_store_selection(
+    config: StoreCheckConfig | None,
+    scope: ThreadScope,
+    *,
+    environ: Mapping[str, str] | None = None,
+) -> StoreSelection | None:
+    """Resolve one run's optional check adapter; configured failures never go offline."""
+    if config is None:
+        return None
+    token = load_bearer_token(config.bearer_token_env, environ=environ)
+    if config.bearer_token_env is not None and token is None:
+        raise InvalidRequest(
+            "Store-check credential is unavailable", code="validation.store.credentials"
+        )
+    try:
+        return store_selection(
+            config.url,
+            scope,
+            profile=config.profile,
+            require_reasoning=config.require_reasoning,
+            token=token.get_secret_value() if token is not None else None,
+        )
+    except TimeoutError:
+        raise InvalidRequest(
+            "Store-check capability discovery timed out",
+            code="validation.store.timeout",
+        ) from None
+    except OSError:
+        raise InvalidRequest(
+            "Store-check capability discovery is unavailable",
+            code="validation.store.unavailable",
+        ) from None
+    except ValueError:
+        raise InvalidRequest(
+            "Store-check capability declaration is invalid",
+            code="validation.store.reply_invalid",
+        ) from None

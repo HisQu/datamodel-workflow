@@ -1,5 +1,13 @@
 """Validation inputs for store-check tests: a person, its shapes and competency queries."""
 
+from dataclasses import replace
+
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.validation.store_execution import (
+    StoreCapabilities,
+    StoreReply,
+    StoreSelection,
+)
 from datamodel_workflow.rdf.graphs import RdfInput
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.models import CompetencyQuestion, ValidationInput
@@ -45,3 +53,46 @@ def local(function, args, **options):
         "local evaluation would duplicate selected store execution"
     )
     return function(*args, **(options.get("kwargs") or {}))
+
+
+def reply(request, **changes):
+    fields = dict(
+        operation=request.operation,
+        request_sha256=request.request_sha256,
+        scope=request.scope,
+        build_id=request.build_id,
+        semantics_id=request.semantics_id,
+        profile=request.profile,
+        input_hashes=dict(request.input_hashes),
+        effective_limits=request.limits,
+        terminal_status="completed",
+        complete=True,
+    )
+    if request.operation == "shacl":
+        fields.update(
+            shacl_conforms=True, shacl_applicable=True, shacl_meta_validated=True
+        )
+    elif request.operation == "query":
+        if request.active.query.text.startswith("SELECT"):
+            fields["observed_rows"] = ()
+        else:
+            fields["observed_ask"] = False
+    else:
+        fields["logical_consistent"] = True
+    return StoreReply(**fields).model_copy(update=changes)
+
+
+def selection(execute, **changes):
+    base = StoreSelection(
+        StoreCapabilities(
+            operations=frozenset({"query", "shacl", "reasoning"}),
+            profiles=frozenset({"fixture-profile"}),
+            semantics=frozenset({"fixture-semantics"}),
+            build_id="fixture-build-v1",
+        ),
+        ThreadScope(project_id="one", owner_id="alice"),
+        "fixture-profile",
+        "fixture-semantics",
+        execute,
+    )
+    return replace(base, **changes)
