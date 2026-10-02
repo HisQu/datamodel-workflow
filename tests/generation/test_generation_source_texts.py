@@ -7,11 +7,9 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.corpus.sources import (
     SourceRecord,
-    accepted_current_texts,
     load_current_documents,
 )
 from datamodel_workflow.runtime.corpus.sources import RgCorpusSource
-from datamodel_workflow.core.text_references import document_reference
 
 
 class Cursor:
@@ -38,57 +36,16 @@ class Collection:
         return Cursor(self.rows)
 
 
-def _doc(identifier, text):
-    from datamodel_workflow.core.content_hash import utf8_sha256
-
-    return document_reference(
-        project_id="rg",
-        corpus_id="rg",
-        document_id=identifier,
-        revision=utf8_sha256(text),
-        text=text,
-    )
-
-
-@pytest.mark.asyncio
-async def test_only_current_eligible_revisions_are_returned_in_one_read():
-    first, stale, foreign = (
-        _doc("a", "Head\nPart"),
-        _doc("b", "old"),
-        document_reference(
-            project_id="other",
-            corpus_id="rg",
-            document_id="c",
-            revision="r",
-            text="secret",
-        ),
-    )
-    collection = Collection(
-        [
-            {"id": "a", "header": "Head", "subentries": ["Part"]},
-            {"id": "b", "header": "new", "subentries": []},
-        ]
-    )
-    loaded = await accepted_current_texts(
-        RgCorpusSource(collection),
-        (first, stale, foreign),
-        project_id="rg",
-        corpus_id="rg",
-    )
-    assert loaded == {first: "Head\nPart"}
-    assert len(collection.calls) == 1
-    assert collection.calls[0][0] == {"id": {"$in": ["a", "b"]}}
-
-
 @pytest.mark.asyncio
 async def test_duplicate_or_unrequested_raw_source_fails_closed():
     collection = Collection([{"id": "outside", "header": "x", "subentries": []}])
     with pytest.raises(IntegrityViolation) as failure:
-        await accepted_current_texts(
+        await load_current_documents(
             RgCorpusSource(collection),
-            (_doc("a", "x"),),
+            ["a"],
             project_id="rg",
             corpus_id="rg",
+            max_characters=1000,
         )
     assert failure.value.code == "integrity_violation"
 
@@ -147,22 +104,6 @@ async def test_non_rg_record_uses_supplied_revision_and_exact_unicode_sections()
     assert reference.revision == "upstream-release-7"
     assert reference.text_sha256 == _hash("Head\r\n🧾\ne\u0301 value")
     assert parts == ("Head\r\n🧾", "e\u0301 value")
-    assert await accepted_current_texts(
-        source,
-        (reference,),
-        project_id="finance",
-        corpus_id="reports",
-    ) == {reference: "Head\r\n🧾\ne\u0301 value"}
-    old = reference.model_copy(update={"revision": "upstream-release-6"})
-    assert (
-        await accepted_current_texts(
-            source,
-            (old,),
-            project_id="finance",
-            corpus_id="reports",
-        )
-        == {}
-    )
 
 
 @pytest.mark.asyncio

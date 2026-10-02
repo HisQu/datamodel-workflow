@@ -9,9 +9,7 @@ import pytest
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.corpus.sources import accepted_current_texts
 from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
-from datamodel_workflow.core.text_references import DocumentRef
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)
@@ -140,13 +138,6 @@ async def test_rg_first_read_bootstrap_preview_save_reload_and_old_refs(
 
     current = await service.read_current_many((identifier,))
     assert current[identifier].revision == corrected["revision"]
-    old_ref = DocumentRef.model_validate(baseline)
-    assert (
-        await accepted_current_texts(
-            service, (old_ref,), project_id="rg", corpus_id="rg"
-        )
-        == {}
-    )
 
 
 @pytest.mark.integration

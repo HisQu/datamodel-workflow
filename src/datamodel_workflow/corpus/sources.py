@@ -104,41 +104,6 @@ async def load_current_documents(
     }
 
 
-async def accepted_current_texts(
-    source: CorpusSource,
-    accepted: Sequence[DocumentRef],
-    *,
-    project_id: str,
-    corpus_id: str,
-) -> dict[DocumentRef, str]:
-    """Only currently matching accepted revisions are eligible as examples."""
-    if len(accepted) > 10000:
-        raise InvalidRequest(
-            "accepted source batch exceeds 10000 documents",
-            code="corpus.source.accepted_batch_limit",
-        )
-    scoped = tuple(
-        reference
-        for reference in accepted
-        if reference.project_id == project_id and reference.corpus_id == corpus_id
-    )
-    if not scoped:
-        return {}
-    current = await load_current_documents(
-        source,
-        sorted({reference.document_id for reference in scoped}),
-        project_id=project_id,
-        corpus_id=corpus_id,
-        max_characters=None,
-    )
-    expected = set(scoped)
-    return {
-        document: "\n".join(sections)
-        for document, sections in current.values()
-        if document in expected
-    }
-
-
 def literal_document_id(document_id: str) -> str:
     """Preserve source IDs for adapters with no aliases."""
     return document_id
