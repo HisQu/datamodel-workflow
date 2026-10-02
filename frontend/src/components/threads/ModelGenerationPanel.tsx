@@ -43,7 +43,8 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
   const linkedIds = useMemo(() => thread.documents.map(document => document.document_id), [thread.documents]);
   useEffect(() => setSelectedIds(ids => ids.filter(id => linkedIds.includes(id))), [linkedIds]);
   const ordered = useMemo(() => [...items].sort((a, b) => a.sequence - b.sequence), [items]);
-  const latestMessage = [...ordered].reverse().find(item => item.type === "user_message");
+  const latestMessage = [...ordered].reverse().find(
+    (item): item is Extract<ThreadItem, { type: "user_message" }> => item.type === "user_message");
   const currentDraft = ordered.find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
   const runLabel = currentDraft ? t("threads.runRevisedWorkflow") : t("threads.runWorkflow");
   const latestAttempt = [...ordered].reverse().find(item => item.type === "attempt");
