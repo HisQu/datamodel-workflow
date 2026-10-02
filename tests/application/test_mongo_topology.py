@@ -128,7 +128,7 @@ def worker_dependencies(monkeypatch, hello):
     from datamodel_workflow.runtime.settings import bootstrap as env
     from datamodel_workflow.runtime import bounded_execution
     from datamodel_workflow.runtime import pipeline, snapshots
-    from datamodel_workflow.threads import worker
+    from datamodel_workflow.runtime import worker_lock
 
     from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 
@@ -159,7 +159,7 @@ def worker_dependencies(monkeypatch, hello):
     close = AsyncMock()
     monkeypatch.setattr(database_connector, "close_mongo_client", close)
     monkeypatch.setattr(snapshots, "close_snapshot_source", Mock())
-    monkeypatch.setattr(worker, "singleton_lock", lambda _path: nullcontext())
+    monkeypatch.setattr(worker_lock, "singleton_lock", lambda _path: nullcontext())
     service = AsyncMock()
     monkeypatch.setattr(pipeline, "build_pipeline_runtime", service)
     return configured, service, close

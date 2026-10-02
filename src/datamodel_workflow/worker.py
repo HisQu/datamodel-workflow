@@ -48,7 +48,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     installed_provider_credentials = installation_credentials()
     from .runtime.demo import demo_completion_factory
     from .runtime.snapshots import close_snapshot_source
-    from .threads.worker import singleton_lock
+    from .runtime.worker_lock import singleton_lock
     from .threads.pipeline import PipelineWorker
     from .threads.work_scheduler import WorkScheduler, WorkSource
     from .runtime.corpus.imports.service import ImportService
