@@ -13,6 +13,19 @@ import pytest
 from scripts import local_wp2
 
 
+@pytest.mark.parametrize("name", ["SYSTEMDRIVE", "SystemDrive", "systemdrive"])
+def test_windows_children_retain_the_system_drive_without_inheriting_secrets(
+    monkeypatch, tmp_path, name
+):
+    monkeypatch.setenv(name, "Z:")
+    monkeypatch.setenv("PRIVATE_TEST_TOKEN", "private")
+    environment = local_wp2.runtime_environment(tmp_path)
+    assert {key.upper(): value for key, value in environment.items()}[
+        "SYSTEMDRIVE"
+    ] == "Z:"
+    assert "PRIVATE_TEST_TOKEN" not in environment
+
+
 def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tmp_path):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
