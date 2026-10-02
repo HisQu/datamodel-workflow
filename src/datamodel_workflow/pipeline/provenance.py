@@ -9,7 +9,7 @@ from datamodel_workflow.provenance.assertion_evidence import (
     RecordedAssertionArtifact,
     emit_assertion_provenance,
 )
-from datamodel_workflow.core.completion import CallRecord
+from datamodel_workflow.core.completion import CallRecord, RunnerFacts
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.content_hash import canonical_json
 from datamodel_workflow.provenance.recorded_events import (
@@ -32,16 +32,20 @@ from datamodel_workflow.steps.registry import StepRegistry
 # shaped a result is a used entity; transport facts stay on the call record.
 # Raising the schema changes identities of new records only; old runs rebuild
 # from their own recorded values and keep their IRIs.
-AGENT_IDENTITY_SCHEMA = 1
-DMW_IDENTITY_FIELDS = ("version", "revision", "modified")
-MODEL_IDENTITY_FIELDS = (
-    "provider",
-    "connection_mode",
-    "requested_model",
-    "provider_model",
-    "cli_name",
-    "cli_version",
-)
+AGENT_IDENTITY_FIELDS = {
+    1: {
+        "dmw": ("version", "revision", "modified"),
+        "model": (
+            "provider",
+            "connection_mode",
+            "requested_model",
+            "provider_model",
+            "cli_name",
+            "cli_version",
+        ),
+        "runner": ("connect_version", "device_id"),
+    },
+}
 # Result kinds whose payload carries an ABox with per-assertion source evidence.
 EVIDENCED_RESULTS = ("model", "extraction")
 # The status a human or automatic decision sets on its target; nothing is deleted.
@@ -114,30 +118,47 @@ def _exchanges(
         graph.add((exchange, PROV.wasDerivedFrom, facts))
 
 
-def dmw_identity(software: SoftwareRevision | None) -> dict[str, object]:
-    values = software.model_dump() if software is not None else {}
+def _agent_identity(
+    role: str, schema: int, values: dict[str, object]
+) -> dict[str, object]:
+    """Existing field-table versions remain unchanged when a new schema is added."""
     return {
-        "schema": AGENT_IDENTITY_SCHEMA,
-        "role": "dmw",
-        **{name: values.get(name) for name in DMW_IDENTITY_FIELDS},
+        "schema": schema,
+        "role": role,
+        **{name: values.get(name) for name in AGENT_IDENTITY_FIELDS[schema][role]},
     }
+
+
+def dmw_identity(software: SoftwareRevision | None) -> dict[str, object]:
+    return _agent_identity(
+        "dmw",
+        software.identity_schema if software is not None else 1,
+        software.model_dump() if software is not None else {},
+    )
 
 
 def model_identity(call: CallRecord) -> dict[str, object]:
     client = call.client
-    values = {
-        "provider": call.provider,
-        "connection_mode": call.connection_mode,
-        "requested_model": call.requested_model,
-        "provider_model": call.provider_model,
-        "cli_name": client.cli_name if client is not None else None,
-        "cli_version": client.cli_version if client is not None else None,
-    }
-    return {
-        "schema": AGENT_IDENTITY_SCHEMA,
-        "role": "model",
-        **{name: values[name] for name in MODEL_IDENTITY_FIELDS},
-    }
+    return _agent_identity(
+        "model",
+        call.identity_schema,
+        {
+            **call.model_dump(),
+            "cli_name": client.cli_name if client is not None else None,
+            "cli_version": client.cli_version if client is not None else None,
+        },
+    )
+
+
+def _runner_agent(
+    graph: Graph, project: str, runner: RunnerFacts, schema: int
+) -> URIRef:
+    return software_agent(
+        graph,
+        project,
+        _agent_identity("runner", schema, runner.model_dump()),
+        f"DMW Connect {runner.connect_version or 'unknown version'} ({runner.device_id})",
+    )
 
 
 def _dmw_agent(graph: Graph, project: str, software: SoftwareRevision | None) -> URIRef:
@@ -219,7 +240,7 @@ def _software_actors(
     action: URIRef,
     dmw: URIRef,
 ) -> tuple[URIRef, ...]:
-    """DMW acts for the run's owner; each model acts for DMW, per activity."""
+    """The recorded call delegates through its Connect runner when one was observed."""
     _delegate(
         graph, project, dmw, person(graph, project, prepared.scope.owner_id), action
     )
@@ -227,7 +248,14 @@ def _software_actors(
     for call in _recorded_calls(prepared, checkpoint):
         model = _model_agent(graph, project, call)
         graph.add((action, PROV.wasAssociatedWith, model))
-        _delegate(graph, project, model, dmw, action)
+        responsible = dmw
+        if call.runner is not None:
+            responsible = _runner_agent(
+                graph, project, call.runner, call.identity_schema
+            )
+            graph.add((action, PROV.wasAssociatedWith, responsible))
+            _delegate(graph, project, responsible, dmw, action)
+        _delegate(graph, project, model, responsible, action)
         graph.add((action, PROV.used, _generation_settings(graph, project, call)))
         models.append(model)
     return tuple(models)

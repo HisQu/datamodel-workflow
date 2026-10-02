@@ -17,8 +17,15 @@ from gta.completion import CompletionRequest, CompletionResponse, Credentials
 from gta.completion.models import response_from_dict
 from pymongo import ReturnDocument
 
+from datamodel_workflow.core.completion import RunnerFacts
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.runners.config import RunnerPolicy
+
+
+class LocalCompletionResponse(CompletionResponse):
+    """Server-recorded runner facts travel with this response through GTA."""
+
+    runner: RunnerFacts
 
 
 class ExecutionContextLike(Protocol):
@@ -186,7 +193,10 @@ class DispatchStore:
                     "$set": {
                         "session_id": session_id,
                         "session_expires_at": now + self.policy.online_ttl,
-                    }
+                    },
+                    # A reconnect can be a different Connect installation. Until
+                    # its heartbeat reports a version, this session is unknown.
+                    "$unset": {"connect_version": ""},
                 },
                 projection={"credential_hash": 0},
                 return_document=ReturnDocument.BEFORE,
@@ -224,6 +234,8 @@ class DispatchStore:
         device_id: str,
         session_id: str,
         providers: list[dict[str, Any]],
+        *,
+        connect_version: str | None = None,
     ) -> bool:
         now = _now()
         result = await self.devices.update_one(
@@ -239,6 +251,7 @@ class DispatchStore:
                     "session_expires_at": now + self.policy.online_ttl,
                     "last_seen_at": now,
                     "reported_providers": providers,
+                    "connect_version": connect_version,
                 }
             },
         )
@@ -342,6 +355,10 @@ class DispatchStore:
                     "status": "delivered",
                     "session_id": session_id,
                     "delivered_at": _now(),
+                    "runner": RunnerFacts(
+                        device_id=device_id,
+                        connect_version=device.get("connect_version"),
+                    ).model_dump(exclude_none=True),
                 }
             },
             return_document=ReturnDocument.AFTER,
@@ -479,7 +496,13 @@ class DispatchStore:
             if row is None:
                 raise RemoteOutcomeUnknown("remote_dispatch_missing")
             if row["status"] == "completed":
-                return response_from_dict(row["response"])
+                response = response_from_dict(row["response"])
+                if "runner" not in row:
+                    return response
+                return LocalCompletionResponse(
+                    **response.model_dump(),
+                    runner=RunnerFacts.model_validate(row["runner"]),
+                )
             if row["status"] in {"cancelled", "uncertain", "expired", "failed"}:
                 if row["status"] == "failed":
                     raise RemoteOutcomeUnknown(f"remote_{row['error_code']}")

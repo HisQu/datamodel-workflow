@@ -31,6 +31,20 @@ from fastapi.responses import RedirectResponse
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 
+def test_connect_distribution_version_is_observed_or_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    from importlib.metadata import PackageNotFoundError
+    from dmw_connect.client import _connect_version
+
+    monkeypatch.setattr("dmw_connect.client.version", lambda name: "0.9.3")
+    assert _connect_version() == "0.9.3"
+
+    def missing(name: str) -> str:
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr("dmw_connect.client.version", missing)
+    assert _connect_version() is None
+
+
 @pytest.fixture(autouse=True)
 def no_provider_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     class EmptyReporter:
@@ -195,7 +209,11 @@ async def test_pairing_exchanges_code_in_body_without_following_redirect() -> No
 
 
 @pytest.mark.asyncio
-async def test_websocket_heartbeat_then_policy_close_is_reconnectable() -> None:
+@pytest.mark.parametrize("connect_version", [None, "0.9.3"])
+async def test_websocket_heartbeat_then_policy_close_is_reconnectable(
+    monkeypatch: pytest.MonkeyPatch, connect_version: str | None,
+) -> None:
+    monkeypatch.setattr("dmw_connect.client._connect_version", lambda: connect_version)
     app = FastAPI()
     frames: list[dict[str, object]] = []
 
@@ -228,7 +246,8 @@ async def test_websocket_heartbeat_then_policy_close_is_reconnectable() -> None:
             )
     assert frames == [
         {"version": 1, "type": "authenticate", "credential": "b" * 40},
-        {"version": 1, "type": "heartbeat", "reported_providers": []},
+        {"version": 1, "type": "heartbeat", "reported_providers": [],
+         **({"connect_version": connect_version} if connect_version else {})},
     ]
 
 

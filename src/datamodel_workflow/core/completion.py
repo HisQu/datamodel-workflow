@@ -105,6 +105,13 @@ class ClientFacts(FrozenModel):
     cli_version: str | None = None
 
 
+class RunnerFacts(FrozenModel):
+    """The authenticated Connect device and distribution observed at delivery."""
+
+    device_id: str = Field(min_length=1)
+    connect_version: str | None = Field(default=None, min_length=1, max_length=80)
+
+
 class CompletionResponse(FrozenModel):
     message: Message
     usage: Usage = Field(default_factory=Usage)
@@ -113,6 +120,7 @@ class CompletionResponse(FrozenModel):
     provider_model: str | None = None
     request_id: str | None = None
     runtime_facts: ClientFacts | None = None
+    runner: RunnerFacts | None = None
 
 
 class CallRecord(FrozenModel):
@@ -122,6 +130,7 @@ class CallRecord(FrozenModel):
     provider reported. Values nobody reported stay None.
     """
 
+    identity_schema: Literal[1] = 1
     provider: str = Field(min_length=1)
     connection_mode: ConnectionMode
     requested_model: str = Field(min_length=1)
@@ -130,6 +139,7 @@ class CallRecord(FrozenModel):
     max_output_tokens: int | None = None
     sampling: SamplingSettings | None = None
     client: ClientFacts | None = None
+    runner: RunnerFacts | None = None
 
     @classmethod
     def observed(
@@ -144,4 +154,5 @@ class CallRecord(FrozenModel):
             max_output_tokens=request.max_output_tokens,
             sampling=response.sampling,
             client=response.runtime_facts,
+            runner=response.runner,
         )

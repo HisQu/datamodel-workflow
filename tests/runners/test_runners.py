@@ -472,17 +472,22 @@ def test_completion_transport_delivers_once_and_rejects_stale_result() -> None:
                             ],
                         },
                     ],
+                    "connect_version": "0.9.3",
                 }
             )
             assert socket.receive_json()["type"] == "heartbeat_ack"
             projection = portal.call(service.catalogue, "alice", issued["device_id"])
             assert projection["reported_providers"][0]["ready"] is True
-
             first = portal.start_task_soon(adapter.complete, request, None)
             complete = socket.receive_json()
             assert complete["type"] == "complete"
             assert complete["request"] == request.to_dict()
             assert "claim_token" not in complete and "owner_id" not in complete
+            portal.call(
+                service.devices.update_one,
+                {"_id": issued["device_id"]},
+                {"$set": {"connect_version": "0.9.4"}},
+            )
             socket.send_json(
                 {
                     "version": 1,
@@ -499,7 +504,10 @@ def test_completion_transport_delivers_once_and_rejects_stale_result() -> None:
                 "accepted": True,
                 "duplicate": False,
             }
-            assert first.result(timeout=5) == response
+            recorded = first.result(timeout=5)
+            assert recorded.message == response.message
+            assert recorded.runner.device_id == issued["device_id"]
+            assert recorded.runner.connect_version == "0.9.3"
             socket.send_json(
                 {
                     "version": 1,
@@ -606,7 +614,9 @@ async def test_expired_session_revoke_failure_and_stale_claim(
     assert issued is not None
     device_id = issued["device_id"]
     assert await service.claim_session(issued["credential"], "old")
-    assert await service.dispatch.touch_session("alice", device_id, "old", observations)
+    assert await service.dispatch.touch_session(
+        "alice", device_id, "old", observations, connect_version="0.9.3"
+    )
     lost_id = await service.dispatch.submit(Context(), device_id, request)
     assert (await service.dispatch.next_delivery("alice", device_id, "old"))[
         "request_id"
@@ -616,6 +626,22 @@ async def test_expired_session_revoke_failure_and_stale_claim(
         {"$set": {"session_expires_at": datetime(2000, 1, 1)}},
     )
     assert await service.claim_session(issued["credential"], "new")
+    # A call delivered before this session's first heartbeat must not inherit
+    # the previous installation's distribution version.
+    unknown_version_id = await service.dispatch.submit(Context(), device_id, request)
+    assert (await service.dispatch.next_delivery("alice", device_id, "new"))[
+        "request_id"
+    ] == unknown_version_id
+    assert await service.dispatch.accept_result(
+        "alice", device_id, "new", unknown_version_id, response.to_dict()
+    ) == (True, False)
+    recorded = await service.dispatch.wait(unknown_version_id)
+    assert recorded.runner.device_id == device_id
+    assert recorded.runner.connect_version is None
+    stored = await disposable_mongo.dmw_runner_dispatches.find_one(
+        {"_id": unknown_version_id}
+    )
+    assert stored["runner"] == {"device_id": device_id}
     assert (await disposable_mongo.dmw_runner_dispatches.find_one({"_id": lost_id}))[
         "status"
     ] == "uncertain"

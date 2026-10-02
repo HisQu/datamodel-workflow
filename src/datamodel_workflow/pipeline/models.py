@@ -90,6 +90,7 @@ class PreparedRun(FrozenModel):
 class SoftwareRevision(FrozenModel):
     """The DMW build that executed a step, observed once per process."""
 
+    identity_schema: Literal[1] = 1
     version: str | None = None
     revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     modified: bool | None = None

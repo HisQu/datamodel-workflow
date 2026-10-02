@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from functools import partial
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -23,6 +24,14 @@ from .dispatch import Dispatch, failure, parse_dispatch, run_dispatch
 from .providers import ProfileOptions, ProviderReporter, probe_observations, validate_gemini_profile_paths
 
 _LOG = logging.getLogger("dmw_connect")
+
+
+def _connect_version() -> str | None:
+    """Report the installed distribution; an unpackaged checkout stays unknown."""
+    try:
+        return version("dmw-connect")
+    except PackageNotFoundError:
+        return None
 
 
 @dataclass(frozen=True)
@@ -172,6 +181,7 @@ async def connect_once(
     executor = executor or partial(run_dispatch, **options.provider_options())
     reporter = ProviderReporter(partial(probe_observations, **options.provider_options()))
     authenticated = False
+    connect_version = _connect_version()
     try:
         async with _NoRedirectConnect(
             websocket_url(origin),
@@ -251,6 +261,8 @@ async def connect_once(
                     "type": "heartbeat",
                     "reported_providers": reporter.current(time.monotonic()),
                 }
+                if connect_version is not None:
+                    payload["connect_version"] = connect_version
                 try:
                     encoded = json.dumps(payload, allow_nan=False)
                 except (TypeError, ValueError):
@@ -259,13 +271,7 @@ async def connect_once(
                     _LOG.warning(
                         "Provider observations exceed gateway frame budget; reporting unknown"
                     )
-                    encoded = json.dumps(
-                        {
-                            "version": 1,
-                            "type": "heartbeat",
-                            "reported_providers": [],
-                        }
-                    )
+                    encoded = json.dumps({**payload, "reported_providers": []})
                 if len(encoded.encode("utf-8")) > frame_limit:
                     raise IncompatibleGatewayError(
                         "Gateway frame budget cannot fit a heartbeat"

@@ -16,89 +16,15 @@ from datamodel_workflow.core.completion import (
     SamplingSettings,
 )
 from datamodel_workflow.core.errors import IntegrityViolation
-from datamodel_workflow.pipeline.models import RecordedRun, SoftwareRevision
+from datamodel_workflow.pipeline.models import RecordedRun
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.pipeline.recording import verified_recorded_results
-from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.runtime import software_revision
-from datamodel_workflow.runtime.bounded_execution import run_bounded
-from datamodel_workflow.runtime.provider import GTAProvider, build_provider_execution
+from datamodel_workflow.runtime.provider import GTAProvider
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from datamodel_workflow.steps.models import HumanInput, StepServices
-from tests.pipeline.fixtures import (
-    accept_result,
-    model_response,
-    plan_response,
-    prepared,
-    scripted_service,
-)
+from tests.support.pipeline_recording import SOFTWARE, agents, completed_run, with_calls
 
 OA_ANNOTATION = URIRef("http://www.w3.org/ns/oa#Annotation")
-SOFTWARE = SoftwareRevision(version="1.1.0", revision="a" * 40, modified=False)
-
-
-async def completed_run(software=SOFTWARE):
-    value = await prepared(REGISTRY)
-    async with scripted_service(
-        [
-            'Header:\nEntities: [Person: "Alice"]\nSubentries:',
-            plan_response(),
-            model_response(),
-        ]
-    ) as service:
-
-        async def save(checkpoint):
-            return None
-
-        ports = RunPorts(
-            REGISTRY,
-            build_provider_execution(service),
-            StepServices(run_bounded, accept=accept_result),
-            save,
-            software=software,
-        )
-        paused = await run(value, ports)
-        human = {
-            "review": HumanInput(
-                step_id="review",
-                actor_id="owner",
-                reason="Checked",
-                payload={"decision": "accept"},
-            ),
-            "accept": HumanInput(
-                step_id="accept",
-                actor_id="owner",
-                reason="Accept",
-                payload={"operation_id": value.run_id + ":accept"},
-            ),
-        }
-        result = await run(value, ports, resume=paused.checkpoints, human_inputs=human)
-    assert result.status == "complete"
-    return value, result.checkpoints
-
-
-def agents(graph):
-    return {
-        str(graph.value(agent, DCTERMS.identifier)): agent
-        for agent in graph.subjects(RDF.type, PROV.SoftwareAgent)
-    }
-
-
-def with_calls(checkpoints, **changes):
-    """The same history with changed recorded call facts on every model call."""
-    return tuple(
-        item.model_copy(
-            update={
-                "calls": tuple(
-                    call.model_copy(
-                        update=changes(call) if callable(changes) else changes
-                    )
-                    for call in item.calls
-                )
-            }
-        )
-        for item in checkpoints
-    )
 
 
 @pytest.mark.asyncio

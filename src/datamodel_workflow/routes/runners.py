@@ -68,6 +68,7 @@ class Heartbeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: Literal[1]
     type: Literal["heartbeat"]
+    connect_version: str | None = Field(default=None, min_length=1, max_length=80)
     reported_providers: list[ProviderObservation] = Field(max_length=3)
 
 
@@ -118,7 +119,11 @@ async def _acknowledge_frame(
         heartbeat = Heartbeat.model_validate(frame)
         providers = [item.model_dump() for item in heartbeat.reported_providers]
         if not await runners.dispatch.touch_session(
-            owner_id, device_id, session_id, providers
+            owner_id,
+            device_id,
+            session_id,
+            providers,
+            connect_version=heartbeat.connect_version,
         ):
             return False
         await socket.send_json({"version": 1, "type": "heartbeat_ack"})
