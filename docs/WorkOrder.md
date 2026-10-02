@@ -371,6 +371,12 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Part C stop-rule (2026-10-02): two bounded ownership/reuse audits leave +57 net lines
+(backend -48 lines, +23 statements); runtime 18,094 lines and 15 root modules remain.
+Authentication/source I/O now has honest owners; relocating it cannot meet the 9,000-line aim.
+Proposal: review the remaining mixed roots and runtime target separately; no bulk moves or
+coverage cuts to manufacture savings. Targets stay open; proceed to Part D under the stop rule.
+
 GTA follow-ups from the live-test work order: schema-constrained structured output
 should prevent long JSON answers failing to parse at their source; DMW must not add
 JSON repair. Record GTA's reported `CompletionResponse.sampling` in checkpoints to
