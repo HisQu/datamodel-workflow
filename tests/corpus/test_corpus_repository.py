@@ -238,6 +238,29 @@ async def test_replay_after_other_writer_finishes_pending_and_advances(
     )
     assert replay.document == first.document
     assert (await repo.current(scope, "d")).document == later.document
+    assert await repo.read_operation_revision(scope, "d", "first") == first
+    assert await repo.read_operation_revision(scope, "d", "missing") is None
+    assert await repo.read_operation_revision(scope, "other", "first") is None
+    assert (
+        await repo.read_operation_revision(CorpusScope("other", "c"), "d", "first")
+        is None
+    )
+
+    def fail_after_candidate(step):
+        if step == "candidate":
+            raise injected_failure
+
+    with pytest.raises(RuntimeError):
+        await CorpusRepository(disposable_mongo, after_step=fail_after_candidate).save(
+            scope,
+            "d",
+            sections=("uncommitted",),
+            expected_revision=later.document.revision,
+            operation_id="staged",
+            author_id="a",
+            reason="fix",
+        )
+    assert await repo.read_operation_revision(scope, "d", "staged") is None
 
 
 @pytest.mark.integration

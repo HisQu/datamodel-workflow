@@ -51,6 +51,13 @@ def revision_storage_key(scope: CorpusScope, document_id: str, revision: str) ->
     )
 
 
+def operation_revision(scope: CorpusScope, document_id: str, operation_id: str) -> str:
+    """Identify the immutable source revision written by one save operation."""
+    return "edit-" + corpus_identity_sha256(
+        (scope.project_id, scope.corpus_id, document_id, operation_id)
+    )
+
+
 def validate_source_sections(
     sections: Sequence[str], maximum_sections: int, maximum_characters: int
 ) -> tuple[str, ...]:

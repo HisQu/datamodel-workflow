@@ -27,6 +27,7 @@ from datamodel_workflow.corpus.models import (
     SourceRevision,
 )
 from datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.corpus.revision_encoding import operation_revision
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.routes.cq_capture import create_cq_capture_router
 from datamodel_workflow.runtime.cq_capture import (
@@ -46,11 +47,15 @@ class Revisions:
 
     def __init__(self):
         self.rows = {}
+        self.revisions = {}
         self.saves = []
         self.generations = SimpleNamespace(removed_ids=AsyncMock(return_value=set()))
 
     async def current(self, scope, document_id):
         return self.rows.get(document_id)
+
+    async def read_operation_revision(self, scope, document_id, operation_id):
+        return self.revisions.get(operation_revision(scope, document_id, operation_id))
 
     async def current_many(self, scope, document_ids):
         return {key: self.rows[key] for key in document_ids if key in self.rows}
@@ -62,24 +67,28 @@ class Revisions:
 
     async def save(self, scope, document_id, **kwargs):
         self.saves.append(kwargs)
-        assert kwargs["expected_revision"] is None
+        previous = self.rows.get(document_id)
+        assert kwargs["expected_revision"] == (
+            previous.document.revision if previous else None
+        )
         document = document_reference(
             project_id=scope.project_id,
             corpus_id=scope.corpus_id,
             document_id=document_id,
-            revision="edit-" + kwargs["operation_id"],
+            revision=operation_revision(scope, document_id, kwargs["operation_id"]),
             text="\n".join(kwargs["sections"]),
         )
         value = SourceRevision(
             document=document,
             sections=tuple(kwargs["sections"]),
-            parent=None,
+            parent=previous.document if previous else None,
             author_id=kwargs["author_id"],
             reason=kwargs["reason"],
             created_at=datetime(2026, 10, 2, tzinfo=UTC),
             origin="manual",
         )
         self.rows[document_id] = value
+        self.revisions[document.revision] = value
         return value
 
 
@@ -254,6 +263,24 @@ async def test_capture_replay_preserves_raw_evidence_and_ordinary_materials(
     )
     assert len(materials) == 1 and materials[0].document == first.document
     assert materials[0].text.endswith(raw.decode())
+
+
+@pytest.mark.asyncio
+async def test_capture_replay_returns_original_after_ordinary_source_edit():
+    capture, repo, session = service()
+    first = await capture.capture(request(), SCOPE)
+    later = await capture.corpus.save(
+        first.document.document_id,
+        sections=("Historian correction of captured source evidence",),
+        expected_revision=first.document.revision,
+        operation_id="later-edit",
+        author_id=SCOPE.owner_id,
+        reason="Correct the selected source",
+    )
+    assert later.parent == first.document
+    assert await capture.capture(request(), SCOPE) == first
+    assert repo.rows[first.document.document_id] == later
+    assert len(session.calls) == 1 and len(repo.saves) == 2
 
 
 @pytest.mark.asyncio

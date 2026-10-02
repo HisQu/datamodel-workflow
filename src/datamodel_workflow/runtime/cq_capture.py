@@ -61,7 +61,9 @@ class CQManagerCapture:
             config, self.policy(), scope, self.corpus.scope.project_id
         )
         document_id = capture_document_id(request, scope)
-        previous = await self.corpus.repository.current(self.corpus.scope, document_id)
+        previous = await self.corpus.repository.read_operation_revision(
+            self.corpus.scope, document_id, request.operation_id
+        )
         if previous is not None:
             saved = captured_result(previous)
             if (

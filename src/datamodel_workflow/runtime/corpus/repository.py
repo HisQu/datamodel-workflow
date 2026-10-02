@@ -30,6 +30,7 @@ from ...corpus.revision_encoding import (
     decode_source_history_cursor,
     decode_source_listing_cursor,
     revision_storage_key,
+    operation_revision,
     validate_source_sections,
 )
 from ...corpus.models import (
@@ -685,6 +686,16 @@ class CorpusRepository:
             return None
         return source_revision_from_row(row) if row else None
 
+    async def read_operation_revision(
+        self, scope: CorpusScope, document_id: str, operation_id: str
+    ) -> SourceRevision | None:
+        """Read an activated save result even after its document head advances."""
+        valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
+        revision = operation_revision(scope, document_id, operation_id)
+        if not await self.is_activated(scope, document_id, revision):
+            return None
+        return await self.read_revision(scope, document_id, revision)
+
     async def read_recorded_revision(
         self,
         scope: CorpusScope,
@@ -1077,9 +1088,7 @@ class CorpusRepository:
         valid_request_id(author_id, "author ID", code="corpus.source.author_id")
         valid_request_id(reason, "reason", code="corpus.source.reason", maximum=2000)
         parts = self.validate_sections(sections)
-        revision = "edit-" + corpus_identity_sha256(
-            (scope.project_id, scope.corpus_id, document_id, operation_id)
-        )
+        revision = operation_revision(scope, document_id, operation_id)
         key = revision_storage_key(scope, document_id, revision)
         fingerprint = corpus_identity_sha256(
             (expected_revision, parts, author_id, reason)
