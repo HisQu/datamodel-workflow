@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corpus/captures/cq-manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture Question */
+        post: operations["capture_question_api_corpus_captures_cq_manager_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/researchspace/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connection */
+        get: operations["connection_api_projects__project_id__researchspace_connection_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/researchspace/entity-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entity Link */
+        get: operations["entity_link_api_projects__project_id__researchspace_entity_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{recipe_id}/graph": {
         parameters: {
             query?: never;
@@ -73,6 +124,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/results/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant */
+        post: operations["grant_api_results_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/grants/{grant_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["revoke_api_results_grants__grant_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/results/history": {
         parameters: {
             query?: never;
@@ -101,6 +186,23 @@ export interface paths {
         put?: never;
         /** Lineage */
         post: operations["lineage_api_results_lineage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read */
+        post: operations["read_api_results_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1681,6 +1783,14 @@ export interface components {
             /** Provider Session Retention */
             provider_session_retention?: "provider" | null;
         };
+        /** ConnectionCheck */
+        ConnectionCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "configuration_missing" | "permission_denied" | "unavailable";
+        };
         /**
          * ContinuationContext
          * @description Frozen instructions and explicitly bound results; history stays untouched.
@@ -1811,6 +1921,70 @@ export interface components {
              * @default 1500
              */
             query_timeout_ms?: number;
+        };
+        /** CQCaptureMetadata */
+        CQCaptureMetadata: {
+            /** Endpoint */
+            endpoint: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Raw Sha256 */
+            raw_sha256: string;
+            /** Remote Created At */
+            remote_created_at?: null;
+            /**
+             * Remote Project Id
+             * Format: uuid
+             */
+            remote_project_id: string;
+            /** Remote Updated At */
+            remote_updated_at?: null;
+            /** Remote Version */
+            remote_version: number | null;
+            /**
+             * Source
+             * @default cq_manager
+             * @constant
+             */
+            source?: "cq_manager";
+            /**
+             * Visibility
+             * @default project
+             * @constant
+             */
+            visibility?: "project";
+        };
+        /** CQCaptureRequest */
+        CQCaptureRequest: {
+            /** Operation Id */
+            operation_id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Visibility
+             * @constant
+             */
+            visibility: "project";
+        };
+        /** CQCaptureResult */
+        CQCaptureResult: {
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Captured By */
+            captured_by: string;
+            document: components["schemas"]["DocumentRef"];
+            evidence: components["schemas"]["CQCaptureMetadata"];
         };
         /** CQChange */
         CQChange: {
@@ -2188,6 +2362,19 @@ export interface components {
             /** Response Index */
             response_index: number;
         };
+        /** EntityLink */
+        EntityLink: {
+            /** Entity Iri */
+            entity_iri: string;
+            /** Graph Iri */
+            graph_iri: string;
+            /** Operation Id */
+            operation_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Url */
+            url: string;
+        };
         /**
          * ExampleSlot
          * @description Accepted, similarity-ranked examples under the selected run's exact revisions.
@@ -2440,6 +2627,13 @@ export interface components {
             raw_response: string;
             report: components["schemas"]["StageReport"];
             usage: components["schemas"]["Usage"];
+        };
+        /** GrantResult */
+        GrantResult: {
+            /** Grant Id */
+            grant_id: string;
+            recipient: components["schemas"]["ThreadScope"];
+            reference: components["schemas"]["ArtifactRef"];
         };
         /** GraphEdge */
         GraphEdge: {
@@ -3685,6 +3879,10 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** ReadResult */
+        ReadResult: {
+            reference: components["schemas"]["ArtifactRef"];
+        };
         /** Recipe */
         Recipe: {
             applicability?: components["schemas"]["RecipeApplicability"] | null;
@@ -4081,6 +4279,19 @@ export interface components {
             source_sha256: string;
             /** Thread Id */
             thread_id: string;
+        };
+        /** ResultGrant */
+        ResultGrant: {
+            /** Grant Id */
+            grant_id: string;
+            producer: components["schemas"]["ThreadScope"];
+            recipient: components["schemas"]["ThreadScope"];
+            reference: components["schemas"]["ArtifactRef"];
+            /**
+             * Revoked
+             * @default false
+             */
+            revoked?: boolean;
         };
         /** ResultLineage */
         ResultLineage: {
@@ -5250,6 +5461,110 @@ export interface operations {
             };
         };
     };
+    capture_question_api_corpus_captures_cq_manager_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CQCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CQCaptureResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connection_api_projects__project_id__researchspace_connection_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entity_link_api_projects__project_id__researchspace_entity_link_get: {
+        parameters: {
+            query: {
+                entity_iri: string;
+                operation_id: string;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_graph_api_recipes__recipe_id__graph_get: {
         parameters: {
             query?: {
@@ -5396,6 +5711,74 @@ export interface operations {
             };
         };
     };
+    grant_api_results_grants_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantResult"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_results_grants__grant_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     history_api_results_history_post: {
         parameters: {
             query?: never;
@@ -5453,6 +5836,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultLineage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_results_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadResult"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepResult"];
                 };
             };
             /** @description Validation Error */

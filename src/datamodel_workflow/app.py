@@ -59,12 +59,17 @@ from .routes.threads import create_thread_router
 from .routes.thread_publishing import PublicationTarget
 from .routes.pipeline import create_pipeline_router
 from .routes.recipe_editor import create_recipe_editor_router
+from .routes.researchspace import create_researchspace_router
+from .routes.cq_capture import create_cq_capture_router
+from .routes.result_grants import create_result_grants_router
 from .routes.thread_contracts import thread_scope_dependency
 from .routes.thread_batches import create_batch_router
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .runtime.pipeline import PipelineRuntime, build_pipeline_runtime
 from .runtime.recipe_layouts import RecipeLayouts
+from .runtime.cq_capture import CQManagerCapture, load_cq_manager_token
+from .core.errors import ResourceNotFound
 from .runtime.inputs import CurrentCorpusAccess
 from .runtime.exports import export_service
 from .runtime.export_journal import ExportRepository
@@ -211,6 +216,23 @@ app.include_router(
         imports=application_settings.project.corpus_imports,
     )
 )
+
+
+async def _cq_capture_service() -> CQManagerCapture:
+    return CQManagerCapture(
+        await _corpus_service(),
+        config=lambda: application_settings.current().cq_capture,
+        policy=current_corpus_access.current_policy,
+        token=load_cq_manager_token,
+    )
+
+
+app.include_router(
+    create_cq_capture_router(
+        project_id=application_settings.project.project_id,
+        service_factory=_cq_capture_service,
+    )
+)
 configured_modelling = application_settings.workflow.modelling
 app.include_router(
     create_prompt_router(
@@ -250,7 +272,23 @@ async def _pipeline_runtime() -> PipelineRuntime:
 
 
 async def _recipe_layouts() -> RecipeLayouts:
-    return RecipeLayouts(await get_db())
+    return RecipeLayouts(await get_db(DB_NAME))
+
+
+async def _researchspace_exports(project_id: str) -> ExportService:
+    if project_id != application_settings.project.project_id:
+        raise ResourceNotFound("Project is not installed")
+    return await _export_service()
+
+
+app.include_router(
+    create_researchspace_router(
+        projects={
+            application_settings.project.project_id: application_settings.project
+        },
+        exports=_researchspace_exports,
+    )
+)
 
 
 async def _check_branch(branch: str) -> None:
@@ -305,6 +343,15 @@ app.include_router(
     create_recipe_editor_router(
         service_factory=_pipeline_runtime,
         layout_factory=_recipe_layouts,
+        scope=thread_scope_dependency(
+            project_id=application_settings.project.project_id,
+            corpus_policy=current_corpus_access.allows_read,
+        ),
+    )
+)
+app.include_router(
+    create_result_grants_router(
+        service_factory=_pipeline_runtime,
         scope=thread_scope_dependency(
             project_id=application_settings.project.project_id,
             corpus_policy=current_corpus_access.allows_read,

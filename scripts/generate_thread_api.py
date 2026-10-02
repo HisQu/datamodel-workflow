@@ -42,6 +42,10 @@ def thread_schema() -> dict[str, object]:
         from fastapi.routing import APIRoute
         from datamodel_workflow.routes.pipeline import create_pipeline_router
         from datamodel_workflow.routes.recipe_editor import create_recipe_editor_router
+        from datamodel_workflow.routes.cq_capture import create_cq_capture_router
+        from datamodel_workflow.routes.researchspace import create_researchspace_router
+        from datamodel_workflow.routes.result_grants import create_result_grants_router
+        from datamodel_workflow.projects.config import ProjectConfig
         from datamodel_workflow.routes.thread_batches import create_batch_router
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
         from datamodel_workflow.routes.thread_publishing import PublicationTarget
@@ -78,6 +82,21 @@ def thread_schema() -> dict[str, object]:
             create_recipe_editor_router(
                 service_factory=unavailable,
                 layout_factory=unavailable,
+                scope=thread_scope_dependency(project_id="schema"),
+            )
+        )
+        app.include_router(
+            create_cq_capture_router(project_id="schema", service_factory=unavailable)
+        )
+        app.include_router(
+            create_researchspace_router(
+                projects={"schema": ProjectConfig(project_id="schema")},
+                exports=unavailable,
+            )
+        )
+        app.include_router(
+            create_result_grants_router(
+                service_factory=unavailable,
                 scope=thread_scope_dependency(project_id="schema"),
             )
         )
