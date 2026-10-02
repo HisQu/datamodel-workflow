@@ -51,6 +51,7 @@ class Prepared:
         Message(role="user", content="Explain the petition"),
     )
     feedback_limit: int = 1
+    max_provider_calls_per_stage: int = 12
     max_output_tokens: int | None = None
     estimated_output_tokens: int = 1
     request_token_budget: int | None = None
@@ -60,6 +61,7 @@ class Prepared:
     def run_limits(self) -> RunLimits:
         return RunLimits(
             feedback_limit=self.feedback_limit,
+            max_provider_calls_per_stage=self.max_provider_calls_per_stage,
             max_output_tokens=self.max_output_tokens,
             estimated_output_tokens=self.estimated_output_tokens,
             request_token_budget=self.request_token_budget,
@@ -778,3 +780,20 @@ async def test_unsupported_cap_rejects_before_reservation_but_pinned_managed_est
         budget.estimated_tokens_used
         == estimated_request_tokens(Prepared().messages) + 32
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_tools", [False, True])
+async def test_frozen_stage_call_limit_caps_correction_rounds(with_tools):
+    adapter = MockAdapter([response("invalid"), response("invalid"), response("final")])
+    result = await run_stage(
+        Prepared(feedback_limit=8, max_provider_calls_per_stage=2),
+        evaluate=evaluate,
+        feedback=feedback,
+        execution=ProviderExecution(CompletionService(adapter)),
+        tools=ToolRuntime(request_tool_context()) if with_tools else None,
+        finish=FINISH_MESSAGES,
+    )
+    assert len(adapter.requests) == len(result.usage_by_call) == 2
+    assert not result.report.valid
+    assert "provider_call_limit" in {issue.code for issue in result.report.issues}

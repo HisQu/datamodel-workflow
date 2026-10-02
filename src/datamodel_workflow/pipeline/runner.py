@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
@@ -13,15 +14,15 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.generation.search import merge_evidence_sources
-from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.generation.context import (
     CompletionSelection,
-    GenerationTurn,
     Message,
 )
 from datamodel_workflow.generation.execution import (
     ProviderExecution,
     RunBudget,
+    StageExecution,
     ToolRuntime,
     run_stage,
 )
@@ -146,6 +147,19 @@ def _human(
     return None, False
 
 
+def _deadline_report() -> StageReport:
+    return StageReport(
+        valid=False,
+        issues=(
+            Issue(
+                code="run_deadline_exceeded",
+                location="request",
+                message="run deadline reached during step production or checks",
+            ),
+        ),
+    )
+
+
 async def _produce(
     prepared: PreparedRun,
     step: PreparedStep,
@@ -154,15 +168,18 @@ async def _produce(
     ports: RunPorts,
     budget: RunBudget,
     request: HumanInput | None,
-) -> tuple[BaseModel | None, StageReport, tuple[GenerationTurn, ...]]:
+) -> StageExecution[BaseModel]:
+    remaining = budget.remaining_seconds()
+    if remaining is not None and remaining <= 0:
+        return StageExecution(None, _deadline_report(), ())
     if request is not None and spec.mode != "human":
         output = spec.output.schema.model_validate_json(json.dumps(request.payload))
-        return output, await spec.check(output, frame), ()
+        return StageExecution(output, await spec.check(output, frame), ())
     if spec.mode != "ai":
         if spec.produce is None:
             raise IntegrityViolation("Non-AI step has no producer")
         output = await spec.produce(frame)
-        return output, await spec.check(output, frame), ()
+        return StageExecution(output, await spec.check(output, frame), ())
     if spec.parse is None:
         raise IntegrityViolation("AI step has no parser")
     if prepared.selection is None:
@@ -178,7 +195,14 @@ async def _produce(
         output, issues = spec.parse(raw, current_frame)
         if output is None:
             return None, StageReport(valid=False, issues=issues)
-        report = await spec.check(output, current_frame)
+        remaining = budget.remaining_seconds()
+        if remaining is not None and remaining <= 0:
+            return output, _deadline_report()
+        try:
+            async with asyncio.timeout(remaining):
+                report = await spec.check(output, current_frame)
+        except TimeoutError:
+            return output, _deadline_report()
         return output, StageReport(
             valid=report.valid and not issues, issues=(*issues, *report.issues)
         )
@@ -198,7 +222,7 @@ async def _produce(
         run_budget=budget,
         finish=render_finish(step),
     )
-    return execution.output, execution.report, execution.turns
+    return execution
 
 
 def _result(
@@ -306,9 +330,19 @@ async def run(
         if ports.execution.before_sensitive_use is not None:
             await ports.execution.before_sensitive_use()
         frame = _live_sources(StepFrame(bound, context, services), ports)
-        output, report, turns = await _produce(
-            prepared, step, spec, frame, ports, budget, request
-        )
+        if spec.mode == "ai" and request is None:
+            execution = await _produce(
+                prepared, step, spec, frame, ports, budget, request
+            )
+        else:
+            try:
+                async with asyncio.timeout(budget.remaining_seconds()):
+                    execution = await _produce(
+                        prepared, step, spec, frame, ports, budget, request
+                    )
+            except TimeoutError:
+                execution = StageExecution(None, _deadline_report(), ())
+        output, report = execution.output, execution.report
         result = (
             _result(spec, step, output, report, frame, ports.registry)
             if output is not None
@@ -330,7 +364,9 @@ async def run(
             actor_mode="person" if request and not automatic else "software",
             action=request,
             created_at=ports.now().isoformat(),
-            turns=turns,
+            turns=execution.turns,
+            transcript=execution.transcript,
+            usage_by_call=execution.usage_by_call,
             calls_used=budget.calls_used,
             estimated_tokens_used=budget.estimated_tokens_used,
             elapsed_seconds=budget.elapsed_seconds(),

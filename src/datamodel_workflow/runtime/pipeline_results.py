@@ -94,7 +94,7 @@ class PipelineResults:
         session = None
         for checkpoint in recorded.checkpoints:
             step = recorded.prepared.steps[checkpoint.ordinal]
-            if "corpus_search" not in step.tools or not checkpoint.turns:
+            if "corpus_search" not in step.tools or not checkpoint.transcript:
                 continue
             ontology = OntologyContext.model_validate_json(
                 json.dumps(step.context["ontology"])
@@ -115,11 +115,7 @@ class PipelineResults:
                         sources.documents, sources.materials
                     ),
                 )
-            turn = checkpoint.turns[-1]
-            transcript = turn.messages + (
-                (turn.assistant_message,) if turn.assistant_message is not None else ()
-            )
-            parse_corpus_search_transcript(transcript, session=session)
+            parse_corpus_search_transcript(checkpoint.transcript, session=session)
         return session.discovered_sources if session is not None else ()
 
     async def recorded(

@@ -7,7 +7,7 @@ from ..core.reports import StageReport
 
 from typing import Literal, Self
 
-from gta.completion import Message as Message, Usage, connection_capabilities
+from gta.completion import Message as Message, Usage as Usage, connection_capabilities
 from gta.completion.models import ConnectionMode
 from pydantic import Field, model_validator
 

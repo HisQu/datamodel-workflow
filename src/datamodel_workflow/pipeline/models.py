@@ -13,7 +13,12 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
+from datamodel_workflow.generation.context import (
+    CompletionSelection,
+    GenerationTurn,
+    Message,
+    Usage,
+)
 from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import (
@@ -95,6 +100,8 @@ class Checkpoint(FrozenModel):
     action: HumanInput | None = None
     created_at: str
     turns: tuple[GenerationTurn, ...] = ()
+    transcript: tuple[Message, ...] = ()
+    usage_by_call: tuple[Usage, ...] = ()
     calls_used: int = Field(ge=0)
     estimated_tokens_used: int = Field(ge=0)
     elapsed_seconds: float = Field(ge=0)

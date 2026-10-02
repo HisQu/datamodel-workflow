@@ -1,7 +1,10 @@
 """One real NER/OPA recipe over one source and the identical batch path."""
 
+import json
+
 import pytest
-from rdflib.namespace import PROV, RDF
+from rdflib.namespace import DCTERMS, PROV, RDF
+from rdflib import Literal
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.generation.execution import ProviderExecution
@@ -148,3 +151,133 @@ async def test_resume_rejects_modified_input_hash():
         with pytest.raises(IntegrityViolation) as rejected:
             await run(value, ports, resume=(changed,))
         assert rejected.value.code == "integrity_violation"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("calls", [1, 2])
+async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provenance(
+    monkeypatch,
+    calls,
+):
+    from gta.completion import Message, ToolCall, Usage
+    from datamodel_workflow.core.reports import Issue, StageReport
+    from datamodel_workflow.generation.execution import StageExecution
+    from datamodel_workflow.pipeline.models import Checkpoint
+
+    value = await prepared(REGISTRY)
+    transcript = (
+        Message(role="assistant", content="Recipe example, not a provider response"),
+        Message(
+            role="assistant",
+            tool_calls=(
+                ToolCall(
+                    id="search", name="corpus_search", arguments={"query": "Alice"}
+                ),
+            ),
+        ),
+        Message(
+            role="tool", tool_call_id="search", content='{"receipt_id":"recorded"}'
+        ),
+    )
+    if calls == 2:
+        transcript = (
+            *transcript,
+            Message(role="user", content="Correct the answer"),
+            Message(role="assistant", content="invalid correction"),
+        )
+    usage = (Usage(input_tokens=4, output_tokens=3),) * calls
+
+    async def execute(*args, **kwargs):
+        return StageExecution(
+            None,
+            StageReport(
+                valid=False,
+                issues=(
+                    Issue(
+                        code="rate_limited", location="request", message="interrupted"
+                    ),
+                ),
+            ),
+            (),
+            transcript,
+            usage,
+        )
+
+    monkeypatch.setattr("datamodel_workflow.pipeline.runner.run_stage", execute)
+    saved = []
+
+    async def save(checkpoint):
+        saved.append(Checkpoint.model_validate_json(checkpoint.model_dump_json()))
+
+    failed = await run(
+        value,
+        RunPorts(REGISTRY, ProviderExecution(None), StepServices(run_bounded), save),
+    )
+    assert failed.status == "invalid"
+    assert saved[0].turns == ()
+    assert saved[0].transcript == transcript and saved[0].usage_by_call == usage
+    graph = build_provenance(value, tuple(saved), REGISTRY)
+    exchanges = tuple(graph.subjects(DCTERMS.type, Literal("model-exchange")))
+    assert len(exchanges) == calls
+    recorded = json.loads(str(graph.value(exchanges[0], PROV.value)))
+    assert recorded["response"] in [
+        message.model_dump(mode="json")
+        for message in transcript[1:]
+        if message.role == "assistant"
+    ]
+    assert recorded["usage"] == usage[0].model_dump(mode="json")
+    assert graph.value(exchanges[0], PROV.wasDerivedFrom) is not None
+    assert saved[0].model_dump_json() in {
+        str(item) for item in graph.objects(None, PROV.value)
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("slow_phase", ["produce", "check"])
+async def test_run_deadline_bounds_computed_production_and_check(slow_phase):
+    import asyncio
+    from dataclasses import replace
+    from pydantic import BaseModel
+    from datamodel_workflow.core.content_hash import json_sha256
+    from datamodel_workflow.core.reports import StageReport
+    from datamodel_workflow.pipeline.context import _input_facts
+    from datamodel_workflow.pipeline.registry import ResultCodec, StepRegistry
+
+    class Output(BaseModel):
+        value: str
+
+    async def produce(frame):
+        if slow_phase == "produce":
+            await asyncio.Event().wait()
+        return Output(value="computed")
+
+    async def check(output, frame):
+        if slow_phase == "check":
+            await asyncio.Event().wait()
+        return StageReport(valid=True)
+
+    spec = replace(
+        REGISTRY.get("annotate"),
+        mode="computed",
+        produce=produce,
+        check=check,
+        output=ResultCodec("computed", Output, "urn:dmw:computed"),
+    )
+    registry = StepRegistry({**REGISTRY.specs, "annotate": spec})
+    value = await prepared(REGISTRY)
+    value = value.model_copy(
+        update={"limits": value.limits.model_copy(update={"deadline_seconds": 0.01})}
+    )
+    value = value.model_copy(update={"input_sha256": json_sha256(_input_facts(value))})
+    saved = []
+
+    async def save(checkpoint):
+        saved.append(checkpoint)
+
+    failed = await run(
+        value,
+        RunPorts(registry, ProviderExecution(None), StepServices(run_bounded), save),
+    )
+    assert failed.status == "invalid" and len(saved) == 1
+    assert saved[0].calls_used == 0
+    assert {issue.code for issue in saved[0].report.issues} == {"run_deadline_exceeded"}

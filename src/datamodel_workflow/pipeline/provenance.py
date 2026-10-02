@@ -43,6 +43,39 @@ def _result(
     return output
 
 
+def _exchanges(
+    graph: Graph,
+    project: str,
+    run_id: str,
+    checkpoint: Checkpoint,
+    facts: URIRef,
+    action: URIRef,
+) -> None:
+    responses = tuple(
+        message for message in checkpoint.transcript if message.role == "assistant"
+    )
+    responses = (
+        responses[-len(checkpoint.usage_by_call) :] if checkpoint.usage_by_call else ()
+    )
+    for index, response in enumerate(responses):
+        usage = (
+            checkpoint.usage_by_call[index]
+            if index < len(checkpoint.usage_by_call)
+            else None
+        )
+        exchange = entity(
+            graph, project, "model-exchange", (run_id, checkpoint.step_id, index)
+        )
+        recorded = {
+            "response": response.model_dump(mode="json"),
+            "usage": usage.model_dump(mode="json") if usage is not None else None,
+        }
+        graph.add((exchange, DCTERMS.type, Literal("model-exchange")))
+        graph.add((exchange, PROV.value, Literal(canonical_json(recorded))))
+        graph.add((exchange, PROV.wasGeneratedBy, action))
+        graph.add((exchange, PROV.wasDerivedFrom, facts))
+
+
 def build_provenance(
     prepared: PreparedRun,
     checkpoints: tuple[Checkpoint, ...],
@@ -123,11 +156,6 @@ def build_provenance(
             *(results[producer] for producer in step.inputs.values()),
         ):
             graph.add((output, PROV.wasDerivedFrom, reference))
-        for index, turn in enumerate(checkpoint.turns):
-            exchange = entity(
-                graph, project, "model-exchange", (prepared.run_id, step.id, index)
-            )
-            graph.add((exchange, PROV.value, Literal(turn.model_dump_json())))
-            graph.add((exchange, PROV.wasGeneratedBy, action))
+        _exchanges(graph, project, prepared.run_id, checkpoint, facts, action)
         results[step.id] = output
     return graph

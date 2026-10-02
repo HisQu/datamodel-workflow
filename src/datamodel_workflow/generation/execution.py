@@ -510,9 +510,7 @@ async def run_stage[Output](
             connection_id=prepared.selection.connection_id,
             scope=uuid4().hex,
         )
-    max_provider_calls = (
-        tools.max_provider_calls if tools else prepared.run_limits.feedback_limit + 1
-    )
+    max_provider_calls = prepared.run_limits.max_provider_calls_per_stage
     while progress.provider_calls < max_provider_calls:
         response = await _complete_round(
             prepared,
@@ -550,8 +548,7 @@ async def run_stage[Output](
             None, "provider_call_limit", "stage ended before a draft response"
         )
     elif (
-        tools is not None
-        and progress.provider_calls >= max_provider_calls
+        progress.provider_calls >= max_provider_calls
         and not progress.report.valid
         and not progress.finish_only
     ):
