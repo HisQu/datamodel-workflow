@@ -315,37 +315,6 @@ class PipelineResults:
             )
         return (await self.lookup(result.reference, scope)).result
 
-    async def lookup_item(
-        self, thread_id: str, item_id: str, revision: int | None, scope: ThreadScope
-    ) -> StepResult:
-        thread = await self.store.get(thread_id, scope)
-        selected = next(
-            (
-                item.body
-                for item in thread.items
-                if isinstance(item.body, CheckpointBody)
-                and item.body.item_id == item_id
-            ),
-            None,
-        )
-        if selected is None:
-            raise ResourceNotFound("Selected result checkpoint does not exist")
-        content = await self.store.blobs.get_blob(selected.payload_sha256)
-        if content is None:
-            raise IntegrityViolation("Selected checkpoint bytes are missing")
-        checkpoint = Checkpoint.model_validate_json(content)
-        if (
-            checkpoint.result is None
-            or checkpoint.run_id != selected.run_id
-            or checkpoint.ordinal != selected.ordinal
-            or (revision is not None and checkpoint.ordinal + 1 != revision)
-        ):
-            raise InvalidRequest(
-                "Selected revision differs from its checkpoint",
-                code="pipeline.result_selector",
-            )
-        return (await self.lookup(checkpoint.result.reference, scope)).result
-
     async def resolve(
         self,
         reference: ArtifactRef,
