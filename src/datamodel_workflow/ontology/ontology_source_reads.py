@@ -9,20 +9,33 @@ from dataclasses import dataclass
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
-    ResourceNotFound,
 )
-from ..ontology_file_manifest import OntologyFileManifestEntry, ontology_file_manifest
+from ..ontology_file_manifest import OntologyFileManifestEntry
 from ..github_errors import (
     MovedReleaseTagError,
-    GitHubFileNotFoundError,
     SourceReadError,
 )
 from ..ontology.ontology_references import build_ontology_ref
 from datamodel_workflow.core.content_hash import utf8_sha256
-from ..projects.config import DatamodelSourceConfig, ProjectConfig
 from datamodel_workflow.core.context import DatamodelSelector, RefType, RunContext
 
 logger = logging.getLogger(__name__)
+
+
+class OntologySourcePaths(Protocol):
+    @property
+    def repository(self) -> str: ...
+    @property
+    def raw_path(self) -> str: ...
+    @property
+    def processed_path(self) -> str: ...
+
+
+class OntologyReadProject(Protocol):
+    @property
+    def project_id(self) -> str: ...
+    @property
+    def datamodel_source(self) -> OntologySourcePaths: ...
 
 
 class SourceFileReader(Protocol):
@@ -35,14 +48,9 @@ class ProjectAccessError(PermissionError):
     """The selected legacy capability cannot serve this operation's scope."""
 
 
-def configuration_sha256(configuration_json: str) -> str:
-    """Identify the resolved nonsecret configuration used by this operation."""
-    return utf8_sha256(configuration_json)
-
-
 def read_ontology_files(
     *,
-    project: ProjectConfig,
+    project: OntologyReadProject,
     configuration_hash: str,
     context: RunContext,
     fetch_file: SourceFileReader,
@@ -64,7 +72,7 @@ def read_ontology_files(
 
 
 def require_ontology_read_access(
-    *, project: ProjectConfig, configuration_hash: str, context: RunContext
+    *, project: OntologyReadProject, configuration_hash: str, context: RunContext
 ) -> None:
     """Apply the shared RG reader scope before any repository access."""
     if project.project_id != "rg" or context.project_id != project.project_id:
@@ -85,7 +93,7 @@ def require_ontology_read_access(
 
 def build_ontology_files_response(
     *,
-    source: DatamodelSourceConfig,
+    source: OntologySourcePaths,
     selector: DatamodelSelector,
     fetch_file: SourceFileReader,
 ) -> dict[str, Any]:
@@ -155,50 +163,3 @@ class OntologyModuleFiles:
     raw_ttl: str | None
     commit_sha: str
     blob_sha: str | None
-
-
-def read_manifest_modules(
-    *,
-    repository: str,
-    selector: DatamodelSelector,
-    fetch_file: SourceFileReader,
-    include_raw: bool = False,
-) -> tuple[OntologyModuleFiles, ...]:
-    """Read the retained RG manifest once at one immutable repository commit."""
-    pinned_commit = selector.ref_name if selector.ref_type == "commit" else None
-    modules: list[OntologyModuleFiles] = []
-    for entry in ontology_file_manifest():
-        try:
-            processed, commit, blob = fetch_file(
-                repository,
-                entry.processed_path,
-                ref_type="commit" if pinned_commit else selector.ref_type,
-                ref_name=pinned_commit or selector.ref_name,
-            )
-            if not commit or (pinned_commit and commit != pinned_commit):
-                raise IntegrityViolation("Ontology modules must resolve to one commit.")
-            pinned_commit = commit
-            raw = None
-            if include_raw:
-                raw, raw_commit, _ = fetch_file(
-                    repository,
-                    entry.raw_path,
-                    ref_type="commit",
-                    ref_name=commit,
-                )
-                if raw_commit != commit:
-                    raise IntegrityViolation(
-                        "Ontology modules must resolve to one commit."
-                    )
-        except MovedReleaseTagError:
-            raise
-        except GitHubFileNotFoundError:
-            raise ResourceNotFound(
-                f"Ontology file {entry.filename} is unavailable."
-            ) from None
-        if not processed.strip():
-            raise ResourceNotFound(
-                f"Processed ontology file {entry.filename} is empty."
-            )
-        modules.append(OntologyModuleFiles(entry, processed, raw, commit, blob))
-    return tuple(modules)

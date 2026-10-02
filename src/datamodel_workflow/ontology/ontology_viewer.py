@@ -1,7 +1,7 @@
+"""Pure RDF and frozen-snapshot projections for the retained ontology viewer."""
+
 from __future__ import annotations
 
-import time
-from collections import OrderedDict
 from dataclasses import dataclass, field
 from itertools import chain
 from typing import Any, Literal
@@ -10,6 +10,9 @@ from rdflib import Graph, Literal as RdfLiteral, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
+from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
+from ..knowledge.config import KnowledgeConfig
 
 OntologyEntityType = Literal[
     "classes",
@@ -27,10 +30,6 @@ ANNOTATION_PROPERTY_ROOT = (
 )
 
 CLASSIFICATION_EXPLICIT_NORMALIZED = "explicit_normalized"
-VIEWER_CACHE_MAX = 16
-VIEWER_CACHE_TTL_SECONDS = 15 * 60
-VIEWER_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
-VIEWER_CACHE_TIMESTAMPS: dict[str, float] = {}
 DEFINITION_PREDICATES = (
     SKOS.definition,
     URIRef("http://purl.obolibrary.org/obo/IAO_0000115"),
@@ -63,23 +62,6 @@ ROOT_LABELS: dict[str, str] = {
     DATA_PROPERTY_ROOT: "owl:topDataProperty",
     ANNOTATION_PROPERTY_ROOT: "Annotation Properties",
 }
-
-
-def clear_viewer_cache() -> None:
-    VIEWER_CACHE.clear()
-    VIEWER_CACHE_TIMESTAMPS.clear()
-
-
-def _prune_viewer_cache(*, now: float | None = None) -> None:
-    current_time = time.monotonic() if now is None else now
-    for cache_key, created_at in list(VIEWER_CACHE_TIMESTAMPS.items()):
-        if current_time - created_at > VIEWER_CACHE_TTL_SECONDS:
-            VIEWER_CACHE.pop(cache_key, None)
-            VIEWER_CACHE_TIMESTAMPS.pop(cache_key, None)
-
-    while len(VIEWER_CACHE) > VIEWER_CACHE_MAX:
-        cache_key, _ = VIEWER_CACHE.popitem(last=False)
-        VIEWER_CACHE_TIMESTAMPS.pop(cache_key, None)
 
 
 def _iri(value: Any) -> str | None:
@@ -452,51 +434,73 @@ def build_ontology_viewer_model_from_graph(
     return model
 
 
-def build_ontology_viewer_model(
-    *,
-    ttl_content: str,
-    branch: str,
-    version: str,
-) -> dict[str, Any]:
-    """
-    Parse TTL content, collect ontology entities and their relations (subclass,
-    subproperty, domain, range) as well as labels/definitions. Then return a structured
-    model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
-    spanning the ontology
-    """
-    ttl_hash = utf8_sha256(
-        ttl_content or ""
-    )  # cache by content hash to avoid re-parsing
-    cache_key = ttl_hash
-    _prune_viewer_cache()
-    cached = VIEWER_CACHE.get(cache_key)
-    if cached is not None:
-        VIEWER_CACHE.move_to_end(cache_key)
-        return {
-            **cached,
-            "source": {
-                **cached["source"],
-                "branch": branch,
-                "version": version,
-            },
-        }
+class CorePreviewError(IntegrityViolation):
+    """Frozen module data cannot satisfy the requested read-only projection."""
 
-    graph = Graph().parse(data=ttl_content, format="turtle")
+
+class CorePreviewNotFound(ResourceNotFound):
+    """The requested closure or module is outside the configured catalog."""
+
+
+_INSPECTION_WARNING = (
+    "Read-only snapshot inspection; this view does not approve SHACL, "
+    "competency questions, examples or a release."
+)
+
+
+def build_snapshot_warnings(
+    manifest: SnapshotManifest, *, freshness: str, moved_tag: bool
+) -> list[str]:
+    warnings = [_INSPECTION_WARNING]
+    if freshness == "stale":
+        warnings.append("GitHub was unavailable; this is a stale immutable read.")
+    elif freshness == "historical":
+        warnings.append("This pinned closure does not verify the current Git ref.")
+    if moved_tag:
+        warnings.append(
+            "A configured release tag moved from its first observed commit."
+        )
+    if manifest.linked_data is not None:
+        unresolved = sum(
+            item.status != "resolved" for item in manifest.linked_data.resolutions
+        )
+        if unresolved:
+            warnings.append(
+                f"{unresolved} external references remain unresolved; "
+                "see snapshot resolution details."
+            )
+    return warnings
+
+
+def select_snapshot_source_role(
+    module: ManifestModule, knowledge: KnowledgeConfig | None
+) -> str:
+    if knowledge is None:
+        return "unclassified"
+    owner = next(
+        (item for item in knowledge.modules if item.module_id == module.module_id), None
+    )
+    if owner is None:
+        return "imported"
+    if (owner.ontology_iri, owner.repository, owner.path) != (
+        module.ontology_iri,
+        module.tbox.repository,
+        module.tbox.path,
+    ):
+        raise CorePreviewError(
+            f"configured ownership differs from snapshot: {module.module_id}"
+        )
+    return "owned"
+
+
+def build_snapshot_viewer_model(
+    graph: Graph, raw_ttl: str, version: str, warnings: list[str]
+) -> dict[str, Any]:
     model = build_ontology_viewer_model_from_graph(
         graph=graph,
-        ttl_content=ttl_content,
-        ttl_hash=ttl_hash,
-        branch=branch,
+        ttl_content=raw_ttl,
+        branch="snapshot",
         version=version,
     )
-    VIEWER_CACHE[cache_key] = {
-        **model,
-        "source": {
-            **model["source"],
-            "branch": "",
-            "version": "",
-        },
-    }
-    VIEWER_CACHE_TIMESTAMPS[cache_key] = time.monotonic()
-    _prune_viewer_cache()
+    model["source"]["warnings"].extend(warnings)
     return model

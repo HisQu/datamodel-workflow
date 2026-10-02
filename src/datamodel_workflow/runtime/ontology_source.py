@@ -8,13 +8,16 @@ import requests
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from ..core.context import ActorRef, DatamodelSelector, RunContext
+from ..core.content_hash import utf8_sha256
+from ..core.errors import IntegrityViolation, ResourceNotFound
+from ..ontology_file_manifest import ontology_file_manifest
+from ..ontology.ontology_source_reads import SourceFileReader
+from ..github_errors import MovedReleaseTagError
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
 from ..ontology.ontology_versions import build_scoped_tag_name
-from ..services.ontology_files import (
+from ..ontology.ontology_source_reads import (
     OntologyModuleFiles,
-    configuration_sha256,
     read_ontology_files,
-    read_manifest_modules,
 )
 from .io_failures import SOURCE_FAILURES
 from .github import (
@@ -115,7 +118,7 @@ class OntologyReadSource:
         user_id: str,
         permission_level: int,
     ) -> dict[str, Any]:
-        configuration_hash = configuration_sha256(self.settings.model_dump_json())
+        configuration_hash = utf8_sha256(self.settings.model_dump_json())
         return read_ontology_files(
             project=self.settings.project,
             configuration_hash=configuration_hash,
@@ -132,3 +135,50 @@ class OntologyReadSource:
 
 def default_ontology_read_source() -> OntologyReadSource:
     return OntologyReadSource(ApplicationSettings())
+
+
+def read_manifest_modules(
+    *,
+    repository: str,
+    selector: DatamodelSelector,
+    fetch_file: SourceFileReader,
+    include_raw: bool = False,
+) -> tuple[OntologyModuleFiles, ...]:
+    """Read the retained RG manifest once at one immutable repository commit."""
+    pinned_commit = selector.ref_name if selector.ref_type == "commit" else None
+    modules: list[OntologyModuleFiles] = []
+    for entry in ontology_file_manifest():
+        try:
+            processed, commit, blob = fetch_file(
+                repository,
+                entry.processed_path,
+                ref_type="commit" if pinned_commit else selector.ref_type,
+                ref_name=pinned_commit or selector.ref_name,
+            )
+            if not commit or (pinned_commit and commit != pinned_commit):
+                raise IntegrityViolation("Ontology modules must resolve to one commit.")
+            pinned_commit = commit
+            raw = None
+            if include_raw:
+                raw, raw_commit, _ = fetch_file(
+                    repository,
+                    entry.raw_path,
+                    ref_type="commit",
+                    ref_name=commit,
+                )
+                if raw_commit != commit:
+                    raise IntegrityViolation(
+                        "Ontology modules must resolve to one commit."
+                    )
+        except MovedReleaseTagError:
+            raise
+        except GitHubFileNotFoundError:
+            raise ResourceNotFound(
+                f"Ontology file {entry.filename} is unavailable."
+            ) from None
+        if not processed.strip():
+            raise ResourceNotFound(
+                f"Processed ontology file {entry.filename} is empty."
+            )
+        modules.append(OntologyModuleFiles(entry, processed, raw, commit, blob))
+    return tuple(modules)

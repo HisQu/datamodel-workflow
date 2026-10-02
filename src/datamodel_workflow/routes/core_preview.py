@@ -20,11 +20,11 @@ from ..runtime.snapshots import snapshot_resolver
 from ..runtime.snapshot_source import SnapshotSource
 from ..datamodel_snapshots.errors import SnapshotSourceError
 from datamodel_workflow.core.errors import IntegrityViolation
+from ..runtime.snapshot_preview import read_core_preview
 from .snapshot_responses import CorePreviewResponse
 from datamodel_workflow.http_transport.errors import domain_errors, server_failure
-from ..services.core_preview import (
+from ..ontology.ontology_viewer import (
     CorePreviewNotFound,
-    read_core_preview,
 )
 
 

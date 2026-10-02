@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+from datamodel_workflow.core.content_hash import utf8_sha256
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -19,8 +20,7 @@ from datamodel_workflow.core.context import (
     RunContext,
 )
 from datamodel_workflow.routes.ontology_branches import create_ontology_branches_router
-from datamodel_workflow.services.ontology_files import (
-    configuration_sha256,
+from datamodel_workflow.ontology.ontology_source_reads import (
     read_ontology_files,
 )
 
@@ -31,7 +31,7 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     context = RunContext(
         project_id="rg",
         actor=ActorRef(user_id="reader"),
-        configuration_sha256=configuration_sha256(settings.model_dump_json()),
+        configuration_sha256=utf8_sha256(settings.model_dump_json()),
         operation="ontology:read",
         datamodel=selector,
     )
@@ -42,7 +42,7 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     with pytest.raises(InvalidRequest) as failure:
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=context.model_copy(update={"datamodel": snapshot}),
             fetch_file=fetch,
         )
@@ -51,7 +51,7 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     assert (
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=context,
             fetch_file=fetch,
         )["success"]
@@ -65,7 +65,7 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     with pytest.raises(IntegrityViolation) as failure:
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=context,
             fetch_file=fetch,
         )

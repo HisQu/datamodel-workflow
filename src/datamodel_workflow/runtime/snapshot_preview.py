@@ -8,83 +8,16 @@ from rdflib import Graph
 from rdflib.exceptions import ParserError
 from rdflib.plugins.parsers.notation3 import BadSyntax
 
-from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
-
 from ..datamodel_snapshots.config import SnapshotCatalog
-from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..knowledge.config import KnowledgeConfig
-from .ontology_viewer import build_ontology_viewer_model_from_graph
-
-
-class CorePreviewError(IntegrityViolation):
-    """Frozen module data cannot satisfy the requested read-only projection."""
-
-
-class CorePreviewNotFound(ResourceNotFound):
-    """The requested closure or module is outside the configured catalog."""
-
-
-_INSPECTION_WARNING = (
-    "Read-only snapshot inspection; this view does not approve SHACL, "
-    "competency questions, examples or a release."
+from ..ontology.ontology_viewer import (
+    CorePreviewError,
+    CorePreviewNotFound,
+    build_snapshot_warnings,
+    select_snapshot_source_role,
+    build_snapshot_viewer_model,
 )
-
-
-def _warnings(
-    manifest: SnapshotManifest, *, freshness: str, moved_tag: bool
-) -> list[str]:
-    warnings = [_INSPECTION_WARNING]
-    if freshness == "stale":
-        warnings.append("GitHub was unavailable; this is a stale immutable read.")
-    elif freshness == "historical":
-        warnings.append("This pinned closure does not verify the current Git ref.")
-    if moved_tag:
-        warnings.append(
-            "A configured release tag moved from its first observed commit."
-        )
-    if manifest.linked_data is not None:
-        unresolved = sum(
-            item.status != "resolved" for item in manifest.linked_data.resolutions
-        )
-        if unresolved:
-            warnings.append(
-                f"{unresolved} external references remain unresolved; "
-                "see snapshot resolution details."
-            )
-    return warnings
-
-
-def _source_role(module: ManifestModule, knowledge: KnowledgeConfig | None) -> str:
-    if knowledge is None:
-        return "unclassified"
-    owner = next(
-        (item for item in knowledge.modules if item.module_id == module.module_id), None
-    )
-    if owner is None:
-        return "imported"
-    if (owner.ontology_iri, owner.repository, owner.path) != (
-        module.ontology_iri,
-        module.tbox.repository,
-        module.tbox.path,
-    ):
-        raise CorePreviewError(
-            f"configured ownership differs from snapshot: {module.module_id}"
-        )
-    return "owned"
-
-
-def _model(
-    graph: Graph, raw_ttl: str, version: str, warnings: list[str]
-) -> dict[str, Any]:
-    model = build_ontology_viewer_model_from_graph(
-        graph=graph,
-        ttl_content=raw_ttl,
-        branch="snapshot",
-        version=version,
-    )
-    model["source"]["warnings"].extend(warnings)
-    return model
 
 
 def read_core_preview(
@@ -121,7 +54,9 @@ def read_core_preview(
     }:
         raise CorePreviewNotFound(f"Module {module_id} is not in this closure.")
 
-    warnings = _warnings(manifest, freshness=freshness, moved_tag=moved_tag)
+    warnings = build_snapshot_warnings(
+        manifest, freshness=freshness, moved_tag=moved_tag
+    )
     modules = [
         {
             "id": module.module_id,
@@ -130,7 +65,7 @@ def read_core_preview(
             "path": module.tbox.path,
             "commit_sha": module.tbox.commit_sha,
             "ttl_sha256": module.tbox.sha256,
-            "source_role": _source_role(module, knowledge),
+            "source_role": select_snapshot_source_role(module, knowledge),
             "read_only": True,
         }
         for module in manifest.modules
@@ -162,7 +97,7 @@ def read_core_preview(
         "modules": modules,
         "selected": {
             "module_id": module_id,
-            "model": _model(graph, raw_ttl, version, warnings),
+            "model": build_snapshot_viewer_model(graph, raw_ttl, version, warnings),
             "raw_ttl": raw_ttl,
         },
     }

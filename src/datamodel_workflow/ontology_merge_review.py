@@ -38,7 +38,7 @@ from ontology_merging.workflow import evaluate_workflow
 
 from .ontology_file_manifest import manifest_by_id
 from datamodel_workflow.core.errors import IntegrityViolation
-from .services.ontology_viewer import build_ontology_viewer_model_from_graph
+from .ontology.ontology_viewer import build_ontology_viewer_model_from_graph
 from .ontology_merge.models import (
     MergeReviewError as MergeReviewError,
     TargetOntologyContext as TargetOntologyContext,

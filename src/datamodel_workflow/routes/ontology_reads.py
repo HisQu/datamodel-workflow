@@ -25,8 +25,8 @@ from ..runtime.ontology_source import (
     default_ontology_read_source,
     release_modules,
 )
-from ..services import ontology_viewer
-from ..services.ontology_files import OntologyModuleFiles, ProjectAccessError
+from ..runtime import ontology_viewer
+from ..ontology.ontology_source_reads import OntologyModuleFiles, ProjectAccessError
 from .ontology_read_responses import (
     OntologyFilesView,
     OntologyManifestView,

@@ -31,7 +31,7 @@ from datamodel_workflow.routes import (
     regests,
 )
 from datamodel_workflow.routes.ontology_responses import OntologyViewerModel
-from datamodel_workflow.services.ontology_viewer import build_ontology_viewer_model
+from datamodel_workflow.runtime.ontology_viewer import build_ontology_viewer_model
 
 
 def test_all_retained_json_endpoints_declare_response_models():

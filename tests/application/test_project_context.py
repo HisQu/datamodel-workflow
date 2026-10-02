@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
+from datamodel_workflow.core.content_hash import utf8_sha256
 import pytest
 from datamodel_workflow.github_errors import SourceReadError
 from pydantic import ValidationError
@@ -21,9 +22,8 @@ from datamodel_workflow.core.context import (
     DatamodelSnapshotRef,
     RunContext,
 )
-from datamodel_workflow.services.ontology_files import (
+from datamodel_workflow.ontology.ontology_source_reads import (
     ProjectAccessError,
-    configuration_sha256,
     read_ontology_files,
 )
 from datamodel_workflow.core.text_references import document_reference
@@ -33,7 +33,7 @@ def _context(settings: ApplicationSettings, **changes: Any) -> RunContext:
     values: dict[str, Any] = {
         "project_id": settings.project.project_id,
         "actor": ActorRef(user_id="reader", permission_level=0),
-        "configuration_sha256": configuration_sha256(settings.model_dump_json()),
+        "configuration_sha256": utf8_sha256(settings.model_dump_json()),
         "operation": "ontology:read",
         "datamodel": DatamodelSelector(ref_type="branch", ref_name="feature/foo"),
     }
@@ -85,7 +85,7 @@ def test_unsupported_operation_fails_before_source_io(changes: dict[str, Any]) -
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=_context(settings, **changes),
             fetch_file=fetch,
         )
@@ -98,7 +98,7 @@ def test_configuring_a_second_project_does_not_grant_legacy_rg_access() -> None:
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=_context(settings),
             fetch_file=fetch,
         )
@@ -116,7 +116,7 @@ def test_context_from_previous_source_configuration_cannot_be_reused() -> None:
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
             project=current.project,
-            configuration_hash=configuration_sha256(current.model_dump_json()),
+            configuration_hash=utf8_sha256(current.model_dump_json()),
             context=_context(previous),
             fetch_file=fetch,
         )
@@ -143,7 +143,7 @@ def test_selector_is_never_a_resolved_snapshot() -> None:
     with pytest.raises(InvalidRequest) as failure:
         read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=_context(settings, datamodel=snapshot),
             fetch_file=fetch,
         )
@@ -167,7 +167,7 @@ def test_configurations_remain_independent_and_reader_level_zero_is_allowed() ->
         )
         result = read_ontology_files(
             project=settings.project,
-            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            configuration_hash=utf8_sha256(settings.model_dump_json()),
             context=_context(settings),
             fetch_file=fetch,
         )
@@ -194,7 +194,7 @@ def test_missing_files_preserve_the_existing_partial_response(missing: str) -> N
 
     result = read_ontology_files(
         project=settings.project,
-        configuration_hash=configuration_sha256(settings.model_dump_json()),
+        configuration_hash=utf8_sha256(settings.model_dump_json()),
         context=_context(settings),
         fetch_file=fetch,
     )
@@ -218,7 +218,7 @@ sys.meta_path.insert(0, NoRuntimeImports())
 from datamodel_workflow.ontology import ontology_references
 from datamodel_workflow.runtime.settings import application as application_settings
 import datamodel_workflow.core.context as context
-from datamodel_workflow.services import ontology_files
+from datamodel_workflow.ontology import ontology_source_reads as ontology_files
 identity = ontology_references.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'
 assert application_settings.ApplicationSettings().project.project_id == 'rg'

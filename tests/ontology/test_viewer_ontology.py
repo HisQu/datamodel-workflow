@@ -8,8 +8,9 @@ from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
 from datamodel_workflow.runtime import ontology_source
 from datamodel_workflow.routes.ontology_reads import create_ontology_reads_router
-from datamodel_workflow.services.ontology_files import OntologyModuleFiles
-from datamodel_workflow.services import ontology_viewer
+from datamodel_workflow.ontology.ontology_source_reads import OntologyModuleFiles
+from datamodel_workflow.runtime import ontology_viewer
+from datamodel_workflow.ontology import ontology_viewer as ontology_projection
 
 
 PREFIXES = """
@@ -47,7 +48,7 @@ def test_build_viewer_model_normalizes_class_hierarchy_to_owl_thing():
     )
 
     classes = _entities_by_iri(model, "classes")
-    owl_thing = str(ontology_viewer.OWL.Thing)
+    owl_thing = str(ontology_projection.OWL.Thing)
     person = "http://example.org/Person"
     student = "http://example.org/Student"
     employee = "http://example.org/Employee"
@@ -109,19 +110,19 @@ def test_build_viewer_model_extracts_property_hierarchy_domain_and_range():
 
     assert object_properties[enrolled_at]["parents"] == [member_of]
     assert object_properties[member_of]["parents"] == [
-        str(ontology_viewer.OWL.topObjectProperty)
+        str(ontology_projection.OWL.topObjectProperty)
     ]
     assert object_properties[member_of]["domain"] == ["http://example.org/Person"]
     assert object_properties[member_of]["range"] == ["http://example.org/Organization"]
     assert data_properties[birth_year]["parents"] == [
-        str(ontology_viewer.OWL.topDataProperty)
+        str(ontology_projection.OWL.topDataProperty)
     ]
-    assert data_properties[birth_year]["range"] == [str(ontology_viewer.XSD.gYear)]
+    assert data_properties[birth_year]["range"] == [str(ontology_projection.XSD.gYear)]
     assert annotation_properties[editorial_note]["parents"] == [
-        ontology_viewer.ANNOTATION_PROPERTY_ROOT
+        ontology_projection.ANNOTATION_PROPERTY_ROOT
     ]
     assert annotation_properties[editorial_note]["range"] == [
-        str(ontology_viewer.RDFS.Literal)
+        str(ontology_projection.RDFS.Literal)
     ]
 
 
@@ -151,7 +152,7 @@ def test_build_viewer_model_infers_undeclared_entities_from_usage():
         "http://example.org/Parent"
     ]
     assert classes["http://example.org/Parent"]["parents"] == [
-        str(ontology_viewer.OWL.Thing)
+        str(ontology_projection.OWL.Thing)
     ]
     assert "http://example.org/implicitTextProperty" in data_properties
     assert "http://example.org/implicitObjectProperty" in object_properties
@@ -198,7 +199,7 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
     )
     graph = Graph().parse(data=ttl, format="turtle")
 
-    from_graph = ontology_viewer.build_ontology_viewer_model_from_graph(
+    from_graph = ontology_projection.build_ontology_viewer_model_from_graph(
         graph=graph,
         ttl_content=ttl,
         branch="review-branch",
@@ -328,7 +329,7 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
 
 
 def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
-    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.runtime.ontology_source import read_manifest_modules
     from datamodel_workflow.core.context import DatamodelSelector
 
     observed = []
@@ -361,7 +362,7 @@ def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
 def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
     from datamodel_workflow.github_errors import GitHubFileNotFoundError
     from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
-    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.runtime.ontology_source import read_manifest_modules
     from datamodel_workflow.core.context import DatamodelSelector
 
     entries = ontology_file_manifest()
@@ -402,7 +403,7 @@ def test_viewer_keeps_obo_definitions_for_module_entities():
 @pytest.mark.parametrize("status", [None, 502])
 def test_manifest_reader_preserves_transport_failure(status):
     from requests import HTTPError, Timeout, Response
-    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.runtime.ontology_source import read_manifest_modules
     from datamodel_workflow.core.context import DatamodelSelector
 
     error = Timeout("source timed out")
