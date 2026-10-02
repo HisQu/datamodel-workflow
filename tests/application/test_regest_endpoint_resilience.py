@@ -34,59 +34,22 @@ def _build_test_client() -> TestClient:
     return TestClient(app)
 
 
-def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypatch):
-    raw_regest = SimpleNamespace(
-        header="Header text",
-        subentries=["Subentry one", "Subentry two"],
-    )
-    annotation = SimpleNamespace(
-        version="1.5.8",
-        header_entities=[{"type": "Person", "value": "Test"}],
-        subentry_entities=[{"type": "Ort", "value": "Rom", "subentry_index": 0}],
-        ontology=None,
-    )
-
-    async def _fake_get_raw(_regest_id):
-        return raw_regest
-
-    async def _fake_get_annotations(_branch_context, _regest_id):
-        return [annotation]
-
-    async def _fake_resolve_branch(_branch):
-        return branch_storage.build_branch_context("main")
-
-    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
-    monkeypatch.setattr(
-        regests_module.branch_storage,
-        "get_annotated_regests_by_regest_id",
-        _fake_get_annotations,
-    )
-    monkeypatch.setattr(
-        regests_module.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch,
-    )
-
-    client = _build_test_client()
-    response = client.get("/api/regest/10206519")
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["success"] is True
-    assert payload["type"] == "annotated"
-    assert payload["data"]["header"]["entities"] == annotation.header_entities
-    assert payload["data"]["subentries"]["1"]["entities"] == [
-        {"type": "Ort", "value": "Rom"}
-    ]
-
-
-def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(
-    monkeypatch,
+@pytest.mark.parametrize(
+    "path, params, subentries, expected_type",
+    [
+        ("/api/regest/10206519", {}, ["Subentry one", "Subentry two"], "annotated"),
+        (
+            "/api/regest/10206519/1.5.8",
+            {"regest_type": "ontology"},
+            ["Subentry one"],
+            "ontology",
+        ),
+    ],
+    ids=("accepted-annotation", "unlinked-ontology"),
+)
+def test_get_single_regest_preserves_annotations_and_unlinked_ontology_fallback(
+    monkeypatch, path, params, subentries, expected_type
 ):
-    raw_regest = SimpleNamespace(
-        header="Header text",
-        subentries=["Subentry one"],
-    )
     annotation = SimpleNamespace(
         version="1.5.8",
         header_entities=[{"type": "Person", "value": "Test"}],
@@ -100,110 +63,81 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
         tbox="tbox",
         abox="abox",
     )
-
-    async def _fake_get_raw(_regest_id):
-        return raw_regest
-
-    async def _fake_get_annotations(_branch_context, _regest_id):
-        return [annotation]
-
-    async def _fake_get_ontology_by_regest_id(_branch_context, _regest_id):
-        return [ontology]
-
-    async def _fake_resolve_branch(_branch):
-        return branch_storage.build_branch_context("main")
-
-    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
-        regests_module.branch_storage,
+        records.rg_raw,
+        "get_regest_raw_by_regest_id",
+        AsyncMock(
+            return_value=SimpleNamespace(header="Header text", subentries=subentries)
+        ),
+    )
+    monkeypatch.setattr(
+        branch_storage,
         "get_annotated_regests_by_regest_id",
-        _fake_get_annotations,
+        AsyncMock(return_value=[annotation]),
     )
     monkeypatch.setattr(
-        regests_module.branch_storage,
-        "get_ontology_by_regest_id",
-        _fake_get_ontology_by_regest_id,
+        branch_storage, "get_ontology_by_regest_id", AsyncMock(return_value=[ontology])
     )
     monkeypatch.setattr(
-        regests_module.branch_storage,
+        branch_storage,
         "resolve_branch_context",
-        _fake_resolve_branch,
+        AsyncMock(return_value=branch_storage.build_branch_context("main")),
     )
-
-    client = _build_test_client()
-    response = client.get(
-        "/api/regest/10206519/1.5.8", params={"regest_type": "ontology"}
-    )
-
+    response = _build_test_client().get(path, params=params)
     assert response.status_code == 200
     payload = response.json()
     assert payload["success"] is True
-    assert payload["type"] == "ontology"
+    assert payload["type"] == expected_type
     assert payload["data"]["header"]["entities"] == annotation.header_entities
-    assert payload["data"]["annotation_guideline_delta"]["version"] == "1.5.8"
-    assert payload["data"]["ontology"]["version"] == "1.5.8"
+    assert payload["data"]["subentries"]["1"]["entities"] == [
+        {"type": "Ort", "value": "Rom"}
+    ]
+    if expected_type == "ontology":
+        assert payload["data"]["annotation_guideline_delta"]["version"] == "1.5.8"
+        assert payload["data"]["ontology"]["version"] == "1.5.8"
 
 
-def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch, caplog):
-    raw_regest = SimpleNamespace(header="Header text", subentries=[])
-
-    async def _fake_get_raw(_regest_id):
-        return raw_regest
-
-    async def _boom_annotations(_branch_context, _regest_id):
-        raise RuntimeError("annotation read failed")
-
-    async def _fake_resolve_branch(_branch):
-        return branch_storage.build_branch_context("main")
-
-    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
-    monkeypatch.setattr(
-        regests_module.branch_storage,
-        "get_annotated_regests_by_regest_id",
-        _boom_annotations,
-    )
-    monkeypatch.setattr(
-        regests_module.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch,
-    )
-
-    client = _build_test_client()
-    response = client.get("/api/regest/10206519", headers={"accept-language": "en"})
-
-    assert response.status_code == 500
-    assert response.json()["detail"]["code"] == "internal_error"
-    assert response.json()["detail"]["error_id"] in caplog.text
-    assert "annotation read failed" not in response.text + caplog.text
-
-
-def test_get_regests_metadata_returns_500_when_collection_read_fails(
-    monkeypatch, caplog
+@pytest.mark.parametrize(
+    "target, operation, path, params, message",
+    [
+        (
+            branch_storage,
+            "get_annotated_regests_by_regest_id",
+            "/api/regest/10206519",
+            {},
+            "annotation read failed",
+        ),
+        (
+            records,
+            "get_collection",
+            "/api/regests/metadata",
+            {"page": 1, "page_size": 50, "regest_type": "raw", "sort_by": "id"},
+            "db unavailable",
+        ),
+    ],
+    ids=("annotation-read", "metadata-collection"),
+)
+def test_regest_read_faults_keep_correlated_private_diagnostics(
+    monkeypatch, caplog, target, operation, path, params, message
 ):
-    async def _boom_get_collection(*_args, **_kwargs):
-        raise RuntimeError("db unavailable")
-
-    async def _fake_resolve_branch(_branch):
-        return branch_storage.build_branch_context("main")
-
-    monkeypatch.setattr(records, "get_collection", _boom_get_collection)
     monkeypatch.setattr(
-        regests_module.branch_storage,
+        records.rg_raw,
+        "get_regest_raw_by_regest_id",
+        AsyncMock(return_value=SimpleNamespace(header="Header text", subentries=[])),
+    )
+    monkeypatch.setattr(
+        branch_storage,
         "resolve_branch_context",
-        _fake_resolve_branch,
+        AsyncMock(return_value=branch_storage.build_branch_context("main")),
     )
-
-    client = _build_test_client()
-    response = client.get(
-        "/api/regests/metadata",
-        params={"page": 1, "page_size": 50, "regest_type": "raw", "sort_by": "id"},
-        headers={"accept-language": "en"},
+    monkeypatch.setattr(target, operation, AsyncMock(side_effect=RuntimeError(message)))
+    response = _build_test_client().get(
+        path, params=params, headers={"accept-language": "en"}
     )
-
     assert response.status_code == 500
     assert response.json()["detail"]["code"] == "internal_error"
     assert response.json()["detail"]["error_id"] in caplog.text
-    assert "db unavailable" not in response.text + caplog.text
+    assert message not in response.text + caplog.text
 
 
 def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch):

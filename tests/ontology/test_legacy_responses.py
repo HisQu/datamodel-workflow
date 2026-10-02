@@ -244,6 +244,17 @@ def test_merge_review_endpoint_validates_real_nested_review_payload(monkeypatch)
 
 
 def test_generated_ontology_token_report_keeps_public_metrics_and_omits_private_fields():
+    expected_fallback = {
+        "did_fallback": True,
+        "applied": ["ranked context"],
+        "dropped": ["old example"],
+        "reference_original_tokens": 80,
+        "reference_final_tokens": 30,
+        "examples_original_tokens": 40,
+        "examples_final_tokens": 10,
+        "final_context_tokens": 40,
+        "limit_tokens": 50,
+    }
     data = build_generated_data_from_entry(
         {
             "promptTokenReport": {
@@ -251,15 +262,7 @@ def test_generated_ontology_token_report_keeps_public_metrics_and_omits_private_
                 "stage1": {
                     "provider_token": "PRIVATE-EXTRA",
                     "contextFallback": {
-                        "did_fallback": True,
-                        "applied": ["ranked context"],
-                        "dropped": ["old example"],
-                        "reference_original_tokens": 80,
-                        "reference_final_tokens": 30,
-                        "examples_original_tokens": 40,
-                        "examples_final_tokens": 10,
-                        "final_context_tokens": 40,
-                        "limit_tokens": 50,
+                        **expected_fallback,
                         "api_key": "PRIVATE-EXTRA",
                     },
                 },
@@ -268,19 +271,7 @@ def test_generated_ontology_token_report_keeps_public_metrics_and_omits_private_
         }
     ).model_dump(mode="json", by_alias=True)
     assert data["promptTokenReport"] == {
-        "stage1": {
-            "contextFallback": {
-                "did_fallback": True,
-                "applied": ["ranked context"],
-                "dropped": ["old example"],
-                "reference_original_tokens": 80,
-                "reference_final_tokens": 30,
-                "examples_original_tokens": 40,
-                "examples_final_tokens": 10,
-                "final_context_tokens": 40,
-                "limit_tokens": 50,
-            }
-        }
+        "stage1": {"contextFallback": expected_fallback}
     }
     assert "ontologyContext" not in data
     assert "PRIVATE-EXTRA" not in str(data)
