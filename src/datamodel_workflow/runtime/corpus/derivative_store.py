@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.heads import effective_revision
+from .head_state import source_head, generation_member
+
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
@@ -66,10 +69,6 @@ class DerivativeSources(Protocol):
     async def recover_head(
         self, scope: CorpusScope, document_id: str
     ) -> dict[str, Any] | None: ...
-
-    def effective_revision(
-        self, head: dict[str, Any] | None, member: dict[str, Any] | None
-    ) -> str | None: ...
 
 
 class DerivativeStore:
@@ -370,7 +369,9 @@ class DerivativeStore:
                     session=session,
                 )
             ).get(source.document_id)
-            current_id = self.sources.effective_revision(head, member)
+            current_id = effective_revision(
+                source_head(head), generation_member(member)
+            )
             if current_id != source.revision:
                 actual = (
                     await self.sources.revisions.find_one(

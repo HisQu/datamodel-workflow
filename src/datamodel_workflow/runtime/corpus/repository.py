@@ -19,6 +19,14 @@ from pymongo.read_concern import ReadConcern
 from ...corpus.sources import SourceRecord
 from datamodel_workflow.core.text_references import DocumentRef, document_reference
 from .derivative_store import DerivativeStore
+from .head_state import source_head, generation_member, publication_fields
+from ...corpus.heads import (
+    SourceHead,
+    GenerationMember,
+    effective_revision,
+    source_view_revisions,
+    manual_publication,
+)
 from .generation_members import GenerationMembers, document_id_filter
 from ...corpus.revision_encoding import (
     source_revision_from_row,
@@ -496,8 +504,9 @@ class CorpusRepository:
             )
             head_by_id = {head["document_id"]: head for head in heads}
             selected = {
-                identifier: self.effective_revision(
-                    head_by_id.get(identifier), members.get(identifier)
+                identifier: effective_revision(
+                    source_head(head_by_id.get(identifier)),
+                    generation_member(members.get(identifier)),
                 )
                 for identifier in identifiers
             }
@@ -527,28 +536,6 @@ class CorpusRepository:
             for identifier in identifiers
             if identifier in by_id
         }
-
-    @staticmethod
-    def effective_revision(head: Row | None, member: Row | None) -> str | None:
-        """Select the source revision visible through a manual head and generation."""
-        if member is None:
-            return head["current_revision"] if head else None
-        if member["disposition"] == "removed":
-            return None
-        if (
-            head is not None
-            and head.get("upstream_source_key") == member["source_key"]
-            and head["current_revision"] != head.get("upstream_revision")
-        ):
-            return cast(str, head["current_revision"])
-        if head is not None and head.get("upstream_source_key") is None:
-            if (
-                head["current_revision"] == head["original_revision"]
-                and member["original_revision"] == head["original_revision"]
-            ):
-                return cast(str, member["revision"])
-            return cast(str, head["current_revision"])
-        return cast(str, member["revision"])
 
     async def list_current(
         self,
@@ -615,8 +602,9 @@ class CorpusRepository:
                         head = head_by_id.get(identifier)
                         if head and head.get("pending_revision"):
                             pending.append(head)
-                        revision = self.effective_revision(
-                            head, members.get(identifier)
+                        revision = effective_revision(
+                            source_head(head),
+                            generation_member(members.get(identifier)),
                         )
                         if revision is not None:
                             selected[identifier] = revision
@@ -764,18 +752,9 @@ class CorpusRepository:
                         session=session,
                     )
                 ).get(document_id)
-                current_id = self.effective_revision(head, member)
-                if current_id is None:
-                    raise ResourceNotFound("source document not found")
-                assert head is not None or member is not None
-                original_id = (
-                    head["original_revision"]
-                    if head
-                    else member["original_revision"]
-                    if member
-                    else current_id
+                current_id, original_id, selected_id = source_view_revisions(
+                    source_head(head), generation_member(member), selected_revision
                 )
-                selected_id = selected_revision or current_id
                 ids = {current_id, original_id, selected_id}
                 keys = [
                     revision_storage_key(scope, document_id, revision)
@@ -910,7 +889,7 @@ class CorpusRepository:
         document: DocumentRef,
         expected_revision: str | None,
         session: Any,
-    ) -> tuple[Row | None, Row | None, int]:
+    ) -> tuple[Row | None, SourceHead | None, GenerationMember | None, int]:
         document_id = document.document_id
         latest_head = await self.heads.find_one(
             {
@@ -925,7 +904,9 @@ class CorpusRepository:
                 session=session,
             )
         ).get(document_id)
-        effective = self.effective_revision(latest_head, latest_member)
+        head_state = source_head(latest_head)
+        member_state = generation_member(latest_member)
+        effective = effective_revision(head_state, member_state)
         if effective != expected_revision:
             actual = (
                 await self.revisions.find_one(
@@ -943,7 +924,7 @@ class CorpusRepository:
                 document,
             )
         latest_version = await self.visibility.version(scope, session=session)
-        return latest_head, latest_member, latest_version
+        return latest_head, head_state, member_state, latest_version
 
     async def _commit_manual_head(
         self,
@@ -963,7 +944,8 @@ class CorpusRepository:
             async def insert(session: Any) -> bool:
                 (
                     latest_head,
-                    latest_member,
+                    head_state,
+                    member_state,
                     latest_version,
                 ) = await self._checked_save_state(
                     scope,
@@ -983,23 +965,14 @@ class CorpusRepository:
                         "project_id": scope.project_id,
                         "corpus_id": scope.corpus_id,
                         "document_id": document_id,
-                        "original_revision": (
-                            latest_member["original_revision"]
-                            if latest_member
-                            else revision
-                        ),
-                        "current_revision": revision,
-                        "pending_revision": revision,
-                        "pending_parent": expected_revision,
-                        "sequence": 1,
-                        "pending_visibility_version": latest_version + 1,
-                        **(
-                            {
-                                "upstream_source_key": latest_member["source_key"],
-                                "upstream_revision": latest_member["revision"],
-                            }
-                            if latest_member
-                            else {}
+                        **publication_fields(
+                            manual_publication(
+                                revision,
+                                expected_revision,
+                                head_state,
+                                member_state,
+                                latest_version,
+                            )
                         ),
                     },
                     session=session,
@@ -1020,7 +993,8 @@ class CorpusRepository:
             async def replace(session: Any) -> bool:
                 (
                     latest_head,
-                    latest_member,
+                    head_state,
+                    member_state,
                     latest_version,
                 ) = await self._checked_save_state(
                     scope,
@@ -1042,21 +1016,15 @@ class CorpusRepository:
                         "sequence": latest_head["sequence"],
                     },
                     {
-                        "$set": {
-                            "current_revision": revision,
-                            "pending_revision": revision,
-                            "pending_parent": expected_revision,
-                            "pending_visibility_version": latest_version + 1,
-                            **(
-                                {
-                                    "upstream_source_key": latest_member["source_key"],
-                                    "upstream_revision": latest_member["revision"],
-                                }
-                                if latest_member
-                                else {}
-                            ),
-                            "sequence": latest_head["sequence"] + 1,
-                        }
+                        "$set": publication_fields(
+                            manual_publication(
+                                revision,
+                                expected_revision,
+                                head_state,
+                                member_state,
+                                latest_version,
+                            )
+                        )
                     },
                     session=session,
                 )
