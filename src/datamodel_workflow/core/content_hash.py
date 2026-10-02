@@ -1,4 +1,4 @@
-"""Exact content hashing without text or line-ending normalization."""
+"""Shared JSON encoding, strict object decoding and exact content hashing."""
 
 import hashlib
 import json
@@ -22,3 +22,14 @@ def json_sha256(value: object) -> str:
 def utf8_sha256(text: str) -> str:
     """Hash the exact UTF-8 encoding; reject text containing lone surrogates."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def duplicate_free_json_object(
+    pairs: list[tuple[str, object]], *, key_description: str = "JSON"
+) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate {key_description} key: {key}")
+        result[key] = value
+    return result

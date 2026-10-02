@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 from rdflib import Graph, URIRef
 from rdflib import Literal as RdfLiteral
 
-from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import duplicate_free_json_object, utf8_sha256
 from datamodel_workflow.rdf.graphs import RdfParseError, parse_rdf
 from datamodel_workflow.core.text_references import validate_text_span
 from datamodel_workflow.validation.models import RdfInput, RdfTerm, comparable_rdf_term
@@ -155,15 +155,6 @@ def proposal_revision(plan: PlanProposal, model: ModelProposal) -> str:
 class EvidenceCheck(FrozenModel):
     issues: tuple[Issue, ...]
     coverage_assessed: bool
-
-
-def duplicate_free_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON key: {key}")
-        result[key] = value
-    return result
 
 
 _JSON_FENCE = re.compile(

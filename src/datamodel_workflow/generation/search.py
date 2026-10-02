@@ -17,7 +17,7 @@ from datamodel_workflow.core.models import FrozenModel
 from .request_tools import MAX_TOOL_REPLY_BYTES
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.corpus.sources import merge_evidence_sources
-from datamodel_workflow.ontology_design.proposals import duplicate_free_json_object
+from datamodel_workflow.core.content_hash import duplicate_free_json_object
 
 
 class SearchHit(FrozenModel):

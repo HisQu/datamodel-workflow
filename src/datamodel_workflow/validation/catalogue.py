@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
+from functools import partial
 
 from pydantic import TypeAdapter
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import duplicate_free_json_object, json_sha256
 from .identity import digest
 from .models import CompetencyQuestion, ContentInput, ValidationInput
 
@@ -34,17 +35,13 @@ def _payload(
     }
 
 
-def _unique_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate CQ catalogue key: {key}")
-        result[key] = value
-    return result
-
-
 def _read(content: bytes, module_id: str) -> dict[str, object]:
-    raw = json.loads(content.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    raw = json.loads(
+        content.decode("utf-8"),
+        object_pairs_hook=partial(
+            duplicate_free_json_object, key_description="CQ catalogue"
+        ),
+    )
     if (
         not isinstance(raw, dict)
         or set(raw) != {"schema_version", "module_id", "cqs"}

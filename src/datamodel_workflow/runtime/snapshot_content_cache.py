@@ -35,7 +35,12 @@ def frozen_blob_document(content: bytes) -> dict[str, Any]:
     return document
 
 
-def frozen_blob_content(document: dict[str, Any] | None, sha256: str) -> bytes | None:
+def frozen_blob_content(
+    document: dict[str, Any] | None,
+    sha256: str,
+    *,
+    error_message: str = "Stored frozen blob hash mismatch",
+) -> bytes | None:
     """Check bytes even when an existing Git or linked-data row supplies them."""
     if document is None:
         return None
@@ -45,7 +50,7 @@ def frozen_blob_content(document: dict[str, Any] | None, sha256: str) -> bytes |
         or document.get("sha256") != sha256
         or hashlib.sha256(content).hexdigest() != sha256
     ):
-        raise SnapshotIntegrityError("Stored frozen blob hash mismatch")
+        raise SnapshotIntegrityError(error_message)
     return content
 
 
@@ -277,16 +282,9 @@ class MongoSnapshotCache:
 
     def get_linked_blob(self, sha256: str) -> bytes | None:
         document = self.blobs.find_one({"_id": f"linked-data:{sha256}"})
-        if document is None:
-            return None
-        content = document.get("content")
-        if (
-            not isinstance(content, bytes)
-            or document.get("sha256") != sha256
-            or hashlib.sha256(content).hexdigest() != sha256
-        ):
-            raise SnapshotIntegrityError("Stored linked-data hash mismatch")
-        return content
+        return frozen_blob_content(
+            document, sha256, error_message="Stored linked-data hash mismatch"
+        )
 
     def get_recent_discovery(self, key: str) -> str | None:
         """Return an immutable current-time-bucket pointer, if populated."""
