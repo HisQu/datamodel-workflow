@@ -15,7 +15,7 @@ from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.models import SourceRevision
 from datamodel_workflow.corpus.provenance import corpus_events_input
 from datamodel_workflow.corpus.service import CorpusService
-from datamodel_workflow.rdf import RdfInput, canonical_rdf_input
+from datamodel_workflow.rdf.graphs import RdfInput, canonical_rdf_input
 from .thread_responses import ProvenanceView
 from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 

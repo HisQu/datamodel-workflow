@@ -10,7 +10,7 @@ from datamodel_workflow.ontology_design.proposals import (
     validate_assertion_evidence,
 )
 from datamodel_workflow.core.source import SourceDocument
-from ..rdf import (
+from ..rdf.graphs import (
     instance_vocabulary,
     is_schema_axiom_predicate,
     is_schema_declaration_kind,

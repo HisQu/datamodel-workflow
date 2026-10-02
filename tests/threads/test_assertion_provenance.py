@@ -14,7 +14,7 @@ from datamodel_workflow.provenance.assertion_evidence import (
 from datamodel_workflow.ontology_design.proposals import AssertionEvidence
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.provenance.recorded_events import document, identity_iri
-from datamodel_workflow.rdf import canonical_rdf_input
+from datamodel_workflow.rdf.graphs import canonical_rdf_input
 from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,

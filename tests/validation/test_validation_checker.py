@@ -447,7 +447,7 @@ def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_fau
 
 
 def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
-    from datamodel_workflow.rdf import parse_rdf
+    from datamodel_workflow.rdf.graphs import parse_rdf
 
     def fault(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("implementation fault")
@@ -464,7 +464,7 @@ def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> Non
 def test_known_rdf_syntax_failures_stay_parser_errors(
     format: str, content: bytes
 ) -> None:
-    from datamodel_workflow.rdf import RdfParseError, parse_rdf
+    from datamodel_workflow.rdf.graphs import RdfParseError, parse_rdf
 
     with pytest.raises(RdfParseError, match=r"^invalid RDF in source"):
         parse_rdf(RdfInput("source", content, digest(content), format), 100)
@@ -1157,7 +1157,7 @@ def test_report_identity_golden_survives_validation_phase_refactors():
     ],
 )
 def test_rdf_configuration_limits_are_domain_rejections(max_triples, max_bytes, code):
-    from datamodel_workflow.rdf import parse_rdf
+    from datamodel_workflow.rdf.graphs import parse_rdf
 
     with pytest.raises(InvalidRequest) as rejected:
         parse_rdf(_rdf("source.ttl", TBOX), max_triples, max_bytes=max_bytes)
@@ -1165,7 +1165,7 @@ def test_rdf_configuration_limits_are_domain_rejections(max_triples, max_bytes, 
 
 
 def test_documented_native_relative_base_failure_is_rdf_parse_error():
-    from datamodel_workflow.rdf import RdfParseError, parse_rdf
+    from datamodel_workflow.rdf.graphs import RdfParseError, parse_rdf
 
     with pytest.raises(RdfParseError):
         parse_rdf(

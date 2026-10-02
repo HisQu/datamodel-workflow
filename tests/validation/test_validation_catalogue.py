@@ -117,7 +117,7 @@ def test_pinned_comparison_rejects_json_type_substitution(
 
 
 def test_catalogue_issue_order_keeps_coverage_metadata_policy_and_samples():
-    from datamodel_workflow.rdf import RdfInput
+    from datamodel_workflow.rdf.graphs import RdfInput
     from datamodel_workflow.validation.checker import _catalogue
     from datamodel_workflow.validation.models import (
         SectionResult,

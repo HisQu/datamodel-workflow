@@ -22,7 +22,7 @@ from ..provenance.recorded_events import (
     entity,
     person,
 )
-from ..rdf import RdfInput, canonical_rdf_input
+from ..rdf.graphs import RdfInput, canonical_rdf_input
 from datamodel_workflow.core.text_references import TextSha256
 from .models import SourceRevision
 

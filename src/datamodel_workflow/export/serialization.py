@@ -20,7 +20,7 @@ from rdflib.term import Node
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
-from ..rdf import RdfInput, parse_rdf, verify_file
+from ..rdf.graphs import RdfInput, parse_rdf, verify_file
 from .models import ExportGraph, ExportPackage, GraphDescriptor
 
 

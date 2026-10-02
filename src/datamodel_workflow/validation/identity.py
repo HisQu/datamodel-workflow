@@ -16,7 +16,7 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.content_hash import json_sha256
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
 from datamodel_workflow.core.context import SourcePath
-from ..rdf import verify_file
+from ..rdf.graphs import verify_file
 from .models import ValidationInput
 
 CHECKER_VERSION = "wp10-checker-8"

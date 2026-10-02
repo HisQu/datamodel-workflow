@@ -10,7 +10,7 @@ from typing import Literal
 
 from rdflib import Graph
 
-from datamodel_workflow.rdf import RdfParseError, combined_rdf_input, parse_rdf
+from datamodel_workflow.rdf.graphs import RdfParseError, combined_rdf_input, parse_rdf
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from datamodel_workflow.validation.shacl import check_shacl
 from datamodel_workflow.ontology_design.candidate import (

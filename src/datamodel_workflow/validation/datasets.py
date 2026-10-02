@@ -15,7 +15,7 @@ from rdflib.term import Node
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
-from ..rdf import RdfParseError, RdfInput, canonical_rdf_input, parse_rdf, verify_file
+from ..rdf import graphs
 from datamodel_workflow.core.text_references import DocumentRef
 from .checker import run_check
 from datamodel_workflow.validation.models import ValidationInput, DatasetCheckReport
@@ -58,7 +58,7 @@ class DatasetMember:
     member_id: str
     revision: str
     source: DocumentRef
-    rdf: RdfInput
+    rdf: graphs.RdfInput
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ class DatasetChange:
 
 @dataclass(frozen=True)
 class DatasetComposition:
-    abox: RdfInput
+    abox: graphs.RdfInput
     members: tuple[DatasetMember, ...]
     prior_manifest_sha256: str
     manifest_sha256: str
@@ -112,7 +112,7 @@ def member_fingerprint(member: DatasetMember) -> str:
     """Bind logical membership, revision, source provenance and exact RDF bytes."""
     _valid_label(member.member_id, "member ID")
     _valid_label(member.revision, "member revision")
-    verify_file(member.rdf)
+    graphs.verify_file(member.rdf)
     return json_sha256(
         (
             member.member_id,
@@ -148,12 +148,12 @@ def _compose_members(
     members: tuple[DatasetMember, ...],
     max_triples: int,
     max_input_bytes: int,
-) -> RdfInput:
+) -> graphs.RdfInput:
     combined = Graph()
     for member in members:
         try:
-            graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
-        except RdfParseError:
+            graph = graphs.parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
+        except graphs.RdfParseError:
             raise InvalidRequest(
                 "Dataset member RDF is invalid or exceeds the composition limits.",
                 code="validation.dataset.member_rdf_invalid",
@@ -172,7 +172,7 @@ def _compose_members(
                     f"prospective dataset exceeds {max_triples} triples",
                     code="validation.dataset.triple_limit",
                 )
-    return canonical_rdf_input("@dataset/prospective.nt", combined, format="nt")
+    return graphs.canonical_rdf_input("@dataset/prospective.nt", combined, format="nt")
 
 
 def _apply_member_change(

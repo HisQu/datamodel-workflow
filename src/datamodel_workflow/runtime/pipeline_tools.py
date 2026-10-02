@@ -8,7 +8,7 @@ from collections.abc import Container
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
 from datamodel_workflow.knowledge.selection import FrozenOntology, frozen_ontology
-from datamodel_workflow.rdf import RdfInput
+from datamodel_workflow.rdf.graphs import RdfInput
 from .bounded_execution import run_bounded
 
 from datamodel_workflow.core.errors import InvalidRequest

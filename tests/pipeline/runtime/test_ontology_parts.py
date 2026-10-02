@@ -17,7 +17,7 @@ from datamodel_workflow.knowledge.selection import OntologyPartReference
 from datamodel_workflow.pipeline.context import render, verify_prepared
 from datamodel_workflow.pipeline.models import RecordedRun
 from datamodel_workflow.pipeline.recipes import bundled_recipe
-from datamodel_workflow.rdf import RdfInput
+from datamodel_workflow.rdf.graphs import RdfInput
 from datamodel_workflow.runtime import pipeline_context
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.steps.kinds.installed import REGISTRY

@@ -10,7 +10,7 @@ from rdflib import Graph
 from rdflib.compare import isomorphic
 
 
-from ..rdf import (
+from ..rdf.graphs import (
     RdfInput,
     RdfParseError,
     declared_terms,

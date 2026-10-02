@@ -155,7 +155,7 @@ def lookup_context():
     from dataclasses import replace
     from datamodel_workflow.core.content_hash import utf8_sha256
     from datamodel_workflow.knowledge.selection import frozen_ontology
-    from datamodel_workflow.rdf import RdfInput
+    from datamodel_workflow.rdf.graphs import RdfInput
 
     context = request_tool_context()
     source = RdfInput("core.ttl", AXIOM_TBOX.encode(), utf8_sha256(AXIOM_TBOX))

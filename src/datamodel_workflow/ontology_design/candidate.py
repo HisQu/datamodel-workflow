@@ -25,7 +25,7 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF
 from rdflib.term import Node
 
-from datamodel_workflow.rdf import (
+from datamodel_workflow.rdf.graphs import (
     canonical_rdf_input,
     combined_rdf_input,
     declared_terms,

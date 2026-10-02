@@ -364,7 +364,7 @@ def test_dataset_parser_helper_fault_is_not_a_member_rejection(monkeypatch):
     def fault(*_args, **_kwargs):
         raise failure
 
-    monkeypatch.setattr(datasets, "parse_rdf", fault)
+    monkeypatch.setattr(datasets.graphs, "parse_rdf", fault)
     with pytest.raises(ValueError) as raised:
         datasets._compose_members((member("one", "value"),), 100, 100_000)
     assert raised.value is failure

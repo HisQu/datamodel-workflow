@@ -9,8 +9,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
 
-from ..rdf import ContentInput as ContentInput
-from ..rdf import RdfInput as RdfInput
+from ..rdf.graphs import ContentInput as ContentInput
+from ..rdf.graphs import RdfInput as RdfInput
 
 CheckStatus = Literal["passed", "failed", "skipped", "unavailable"]
 Scope = Literal["document", "segment", "corpus"]

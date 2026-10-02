@@ -12,7 +12,7 @@ from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
 from datamodel_workflow.corpus.applicability import require_applicable_sources
 from datamodel_workflow.ontology_design.proposals import AssertionEvidence
 from datamodel_workflow.core.source import SourceDocument
-from datamodel_workflow.rdf import canonical_rdf_input
+from datamodel_workflow.rdf.graphs import canonical_rdf_input
 from datamodel_workflow.core.text_references import SegmentRef, segment_text
 from datamodel_workflow.validation.models import RdfTerm
 

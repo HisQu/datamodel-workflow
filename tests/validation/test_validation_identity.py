@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.rdf import ContentInput, verify_file
+from datamodel_workflow.rdf.graphs import ContentInput, verify_file
 from datamodel_workflow.validation.identity import (
     candidate_tree_identity,
     digest,

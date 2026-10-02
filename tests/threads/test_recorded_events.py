@@ -13,7 +13,7 @@ from datamodel_workflow.provenance.recorded_events import (
     entity,
     person,
 )
-from datamodel_workflow.rdf import canonical_rdf_input
+from datamodel_workflow.rdf.graphs import canonical_rdf_input
 
 
 @pytest.mark.parametrize("kind", tuple(EVENT_ROLES))

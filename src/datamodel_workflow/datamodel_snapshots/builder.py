@@ -14,7 +14,7 @@ from rdflib.plugins.parsers.notation3 import BadSyntax
 
 from .errors import SnapshotBuildError as SnapshotBuildError, SnapshotIntegrityError
 
-from ..rdf import declared_terms
+from ..rdf.graphs import declared_terms
 from .linked_data import LinkedDataDiscovery
 from .ports import LinkedDataPolicy
 from .models import (

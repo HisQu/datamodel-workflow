@@ -20,18 +20,15 @@ class RdfParseError(ValueError):
 
 
 @dataclass(frozen=True)
-class RdfInput:
-    path: str
-    content: bytes
-    sha256: str
-    format: Literal["turtle", "nt"] = "turtle"
-
-
-@dataclass(frozen=True)
 class ContentInput:
     path: str
     content: bytes
     sha256: str
+
+
+@dataclass(frozen=True)
+class RdfInput(ContentInput):
+    format: Literal["turtle", "nt"] = "turtle"
 
 
 def verify_file(value: RdfInput | ContentInput) -> None:

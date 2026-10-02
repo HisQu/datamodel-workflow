@@ -689,7 +689,7 @@ def test_parent_waits_for_publisher_return_before_reading_visible_reply():
 
 
 def test_rdf_parser_failure_keeps_named_type_and_existing_remote_message():
-    from datamodel_workflow.rdf import RdfInput, RdfParseError, parse_rdf
+    from datamodel_workflow.rdf.graphs import RdfInput, RdfParseError, parse_rdf
 
     with pytest.raises(RdfParseError) as rejected:
         run_bounded(

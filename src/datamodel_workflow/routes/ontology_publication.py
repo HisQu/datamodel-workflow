@@ -18,7 +18,7 @@ from types import MappingProxyType
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from ..rdf import RdfParseError, parse_rdf_syntax
+from ..rdf.graphs import RdfParseError, parse_rdf_syntax
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation.guideline_generation import generate_annotation_guidelines

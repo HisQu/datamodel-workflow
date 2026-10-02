@@ -14,7 +14,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     stored_data_errors,
 )
-from ..rdf import verify_file
+from ..rdf.graphs import verify_file
 from ..validation.models import RdfInput
 from .config import KnowledgeConfig
 from .index import KnowledgeIndex, build_index

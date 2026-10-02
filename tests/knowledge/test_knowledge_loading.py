@@ -19,7 +19,7 @@ from datamodel_workflow.knowledge.loading import (
     knowledge_from_frozen_inputs,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.rdf import RdfInput
+from datamodel_workflow.rdf.graphs import RdfInput
 
 COMMIT = "a" * 40
 IRI = "https://example.test/model#"

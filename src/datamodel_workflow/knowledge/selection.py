@@ -15,7 +15,7 @@ from ..core.text_references import TextSha256
 from ..core.content_hash import utf8_sha256
 
 from ..core.errors import InvalidRequest
-from ..rdf import RdfInput, RdfParseError, canonical_rdf_input, parse_rdf, verify_file
+from ..rdf import graphs
 
 
 class OntologyPartReference(FrozenModel):
@@ -128,7 +128,7 @@ class FrozenOntology:
 
 
 def frozen_ontology(
-    sources: tuple[RdfInput, ...],
+    sources: tuple[graphs.RdfInput, ...],
     max_triples: int,
     *,
     bases: Mapping[str, str] | None = None,
@@ -137,14 +137,16 @@ def frozen_ontology(
     by_path: dict[str, set[tuple[str, str, str]]] = {}
     all_triples: set[tuple[str, str, str]] = set()
     for ordinal, source in enumerate(sorted(sources, key=lambda item: item.path)):
-        verify_file(source)
+        graphs.verify_file(source)
         if source.path in by_path:
             raise InvalidRequest(
                 "Duplicate ontology module", code="knowledge.subset.duplicate_module"
             )
-        canonical = canonical_rdf_input(
+        canonical = graphs.canonical_rdf_input(
             source.path,
-            parse_rdf(source, max_triples, public_id=(bases or {}).get(source.path)),
+            graphs.parse_rdf(
+                source, max_triples, public_id=(bases or {}).get(source.path)
+            ),
             format="nt",
         )
         triples = {
@@ -161,7 +163,9 @@ def frozen_ontology(
         by_path[source.path] = triples
         all_triples.update(triples)
         if len(all_triples) > max_triples:
-            raise RdfParseError("combined RDF source modules exceed triple limit")
+            raise graphs.RdfParseError(
+                "combined RDF source modules exceed triple limit"
+            )
     ordered = tuple(sorted(all_triples))
     indices = {triple: index for index, triple in enumerate(ordered)}
     adjacency: dict[str, list[int]] = defaultdict(list)

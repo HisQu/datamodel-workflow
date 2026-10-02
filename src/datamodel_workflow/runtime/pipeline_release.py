@@ -53,7 +53,7 @@ from datamodel_workflow.pipeline.results import StoredResult
 from datamodel_workflow.steps.kinds.human import Decision, AcceptedRecord
 from datamodel_workflow.steps.kinds.extract import model_contract
 from datamodel_workflow.steps.kinds.context import OntologyContext
-from datamodel_workflow.rdf import RdfInput, canonical_rdf_input
+from datamodel_workflow.rdf.graphs import RdfInput, canonical_rdf_input
 from datamodel_workflow.validation.datasets import (
     DatasetCheck,
     DatasetChange,

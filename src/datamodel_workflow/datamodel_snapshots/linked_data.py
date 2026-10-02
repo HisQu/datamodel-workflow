@@ -17,7 +17,7 @@ from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
 
-from ..rdf import canonical_rdf_input, declared_terms, schema_references
+from ..rdf.graphs import canonical_rdf_input, declared_terms, schema_references
 from .ports import HttpRdfResponse, LinkedDataPolicy, LinkedDataReader
 from .errors import LinkedDataRetrievalError
 

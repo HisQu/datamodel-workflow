@@ -18,7 +18,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     stored_data_errors,
 )
-from ..rdf import RdfInput, declared_terms, external_references, parse_rdf, verify_file
+from ..rdf import graphs
 from ..provenance.recorded_events import (
     PROVENANCE_NAMESPACE,
     PROVENANCE_SERIALIZER_SHA256,
@@ -185,11 +185,13 @@ def verify_release(release: ExtractionRelease) -> None:
     with stored_data_errors():
         terms = set().union(
             *(
-                declared_terms(parse_rdf(module, contract.policy.max_triples))
+                graphs.declared_terms(
+                    graphs.parse_rdf(module, contract.policy.max_triples)
+                )
                 for module in contract.modules
             )
         )
-    if external_references(mapping.term_roles.values(), terms):
+    if graphs.external_references(mapping.term_roles.values(), terms):
         raise InvalidRequest(
             "Provenance mapping references terms absent from the pinned closure.",
             code="extraction.release.provenance_terms_unpinned",
@@ -321,7 +323,7 @@ def verify_publication_sources(
         )
     for source in sources:
         with stored_data_errors():
-            verify_file(source)
+            graphs.verify_file(source)
         _verify_source(
             source.path,
             source.content,
@@ -331,7 +333,7 @@ def verify_publication_sources(
         )
     for catalogue in contract.cq_catalogues.values():
         with stored_data_errors():
-            verify_file(catalogue)
+            graphs.verify_file(catalogue)
         _verify_source(
             catalogue.path,
             catalogue.content,
@@ -369,8 +371,8 @@ class AcceptedExtraction:
     accepted_revision: int
     accepted_at: datetime
     operation_id: str
-    abox: RdfInput
-    provenance: RdfInput
+    abox: graphs.RdfInput
+    provenance: graphs.RdfInput
     dataset_manifest_sha256: str
     dataset_check_sha256: str
     dataset_revision: str

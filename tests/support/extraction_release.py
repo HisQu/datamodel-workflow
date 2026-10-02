@@ -24,7 +24,7 @@ from datamodel_workflow.provenance.recorded_events import (
     PROVENANCE_SERIALIZER_VERSION,
     PROVENANCE_TERM_ROLES,
 )
-from datamodel_workflow.rdf import combined_rdf_input
+from datamodel_workflow.rdf.graphs import combined_rdf_input
 from tests.pipeline.fixtures import EX
 from tests.support.extraction import (
     extraction_contract,

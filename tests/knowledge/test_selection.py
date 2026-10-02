@@ -9,7 +9,7 @@ from rdflib.namespace import OWL, RDFS
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.knowledge.selection import frozen_ontology
-from datamodel_workflow.rdf import RdfInput, RdfParseError
+from datamodel_workflow.rdf.graphs import RdfInput, RdfParseError
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from tests.support.knowledge import AXIOM_TBOX, EX
 

@@ -10,7 +10,7 @@ from rdflib import Graph
 
 from datamodel_workflow.core.errors import InvalidRequest
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..rdf import RdfParseError, data_schema_references, parse_rdf
+from ..rdf.graphs import RdfParseError, data_schema_references, parse_rdf
 from .catalogue import decode_cq_rows, pinned_cq_catalogue_issue
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions

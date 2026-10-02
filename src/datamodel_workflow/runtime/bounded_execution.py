@@ -18,7 +18,7 @@ from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import BinaryIO, NoReturn, cast
 
-from ..rdf import RdfParseError
+from ..rdf.graphs import RdfParseError
 from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 

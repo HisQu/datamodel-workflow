@@ -10,7 +10,7 @@ from datamodel_workflow.extraction.release import (
     AcceptedExtractionRef,
     ExtractionRelease,
 )
-from datamodel_workflow.rdf import RdfInput
+from datamodel_workflow.rdf.graphs import RdfInput
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
