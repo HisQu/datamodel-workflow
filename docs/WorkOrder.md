@@ -370,14 +370,16 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
-Store execution boundary (Johannes's direction, 2026-10-02): OWL-RS stays an
-independently owned store. Inject its SHACL, query and reasoning execution at the
-shared checker boundary; reuse `ExportDestination` for accepted graph writes.
-DMW keeps frozen inputs, reviewed-answer comparison, decisions and provenance.
-Before the WP25/WP24 adapters, agree exact input/engine identity, supported profiles
-and server-side project isolation; unavailable required checks must block.
-Do not build a second reasoning or store service inside DMW. Existing offline
-checks remain operational while the replaceable execution contract is agreed.
+Store execution boundary (Johannes's direction, 2026-10-02): the active checkout is
+`C:/Users/Johannes/Documents/OWL-RS` (NRESE), independently owned.
+Keep accepted writes behind `ExportDestination`; draft checks need one isolated,
+non-publishing executor at the shared checker. Current endpoints check stored data;
+named graphs are not reasoning boundaries, and classification can skip axioms.
+Request pinned data/TBox/imports/shapes/queries, scope, profile and resource limits.
+Return terminal status, completeness/unsupported findings, typed answers, exact
+input/build/semantics identity and effective limits; required incomplete checks block.
+DMW keeps answer comparison, decisions and provenance. No duplicate store/reasoner.
+Existing offline checks stay operational; WP25 draft execution awaits this store API.
 
 Cleanup blocker: Git removed 96 local worktrees and pruned four stale registrations.
 Deletion of the remaining ignored candidate/receipt folders, including `.local/quality`,
