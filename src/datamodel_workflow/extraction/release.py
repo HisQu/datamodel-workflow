@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.content_hash import json_sha256
 from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
 from datamodel_workflow.core.errors import (
@@ -382,3 +383,16 @@ class AcceptedExtractionRef(ReleaseModel):
     source: DocumentRef
     accepted_revision: int = Field(ge=1)
     release_sha256: TextSha256
+
+
+def dataset_slot_key(
+    scope: ThreadScope, branch: str, release_sha256: str, corpus_id: str
+) -> str:
+    identity = dict(
+        scope.model_dump(),
+        branch=branch,
+        release_sha256=release_sha256,
+        corpus_id=corpus_id,
+        record_type="dataset",
+    )
+    return json_sha256(identity)

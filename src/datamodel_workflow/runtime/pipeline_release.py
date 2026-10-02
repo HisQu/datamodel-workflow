@@ -34,6 +34,7 @@ from datamodel_workflow.extraction.candidate import (
 )
 from datamodel_workflow.extraction.release import (
     AcceptedExtraction,
+    dataset_slot_key,
     AcceptedExtractionRef,
     ExtractionRelease,
     PilotMemberEvidence,
@@ -638,15 +639,8 @@ class PipelineRelease:
         release = await self._authority(prepared, result, branch)
         proposal = ExtractionProposal.model_validate_json(json.dumps(result.payload))
         source = prepared.documents[0].document
-        key = json_sha256(
-            {
-                "project_id": prepared.scope.project_id,
-                "owner_id": actor_id,
-                "branch": branch,
-                "release_sha256": release.release_sha256,
-                "corpus_id": source.corpus_id,
-                "record_type": "dataset",
-            }
+        key = dataset_slot_key(
+            prepared.scope, branch, release.release_sha256, source.corpus_id
         )
         head = await self.database["accepted_results"].find_one({"_id": key})
         expected = head["revision"] if head is not None else 0
@@ -774,16 +768,7 @@ class PipelineRelease:
     ) -> dict[str, Any]:
         release = await self.load_release(scope, release_sha256, branch=branch)
         await self.results.check_sources(scope, (source,))
-        key = json_sha256(
-            {
-                "project_id": scope.project_id,
-                "owner_id": scope.owner_id,
-                "branch": branch,
-                "release_sha256": release_sha256,
-                "corpus_id": source.corpus_id,
-                "record_type": "dataset",
-            }
-        )
+        key = dataset_slot_key(scope, branch, release_sha256, source.corpus_id)
         head = await self.database["accepted_results"].find_one({"_id": key})
         current = await self.database["accepted_results"].find_one(
             {
