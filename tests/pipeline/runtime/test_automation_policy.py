@@ -97,7 +97,7 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     command = PrepareCommand(
         recipe_id=recipe.id,
         recipe_source=SOURCE,
-        selection=baseline.selection,
+        selection=baseline.selection if override == AutomationPolicy() else None,
         automation=override,
     )
     thread = RecipeThread(
@@ -153,10 +153,98 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     expected = authored if override is None else override
     assert branches == ["main"] * 5
     assert single.automation == expected
+    assert single.selection == command.selection
     assert all(run.automation == expected for run in batch)
     assert single.input_sha256 == batch[0].input_sha256
     for run in (single, *batch):
         verify_prepared(run)
+
+
+@pytest.mark.asyncio
+async def test_manual_ai_payload_has_the_shared_human_rejection():
+    from datamodel_workflow.pipeline.runner import RunPorts, run
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
+    from datamodel_workflow.runtime.provider import build_provider_execution
+    from datamodel_workflow.steps.models import HumanInput, StepServices
+
+    value = await prepared(
+        REGISTRY,
+        name="annotation",
+        automation=AutomationPolicy(human_steps=("annotate",)),
+    )
+    checkpoints = []
+
+    async def save(checkpoint):
+        checkpoints.append(checkpoint)
+
+    with pytest.raises(InvalidRequest) as failure:
+        await run(
+            value,
+            RunPorts(
+                REGISTRY,
+                build_provider_execution(None),
+                StepServices(run_bounded),
+                save,
+            ),
+            human_inputs={
+                "annotate": HumanInput(
+                    step_id="annotate",
+                    actor_id=SCOPE.owner_id,
+                    reason="Manually annotate the source",
+                    payload={},
+                )
+            },
+        )
+    assert failure.value.code == "pipeline.human_payload"
+    assert checkpoints == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("manual", [False, True])
+async def test_executor_resolves_provider_only_for_automatic_ai(manual):
+    from datamodel_workflow.runtime.pipeline import PipelineExecutor
+    from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+    from datamodel_workflow.threads.pipeline import StatusBody
+    from tests.pipeline.fixtures import Database
+
+    value = await prepared(
+        REGISTRY,
+        name="ner_opa",
+        automation=AutomationPolicy(
+            human_steps=("annotate", "plan", "turtle") if manual else ("annotate",)
+        ),
+    )
+    database = Database()
+    store = PipelineStore(database)
+    thread = await store.enqueue(value, branch="main")
+    thread = await store.append(
+        thread,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim"},
+    )
+
+    async def allow(*args):
+        pass
+
+    executor = PipelineExecutor(
+        REGISTRY,
+        project=SimpleNamespace(),
+        connections=SimpleNamespace(),
+        usage=SimpleNamespace(),
+        access=SimpleNamespace(
+            database=database, settings=None, require_frozen_sources=allow
+        ),
+    )
+    calls = []
+
+    async def provider(*args, **kwargs):
+        calls.append("provider")
+        return None, None
+
+    executor._provider = provider
+    await executor(value, thread, allow)
+    assert calls == ([] if manual else ["provider"])
 
 
 @pytest.mark.asyncio

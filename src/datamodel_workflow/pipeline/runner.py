@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
@@ -30,7 +30,16 @@ from datamodel_workflow.core.limits import RunLimits
 
 from .context import render, render_feedback, render_finish
 from .recording import verified_recorded_results
-from .models import Checkpoint, PreparedRun, PreparedStep, RunResult, RecordedRun
+from .models import (
+    AutomationPolicy,
+    Checkpoint,
+    PreparedRun,
+    PreparedStep,
+    RecipeStep,
+    RunResult,
+    RecordedRun,
+)
+from datamodel_workflow.steps.kinds.human import parse_human_payload
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.steps.registry import StepRegistry, StepSpec
 from datamodel_workflow.steps.models import StepFrame, StepServices
@@ -54,6 +63,15 @@ class StageRequest:
     messages: tuple[Message, ...]
     run_limits: RunLimits
     temperature: float | None
+
+
+def requires_provider(
+    steps: Sequence[RecipeStep], registry: StepRegistry, automation: AutomationPolicy
+) -> bool:
+    return any(
+        registry.get(step.kind).mode == "ai" and step.id not in automation.human_steps
+        for step in steps
+    )
 
 
 def _restore(
@@ -148,7 +166,7 @@ async def _produce(
     if remaining is not None and remaining <= 0:
         return StageExecution(None, _deadline_report(), ())
     if request is not None and spec.mode != "human":
-        output = spec.output.schema.model_validate_json(json.dumps(request.payload))
+        output = parse_human_payload(frame, spec.output.schema)
         return StageExecution(output, await spec.check(output, frame), ())
     if spec.mode != "ai":
         if spec.produce is None:

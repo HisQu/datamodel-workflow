@@ -73,7 +73,7 @@ from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepServices
-from datamodel_workflow.pipeline.runner import RunPorts
+from datamodel_workflow.pipeline.runner import RunPorts, requires_provider
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.runner_dispatch import (
     DispatchStore,
@@ -446,7 +446,10 @@ class PipelineRuntime(PipelineService):
             raise InvalidRequest(
                 "Recipe differs from thread", code="thread.recipe_identity"
             )
-        if any(self.registry.get(step.kind).mode == "ai" for step in recipe.steps):
+        automation = (
+            recipe.automation if command.automation is None else command.automation
+        )
+        if requires_provider(recipe.steps, self.registry, automation):
             if command.selection is None:
                 raise InvalidRequest(
                     "AI recipe needs a connection", code="pipeline.selection_required"
@@ -760,9 +763,8 @@ class PipelineExecutor:
                 )
 
         await check_access()
-        needs_provider = any(
-            self.registry.get(step.kind).mode == "ai"
-            for step in prepared.steps[len(resume) :]
+        needs_provider = requires_provider(
+            prepared.steps[len(resume) :], self.registry, prepared.automation
         )
         service = None
         credentials = None
