@@ -10,16 +10,18 @@ from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.pipeline.result_grants import ResultGrant
+from datamodel_workflow.pipeline.models import Recipe, RecipeStep
 from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.routes.result_grants import create_result_grants_router
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from tests.pipeline.fixtures import SCOPE, prepared
+from tests.pipeline.fixtures import SOURCE, SCOPE, prepared, source_document
 from tests.support.pipeline_recording import checkpoint, stored_run
 
 pytest_plugins = ("tests.support.mongo",)
 
 RECIPIENT = ThreadScope(project_id="project", owner_id="recipient")
+THIRD = ThreadScope(project_id="project", owner_id="third")
 
 
 async def shared_fixture(database=None):
@@ -58,6 +60,83 @@ async def shared_fixture(database=None):
         recipient=RECIPIENT,
     )
     return results, grants, grant, frozen, thread, seen, denied
+
+
+async def shared_edit_fixture(results, grant):
+    selected = (await results.lookup(grant.reference, RECIPIENT)).result
+    recipe = Recipe(
+        id="edit-shared",
+        source=SOURCE,
+        steps=(
+            RecipeStep(id="edit", kind="edit", inputs={"target": "external.shared"}),
+        ),
+        external_inputs={"shared": "annotations"},
+    )
+    consumer = await prepared(
+        REGISTRY,
+        recipe=recipe,
+        scope=RECIPIENT,
+        documents=(source_document("edit-source"),),
+        bound_inputs={"external.shared": selected},
+    )
+    produced = selected.model_copy(
+        update={
+            "reference": selected.reference.model_copy(
+                update={
+                    "producer_id": "edit",
+                    "origin": SavedArtifactOrigin(
+                        thread_id=consumer.run_id,
+                        attempt_id=consumer.run_id,
+                        item_id=f"{consumer.run_id}:edit",
+                        stage_id="edit",
+                        sha256=selected.reference.sha256,
+                    ),
+                }
+            )
+        }
+    )
+    await stored_run(
+        consumer,
+        checkpoint=checkpoint(consumer, result=produced),
+        database=results.store.database,
+    )
+    return ResultGrant(
+        grant_id="derived",
+        reference=produced.reference,
+        producer=RECIPIENT,
+        recipient=THIRD,
+    )
+
+
+@pytest.mark.asyncio
+async def test_derived_grant_and_read_recheck_recipient_access_to_ancestor_sources():
+    results, _grants, grant, original, _thread, _seen, _denied = await shared_fixture()
+    await results.grant_result(grant, SCOPE)
+    derived = await shared_edit_fixture(results, grant)
+    denied = True
+    seen = []
+
+    async def access(scope, references):
+        seen.append((scope, references))
+        if denied and scope == THIRD and original.documents[0].document in references:
+            raise InvalidRequest("Ancestor source revoked", code="corpus_read_denied")
+
+    results.check_sources = results.readonly_sources = access
+    with pytest.raises(InvalidRequest) as failure:
+        await results.grant_result(derived, RECIPIENT)
+    assert failure.value.code == "corpus_read_denied"
+    denied = False
+    await results.grant_result(derived, RECIPIENT)
+    loaded = await results.lookup(derived.reference, THIRD)
+    assert loaded.result.reference == derived.reference
+    assert loaded.scope == RECIPIENT and loaded.authorized_consumer_scope == THIRD
+    assert (THIRD, (original.documents[0].document,)) in seen
+    with pytest.raises(ResourceNotFound):
+        await results.recorded(derived.reference, THIRD)
+    denied = True
+    with pytest.raises(InvalidRequest) as failure:
+        await results.lookup(derived.reference, THIRD)
+    assert failure.value.code == "corpus_read_denied"
 
 
 @pytest.mark.asyncio
@@ -192,7 +271,14 @@ async def test_thin_grant_routes_read_only_selected_result_and_revoke():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "revocation", ["grant", "producer_source", "consumer_source", "feature_switch"]
+    "revocation",
+    [
+        "grant",
+        "producer_source",
+        "consumer_source",
+        "ancestor_source",
+        "feature_switch",
+    ],
 )
 async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_transport(
     monkeypatch, revocation
@@ -226,7 +312,12 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
         _denied,
     ) = await shared_fixture()
     await results.grant_result(grant, SCOPE)
-    result = (await results.lookup(grant.reference, RECIPIENT)).result
+    selected_grant, consumer_scope = grant, RECIPIENT
+    if revocation == "ancestor_source":
+        selected_grant = await shared_edit_fixture(results, grant)
+        await results.grant_result(selected_grant, RECIPIENT)
+        consumer_scope = THIRD
+    result = (await results.lookup(selected_grant.reference, consumer_scope)).result
     base = (await prepared(REGISTRY)).recipe
     plan = base.steps[1].model_copy(
         update={
@@ -252,7 +343,8 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
     consumer = await prepared(
         REGISTRY,
         recipe=recipe,
-        scope=RECIPIENT,
+        scope=consumer_scope,
+        documents=(source_document("run-source"),),
         bound_inputs={"external.shared": result},
         selection=CompletionSelection(
             provider="openai", model="fixture", connection_id="installation"
@@ -284,7 +376,11 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
                     }
                 )
             else:
-                denied.add("owner" if revocation == "producer_source" else "recipient")
+                denied.add(
+                    "owner"
+                    if revocation == "producer_source"
+                    else consumer_scope.owner_id
+                )
         return updated
 
     monkeypatch.setattr(results.store, "append", append_and_revoke)
@@ -300,7 +396,10 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
             self.database = database
 
         async def require_readonly_sources(self, owner, references):
-            if owner in denied:
+            if owner in denied and (
+                revocation != "ancestor_source"
+                or _producer_run.documents[0].document in references
+            ):
                 raise CorpusReadAccessDenied("source revoked")
 
         async def require_frozen_sources(self, owner, references):
@@ -346,14 +445,16 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
     )
     worker = PipelineWorker(results.store, executor)
     outcome = await worker.execute(thread)
-    current = await results.store.get(thread.thread_id, RECIPIENT)
+    current = await results.store.get(thread.thread_id, consumer_scope)
     assert current.status == "draft" and current.claim_token is None
     assert current.items[-1].body.reason == "result_unavailable"
     assert events == ["reserve", "transport", "finalize", "close"]
     assert len(outcome.checkpoints) == 1 and outcome.checkpoints[0].report.valid
     assert outcome.checkpoints[0].step_id == "plan"
     assert outcome.checkpoints[0].calls_used == 1
-    assert consumer.bound_inputs["external.shared"].reference == grant.reference
+    assert (
+        consumer.bound_inputs["external.shared"].reference == selected_grant.reference
+    )
     from datamodel_workflow.runtime.pipeline_acceptance import build_result_resolver
 
     authority, _ = build_result_resolver(results.store, REGISTRY, Access())
@@ -361,68 +462,30 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
         await authority.check_bound_results(consumer)
     assert failure.value.code == (
         "corpus_read_denied"
-        if revocation in {"producer_source", "consumer_source"}
+        if revocation in {"producer_source", "consumer_source", "ancestor_source"}
         else "pipeline.grant_unavailable"
     )
 
 
 @pytest.mark.asyncio
 async def test_revoking_an_input_grant_blocks_derived_result_sharing_and_owned_history():
-    from datamodel_workflow.core.artifacts import SavedArtifactOrigin
-
-    results, grants, grant, original, _thread, _seen, _denied = await shared_fixture()
+    results, grants, grant, _original, _thread, _seen, _denied = await shared_fixture()
     await results.grant_result(grant, SCOPE)
-    selected = (await results.lookup(grant.reference, RECIPIENT)).result
-    consumer = await prepared(
-        REGISTRY,
-        name="annotation",
-        scope=RECIPIENT,
-        recipe=original.recipe.model_copy(
-            update={"external_inputs": {"shared": "annotations"}}
-        ),
-        bound_inputs={"external.shared": selected},
-    )
-    produced = selected.model_copy(
-        update={
-            "reference": selected.reference.model_copy(
-                update={
-                    "origin": SavedArtifactOrigin(
-                        thread_id=consumer.run_id,
-                        attempt_id=consumer.run_id,
-                        item_id=f"{consumer.run_id}:annotate",
-                        stage_id="annotate",
-                        sha256=selected.reference.sha256,
-                    )
-                }
-            )
-        }
-    )
-    await stored_run(
-        consumer,
-        checkpoint=checkpoint(consumer, result=produced),
-        database=results.store.database,
-    )
-    third = ThreadScope(project_id="project", owner_id="third")
-    derived = ResultGrant(
-        grant_id="grant",
-        reference=produced.reference,
-        producer=RECIPIENT,
-        recipient=third,
-    )
+    derived = await shared_edit_fixture(results, grant)
     await results.grant_result(derived, RECIPIENT)
-    assert (await results.lookup(produced.reference, third)).scope == RECIPIENT
+    assert (await results.lookup(derived.reference, THIRD)).scope == RECIPIENT
     await grants.revoke(grant.grant_id, SCOPE)
     with pytest.raises(ResourceNotFound) as failure:
-        await results.lookup(produced.reference, third)
+        await results.lookup(derived.reference, THIRD)
     assert failure.value.code == ("pipeline.grant_unavailable")
     with pytest.raises(ResourceNotFound) as failure:
         await results.history(
-            produced.reference, RECIPIENT, check_sources=results.readonly_sources
+            derived.reference, RECIPIENT, check_sources=results.readonly_sources
         )
     assert failure.value.code == ("pipeline.grant_unavailable")
     with pytest.raises(ResourceNotFound) as failure:
         await results.lineage(
-            produced.reference, RECIPIENT, check_sources=results.readonly_sources
+            derived.reference, RECIPIENT, check_sources=results.readonly_sources
         )
     assert failure.value.code == ("pipeline.grant_unavailable")
 

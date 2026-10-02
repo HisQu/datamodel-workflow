@@ -257,12 +257,28 @@ class PipelineResults:
                 ) from None
         grant = await self.grants.require(reference, scope)
         recorded = await self.recorded(
-            reference, grant.producer, check_sources=self.readonly_sources, _path=_path
+            reference,
+            grant.producer,
+            check_sources=self.granted_source_check(scope, check_sources),
+            _path=_path,
         )
-        await self.readonly_sources(scope, self.source_references(recorded))
         # Re-read after authority/source I/O; a revocation never becomes a frozen permission.
         await self.grants.require(reference, scope)
         return replace(recorded.stored, authorized_consumer_scope=scope)
+
+    def granted_source_check(
+        self,
+        recipient: ThreadScope,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
+    ) -> Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]:
+        async def check(
+            authority: ThreadScope, references: tuple[DocumentRef, ...]
+        ) -> None:
+            await self.readonly_sources(authority, references)
+            await (check_sources or self.readonly_sources)(recipient, references)
+
+        return check
 
     def source_references(
         self, recorded: RecordedResult | RecordedRun
@@ -289,10 +305,11 @@ class PipelineResults:
                 "Result sharing is disabled", code="pipeline.grant_disabled"
             )
         self.grants.require_enabled()
-        recorded = await self.recorded(
-            grant.reference, producer, check_sources=self.readonly_sources
+        await self.recorded(
+            grant.reference,
+            producer,
+            check_sources=self.granted_source_check(grant.recipient),
         )
-        await self.readonly_sources(grant.recipient, self.source_references(recorded))
         return await self.grants.save(grant)
 
     async def check_bound_results(
