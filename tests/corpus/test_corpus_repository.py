@@ -55,7 +55,7 @@ async def test_bootstrap_edit_history_exact_text_and_scope(disposable_mongo):
     )
     assert edited.parent == baseline.document
     assert edited.text == "Peter\r\nä\nSecond"
-    assert await repo.original(scope, "doc") == baseline.document
+    assert (await repo.source_view(scope, "doc"))[2] == baseline.document
     assert (await repo.current(scope, "doc")).document == edited.document
     assert (
         await repo.read_revision(scope, "doc", record.revision)

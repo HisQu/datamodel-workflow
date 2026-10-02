@@ -521,7 +521,7 @@ async def test_identical_original_adopts_source_lineage_before_changed_page(
         scope, "owner", changed["import_id"], changed["preview_sha256"]
     )
     assert (await repository.current(scope, "a")).text == "Petro"
-    assert (await repository.original(scope, "a")) == original.document
+    assert (await repository.source_view(scope, "a"))[2] == original.document
     assert (
         await repository.read_revision(scope, "a", original.document.revision)
     ).text == "Petcr"

@@ -281,20 +281,6 @@ def test_import_byte_limits_and_parser_integrity_are_different_failures(reposito
 
 @pytest.mark.asyncio
 async def test_stored_head_identity_is_integrity_failure(repository):
-    scope = CorpusScope("project", "corpus")
-    row = repository.candidate_row(
-        scope,
-        RevisionCandidate(
-            document_id="document",
-            sections=("text",),
-            revision="revision",
-            parent=None,
-            author_id="author",
-            reason="review",
-            origin="manual",
-            fingerprint="fingerprint",
-        ),
-    )
     head = {
         "project_id": "",
         "corpus_id": "corpus",
@@ -305,16 +291,6 @@ async def test_stored_head_identity_is_integrity_failure(repository):
     with pytest.raises(IntegrityViolation) as failure:
         await repository._flush_pending(head)
     assert failure.value.code == "integrity_violation"
-    repository.recover_head = AsyncMock(return_value={"original_revision": ""})
-    with pytest.raises(IntegrityViolation) as failure:
-        await repository.original(scope, "document")
-    assert failure.value.code == "integrity_violation"
-    repository.recover_head.return_value = {"original_revision": "revision"}
-    repository.revisions.find_one = AsyncMock(return_value=row)
-    assert (
-        await repository.original(scope, "document")
-        == source_revision_from_row(row).document
-    )
 
 
 @pytest.mark.asyncio

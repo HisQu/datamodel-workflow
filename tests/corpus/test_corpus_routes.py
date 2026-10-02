@@ -124,6 +124,7 @@ async def test_rg_first_read_bootstrap_preview_save_reload_and_old_refs(
         assert old.status_code == 200
         assert old.json()["revision"]["sections"] == sections
         assert old.json()["current"] == corrected
+        assert old.json()["original"] == baseline
         history = await client.get(
             "/api/corpus/history", params={"document_id": identifier, "limit": 1}
         )

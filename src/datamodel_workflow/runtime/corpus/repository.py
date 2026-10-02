@@ -317,38 +317,17 @@ class CorpusRepository:
         query: Row,
         *,
         limit: int,
-        sort: list[tuple[str, int]] | None = None,
-        with_revisions: bool = False,
-    ) -> tuple[int, list[Row], list[Row]]:
+    ) -> tuple[int, list[Row]]:
         """Read one versioned page; repair a pending journal and retry if seen."""
         await self.visibility.require_transactions()
         for _ in range(3):
             async with _read_snapshot(self.heads.database) as session:
                 version = await self.visibility.version(scope, session=session)
                 cursor = self.heads.find(query, session=session)
-                if sort:
-                    cursor = cursor.sort(sort)
                 heads = await cursor.limit(limit).to_list(limit)
-                keys = (
-                    [
-                        revision_storage_key(
-                            scope, head["document_id"], head["current_revision"]
-                        )
-                        for head in heads
-                    ]
-                    if with_revisions
-                    else []
-                )
-                rows = (
-                    await self.revisions.find({"_id": {"$in": keys}}, session=session)
-                    .limit(len(keys))
-                    .to_list(len(keys))
-                    if keys
-                    else []
-                )
             pending = [head for head in heads if head.get("pending_revision")]
             if not pending:
-                return version, heads, rows
+                return version, heads
             for head in pending:
                 await self._flush_pending(head)
         raise CorpusUnavailable(
@@ -366,20 +345,8 @@ class CorpusRepository:
         self, scope: CorpusScope, ids: Sequence[str]
     ) -> tuple[int, dict[str, Row]]:
         """Read import bases and their corpus version in one Mongo snapshot."""
-        identifiers = tuple(ids)
-        if isinstance(ids, (str, bytes)) or len(identifiers) > 10_000:
-            raise InvalidRequest(
-                "source batch exceeds 10000 IDs", code="corpus.source.batch_limit"
-            )
-        for identifier in identifiers:
-            valid_request_id(
-                identifier, "document ID", code="corpus.source.document_id"
-            )
-        if len(set(identifiers)) != len(identifiers):
-            raise InvalidRequest(
-                "source batch has duplicate IDs", code="corpus.source.duplicate_ids"
-            )
-        version, heads, _ = await self._snapshot_heads(
+        identifiers = self._current_ids(ids)
+        version, heads = await self._snapshot_heads(
             scope,
             {
                 "project_id": scope.project_id,
@@ -674,12 +641,9 @@ class CorpusRepository:
                 for head in pending:
                     await self._flush_pending(head)
                 continue
-            by_id = {row["document_id"]: source_revision_from_row(row) for row in rows}
-            if len(by_id) != len(keys):
-                raise IntegrityViolation("effective corpus revision is missing")
-            visible = [
-                by_id[identifier] for identifier in selected if identifier in by_id
-            ]
+            visible = list(
+                self._current_revisions(tuple(selected), rows, len(keys)).values()
+            )
             page = tuple(visible[:limit])
             next_after = (
                 encode_source_listing_cursor(
@@ -760,29 +724,6 @@ class CorpusRepository:
                 session=None,
             )
         )
-
-    async def original(
-        self, scope: CorpusScope, document_id: str
-    ) -> DocumentRef | None:
-        valid_request_id(document_id, "document ID", code="corpus.source.document_id")
-        head = await self.recover_head(scope, document_id)
-        if head:
-            revision = head["original_revision"]
-        else:
-            member = (
-                await self.generations.current_members(
-                    scope,
-                    (document_id,),
-                    session=None,
-                )
-            ).get(document_id)
-            if member is None or member["disposition"] == "removed":
-                return None
-            revision = member["original_revision"]
-        original = await self.read_recorded_revision(scope, document_id, revision)
-        if original is None:
-            raise IntegrityViolation("corpus original source is missing")
-        return original.document
 
     async def source_view(
         self,
