@@ -20,6 +20,7 @@ from .lifecycle import RunnerLease, StartupPlan, disable_startup, enable_startup
 from .providers import DEFAULT_PROBE_TIMEOUT_SECONDS, bounded_probe, probe_observations
 from .setup import sign_in
 from .updates import update_from_package
+from .guidance import Component, failure_guidance, provider_guidance, sign_in_guidance, update_guidance
 
 _PROFILE_ARGUMENTS = (
     ("--codex-home", "codex_home", "Dedicated provider-owned Codex profile directory"),
@@ -107,19 +108,20 @@ def main() -> int:
             return 0
         if args.command == "update":
             result_update = update_from_package(args.package, args.sha256, args.version)
-            print(json.dumps(asdict(result_update)))
+            print(json.dumps({**asdict(result_update), "guidance": asdict(update_guidance(result_update))}))
             return 0 if result_update.state in {"handoff_completed", "restart_required"} else 1
         selected_server, options = _connection(args)
         if args.command == "sign-in":
             result = sign_in(args.provider, options)
-            print(json.dumps(asdict(result)))
+            print(json.dumps({**asdict(result), "guidance": asdict(sign_in_guidance(result))}))
             return 1 if result.state == "blocked" or result.exit_code not in (None, 0) else 0
         if args.command == "status":
             observations = asyncio.run(bounded_probe(
                 partial(probe_observations, **options.provider_options()),
                 timeout_seconds=args.probe_timeout_seconds,
             ))
-            print(json.dumps({"reported_providers": observations}, allow_nan=False))
+            print(json.dumps({"reported_providers": observations,
+                              "guidance": [asdict(provider_guidance(item)) for item in observations]}, allow_nan=False))
             return 0
         if selected_server is None:
             raise ValueError("An explicit server is required")
@@ -140,9 +142,11 @@ def main() -> int:
             forget(origin)
             print("Stored device credential removed from this machine.")
         return 0
-    except (ValueError, RuntimeError, RevokedError, TimeoutError, OSError) as error:
-        message = "Provider status unavailable; retry the recheck." if args.command == "status" else str(error)
+    except (ValueError, RuntimeError, RevokedError, TimeoutError, OSError):
+        message = "Provider status unavailable; retry the recheck." if args.command == "status" else "Connect action did not complete; follow the recovery guidance."
         print(message, file=sys.stderr)
+        component: Component = "pairing" if args.command == "pair" else "provider" if args.command in {"status", "sign-in"} else "connect"
+        print(json.dumps({"guidance": asdict(failure_guidance(component, args.command))}), file=sys.stderr)
         return 1
 
 

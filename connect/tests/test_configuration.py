@@ -127,4 +127,5 @@ def test_cli_rejects_invalid_configuration_before_probe(monkeypatch, capsys, tmp
     assert cli.main() == 1
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err == "Provider status unavailable; retry the recheck.\n"
+    assert captured.err.splitlines()[0] == "Provider status unavailable; retry the recheck."
+    assert json.loads(captured.err.splitlines()[1])["guidance"]["reason_code"] == "probe_not_completed"

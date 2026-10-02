@@ -23,7 +23,9 @@ def test_status_rechecks_without_pairing_or_keyring(monkeypatch, capsys) -> None
     monkeypatch.setattr(cli, "require_store", unexpected)
     monkeypatch.setattr(cli, "load", unexpected)
     assert cli.main() == 0
-    assert json.loads(capsys.readouterr().out) == {"reported_providers": [{"provider": "openai", "capability_state": "unverified"}]}
+    output = json.loads(capsys.readouterr().out)
+    assert output["reported_providers"] == [{"provider": "openai", "capability_state": "unverified"}]
+    assert output["guidance"][0]["actions"] == ["manual_install", "recheck"]
 
 
 def test_pairing_still_requires_explicit_server(monkeypatch) -> None:
@@ -45,7 +47,7 @@ def test_hung_status_has_bounded_sanitized_failure_and_cleans_task(monkeypatch, 
     monkeypatch.setattr(cli, "probe_observations", observations)
     assert cli.main() == 1
     assert cancelled
-    assert capsys.readouterr().err == "Provider status unavailable; retry the recheck.\n"
+    assert json.loads(capsys.readouterr().err.splitlines()[1])["guidance"]["state"] == "failed"
 
 
 def test_status_does_not_print_provider_exception_details(monkeypatch, capsys) -> None:
@@ -55,7 +57,8 @@ def test_status_does_not_print_provider_exception_details(monkeypatch, capsys) -
     monkeypatch.setattr(cli, "probe_observations", observations)
     assert cli.main() == 1
     captured = capsys.readouterr()
-    assert captured.err == "Provider status unavailable; retry the recheck.\n"
+    assert "sensitive internal diagnostic" not in captured.err
+    assert json.loads(captured.err.splitlines()[1])["guidance"]["state"] == "failed"
     assert captured.out == ""
 
 
@@ -122,4 +125,4 @@ def test_partial_gemini_cli_configuration_cannot_probe(monkeypatch, capsys, tmp_
     monkeypatch.setattr(sys, "argv", ["dmw-connect", "status", "--gemini-home", str(tmp_path)])
     monkeypatch.setattr(cli, "probe_observations", probe_observations)
     assert cli.main() == 1
-    assert capsys.readouterr().err == "Provider status unavailable; retry the recheck.\n"
+    assert json.loads(capsys.readouterr().err.splitlines()[1])["guidance"]["state"] == "failed"

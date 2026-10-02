@@ -12,7 +12,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -29,6 +29,13 @@ _LOG = logging.getLogger("dmw_connect")
 class DeviceIdentity:
     device_id: str
     credential: str
+
+
+@dataclass(frozen=True)
+class ConnectionEvent:
+    state: Literal["connecting", "retrying", "rejected", "incompatible", "stopped"]
+    failures: int = 0
+    retry_after_seconds: float | None = None
 
 
 @dataclass(frozen=True)
@@ -362,6 +369,7 @@ async def serve(
     *,
     options: ConnectionOptions | None = None,
     executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] | None = None,
+    observe: Callable[[ConnectionEvent], None] | None = None,
 ) -> None:
     """Reconnect on transport loss; policy rejection requires a fresh pairing."""
     options = options or ConnectionOptions()
@@ -369,13 +377,23 @@ async def serve(
     failures = 0
     while True:
         try:
+            if observe is not None:
+                observe(ConnectionEvent("connecting", failures))
             await connect_once(origin, identity, options=options, executor=executor)
             failures = 0
         except RevokedError:
+            if observe is not None:
+                observe(ConnectionEvent("rejected", failures))
             _LOG.error("Device credential rejected or revoked; stopping")
             raise
         except IncompatibleGatewayError:
+            if observe is not None:
+                observe(ConnectionEvent("incompatible", failures))
             _LOG.error("Gateway frame budget exceeds local limit; stopping")
+            raise
+        except asyncio.CancelledError:
+            if observe is not None:
+                observe(ConnectionEvent("stopped", failures))
             raise
         except (
             OSError,
@@ -394,9 +412,16 @@ async def serve(
                 failures,
                 maximum=options.maximum_reconnect_seconds,
             )
+            if observe is not None:
+                observe(ConnectionEvent("retrying", failures, delay))
             _LOG.warning(
                 "Gateway connection lost (%s); retrying in %.1f seconds",
                 type(error).__name__,
                 delay,
             )
-            await asyncio.sleep(delay)
+            try:
+                await asyncio.sleep(delay)
+            except asyncio.CancelledError:
+                if observe is not None:
+                    observe(ConnectionEvent("stopped", failures))
+                raise
