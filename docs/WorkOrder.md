@@ -375,7 +375,14 @@ Part C stop-rule (2026-10-02): two bounded ownership/reuse audits leave +57 net 
 (backend -48 lines, +23 statements); runtime 18,094 lines and 15 root modules remain.
 Authentication/source I/O now has honest owners; relocating it cannot meet the 9,000-line aim.
 Proposal: review the remaining mixed roots and runtime target separately; no bulk moves or
-coverage cuts to manufacture savings. Targets stay open; proceed to Part D under the stop rule.
+coverage cuts to manufacture savings. Targets stay open.
+Johannes reauthorized targeted Part C continuation on 2026-10-02: merge recorded-agent
+provenance, complete its export/Connect/supersession targets, and continue ownership/reuse cleanup.
+
+Provenance route ownership: two layouts preserve the HTTP contract and remove one
+repeated prepared-run read, but each adds two lines overall. Neither is integrated
+under Part C's move-only-when-it-removes-code rule. The sandbox fix is retained;
+thin transport remains a target for a later combined result-selector cleanup.
 
 GTA structured output remains an upstream requirement; DMW must not repair model JSON.
 Reported sampling is stored in checkpoints, ready for independent re-check.
