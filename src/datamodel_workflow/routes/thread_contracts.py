@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+
+from collections.abc import Callable, Mapping
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from fastapi.encoders import jsonable_encoder
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    GetCoreSchemaHandler,
+    field_validator,
+    model_validator,
+)
+
+from pydantic_core import CoreSchema, core_schema
 
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
@@ -47,6 +59,35 @@ def thread_scope_dependency(
 
 class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source: type[BaseModel], handler: GetCoreSchemaHandler
+    ) -> CoreSchema:
+        """Preserve native JSON validation before strict domain arrays are decoded."""
+        schema = dict(handler(source))
+        reference = schema.pop("ref", None)
+
+        def request_json(value: Any) -> str:
+            if not isinstance(value, Mapping):
+                raise ValueError("Request body must be an object")
+            return json.dumps(jsonable_encoder(value), allow_nan=False)
+
+        return core_schema.json_or_python_schema(
+            ref=reference,
+            json_schema=schema,
+            python_schema=core_schema.union_schema(
+                [
+                    core_schema.is_instance_schema(cls),
+                    core_schema.chain_schema(
+                        [
+                            core_schema.no_info_plain_validator_function(request_json),
+                            core_schema.json_schema(schema),
+                        ]
+                    ),
+                ]
+            ),
+        )
 
 
 class StartIntent(RequestModel):

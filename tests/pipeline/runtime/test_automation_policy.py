@@ -3,13 +3,16 @@
 from types import SimpleNamespace
 
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.branch_storage import BranchNotFoundError
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
-from datamodel_workflow.routes.pipeline import RunRecipe
+from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
 from datamodel_workflow.threads.pipeline import RecipeThread
 from tests.pipeline.fixtures import SCOPE, SOURCE, prepared, source_document
 
@@ -24,6 +27,14 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     recipe = baseline.recipe.model_copy(update={"automation": authored})
     contexts = baseline.steps[0].context
     received_intents = []
+    branches = []
+
+    async def resolve_branch(branch):
+        branches.append(branch)
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.resolve_branch_context", resolve_branch
+    )
 
     async def context(*args, **kwargs):
         received_intents.append(kwargs["intent"])
@@ -140,11 +151,69 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
         SCOPE, command, branch="main", document_ids=("doc1", "doc2", "doc3")
     )
     expected = authored if override is None else override
+    assert branches == ["main"] * 5
     assert single.automation == expected
     assert all(run.automation == expected for run in batch)
     assert single.input_sha256 == batch[0].input_sha256
     for run in (single, *batch):
         verify_prepared(run)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", ["/api/runs", "/api/runs/preview"])
+async def test_preparation_rejects_unresolved_branch_before_recipe_io(
+    monkeypatch, endpoint
+):
+    baseline = await prepared(REGISTRY, name="annotation")
+    thread = RecipeThread(
+        **SCOPE.model_dump(),
+        thread_id="thread",
+        branch="deleted",
+        recipe_id="annotation",
+        revision=1,
+        status="draft",
+        items=(),
+    )
+
+    async def get(*args):
+        return thread
+
+    async def reject(branch):
+        assert branch == thread.branch
+        raise BranchNotFoundError(branch)
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.resolve_branch_context", reject
+    )
+    runtime = PipelineRuntime.__new__(PipelineRuntime)
+    runtime.store = SimpleNamespace(get=get)
+
+    async def factory():
+        return runtime
+
+    app = FastAPI()
+    app.include_router(
+        create_pipeline_router(service_factory=factory, scope=lambda: SCOPE)
+    )
+    command = RunRecipe(
+        thread_id="thread",
+        expected_revision=1,
+        recipe_id="annotation",
+        document_ids=("doc-A",),
+        recipe_source=SOURCE,
+        selection=baseline.selection,
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.post(
+            endpoint, json=command.model_dump(mode="json", exclude_unset=True)
+        )
+    assert response.status_code == 404
+    assert response.json()["detail"] == {
+        "code": "not_found",
+        "message": "Requested resource was not found.",
+    }
 
 
 @pytest.mark.asyncio

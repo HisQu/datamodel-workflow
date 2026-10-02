@@ -25,7 +25,7 @@ from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.threads.cq.contracts import ThreadDecisionCQSource
 from datamodel_workflow.threads.pipeline import RecipeThread
-from .thread_contracts import thread_scope_dependency
+from .thread_contracts import RequestModel, thread_scope_dependency
 from .pipeline_preview import prepared_preview
 from .thread_responses import (
     BatchMemberView,
@@ -44,7 +44,7 @@ class BatchMemberInputs(FrozenModel):
     cq_decision: ThreadDecisionCQSource | None = None
 
 
-class BatchRequest(FrozenModel):
+class BatchRequest(FrozenModel, RequestModel):
     branch: str = Field(default="main", min_length=1, max_length=120)
     task: Literal["annotation", "datamodel", "extraction"] = "annotation"
     document_ids: list[str] = Field(min_length=1)

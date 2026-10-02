@@ -27,7 +27,7 @@ from ..runtime.github import (
     get_tag_ref_sha,
 )
 from ..github_errors import GitHubPublicationConflictError
-from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest
 from ..i18n import tr as _tr
 
 from .ontology_publication import (
@@ -80,8 +80,6 @@ async def import_ontology_branch_examples(
                 "message": "Select a valid ontology branch.",
             },
         ) from None
-    except branch_storage.BranchNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from None
     except Exception:
         with domain_errors():
             raise
@@ -153,8 +151,6 @@ def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRo
                 raise InvalidRequest(
                     "Select a valid ontology branch.", code="ontology.branch.invalid"
                 ) from None
-            except branch_storage.BranchNotFoundError:
-                raise ResourceNotFound("Ontology branch was not found.") from None
             except SOURCE_FAILURES:
                 raise HTTPException(
                     502,

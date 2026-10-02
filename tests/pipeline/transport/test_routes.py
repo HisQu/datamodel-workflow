@@ -7,7 +7,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.routes.threads import create_thread_router
-from datamodel_workflow.threads.pipeline import RecipeThread, PipelineConflict
 import pytest
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.reports import StageReport
@@ -25,34 +24,7 @@ from datamodel_workflow.routes.pipeline_views import displayed_items
 from tests.pipeline.fixtures import prepared
 
 
-class Service:
-    def __init__(self):
-        self.store = self
-        self.thread = RecipeThread(
-            thread_id="thread",
-            owner_id="owner",
-            project_id="project",
-            branch="main",
-            recipe_id="ner_opa",
-            revision=1,
-            status="draft",
-            document_ids=("doc",),
-            items=(),
-        )
-        self.commands = []
-
-    async def get(self, thread_id, scope):
-        assert scope.owner_id == "owner"
-        return self.thread
-
-    async def prepare(self, thread_id, scope, command):
-        self.commands.append(command)
-        return command
-
-    async def submit(self, thread_id, scope, revision, prepared):
-        if revision != self.thread.revision:
-            raise PipelineConflict()
-        return self.thread.model_copy(update={"status": "queued", "revision": 2})
+from tests.support.pipeline_transport import PipelineRouteService as Service
 
 
 def client(service):

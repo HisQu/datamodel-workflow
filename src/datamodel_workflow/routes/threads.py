@@ -210,7 +210,6 @@ def create_thread_router(
     ) -> tuple[PipelineRuntime, PreparedRun]:
         service = await service_factory()
         thread = await service.store.get(thread_id, owner)
-        await check_branch(thread.branch)
         document_ids = (
             tuple(body.document_ids)
             if isinstance(body, RunModel)

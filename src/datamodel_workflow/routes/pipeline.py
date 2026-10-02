@@ -18,6 +18,7 @@ from datamodel_workflow.threads.pipeline import PipelineConflict, RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 
 from datamodel_workflow.http_errors import domain_errors
+from .thread_contracts import RequestModel
 from .thread_item_responses import (
     PublicReference,
     TranscriptMessageView,
@@ -25,17 +26,17 @@ from .thread_item_responses import (
 )
 
 
-class RunRecipe(PrepareCommand):
+class RunRecipe(PrepareCommand, RequestModel):
     thread_id: str = Field(min_length=1, max_length=120)
     expected_revision: int = Field(ge=1, strict=True)
 
 
-class HumanStepInput(FrozenModel):
+class HumanStepInput(FrozenModel, RequestModel):
     expected_revision: int = Field(ge=1, strict=True)
     input: HumanInput
 
 
-class CancelRun(FrozenModel):
+class CancelRun(FrozenModel, RequestModel):
     expected_revision: int = Field(ge=1, strict=True)
     reason: str = Field(min_length=1)
 

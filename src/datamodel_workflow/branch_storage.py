@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 
 from dataclasses import dataclass, field
 from datetime import datetime, UTC
@@ -36,7 +36,7 @@ BRANCH_REGISTRY_COLLECTION = database_settings.branches_collection
 INITIAL_BRANCH_VERSION = "0.1.0"
 
 
-class BranchNotFoundError(LookupError):
+class BranchNotFoundError(ResourceNotFound):
     pass
 
 

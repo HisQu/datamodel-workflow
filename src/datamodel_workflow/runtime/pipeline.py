@@ -27,6 +27,7 @@ from gta.completion.providers import (
 from gta.completion.service import CompletionAdapter
 
 from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.branch_storage import resolve_branch_context
 from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
 from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.runtime.connection_usage import (
@@ -389,6 +390,7 @@ class PipelineRuntime(PipelineService):
     ) -> PreparedRun:
         from .pipeline_context import build_context
 
+        await resolve_branch_context(thread.branch)
         scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
         source = command.recipe_source
         if source is None:

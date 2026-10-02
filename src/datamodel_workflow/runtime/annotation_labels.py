@@ -7,7 +7,7 @@ import logging
 from typing import Literal
 
 from .. import branch_storage
-from ..core.errors import InvalidRequest, ResourceNotFound
+from ..core.errors import InvalidRequest
 from ..ontology_defaults import ANNOTATION_GUIDELINES_PATH
 from ..ontology_versions import build_scoped_tag_name
 from .io_failures import SOURCE_FAILURES
@@ -64,8 +64,6 @@ async def resolve_annotation_ref(
         raise InvalidRequest(
             "Select a valid ontology branch.", code="ontology.branch.invalid"
         ) from None
-    except branch_storage.BranchNotFoundError:
-        raise ResourceNotFound("Ontology branch was not found.") from None
     if version is None:
         return "branch", context.github_branch
     try:
