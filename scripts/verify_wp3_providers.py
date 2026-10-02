@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any, Protocol
+from typing import Any, cast, get_args
 from collections.abc import Mapping
 
 from dotenv import dotenv_values
@@ -29,8 +29,6 @@ from gta.completion import (  # noqa: E402
     AuthenticationError,
     CompletionRequest,
     CompletionResponse,
-    CompletionService,
-    CompletionAdapter,
     Credentials,
     ContextTooLongError,
     InvalidRequestError,
@@ -38,29 +36,14 @@ from gta.completion import (  # noqa: E402
     ProviderCleanupError,
     ProviderRequestTimeoutError,
     RateLimitedError,
-    RetryPolicy,
     ToolCall,
     ToolDefinition,
     UnavailableError,
 )
-from gta.completion.providers import (  # noqa: E402
-    AnthropicAdapter,
-    GeminiAdapter,
-    KISSKIAdapter,
-    OpenAIAdapter,
-)
+from gta.completion.providers import create_api_completion_service  # noqa: E402
 
 
-class AdapterFactory(Protocol):
-    def __call__(self, *, native_tools: bool) -> CompletionAdapter: ...
-
-
-PROVIDERS: dict[ProviderType, AdapterFactory] = {
-    "openai": OpenAIAdapter,
-    "google": GeminiAdapter,
-    "anthropic": AnthropicAdapter,
-    "kisski": KISSKIAdapter,
-}
+PROVIDERS = get_args(ProviderType)
 TOOL = ToolDefinition(
     name="add_numbers",
     description="Add two small integers.",
@@ -92,7 +75,7 @@ def parse_model(value: str) -> tuple[ProviderType, str]:
         raise argparse.ArgumentTypeError(
             "Use --model provider=exactRawId with a supported provider."
         )
-    return provider, model
+    return cast(ProviderType, provider), model
 
 
 def checked_tool_result(calls: tuple[ToolCall, ...]) -> tuple[str, str]:
@@ -137,9 +120,7 @@ def usage_record(response: CompletionResponse) -> dict[str, int | None]:
 async def check_model(
     provider: ProviderType, model: str, credentials: Credentials, *, tools: bool
 ) -> dict[str, Any]:
-    adapter = PROVIDERS[provider](native_tools=tools and provider != "kisski")
-    policy = RetryPolicy(max_attempts=1, timeout_seconds=DEADLINE_SECONDS)
-    async with CompletionService(adapter, policy=policy) as service:
+    async with create_api_completion_service(provider) as service:
         async with asyncio.timeout(DEADLINE_SECONDS):
             text_request = CompletionRequest(
                 provider=provider,
@@ -285,7 +266,6 @@ def write_report(records: list[dict[str, Any]], *, selected: bool) -> Path:
         "gta": gta_metadata(),
         "mode": "selected" if selected else "catalogue",
         "limits": {
-            "max_attempts": 1,
             "deadline_seconds": DEADLINE_SECONDS,
             "text_max_output_tokens": TEXT_MAX_OUTPUT_TOKENS,
             "tool_max_output_tokens": TOOL_MAX_OUTPUT_TOKENS,

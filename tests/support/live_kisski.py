@@ -1,23 +1,21 @@
 """Real KISSKI calls for opt-in live tests: one guarded adapter, saved recordings.
 
 KISSKI is GWDG's academic model service and costs nothing per call, but it has
-rate limits. Every live call goes through one adapter that spaces requests and
-stops the whole session at a fixed call cap.
+rate limits managed by GTA. A test budget guard caps calls across the session.
 """
 
 from __future__ import annotations
 
 import asyncio
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from gta.completion import CompletionService, Credentials
-from gta.completion.providers import KISSKIAdapter
+from gta.completion.providers import create_api_completion_service
 from gta.completion.errors import UnavailableError
-from gta.completion.service import RetryPolicy
+from gta.completion.service import CompletionAdapter
 from gta.provider_errors import ProviderRequestTimeoutError
 
 from datamodel_workflow.core.limits import RunLimits
@@ -26,7 +24,6 @@ from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, Recorded
 
 KEY_NAME = "KISSKI_API_KEY"
 # Newest fast model under 100B on KISSKI that answers without hidden reasoning.
-# Reasoning models (qwen3.6-35b-a3b, qwen3.8-27b) exceed GTA's fixed 60 s call timeout.
 DEFAULT_MODEL = "gemma-4-31b-it"
 
 # Provider limits are not pipeline failures; the tests report them as xfail.
@@ -54,12 +51,10 @@ def read_key(path: Path) -> str:
 
 @dataclass
 class CallGuard:
-    """Session-wide cap and spacing for every live provider call."""
+    """Session-wide call budget, independent of GTA transport policy."""
 
     max_calls: int
-    spacing_seconds: float = 1.0
     calls: int = 0
-    _last: float = 0.0
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     async def admit(self) -> None:
@@ -69,26 +64,19 @@ class CallGuard:
                     f"live call cap of {self.max_calls} reached; raise --live-max-calls",
                     pytrace=False,
                 )
-            wait = self._last + self.spacing_seconds - time.monotonic()
-            if wait > 0:
-                await asyncio.sleep(wait)
             self.calls += 1
-            self._last = time.monotonic()
 
 
 class GuardedAdapter:
-    def __init__(self, adapter: KISSKIAdapter, guard: CallGuard):
+    def __init__(self, adapter: CompletionAdapter, guard: CallGuard):
         self.adapter, self.guard = adapter, guard
-        self.provider = adapter.provider
 
     async def complete(self, request, credentials):
         await self.guard.admit()
         return await self.adapter.complete(request, credentials)
 
     async def close(self):
-        close = getattr(self.adapter, "close", None)
-        if close is not None:
-            await close()
+        await self.adapter.close()
 
 
 @dataclass(frozen=True)
@@ -103,11 +91,9 @@ class LiveKisski:
         return CompletionSelection(provider="kisski", model=self.model)
 
     def service(self) -> CompletionService:
-        # One retry for KISSKI's transient 5xx; production allows three attempts.
-        return CompletionService(
-            GuardedAdapter(KISSKIAdapter(), self.guard),
-            policy=RetryPolicy(max_attempts=2),
-        )
+        service = create_api_completion_service("kisski")
+        service.adapter = GuardedAdapter(service.adapter, self.guard)
+        return service
 
     def credentials(self) -> Credentials:
         return Credentials(api_key=self.key)

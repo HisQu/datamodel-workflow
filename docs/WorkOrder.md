@@ -38,8 +38,9 @@ are the remaining workpackage gaps closed.
    lines.
 6. **No new scope.** Nothing beyond the contracts and the workpackage acceptance
    criteria. No new frontend screens or mockups unless Johannes asks.
-7. **No real-model calls.** No paid or subscription AI calls; Johannes tests real models
-   himself at the end.
+7. **No real-model calls**, except the single KISSKI live-tier run explicitly
+   requested in Johannes's GTA continuation on 2026-10-02. No other paid or
+   subscription AI calls; Johannes performs the broader real-model evaluation.
 8. **Cheap CI.**
    - Run the full local gates before each push.
    - Draft PRs do not start cloud jobs. Start a cloud run by hand only at the end of a
@@ -369,6 +370,15 @@ Keep it short. Do not create new documents for evidence.
 this heading, in at most ten lines: what, why, and what it deletes. Johannes decides.
 
 ### Proposals
+
+GTA follow-ups from the live-test work order: schema-constrained structured output
+should prevent long JSON answers failing to parse at their source; DMW must not add
+JSON repair. Record GTA's reported `CompletionResponse.sampling` in checkpoints to
+preserve the actual defaults used when requested settings are omitted. These are
+follow-ups, not extra implementation in the dependency upgrade.
+The one authorized live run: annotation and a two-document batch passed; NER & OPA
+was rejected after corrections with `candidate.term_not_owned`. No timeout or JSON
+parse failure was reported. Do not relax the namespace/ownership check to pass it.
 
 Store execution boundary (Johannes's direction, 2026-10-02): use a capability-based
 API for any suitable triplestore; NRESE is one possible independently owned backend.

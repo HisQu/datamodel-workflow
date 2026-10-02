@@ -131,7 +131,7 @@ grimp==3.17
     # via
     #   -c .local/test-constraints.txt
     #   import-linter
-gta @ git+https://github.com/HisQu/GTA.git@3c28ed1e8eb1da8b18bd80f7be287bcdb5758441
+gta @ git+https://github.com/HisQu/GTA.git@4236dbf4fc9cde049ec90175f66e123e5279a13c
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

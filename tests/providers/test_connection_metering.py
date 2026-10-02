@@ -11,7 +11,6 @@ from gta.completion import (
     CompletionService,
     Message,
     RateLimitedError,
-    RetryPolicy,
     ToolDefinition,
     Usage,
     MockAdapter,
@@ -92,9 +91,6 @@ async def test_gta_retry_cannot_send_unreserved_second_transport(disposable_mong
     adapter = RetryAdapter()
     async with CompletionService(
         MeteredAdapter(adapter, meter, "alice", connection_id),
-        policy=RetryPolicy(
-            max_attempts=2, initial_delay_seconds=0, max_delay_seconds=0
-        ),
     ) as service:
         with pytest.raises(UsageLimitExceeded) as failure:
             await service.complete(_request())
@@ -131,9 +127,6 @@ async def test_retry_retains_unknown_and_reported_submission_facts(disposable_mo
 
     async with CompletionService(
         MeteredAdapter(RetryAdapter(), meter, "alice", connection_id),
-        policy=RetryPolicy(
-            max_attempts=2, initial_delay_seconds=0, max_delay_seconds=0
-        ),
     ) as service:
         await service.complete(_request())
     receipts = (
@@ -177,7 +170,6 @@ async def test_emulated_tool_correction_reserves_each_transport(disposable_mongo
     adapter = CorrectionAdapter()
     async with CompletionService(
         MeteredAdapter(adapter, meter, "alice", connection_id),
-        policy=RetryPolicy(max_attempts=1),
     ) as service:
         response = await service.complete(_request(emulated=True))
     assert response.message.content == "done"

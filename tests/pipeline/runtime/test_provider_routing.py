@@ -3,7 +3,16 @@
 from types import SimpleNamespace
 
 import pytest
-from gta.completion import Credentials
+from gta.completion import (
+    Credentials,
+    CompletionRequest,
+    CompletionResponse,
+    CompletionService,
+    Message,
+)
+from gta.completion.errors import InvalidRequestError as GTAInvalidRequestError
+from datamodel_workflow.runtime import pipeline
+from tests.support import live_kisski
 
 from datamodel_workflow.runtime.connection_usage import MeteredAdapter
 from datamodel_workflow.core.errors import InvalidRequest
@@ -51,6 +60,7 @@ async def executor_ports(
     owner_id="owner",
     claim_token="claim",
     access_type=None,
+    usage=METER,
 ):
     database = Database()
     thread = RecipeThread(
@@ -73,7 +83,7 @@ async def executor_ports(
         REGISTRY,
         project=ProjectConfig(connection_policy={"allowed_routes": list(routes)}),
         connections=connections,
-        usage=METER,
+        usage=usage,
         access=(access_type or Access)(database),
         dispatch=dispatch,
         installation=installation,
@@ -196,3 +206,124 @@ async def test_revoked_source_access_stops_the_next_provider_call():
             await checked.complete(request)
     finally:
         RevocableAccess.revoked = False
+
+
+class FakeTransport:
+    def __init__(self, events):
+        self.events, self.closed, self.calls = events, 0, 0
+
+    async def complete(self, request, credentials):
+        self.calls += 1
+        self.events.append("transport")
+        return CompletionResponse(message=Message(role="assistant", content="ok"))
+
+    async def close(self):
+        self.closed += 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["openai", "google", "kisski", "anthropic"])
+async def test_api_factory_retains_service_policy_limiter_and_wrapped_attempts(
+    monkeypatch, provider
+):
+    events = []
+    transport = FakeTransport(events)
+    supplied = CompletionService(transport)
+    limiter = supplied.limiter
+    calls = []
+
+    def factory(selected_provider):
+        calls.append(selected_provider)
+        return supplied
+
+    class Usage:
+        async def reserve(self, *args, **kwargs):
+            events.append("reserve")
+
+        async def finalize(self, *args, **kwargs):
+            events.append("finalize")
+
+    class CheckedAccess(Access):
+        async def require_frozen_sources(self, *args):
+            events.append("access")
+            await super().require_frozen_sources(*args)
+
+    monkeypatch.setattr(pipeline, "create_api_completion_service", factory)
+    ports, _ = await executor_ports(
+        CompletionSelection(
+            provider=provider, model="offline", connection_id="personal-1"
+        ),
+        access_type=CheckedAccess,
+        usage=Usage(),
+    )
+    service = ports.execution.service.service
+    assert service is supplied
+    assert service.policy is None
+    assert service.limiter is limiter
+    assert chain(ports).adapter is transport
+    assert calls == [provider]
+    events.clear()
+    response = await service.complete(
+        CompletionRequest(
+            provider=provider,
+            model="offline",
+            messages=(Message(role="user", content="fixture"),),
+        )
+    )
+    assert response.message.content == "ok"
+    assert events == ["access", "reserve", "transport", "finalize"]
+    await service.close()
+    await service.close()
+    assert transport.closed == 1
+
+
+@pytest.mark.asyncio
+async def test_factory_unavailable_provider_preserves_connection_failure(monkeypatch):
+    def factory(provider):
+        raise GTAInvalidRequestError("unavailable")
+
+    monkeypatch.setattr(pipeline, "create_api_completion_service", factory)
+    with pytest.raises(RunNeedsInput) as failure:
+        await executor_ports(
+            CompletionSelection(
+                provider="openai", model="offline", connection_id="personal-1"
+            )
+        )
+    assert failure.value.reason == "connection_unavailable"
+    assert failure.value.__cause__.code == "connection.provider.unavailable"
+
+
+@pytest.mark.asyncio
+async def test_live_factory_keeps_gta_service_and_enforces_only_call_budget(
+    monkeypatch, tmp_path
+):
+    transport = FakeTransport([])
+    supplied = CompletionService(transport)
+    limiter = supplied.limiter
+    calls = []
+
+    def factory(provider):
+        calls.append(provider)
+        return supplied
+
+    monkeypatch.setattr(live_kisski, "create_api_completion_service", factory)
+    live = live_kisski.LiveKisski(
+        key="",
+        model="offline",
+        guard=live_kisski.CallGuard(max_calls=1),
+        record_dir=tmp_path,
+    )
+    service = live.service()
+    assert service is supplied and service.policy is None and service.limiter is limiter
+    request = CompletionRequest(
+        provider="kisski",
+        model="offline",
+        messages=(Message(role="user", content="fixture"),),
+    )
+    await service.complete(request)
+    with pytest.raises(pytest.fail.Exception, match="live call cap"):
+        await service.complete(request)
+    assert calls == ["kisski"]
+    assert live.guard.calls == transport.calls == 1
+    await service.close()
+    assert transport.closed == 1

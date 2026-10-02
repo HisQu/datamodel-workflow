@@ -18,12 +18,8 @@ from gta.completion import (
     Credentials,
     RetryPolicy,
 )
-from gta.completion.providers import (
-    AnthropicAdapter,
-    GeminiAdapter,
-    KISSKIAdapter,
-    OpenAIAdapter,
-)
+from gta.completion.providers import create_api_completion_service
+from gta.completion.errors import InvalidRequestError as GTAInvalidRequestError
 from gta.completion.service import CompletionAdapter
 
 from datamodel_workflow.application_settings import ApplicationSettings
@@ -797,19 +793,15 @@ class PipelineExecutor:
                 max_attempts=1,
                 timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
             )
+            service = CompletionService(adapter, limiter=self.limiter, policy=retry)
         else:
-            factories: dict[str, Callable[[], CompletionAdapter]] = {
-                "openai": OpenAIAdapter,
-                "google": GeminiAdapter,
-                "kisski": KISSKIAdapter,
-                "anthropic": AnthropicAdapter,
-            }
-            factory = factories.get(selection.provider)
-            if factory is None:
+            try:
+                service = create_api_completion_service(selection.provider)
+            except GTAInvalidRequestError as error:
                 raise ConnectionUnavailable(
                     "Provider unavailable", code="connection.provider.unavailable"
-                )
-            adapter = factory()
+                ) from error
+            adapter = service.adapter
             credentials = (
                 self.installation.get(cast(Provider, selection.provider))
                 if selection.connection_id == "installation"
@@ -824,7 +816,6 @@ class PipelineExecutor:
                     "Credentials unavailable",
                     code="connection.installation.unavailable",
                 )
-            retry = RetryPolicy()
         metered = MeteredAdapter(
             adapter,
             self.usage,
@@ -839,14 +830,8 @@ class PipelineExecutor:
                 batch_work=thread.batch_id is not None,
             ),
         )
-        return (
-            CompletionService(
-                AccessCheckedAdapter(metered, check_access),
-                limiter=self.limiter,
-                policy=retry,
-            ),
-            credentials,
-        )
+        service.adapter = AccessCheckedAdapter(metered, check_access)
+        return service, credentials
 
 
 async def build_pipeline_runtime(

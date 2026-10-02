@@ -413,33 +413,29 @@ re-implement, hard-code or work around the other project's mechanics.
 | **External triplestore (capability-based)** | SHACL, query and reasoning execution; accepted-graph storage | frozen inputs, reviewed-answer comparison, decisions and provenance (see the store boundary in WorkOrder §9) |
 | **DMW Connect** (in this repository) | dispatch to a user's local runner and its completion deadline | (DMW is the owner) |
 
-**The GTA interface:**
-- DMW asks GTA for a completion service by provider, connection mode, credentials
-  and an optional policy override. DMW never imports a concrete adapter class.
-- Every call carries the remaining deadline of its stage or run. GTA fits its attempts,
-  per-attempt timeouts and backoff inside that deadline and never exceeds it.
-- When a run leaves a generation setting open, GTA applies the model's default. The run
-  records which value was used, so a later run can repeat it.
-- Settings that change a run's result (model, temperature, output cap) are frozen into
-  the prepared run. Transport settings (timeouts, retries) are not part of a run's
-  identity.
+**The GTA interface (updated by Johannes's GTA continuation, 2026-10-02):**
+- API connections use `create_api_completion_service(provider)`. DMW keeps the
+  returned service and wraps its adapter with usage metering and access checks.
+- GTA owns the API service's policy and limiter. DMW passes no `policy`,
+  `client_timeout_seconds` or `deadline_seconds` override for now.
+- The run loop retains DMW's stage/run deadline backstop. Local Connect dispatch
+  remains DMW-owned and keeps its own completion deadline.
+- Settings that change a run's result (model, requested temperature, output cap) are
+  frozen into the prepared run. Transport settings are not part of its identity.
+- When a setting is left open, GTA applies its model default and reports the actual
+  sampling settings. Recording those reported settings remains a follow-up below.
 
 **Must hold:**
-- no timeout, retry, backoff or concurrency number for a model provider in DMW code;
-  `runtime` passes GTA's policy through and does not build `RetryPolicy` itself
-- DMW never retries a provider call on its own; the worker may retry a whole run
-- the run deadline in the run loop stays as DMW's backstop, but it is also passed to GTA
-- when GTA lacks something DMW needs, write the requirement for GTA (in the PR
-  description and under WorkOrder §9 Proposals) and bump the pinned GTA commit when it
-  lands. Do not patch around it in DMW and do not change GTA from this repository.
+- no concrete API adapter selection or provider transport policy in DMW;
+  retries, backoff, rate handling and API concurrency belong to GTA
+- metering and source-access checks surround every actual provider attempt
+- DMW never retries a provider call itself; the worker may retry a whole run
+- when GTA lacks something DMW needs, record the requirement under WorkOrder
+  section 9 and use GTA's interface when delivered; do not patch around it in DMW
 
-**Known gaps (2026-10-02):**
-- GTA's API adapters hard-code a 60 s per-call timeout, and its retry policy defaults
-  to 60 s. KISSKI reasoning models and long `model` steps exceed this.
-- GTA's new completion layer no longer applies KISSKI's per-model sampling defaults.
-- `runtime/pipeline.py` picks adapter classes and builds `RetryPolicy()` for API routes.
-
-Close these after GTA delivers the interface above.
+**Known follow-ups:**
+- Record `CompletionResponse.sampling` in checkpoints for exact repeatability.
+- Schema-constrained structured output belongs in GTA; do not repair model JSON in DMW.
 
 The store interface is backend-agnostic: NRESE is one possible implementation, not a
 prerequisite. Define the API contract and test it with mock replies before end-to-end

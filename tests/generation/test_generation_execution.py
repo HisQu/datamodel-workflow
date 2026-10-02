@@ -21,7 +21,6 @@ from gta.completion import (
     Credentials,
     MockAdapter,
     Usage,
-    RetryPolicy,
     estimate_tokens,
 )
 from gta.completion.errors import RateLimitedError
@@ -195,6 +194,13 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
     assert len(service.requests) == 1
 
 
+class TerminalCompletionService(CompletionService):
+    """Supply terminal provider outcomes without testing GTA's transport retries."""
+
+    async def complete(self, request, credentials=None):
+        return await self.adapter.complete(request, credentials)
+
+
 @pytest.mark.asyncio
 async def test_rate_limit_after_validation_feedback_keeps_prior_response() -> None:
     adapter = MockAdapter([response("invalid"), RateLimitedError(retry_after=0.0)])
@@ -203,9 +209,7 @@ async def test_rate_limit_after_validation_feedback_keeps_prior_response() -> No
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=build_provider_execution(
-            CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
-        ),
+        execution=build_provider_execution(TerminalCompletionService(adapter)),
     )
     assert result.output == "invalid" and not result.report.valid
     assert {issue.code for issue in result.report.issues} == {"invalid", "rate_limited"}
@@ -225,9 +229,7 @@ async def test_rate_limit_after_tool_response_keeps_transcript_and_usage() -> No
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=build_provider_execution(
-            CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
-        ),
+        execution=build_provider_execution(TerminalCompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.output is None and not result.report.valid
