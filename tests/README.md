@@ -19,6 +19,7 @@ Run one directory to work on that contract; run the whole suite before integrati
 | `github` | GitHub transport and source endpoint contracts |
 | `ontology` | Existing ontology viewer and merge behavior |
 | `tooling` | Developer commands and evaluation tooling |
+| `live` | Opt-in runs of the bundled recipes against a real KISSKI model |
 | `support` | Reusable builders and adapter fakes, never collected test cases |
 | `fixtures` | Versioned example bytes and expected results |
 
@@ -42,6 +43,19 @@ Frontend interaction tests stay alongside their React components.
 
 # Explicit disposable Fuseki dataset with config/fuseki.ttl loaded
 .venv_test/Scripts/python.exe -m pytest -q tests/export --fuseki-endpoint=http://127.0.0.1:3032/dmw
+```
+
+A test marked **`live`** calls KISSKI, GWDG's free academic model service, and runs
+only with `--live-kisski`; CI never runs it. The key comes from the ignored file
+`.local/kisski.env` (`KISSKI_API_KEY=...`) and is never printed. One session makes
+at most `--live-max-calls` calls (default 30), spaced one second apart. Each run is
+saved under `.local/live-runs/<model>/<time>/` for `scripts/compare_recorded_runs.py`.
+A model answer the checks still reject after its correction rounds, a provider
+timeout or an outage is reported as xfail with its reason.
+
+```powershell
+# About 10 to 25 calls; use --kisski-model to try another KISSKI model
+.venv_test/Scripts/python.exe -m pytest tests/live --live-kisski -rxs --tb=short
 ```
 
 Put a reusable builder in its domain's `support` module. Keep single-use setup

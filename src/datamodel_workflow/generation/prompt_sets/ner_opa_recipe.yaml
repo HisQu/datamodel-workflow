@@ -201,8 +201,9 @@ steps:
 
       '
   - role: user
-    template: 'Account for every annotation using header.entity_N and subentry_N.entity_N
-      IDs. Bound annotations: {input.annotations}'
+    template: 'Account for every annotation exactly once by its ID. IDs count from
+      1 in the order listed: the first header annotation is header.entity_1, the first
+      annotation of the first subentry is subentry_1.entity_1. Bound annotations: {input.annotations}'
   kind: plan
   inputs:
     annotations: annotate

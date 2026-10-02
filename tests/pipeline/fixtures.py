@@ -223,6 +223,9 @@ async def prepared(
     scope=SCOPE,
     extra_context=None,
     recipe=None,
+    selection=None,
+    limits=None,
+    temperature=None,
 ):
     documents = documents or (source_document(),)
     context = context or ontology_context()
@@ -291,10 +294,11 @@ async def prepared(
         DatamodelSnapshotRef(
             commit_sha="a" * 40, closure_sha256=context.base.closure_sha256
         ),
-        CompletionSelection(provider="test", model="test"),
-        RunLimits(feedback_limit=0, request_token_budget=100_000),
+        selection or CompletionSelection(provider="test", model="test"),
+        limits or RunLimits(feedback_limit=0, request_token_budget=100_000),
         {"sources": sources, **{key: provider(value) for key, value in values.items()}},
         registry=registry,
+        temperature=temperature,
     )
 
 

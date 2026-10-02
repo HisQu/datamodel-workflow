@@ -85,6 +85,7 @@ asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: requires explicitly provisioned disposable external services",
+    "live: calls a real model provider; runs only with --live-kisski",
 ]
 
 # Directory discovery covers every current and future application and script module.
