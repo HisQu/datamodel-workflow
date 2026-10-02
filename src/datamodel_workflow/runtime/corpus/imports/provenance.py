@@ -8,6 +8,7 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 from ....corpus.models import CorpusScope
+from ....corpus.imports.corpus_import_review import build_generation_preview_sha256
 from ....corpus.provenance import ActivationReceipt
 from .service import ImportService
 
@@ -51,7 +52,7 @@ async def load_import_activation(
             or receipt.preview_sha256 != review.preview_sha256
             or receipt.visibility_version != review.visibility_version + 1
             or receipt.preview_sha256
-            != imports.reviewer.generation_preview_sha256(
+            != build_generation_preview_sha256(
                 manifest,
                 manifest["expected_source_manifest_id"],
                 review.visibility_version,

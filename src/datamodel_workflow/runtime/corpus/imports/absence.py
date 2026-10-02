@@ -10,6 +10,10 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from .review import ImportReviewer
 from ....corpus.imports.commands import AbsenceDecisionCommand
+from ....corpus.imports.corpus_import_review import (
+    build_absence_decision_receipt,
+    build_generation_preview_sha256,
+)
 from ....corpus.models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
 from ....corpus.revision_encoding import corpus_identity_sha256, corpus_timestamp
@@ -27,27 +31,6 @@ class AbsenceDecisions:
         self.receipts: Any = reviewer.receipts
         self.sources: Any = reviewer.sources
         self.events: Any = corpus.heads.database["corpus_import_decisions"]
-
-    @staticmethod
-    def _receipt(event: Row) -> Row:
-        decision = event["decision"]
-        reviewed = decision["reviewed_document"]
-        return {
-            "decision": decision,
-            "preview_sha256": event["preview_sha256"],
-            "counts": event["counts"],
-            "conflict_delta": event["conflict_delta"],
-            "row": {
-                "document_id": decision["document_id"],
-                "revision": event["member_revision"],
-                "current_revision": reviewed["revision"] if reviewed else None,
-                "status": "kept_absent"
-                if decision["action"] == "keep"
-                else "excluded_absent",
-                "row_locator": event["row_locator"],
-                "absence_decision": decision,
-            },
-        }
 
     async def decide(
         self,
@@ -95,7 +78,7 @@ class AbsenceDecisions:
                     "absence operation ID reused with different decision",
                     code="corpus.absence.operation_reuse",
                 )
-            return self._receipt(event)
+            return build_absence_decision_receipt(event)
 
         existing = await self.events.find_one({"_id": event_id})
         if existing is not None:
@@ -157,7 +140,7 @@ class AbsenceDecisions:
                 + (action == "exclude")
                 - (old_action == "exclude"),
             }
-            next_preview = self.reviewer.generation_preview_sha256(
+            next_preview = build_generation_preview_sha256(
                 {**fresh, "decision_digest": digest},
                 active,
                 reviewed_version,
@@ -181,7 +164,7 @@ class AbsenceDecisions:
                 ),
             }
             await self._write(fresh, member, event, session)
-            return self._receipt(event)
+            return build_absence_decision_receipt(event)
 
         try:
             return cast(Row, await self.corpus.visibility.transaction(commit))
@@ -223,7 +206,7 @@ class AbsenceDecisions:
         if (
             version != reviewed_version
             or active != fresh["expected_source_manifest_id"]
-            or self.reviewer.generation_preview_sha256(
+            or build_generation_preview_sha256(
                 fresh,
                 active,
                 version,
