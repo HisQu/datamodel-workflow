@@ -11,6 +11,7 @@ from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_acceptance import PipelineAcceptance
 from tests.pipeline.fixtures import prepared
+from tests.support.knowledge import frozen_guidelines
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -32,7 +33,10 @@ def annotations(value, valid=True):
 async def test_repeated_and_competing_acceptance_keep_one_revision_per_operation(
     disposable_mongo,
 ):
-    run = await prepared(REGISTRY, name="annotation")
+    guidelines = frozen_guidelines()
+    run = await prepared(
+        REGISTRY, name="annotation", extra_context={"guidelines": guidelines}
+    )
     accept = PipelineAcceptance(
         disposable_mongo,
         run,
@@ -51,7 +55,15 @@ async def test_repeated_and_competing_acceptance_keep_one_revision_per_operation
     assert [(row["revision"], row["receipt"]["operation_id"]) for row in rows] == [
         (2, "op-2")
     ]
-    assert await disposable_mongo["acceptance_operations"].count_documents({}) == 2
+    assert rows[0]["guideline_revision_sha256"] == guidelines.revision_sha256
+    operations = (
+        await disposable_mongo["acceptance_operations"].find({}).to_list(length=10)
+    )
+    assert all(
+        row["guideline_revision_sha256"] == guidelines.revision_sha256
+        for row in operations
+    )
+    assert len(operations) == 2
     with pytest.raises(InvalidRequest) as invalid:
         await accept(annotations("Bob", valid=False), "owner", "op-3")
     assert invalid.value.code == "pipeline.accept_invalid"
@@ -94,6 +106,7 @@ async def test_annotation_head_replaces_source_and_snapshot_but_retains_receipts
     new = await acceptance(next_run)(annotations("Alice Smith"), "owner", "new")
     rows = await disposable_mongo["accepted_results"].find({}).to_list(length=10)
     assert len(rows) == 1
+    assert "guideline_revision_sha256" not in rows[0]
     assert rows[0]["revision"] == 2
     assert rows[0]["documents"] == [revised.model_dump(mode="json")]
     assert rows[0]["snapshot_sha256"] == "b" * 64
@@ -114,3 +127,65 @@ async def test_annotation_head_replaces_source_and_snapshot_but_retains_receipts
     with pytest.raises(InvalidRequest) as conflict:
         await acceptance(foreign)(annotations("Alice"), "owner", "foreign")
     assert conflict.value.code == "pipeline.accept_document_scope"
+
+
+@pytest.mark.asyncio
+async def test_revision_comes_only_from_actual_producing_step_context():
+    from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+
+    guidelines = frozen_guidelines()
+    run = await prepared(
+        REGISTRY, name="annotation", extra_context={"guidelines": guidelines}
+    )
+    from tests.pipeline.fixtures import Database
+
+    accept = PipelineAcceptance(
+        Database(),
+        run,
+        branch="main",
+        thread_id="thread",
+        access=SimpleNamespace(settings=None),
+    )
+    result = annotations("Alice")
+    assert accept.guideline_revision(result) == guidelines.revision_sha256
+    other = result.model_copy(
+        update={
+            "reference": result.reference.model_copy(update={"producer_id": "external"})
+        }
+    )
+    assert accept.guideline_revision(other) is None
+    saved = result.model_copy(
+        update={
+            "reference": result.reference.model_copy(
+                update={
+                    "origin": SavedArtifactOrigin(
+                        thread_id="old-thread",
+                        attempt_id="old-run",
+                        item_id="old-item",
+                        stage_id="annotate",
+                        sha256=result.reference.sha256,
+                    )
+                }
+            )
+        }
+    )
+    assert accept.guideline_revision(saved) is None
+    unknown = run.model_copy(
+        update={
+            "steps": tuple(
+                step.model_copy(
+                    update={
+                        "context": {
+                            **step.context,
+                            "guidelines": {"text": "Current text without receipts"},
+                        }
+                    }
+                )
+                if step.id == "annotate"
+                else step
+                for step in run.steps
+            )
+        }
+    )
+    accept.prepared = unknown
+    assert accept.guideline_revision(result) is None

@@ -10,6 +10,7 @@ import yaml
 from pydantic import ValidationError
 
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.knowledge.examples import EXAMPLE_TASKS
 from datamodel_workflow.generation.prompts import (
     MAX_PROMPT_BYTES,
     PromptSource,
@@ -174,6 +175,7 @@ def _check_messages(step: RecipeStep, spec: StepSpec) -> None:
             "Non-AI step has provider instructions", code="recipe.non_ai_prompt"
         )
     _check_first_messages(step)
+    _check_template_selections(step, spec)
     for message in (*step.feedback, *step.finish):
         if any(
             marker.startswith(("input.", "stage."))
@@ -183,6 +185,62 @@ def _check_messages(step: RecipeStep, spec: StepSpec) -> None:
             raise InvalidRequest(
                 "Unsupported followup marker", code="recipe.followup_marker"
             )
+
+
+def _check_template_selections(step: RecipeStep, spec: StepSpec) -> None:
+    if set(step.example_slots) & set(EXAMPLE_TASKS):
+        raise InvalidRequest(
+            "Example slot uses a reserved name", code="recipe.example_slot_reserved"
+        )
+    if step.example_slots and "examples" not in spec.needs:
+        raise InvalidRequest(
+            "Step does not declare examples", code="recipe.example_context"
+        )
+    if step.ontology_parts and "ontology" not in spec.needs:
+        raise InvalidRequest(
+            "Step does not declare ontology", code="recipe.ontology_context"
+        )
+    examples, parts = _selection_markers(step)
+    if examples != step.example_slots.keys() or parts != step.ontology_parts.keys():
+        raise InvalidRequest(
+            "Unused template selection", code="recipe.selection_unused"
+        )
+
+
+def _example_slot_marker(
+    step: RecipeStep, marker: str, count: int | None
+) -> str | None:
+    if not marker.startswith("examples.") or marker[9:] in EXAMPLE_TASKS:
+        return None
+    alias = marker[9:]
+    rule = step.example_slots.get(alias)
+    if rule is None:
+        raise InvalidRequest("Unknown example slot", code="recipe.example_slot_unknown")
+    if count is not None:
+        raise InvalidRequest(
+            "Named example counts belong to the slot rule",
+            code="recipe.example_slot_count",
+        )
+    return alias
+
+
+def _selection_markers(step: RecipeStep) -> tuple[set[str], set[str]]:
+    examples: set[str] = set()
+    parts: set[str] = set()
+    for message in (*step.messages, *step.feedback, *step.finish):
+        for marker, count in placeholders(message.template):
+            alias = _example_slot_marker(step, marker, count)
+            if alias is not None:
+                examples.add(alias)
+            if marker.startswith("ontology."):
+                alias = marker[9:]
+                if alias not in step.ontology_parts:
+                    raise InvalidRequest(
+                        "Unknown ontology reference",
+                        code="recipe.ontology_part_unknown",
+                    )
+                parts.add(alias)
+    return examples, parts
 
 
 def _output_type(

@@ -11,6 +11,7 @@ from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from datamodel_workflow.ontology_design.checking import EvidenceRequirements
 from datamodel_workflow.corpus.mapping import MappingRecipe
 from datamodel_workflow.knowledge.examples import AcceptedExampleGroup
+from datamodel_workflow.knowledge.selection import ResolvedOntologyPart
 from datamodel_workflow.knowledge.config import KnowledgeConfig
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 
@@ -31,6 +32,9 @@ class OntologyContext(FrozenModel):
     knowledge_config: KnowledgeConfig | None = None
     corpus_search_policy: CorpusSearchPolicy | None = None
     tool_context_budget: int | None = Field(default=None, ge=1)
+    parts: dict[str, ResolvedOntologyPart] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
 
 
 class InstructionContext(FrozenModel):

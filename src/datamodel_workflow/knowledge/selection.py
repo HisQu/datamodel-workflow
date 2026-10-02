@@ -5,10 +5,60 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import cast
+from typing import Literal, Self, cast
+from urllib.parse import urlsplit
+
+from pydantic import Field, model_validator
+
+from ..core.models import FrozenModel
+from ..core.text_references import TextSha256
+from ..core.content_hash import utf8_sha256
 
 from ..core.errors import InvalidRequest
 from ..rdf import RdfInput, RdfParseError, canonical_rdf_input, parse_rdf, verify_file
+
+
+class OntologyPartReference(FrozenModel):
+    """The union of whole selected modules and explicit class/property/term slices."""
+
+    revision: Literal["run"] | TextSha256 = "run"
+    modules: tuple[str, ...] = ()
+    iris: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def explicit_members(self) -> Self:
+        if not self.modules and not self.iris:
+            raise ValueError("An ontology reference needs a module or term selection")
+        if any(not value or value != value.strip() for value in self.modules):
+            raise ValueError("Ontology module identities must be nonempty and trimmed")
+        if len(set(self.modules)) != len(self.modules) or len(set(self.iris)) != len(
+            self.iris
+        ):
+            raise ValueError("Ontology reference members must be distinct")
+        if any(
+            not urlsplit(iri).scheme
+            or any(
+                character.isspace() or character in '<>"{}|^`\\' for character in iri
+            )
+            for iri in self.iris
+        ):
+            raise ValueError("Ontology terms must be absolute IRIs")
+        return self
+
+
+class ResolvedOntologyPart(FrozenModel):
+    rule: OntologyPartReference
+    closure_sha256: TextSha256
+    content: str
+    sha256: TextSha256
+    source_hashes: dict[str, TextSha256]
+    total_triples: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def exact_bytes(self) -> Self:
+        if self.sha256 != utf8_sha256(self.content):
+            raise ValueError("Ontology reference differs from its frozen content hash")
+        return self
 
 
 @dataclass(frozen=True)

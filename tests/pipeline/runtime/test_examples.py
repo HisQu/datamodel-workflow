@@ -7,7 +7,11 @@ import pytest
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.core.context import DatamodelSnapshotRef
-from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.generation.prompts import PromptMessage
+from datamodel_workflow.pipeline.models import RecipeStep
+from datamodel_workflow.knowledge.examples import ExampleSlot
+from tests.support.knowledge import frozen_guidelines
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import document_reference
@@ -74,12 +78,21 @@ class Cursor:
 class Selection:
     def __init__(self, rows, blobs, current, visible, scores):
         self.queries = []
+        self.rank_counts = []
         self.rows, self.blobs = rows, blobs
 
         class Collection:
             def find(inner, query):
                 self.queries.append(query)
-                return Cursor(list(self.rows))
+                return Cursor(
+                    [
+                        row
+                        for row in self.rows
+                        if "guideline_revision_sha256" not in query
+                        or row.get("guideline_revision_sha256")
+                        == query["guideline_revision_sha256"]
+                    ]
+                )
 
         class Repository:
             def __init__(inner, database):
@@ -98,6 +111,7 @@ class Selection:
 
         class Ranker:
             def similar(inner, query, text_sha256, candidates, count):
+                self.rank_counts.append(count)
                 return SimpleNamespace(
                     hits=[
                         SimpleNamespace(document_id=key, score=scores[key])
@@ -110,6 +124,7 @@ class Selection:
         self.value = pipeline_examples._Selection(
             SETTINGS,
             SimpleNamespace(
+                step=RecipeStep(id="cq", kind="cq_propose"),
                 scope=SCOPE,
                 snapshot=SNAPSHOT,
                 documents=(source_document(reference("query"), ("Alice",)),),
@@ -201,3 +216,138 @@ async def test_missing_index_and_zero_count_are_reported_not_guessed():
     ).group("cq", 2)
     assert (unindexed.examples, unindexed.selection_reason) == ((), "missing_index")
     assert fixture.queries == []
+
+
+@pytest.mark.asyncio
+async def test_equivalent_slots_share_ranking_and_filter_producer_revision(monkeypatch):
+    guidelines = frozen_guidelines()
+    docs = [reference(name) for name in ("best", "other", "old", "unknown")]
+    rows, blobs = [], {}
+    for index, document in enumerate(docs):
+        row, content = accepted(document)
+        if index < 2:
+            row["guideline_revision_sha256"] = guidelines.revision_sha256
+        elif index == 2:
+            row["guideline_revision_sha256"] = "c" * 64
+        rows.append(row)
+        blobs[row["payload_sha256"]] = content
+    fixture = Selection(
+        rows,
+        blobs,
+        {doc.document_id: current(doc) for doc in docs},
+        visible={doc.document_id for doc in docs},
+        scores={
+            pipeline_examples.document_vector_id(doc): 4 - index
+            for index, doc in enumerate(docs)
+        },
+    )
+    fixture.value.request.step = RecipeStep(
+        id="cq",
+        kind="cq_propose",
+        example_slots={
+            "small": ExampleSlot(result_type="cqs", max_count=1),
+            "large": ExampleSlot(
+                result_type="cqs",
+                max_count=2,
+                ontology_revision=SNAPSHOT.closure_sha256,
+                guideline_revision=guidelines.revision_sha256,
+            ),
+            "off": ExampleSlot(result_type="cqs", max_count=0),
+        },
+    )
+    monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
+    pins = pipeline_examples._resolved_slots(fixture.value.request, guidelines)
+    groups = await pipeline_examples._groups(
+        fixture.value, {"small": 1, "large": 2, "off": 0}, pins
+    )
+    assert len(fixture.queries) == 1
+    assert fixture.rank_counts == [2]
+    assert fixture.queries[0]["guideline_revision_sha256"] == guidelines.revision_sha256
+    assert [len(group["examples"]) for group in groups] == [1, 2, 0]
+    assert [group["slot_id"] for group in groups] == ["small", "large", "off"]
+    assert groups[0]["examples"][0] == groups[1]["examples"][0]
+    assert groups[2]["selection_reason"] == "examples_disabled"
+    for group in groups:
+        assert group["ontology_revision_sha256"] == SNAPSHOT.closure_sha256
+        assert group["guideline_revision_sha256"] == guidelines.revision_sha256
+        for example in group["examples"]:
+            assert (
+                example["accepted"]["guideline_revision_sha256"]
+                == guidelines.revision_sha256
+            )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "rule,guidelines,code",
+    [
+        (
+            ExampleSlot(result_type="cqs", max_count=1, ontology_revision="c" * 64),
+            frozen_guidelines(),
+            "pipeline.example_ontology_revision",
+        ),
+        (
+            ExampleSlot(result_type="cqs", max_count=1, guideline_revision="c" * 64),
+            frozen_guidelines(),
+            "pipeline.example_guideline_revision",
+        ),
+        (
+            ExampleSlot(result_type="cqs", max_count=1),
+            None,
+            "pipeline.example_guidelines_unavailable",
+        ),
+    ],
+)
+async def test_unavailable_or_mismatched_slot_revisions_fail_before_database(
+    rule, guidelines, code
+):
+    fixture = Selection([], {}, {}, visible=set(), scores={})
+    fixture.value.request.step = RecipeStep(
+        id="cq",
+        kind="cq_propose",
+        example_slots={"chosen": rule},
+        messages=(PromptMessage(role="user", template="{examples.chosen}"),),
+    )
+    with pytest.raises(InvalidRequest) as failure:
+        await pipeline_examples.load_example_context(
+            SETTINGS, fixture.value.request, branch="main", guidelines=guidelines
+        )
+    assert failure.value.code == code
+    assert fixture.queries == []
+
+
+def test_named_and_default_markers_keep_their_own_counts_and_global_bound():
+    fixture = Selection([], {}, {}, visible=set(), scores={})
+    fixture.value.request.step = RecipeStep(
+        id="cq",
+        kind="cq_propose",
+        example_slots={"chosen": ExampleSlot(result_type="cqs", max_count=2)},
+        messages=(
+            PromptMessage(role="user", template="{examples.chosen} {examples.cq:1}"),
+        ),
+    )
+    assert pipeline_examples._requested_counts(
+        SETTINGS, fixture.value.request, None
+    ) == {"chosen": 2, "cq": 1}
+    fixture.value.request.step = fixture.value.request.step.model_copy(
+        update={
+            "messages": (PromptMessage(role="user", template="{examples.chosen:1}"),)
+        }
+    )
+    with pytest.raises(InvalidRequest) as failure:
+        pipeline_examples._requested_counts(SETTINGS, fixture.value.request, None)
+    assert failure.value.code == "recipe.example_slot_count"
+
+
+@pytest.mark.asyncio
+async def test_default_group_preserves_shape_and_does_not_require_guidelines(
+    monkeypatch,
+):
+    fixture = Selection([], {}, {}, visible=set(), scores={})
+    monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
+    groups = await pipeline_examples._groups(fixture.value, {"cq": 1}, {})
+    assert "slot_id" not in groups[0]
+    assert "rule" not in groups[0]
+    assert "ontology_revision_sha256" not in groups[0]
+    assert "guideline_revision_sha256" not in groups[0]
+    assert "guideline_revision_sha256" not in fixture.queries[0]

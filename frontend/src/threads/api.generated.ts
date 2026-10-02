@@ -988,6 +988,8 @@ export interface components {
         AcceptedResultRevision: {
             /** Actor Id */
             actor_id: string;
+            /** Guideline Revision Sha256 */
+            guideline_revision_sha256?: string | null;
             /** Operation Id */
             operation_id: string;
             reference: components["schemas"]["ArtifactRef"];
@@ -2096,6 +2098,29 @@ export interface components {
             response_index: number;
         };
         /**
+         * ExampleSlot
+         * @description Accepted, similarity-ranked examples under the selected run's exact revisions.
+         */
+        ExampleSlot: {
+            /**
+             * Guideline Revision
+             * @default run
+             */
+            guideline_revision?: "run" | string;
+            /** Max Count */
+            max_count: number;
+            /**
+             * Ontology Revision
+             * @default run
+             */
+            ontology_revision?: "run" | string;
+            /**
+             * Result Type
+             * @enum {string}
+             */
+            result_type: "annotations" | "model" | "cqs";
+        };
+        /**
          * ExpectedAnswer
          * @description An oracle exists only with an explicit review revision.
          */
@@ -2630,6 +2655,27 @@ export interface components {
             status: "passed" | "failed" | "skipped" | "unavailable";
         };
         /**
+         * OntologyPartReference
+         * @description The union of whole selected modules and explicit class/property/term slices.
+         */
+        OntologyPartReference: {
+            /**
+             * Iris
+             * @default []
+             */
+            iris?: string[];
+            /**
+             * Modules
+             * @default []
+             */
+            modules?: string[];
+            /**
+             * Revision
+             * @default run
+             */
+            revision?: "run" | string;
+        };
+        /**
          * OutputChoice
          * @description Explicit caller output policy, independent of provider selection.
          */
@@ -2778,6 +2824,10 @@ export interface components {
             context?: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            /** Example Slots */
+            example_slots?: {
+                [key: string]: components["schemas"]["ExampleSlot"];
+            };
             /**
              * Feedback
              * @default []
@@ -2801,6 +2851,10 @@ export interface components {
              * @default []
              */
             messages?: components["schemas"]["PromptMessage"][];
+            /** Ontology Parts */
+            ontology_parts?: {
+                [key: string]: components["schemas"]["OntologyPartReference"];
+            };
             /**
              * Tools
              * @default []
@@ -3522,6 +3576,10 @@ export interface components {
         };
         /** RecipeStep */
         RecipeStep: {
+            /** Example Slots */
+            example_slots?: {
+                [key: string]: components["schemas"]["ExampleSlot"];
+            };
             /**
              * Feedback
              * @default []
@@ -3545,6 +3603,10 @@ export interface components {
              * @default []
              */
             messages?: components["schemas"]["PromptMessage"][];
+            /** Ontology Parts */
+            ontology_parts?: {
+                [key: string]: components["schemas"]["OntologyPartReference"];
+            };
             /**
              * Tools
              * @default []

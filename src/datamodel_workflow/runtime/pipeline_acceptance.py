@@ -6,6 +6,7 @@ import json
 
 from typing import Any
 from pydantic import TypeAdapter, ValidationError
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.extraction.release import AcceptedExtraction
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
@@ -126,6 +127,9 @@ class PipelineAcceptance:
             "thread_id": self.thread_id,
             "revision": revision,
         }
+        guideline_revision = self.guideline_revision(result)
+        if guideline_revision is not None:
+            row["guideline_revision_sha256"] = guideline_revision
         if extraction is not None:
             row["accepted_extraction"] = TypeAdapter(AcceptedExtraction).dump_python(
                 extraction.accepted, mode="json"
@@ -180,6 +184,25 @@ class PipelineAcceptance:
                 session=session,
             )
         return receipt
+
+    def guideline_revision(self, result: StepResult) -> str | None:
+        """Use only the producing step's consumed, frozen guideline context."""
+        if result.reference.origin is not None:
+            return None
+        producer = next(
+            (
+                step
+                for step in self.prepared.steps
+                if step.id == result.reference.producer_id
+            ),
+            None,
+        )
+        value = producer.context.get("guidelines") if producer is not None else None
+        return (
+            GuidelinesContext.model_validate_json(json.dumps(value)).revision_sha256
+            if value is not None
+            else None
+        )
 
     async def replay_receipt(
         self, key: str, receipt: AcceptedRecord

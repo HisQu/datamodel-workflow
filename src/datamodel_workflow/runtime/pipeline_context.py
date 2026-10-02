@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import dataclass
 from gta.completion import Message, estimate_tokens
 from collections.abc import Mapping
 
@@ -12,6 +13,8 @@ from pydantic import JsonValue
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import segment_text
@@ -29,9 +32,15 @@ from datamodel_workflow.ontology_design.checking import (
 )
 from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
+from datamodel_workflow.knowledge.selection import (
+    FrozenOntology,
+    OntologyPartReference,
+    ResolvedOntologyPart,
+    frozen_ontology,
+)
+from datamodel_workflow.generation.prompts import MAX_PROMPT_BYTES
 from datamodel_workflow.pipeline.context import ContextProvider, ContextRequest
 from datamodel_workflow.steps.kinds.context import (
-    GuidelinesContext,
     InstructionContext,
     OntologyContext,
     SourcesContext,
@@ -44,9 +53,97 @@ from datamodel_workflow.validation.models import (
 )
 from datamodel_workflow.validation.identity import report_identity
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
+from .bounded_execution import run_bounded
 
 
 Base = tuple[ValidationInput, SnapshotManifest, tuple[RdfInput, ...], str]
+
+
+def _guidelines_context(manifest: SnapshotManifest, text: str) -> GuidelinesContext:
+    from datamodel_workflow.annotation.parsing import parse_annotation_guidelines
+
+    labels, categories = parse_annotation_guidelines(text) if text else ((), ())
+    sources = (
+        tuple(
+            artifact.source
+            for module in manifest.modules
+            for artifact in module.artifacts
+            if artifact.role == "guidelines"
+        )
+        if text
+        else ()
+    )
+    return GuidelinesContext(
+        text=text, allowed_labels=labels, category_names=categories, sources=sources
+    )
+
+
+def _resolve_ontology_part(
+    rule: OntologyPartReference,
+    base: ValidationInput,
+    manifest: SnapshotManifest,
+    index: FrozenOntology,
+) -> ResolvedOntologyPart:
+    if rule.revision not in {"run", base.closure_sha256}:
+        raise InvalidRequest(
+            "Ontology reference revision differs from selected run",
+            code="pipeline.ontology_part_revision",
+        )
+    modules = {module.module_id: module.tbox.path for module in manifest.modules}
+    if set(rule.modules) - modules.keys():
+        raise InvalidRequest(
+            "Unknown ontology module", code="recipe.ontology_module_unknown"
+        )
+    selected = index.select(
+        paths=tuple(modules[module_id] for module_id in rule.modules),
+        iris=rule.iris,
+        max_characters=MAX_PROMPT_BYTES,
+    )
+    if selected.omitted_triples:
+        raise InvalidRequest(
+            "Ontology reference exceeds the template size limit",
+            code="recipe.ontology_part_limit",
+        )
+    hashes = {source.path: source.sha256 for source in base.modules}
+    return ResolvedOntologyPart(
+        rule=rule,
+        closure_sha256=base.closure_sha256,
+        content=selected.content,
+        sha256=utf8_sha256(selected.content),
+        source_hashes={path: hashes[path] for path in selected.paths},
+        total_triples=selected.total_triples,
+    )
+
+
+@dataclass
+class _OntologyProvider:
+    ontology: OntologyContext
+    manifest: SnapshotManifest
+    index: FrozenOntology | None = None
+
+    async def __call__(self, request: ContextRequest) -> JsonValue:
+        if not request.step.ontology_parts:
+            return self.ontology.model_dump(mode="json")
+        base = self.ontology.base
+        if self.index is None:
+            self.index = await asyncio.to_thread(
+                run_bounded,
+                frozen_ontology,
+                (base.modules, base.policy.max_triples),
+                seconds=base.policy.max_seconds,
+                label="template ontology references",
+                kwargs={
+                    "bases": {
+                        module.tbox.path: module.ontology_iri
+                        for module in self.manifest.modules
+                    }
+                },
+            )
+        parts = {
+            alias: _resolve_ontology_part(rule, base, self.manifest, self.index)
+            for alias, rule in request.step.ontology_parts.items()
+        }
+        return self.ontology.model_copy(update={"parts": parts}).model_dump(mode="json")
 
 
 def _released_base(
@@ -217,6 +314,7 @@ async def build_context(
     if context_choice is not None and context_choice.interpretation_allowed is not None:
         interpretation = context_choice.interpretation_allowed
     policy = EvidenceRequirements(interpretation_allowed=interpretation)
+    guideline_context = _guidelines_context(manifest, guidelines)
 
     async def sources(request: ContextRequest) -> JsonValue:
         from .inputs import load_reference_materials
@@ -239,33 +337,8 @@ async def build_context(
             subentry_texts=sections[1:],
         ).model_dump(mode="json")
 
-    async def ontology_provider(request: ContextRequest) -> JsonValue:
-        return ontology.model_dump(mode="json")
-
     async def guidelines_provider(request: ContextRequest) -> JsonValue:
-        from datamodel_workflow.annotation.parsing import (
-            parse_annotation_guidelines,
-        )
-
-        labels, categories = (
-            parse_annotation_guidelines(guidelines) if guidelines else ((), ())
-        )
-        sources = (
-            tuple(
-                artifact.source
-                for module in manifest.modules
-                for artifact in module.artifacts
-                if artifact.role == "guidelines"
-            )
-            if guidelines
-            else ()
-        )
-        return GuidelinesContext(
-            text=guidelines,
-            allowed_labels=labels,
-            category_names=categories,
-            sources=sources,
-        ).model_dump(mode="json")
+        return guideline_context.model_dump(mode="json")
 
     async def instruction_provider(request: ContextRequest) -> JsonValue:
         return InstructionContext(intent=intent).model_dump(mode="json")
@@ -309,7 +382,11 @@ async def build_context(
         from .pipeline_examples import load_example_context
 
         return await load_example_context(
-            settings, request, branch=branch, context_choice=context_choice
+            settings,
+            request,
+            branch=branch,
+            context_choice=context_choice,
+            guidelines=guideline_context,
         )
 
     snapshot = DatamodelSnapshotRef(
@@ -317,7 +394,7 @@ async def build_context(
     )
     return snapshot, {
         "sources": sources,
-        "ontology": ontology_provider,
+        "ontology": _OntologyProvider(ontology, manifest),
         "guidelines": guidelines_provider,
         "instruction": instruction_provider,
         "policy": policy_provider,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue
 
@@ -26,6 +26,10 @@ from datamodel_workflow.generation.prompts import (
     PromptSource,
     ResolvedPromptBlock,
 )
+from datamodel_workflow.knowledge.examples import ExampleSlot
+from datamodel_workflow.knowledge.selection import OntologyPartReference
+
+SlotId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=40)]
 
 
 class AutomationPolicy(FrozenModel):
@@ -41,6 +45,12 @@ class RecipeStep(FrozenModel):
     feedback: tuple[PromptMessage, ...] = ()
     finish: tuple[PromptMessage, ...] = ()
     tools: tuple[str, ...] = ()
+    example_slots: dict[SlotId, ExampleSlot] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    ontology_parts: dict[SlotId, OntologyPartReference] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
 
 
 class Recipe(FrozenModel):

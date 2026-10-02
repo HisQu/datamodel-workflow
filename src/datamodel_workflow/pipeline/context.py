@@ -21,7 +21,13 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.context import Message
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.corpus.applicability import require_applicable_sources
-from datamodel_workflow.knowledge.examples import AcceptedExampleGroup, format_example
+from datamodel_workflow.knowledge.examples import (
+    EXAMPLE_RESULT_TYPES,
+    AcceptedExampleGroup,
+    format_example,
+)
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.generation.prompts import (
     placeholders,
     replace_markers,
@@ -96,6 +102,11 @@ def _static_values(
     ontology = context.get("ontology")
     if isinstance(ontology, dict):
         values["datamodel.relevant"] = _text(ontology.get("text", ontology))
+        parts = ontology.get("parts")
+        if isinstance(parts, dict):
+            for alias, part in parts.items():
+                if isinstance(part, dict):
+                    values[f"ontology.{alias}"] = _text(part.get("content", ""))
     values.update(_workflow_values(context))
     return values
 
@@ -152,7 +163,7 @@ def _freeze_messages(
                         for index, example in enumerate(group.examples[:count], 1)
                     )
                     for group in selected
-                    if group.task == task
+                    if (group.slot_id or group.task) == task
                 ),
                 "",
             )
@@ -238,6 +249,7 @@ async def prepare(
             context_schemas or CONTEXT_SCHEMAS,
         )
         _check_context(context, documents, scope, snapshot)
+        _check_template_context(step, context, snapshot)
         static = _static_values(
             context,
             TypeAdapter(dict[str, JsonValue]).validate_python(
@@ -354,6 +366,91 @@ def _check_context(
                     "Examples must be accepted in the same snapshot and project",
                     code="pipeline.example_scope",
                 )
+
+
+def _check_template_context(
+    step: RecipeStep, context: Mapping[str, JsonValue], snapshot: DatamodelSnapshotRef
+) -> None:
+    if step.example_slots:
+        _check_slot_context(step, context, snapshot)
+    if step.ontology_parts:
+        ontology = OntologyContext.model_validate_json(
+            json.dumps(context.get("ontology"))
+        )
+        hashes = {source.path: source.sha256 for source in ontology.base.modules}
+        if ontology.parts.keys() != step.ontology_parts.keys():
+            raise InvalidRequest(
+                "Ontology references differ from the recipe",
+                code="pipeline.ontology_parts",
+            )
+        for alias, rule in step.ontology_parts.items():
+            part = ontology.parts[alias]
+            if (
+                part.rule != rule
+                or part.closure_sha256 != snapshot.closure_sha256
+                or rule.revision not in {"run", snapshot.closure_sha256}
+                or any(
+                    hashes.get(path) != digest
+                    for path, digest in part.source_hashes.items()
+                )
+            ):
+                raise InvalidRequest(
+                    "Ontology reference differs from selected snapshot",
+                    code="pipeline.ontology_part_revision",
+                )
+
+
+def _check_slot_context(
+    step: RecipeStep, context: Mapping[str, JsonValue], snapshot: DatamodelSnapshotRef
+) -> None:
+    examples = context.get("examples")
+    groups = examples.get("groups", []) if isinstance(examples, dict) else []
+    selected = (
+        [
+            AcceptedExampleGroup.model_validate_json(json.dumps(group))
+            for group in groups
+        ]
+        if isinstance(groups, list)
+        else []
+    )
+    slots = {group.slot_id: group for group in selected if group.slot_id is not None}
+    if slots.keys() != step.example_slots.keys():
+        raise InvalidRequest(
+            "Example slots differ from the recipe", code="pipeline.example_slots"
+        )
+    raw_guidelines = context.get("guidelines")
+    guidelines = (
+        GuidelinesContext.model_validate_json(json.dumps(raw_guidelines))
+        if isinstance(raw_guidelines, dict)
+        else None
+    )
+    revision = guidelines.revision_sha256 if guidelines else None
+    if revision is None:
+        raise InvalidRequest(
+            "Consumed guideline revision is unavailable",
+            code="pipeline.example_guidelines_unavailable",
+        )
+    for alias, rule in step.example_slots.items():
+        group = slots[alias]
+        if (
+            group.rule != rule
+            or EXAMPLE_RESULT_TYPES[group.task] != rule.result_type
+            or group.ontology_revision_sha256 != snapshot.closure_sha256
+            or rule.ontology_revision not in {"run", snapshot.closure_sha256}
+            or group.guideline_revision_sha256 != revision
+            or rule.guideline_revision not in {"run", revision}
+            or group.requested_count is None
+            or group.requested_count > rule.max_count
+            or any(
+                example.accepted is None
+                or example.accepted.guideline_revision_sha256 != revision
+                for example in group.examples
+            )
+        ):
+            raise InvalidRequest(
+                "Example slot differs from selected revisions",
+                code="pipeline.example_slot_revision",
+            )
 
 
 def _input_facts(prepared: PreparedRun) -> dict[str, Any]:

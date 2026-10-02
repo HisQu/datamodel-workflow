@@ -15,10 +15,26 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.dataclasses import dataclass
 
 from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.text_references import TextSha256
+from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.limits import MAX_ACCEPTED_EXAMPLES
 
 ExampleTask = Literal["annotation", "datamodel", "cq"]
 EXAMPLE_TASKS: tuple[ExampleTask, ...] = ("annotation", "datamodel", "cq")
+EXAMPLE_RESULT_TYPES: dict[ExampleTask, str] = {
+    "annotation": "annotations",
+    "datamodel": "model",
+    "cq": "cqs",
+}
+
+
+class ExampleSlot(FrozenModel):
+    """Accepted, similarity-ranked examples under the selected run's exact revisions."""
+
+    result_type: Literal["annotations", "model", "cqs"]
+    ontology_revision: Literal["run"] | TextSha256 = "run"
+    guideline_revision: Literal["run"] | TextSha256 = "run"
+    max_count: int = Field(ge=0, le=MAX_ACCEPTED_EXAMPLES)
 
 
 @dataclass(frozen=True)
@@ -48,6 +64,9 @@ class AcceptedResultRevision(BaseModel):
     run_id: str = Field(min_length=1)
     actor_id: str = Field(min_length=1)
     reference: ArtifactRef
+    guideline_revision_sha256: TextSha256 | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class AcceptedExampleGroup(BaseModel):
@@ -60,6 +79,16 @@ class AcceptedExampleGroup(BaseModel):
     requested_count: int | None = Field(default=None, ge=0, le=MAX_ACCEPTED_EXAMPLES)
     selection_reason: str = Field(min_length=1, max_length=500)
     selection_warnings: tuple[str, ...] = ()
+    slot_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    rule: ExampleSlot | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    ontology_revision_sha256: TextSha256 | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    guideline_revision_sha256: TextSha256 | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def within_requested_count(self) -> Self:

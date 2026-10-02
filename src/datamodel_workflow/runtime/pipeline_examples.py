@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import JsonValue
 
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.application_settings import (
     ApplicationSettings,
     load_database_settings,
@@ -24,6 +25,7 @@ from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.knowledge.examples import (
     EXAMPLE_TASKS,
+    EXAMPLE_RESULT_TYPES,
     AcceptedExampleGroup,
     AcceptedResultRevision,
     Example,
@@ -58,12 +60,10 @@ def _cq_output(result: StepResult, source: Any) -> dict[str, Any]:
     return dict(result.payload)
 
 
-_EXAMPLE_TYPES: dict[
-    ExampleTask, tuple[str, Callable[[StepResult, Any], dict[str, Any]]]
-] = {
-    "annotation": ("annotations", _annotation_output),
-    "datamodel": ("model", _model_output),
-    "cq": ("cqs", _cq_output),
+_EXAMPLE_OUTPUTS: dict[ExampleTask, Callable[[StepResult, Any], dict[str, Any]]] = {
+    "annotation": _annotation_output,
+    "datamodel": _model_output,
+    "cq": _cq_output,
 }
 
 
@@ -71,14 +71,14 @@ def _requested_counts(
     settings: ApplicationSettings,
     request: ContextRequest,
     context_choice: WorkflowContextChoice | None,
-) -> dict[ExampleTask, int]:
+) -> dict[str, int]:
     """Example markers in the frozen step decide which result types are ranked."""
     default = (
         context_choice.example_count
         if context_choice and context_choice.example_count is not None
         else settings.workflow.max_examples
     )
-    counts: dict[ExampleTask, int] = {}
+    counts: dict[str, int] = {}
     for message in (
         *request.step.messages,
         *request.step.feedback,
@@ -88,17 +88,52 @@ def _requested_counts(
             if marker != "examples" and not marker.startswith("examples."):
                 continue
             name = "annotation" if marker == "examples" else marker[9:]
-            task = next((value for value in EXAMPLE_TASKS if value == name), None)
-            if task is None:
+            rule = request.step.example_slots.get(name)
+            if name not in EXAMPLE_TASKS and rule is None:
                 raise InvalidRequest(
                     "Unknown example result family", code="pipeline.example_type"
                 )
-            counts[task] = max(counts.get(task, 0), default if count is None else count)
+            requested = (
+                (rule.max_count if rule else default) if count is None else count
+            )
+            if rule and count is not None:
+                raise InvalidRequest(
+                    "Named example slot owns its count",
+                    code="recipe.example_slot_count",
+                )
+            counts[name] = max(counts.get(name, 0), requested)
     if sum(counts.values()) > settings.workflow.max_examples:
         raise InvalidRequest(
             "Example count exceeds configured limit", code="pipeline.example_limit"
         )
     return counts
+
+
+def _resolved_slots(
+    request: ContextRequest, guidelines: GuidelinesContext | None
+) -> dict[str, str]:
+    """Strict selectors can only name revisions actually frozen for this run."""
+    pins = {}
+    for alias, rule in request.step.example_slots.items():
+        ontology = request.snapshot.closure_sha256
+        if rule.ontology_revision not in ("run", ontology):
+            raise InvalidRequest(
+                "Example ontology revision differs from run",
+                code="pipeline.example_ontology_revision",
+            )
+        revision = guidelines.revision_sha256 if guidelines is not None else None
+        if revision is None:
+            raise InvalidRequest(
+                "Consumed guideline revision is unavailable",
+                code="pipeline.example_guidelines_unavailable",
+            )
+        if rule.guideline_revision not in ("run", revision):
+            raise InvalidRequest(
+                "Example guideline revision differs from run",
+                code="pipeline.example_guideline_revision",
+            )
+        pins[alias] = revision
+    return pins
 
 
 @functools.lru_cache(maxsize=4)
@@ -132,19 +167,20 @@ class _Selection:
     ranker: Any
 
     async def candidates(
-        self, result_type: str
+        self, result_type: str, guideline_revision: str | None = None
     ) -> tuple[dict[DocumentRef, tuple[Any, tuple[DocumentRef, ...]]], dict[str, Any]]:
         scope, corpus_id = self.request.scope, self.settings.project.corpus_id
         limit = self.settings.workflow.example_candidate_limit
-        cursor = self.database["accepted_results"].find(
-            {
-                "project_id": scope.project_id,
-                "snapshot_sha256": self.request.snapshot.closure_sha256,
-                "branch": self.branch,
-                "result_type": result_type,
-                "$or": [{"owner_id": scope.owner_id}, {"shared": True}],
-            }
-        )
+        query = {
+            "project_id": scope.project_id,
+            "snapshot_sha256": self.request.snapshot.closure_sha256,
+            "branch": self.branch,
+            "result_type": result_type,
+            "$or": [{"owner_id": scope.owner_id}, {"shared": True}],
+        }
+        if guideline_revision is not None:
+            query["guideline_revision_sha256"] = guideline_revision
+        cursor = self.database["accepted_results"].find(query)
         rows = await cursor.sort("_id", 1).limit(limit).to_list(length=limit)
         selected = {document.document for document in self.request.documents}
         by_reference = {}
@@ -190,7 +226,7 @@ class _Selection:
         sections: tuple[str, ...],
         score: float,
     ) -> Example:
-        result_type, project = _EXAMPLE_TYPES[task]
+        result_type, project = EXAMPLE_RESULT_TYPES[task], _EXAMPLE_OUTPUTS[task]
         content = await self.blobs.get_blob(row["payload_sha256"])
         if content is None:
             raise IntegrityViolation("Accepted example bytes are missing")
@@ -214,18 +250,23 @@ class _Selection:
                 actor_id=row["receipt"]["actor_id"],
                 run_id=row["run_id"],
                 reference=result.reference,
+                guideline_revision_sha256=row.get("guideline_revision_sha256"),
             ),
             evidence_documents=tuple(item for item in evidence if item != reference),
         )
 
-    async def group(self, task: ExampleTask, count: int) -> AcceptedExampleGroup:
+    async def group(
+        self, task: ExampleTask, count: int, guideline_revision: str | None = None
+    ) -> AcceptedExampleGroup:
         examples: list[Example] = []
         if not count:
             reason = "examples_disabled"
         elif self.ranker is None:
             reason = "missing_index"
         else:
-            by_reference, current = await self.candidates(_EXAMPLE_TYPES[task][0])
+            by_reference, current = await self.candidates(
+                EXAMPLE_RESULT_TYPES[task], guideline_revision
+            )
             # Only current results whose evidence the owner can still read compete.
             visible = set(
                 await self.access.visible_frozen_sources(
@@ -272,14 +313,58 @@ class _Selection:
         )
 
 
+async def _groups(
+    selection: _Selection, counts: Mapping[str, int], pins: Mapping[str, str]
+) -> list[JsonValue]:
+    """Equivalent selectors share candidate retrieval, ranking and frozen bytes."""
+    selectors = {}
+    maxima: dict[tuple[ExampleTask, str | None], int] = {}
+    for alias, count in counts.items():
+        rule = selection.request.step.example_slots.get(alias)
+        task = next(
+            task
+            for task, kind in EXAMPLE_RESULT_TYPES.items()
+            if (rule is not None and rule.result_type == kind)
+            or (rule is None and alias == task)
+        )
+        key = (task, pins.get(alias))
+        selectors[alias] = key
+        maxima[key] = max(maxima.get(key, 0), count)
+    selected = {
+        key: await selection.group(key[0], count, key[1])
+        for key, count in maxima.items()
+    }
+    groups: list[JsonValue] = []
+    for alias, count in counts.items():
+        base = selected[selectors[alias]]
+        updates: dict[str, Any] = {
+            "examples": base.examples[:count],
+            "requested_count": count,
+        }
+        if count == 0:
+            updates["selection_reason"] = "examples_disabled"
+        rule = selection.request.step.example_slots.get(alias)
+        if rule is not None:
+            updates.update(
+                slot_id=alias,
+                rule=rule,
+                ontology_revision_sha256=selection.request.snapshot.closure_sha256,
+                guideline_revision_sha256=pins[alias],
+            )
+        groups.append(base.model_copy(update=updates).model_dump(mode="json"))
+    return groups
+
+
 async def load_example_context(
     settings: ApplicationSettings,
     request: ContextRequest,
     *,
     branch: str,
     context_choice: WorkflowContextChoice | None = None,
+    guidelines: GuidelinesContext | None = None,
 ) -> JsonValue:
     counts = _requested_counts(settings, request, context_choice)
+    pins = _resolved_slots(request, guidelines)
     if not counts:
         return {"groups": []}
     from MongoDBAPI.database_connector import get_db
@@ -298,8 +383,4 @@ async def load_example_context(
         AsyncSnapshotBlobs(database),
         await _ranker(settings),
     )
-    groups: list[JsonValue] = [
-        (await selection.group(task, count)).model_dump(mode="json")
-        for task, count in counts.items()
-    ]
-    return {"groups": groups}
+    return {"groups": await _groups(selection, counts, pins)}
