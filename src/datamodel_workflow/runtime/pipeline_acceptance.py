@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 from typing import Any
-from collections.abc import Callable
 from pydantic import TypeAdapter, ValidationError
 from datamodel_workflow.extraction.release import AcceptedExtraction
 from datamodel_workflow.pipeline.kinds.installed import REGISTRY
@@ -92,14 +91,8 @@ class PipelineAcceptance:
                 "operation_id": operation_id,
             }
         )
-        recorded = await self.operations.find_one({"_id": key})
-        if recorded is not None:
-            prior = AcceptedRecord.model_validate_json(json.dumps(recorded["receipt"]))
-            if prior != receipt:
-                raise InvalidRequest(
-                    "Operation ID already accepted another result",
-                    code="pipeline.accept_operation_conflict",
-                )
+        prior = await self.replay_receipt(key, receipt)
+        if prior is not None:
             return prior
         address = await self.blobs.put_blob(result.model_dump_json().encode())
         identity = {
@@ -110,73 +103,14 @@ class PipelineAcceptance:
             "snapshot_sha256": self.prepared.snapshot.closure_sha256,
         }
         documents = tuple(document.document for document in self.prepared.documents)
-        policies: dict[str, Callable[[], object]] = {
-            "annotations": lambda: [
-                document.model_dump(mode="json") for document in documents
-            ],
-            "model": lambda: result.reference.sha256,
-            "cqs": lambda: result.reference.sha256,
-            "extraction": lambda: result.reference.sha256,
-        }
-        policy = policies.get(result.reference.kind)
-        if policy is None:
-            raise InvalidRequest(
-                "Result type has no acceptance policy", code="pipeline.accept_policy"
-            )
-
-        async def extraction_policy() -> ExtractionAcceptance:
-            from datamodel_workflow.threads.pipeline import HumanBody, HumanInputsBody
-
-            thread = await PipelineStore(self.database).get(
-                self.thread_id, self.prepared.scope
-            )
-            requests = []
-            for item in thread.items:
-                if (
-                    isinstance(item.body, HumanBody)
-                    and item.body.run_id == self.prepared.run_id
-                ):
-                    requests.append(item.body.input)
-                elif (
-                    isinstance(item.body, HumanInputsBody)
-                    and item.body.run_id == self.prepared.run_id
-                ):
-                    requests.extend(item.body.inputs)
-            payload = next(
-                (
-                    request.payload
-                    for request in reversed(requests)
-                    if request.payload.get("operation_id") == operation_id
-                ),
-                {},
-            )
-            selected = {
-                key: value
-                for key, value in payload.items()
-                if key in DatasetReview.model_fields
-            }
-            review = None
-            if selected:
-                try:
-                    review = DatasetReview.model_validate_json(json.dumps(selected))
-                except ValidationError:
-                    raise InvalidRequest(
-                        "Dataset review input is incomplete",
-                        code="pipeline.dataset_review_invalid",
-                    ) from None
-            return await self.release.prepare_acceptance(
-                self.prepared,
-                result,
-                actor_id,
-                operation_id,
-                branch=self.branch,
-                review=review,
-            )
-
-        extras = {"extraction": extraction_policy}
+        extras = {"extraction": self.prepare_extraction_review}
         prepare_policy = extras.get(result.reference.kind)
-        extraction = await prepare_policy() if prepare_policy else None
-        slot = json_sha256({**identity, "policy_identity": policy()})
+        extraction = (
+            await prepare_policy(result, actor_id, operation_id)
+            if prepare_policy
+            else None
+        )
+        slot = self.accepted_slot(result, identity, documents)
         previous = await self.accepted.find_one({"_id": slot})
         revision = int(previous["revision"]) + 1 if previous is not None else 1
         row = {
@@ -245,3 +179,106 @@ class PipelineAcceptance:
                 session=session,
             )
         return receipt
+
+    async def replay_receipt(
+        self, key: str, receipt: AcceptedRecord
+    ) -> AcceptedRecord | None:
+        recorded = await self.operations.find_one({"_id": key})
+        if recorded is not None:
+            prior = AcceptedRecord.model_validate_json(json.dumps(recorded["receipt"]))
+            if (
+                prior != receipt
+                or recorded["branch"] != self.branch
+                or recorded["run_id"] != self.prepared.run_id
+                or recorded["documents"]
+                != [
+                    source.document.model_dump(mode="json")
+                    for source in self.prepared.documents
+                ]
+                or recorded["snapshot_sha256"] != self.prepared.snapshot.closure_sha256
+            ):
+                raise InvalidRequest(
+                    "Operation ID already accepted another result",
+                    code="pipeline.accept_operation_conflict",
+                )
+            return prior
+        return None
+
+    def accepted_slot(
+        self,
+        result: StepResult,
+        identity: dict[str, Any],
+        documents: tuple[DocumentRef, ...],
+    ) -> str:
+        if result.reference.kind not in {"annotations", "model", "cqs", "extraction"}:
+            raise InvalidRequest(
+                "Result type has no acceptance policy", code="pipeline.accept_policy"
+            )
+        slot_identity = {**identity, "policy_identity": result.reference.sha256}
+        if result.reference.kind == "annotations":
+            if (
+                len(documents) != 1
+                or documents[0].project_id != self.prepared.scope.project_id
+            ):
+                raise InvalidRequest(
+                    "Annotation acceptance requires one document in this project",
+                    code="pipeline.accept_document_scope",
+                )
+            document = documents[0]
+            slot_identity.pop("snapshot_sha256")
+            slot_identity["policy_identity"] = {
+                "corpus_id": document.corpus_id,
+                "document_id": document.document_id,
+            }
+        return json_sha256(slot_identity)
+
+    async def prepare_extraction_review(
+        self, result: StepResult, actor_id: str, operation_id: str
+    ) -> ExtractionAcceptance:
+        from datamodel_workflow.threads.pipeline import HumanBody, HumanInputsBody
+
+        thread = await PipelineStore(self.database).get(
+            self.thread_id, self.prepared.scope
+        )
+        requests = []
+        for item in thread.items:
+            if (
+                isinstance(item.body, HumanBody)
+                and item.body.run_id == self.prepared.run_id
+            ):
+                requests.append(item.body.input)
+            elif (
+                isinstance(item.body, HumanInputsBody)
+                and item.body.run_id == self.prepared.run_id
+            ):
+                requests.extend(item.body.inputs)
+        payload = next(
+            (
+                request.payload
+                for request in reversed(requests)
+                if request.payload.get("operation_id") == operation_id
+            ),
+            {},
+        )
+        selected = {
+            key: value
+            for key, value in payload.items()
+            if key in DatasetReview.model_fields
+        }
+        review = None
+        if selected:
+            try:
+                review = DatasetReview.model_validate_json(json.dumps(selected))
+            except ValidationError:
+                raise InvalidRequest(
+                    "Dataset review input is incomplete",
+                    code="pipeline.dataset_review_invalid",
+                ) from None
+        return await self.release.prepare_acceptance(
+            self.prepared,
+            result,
+            actor_id,
+            operation_id,
+            branch=self.branch,
+            review=review,
+        )
