@@ -371,6 +371,12 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+GTA factory limiter (Steering Part A): each API factory call currently creates its
+own limiter, so separate runs do not share the provider/model cap. GTA must share
+one process-scoped limiter with safe event-loop ownership and provide an adapter-
+wrapping hook at construction. Claude owns the upstream fix; pin the delivered
+commit after Johannes confirms it is ready. No DMW limiter or wrapping workaround.
+
 GTA follow-ups from the live-test work order: schema-constrained structured output
 should prevent long JSON answers failing to parse at their source; DMW must not add
 JSON repair. Record GTA's reported `CompletionResponse.sampling` in checkpoints to
