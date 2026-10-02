@@ -11,12 +11,12 @@ from urllib.parse import quote
 import requests
 from pymongo.errors import PyMongoError
 
-from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
-from ..datamodel_snapshots.source import SnapshotSourceError
+from ..datamodel_snapshots.errors import SnapshotIntegrityError, SnapshotSourceError
 from ..github_errors import (
     GitHubFileNotFoundError,
     GitHubPublicationConflictError,
     MovedReleaseTagError,
+    SourceReadError,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..ontology_file_manifest import generation_context_entry
@@ -59,6 +59,8 @@ def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str |
             ref_type="branch",
             ref_name=branch,
         )[2]
+    except GitHubFileNotFoundError:
+        return None
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             return None
@@ -252,7 +254,6 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
         if error.response is not None and error.response.status_code == 404:
             raise GitHubFileNotFoundError(
                 "Requested file is unavailable at this release.",
-                response=error.response,
             ) from error
         raise
     return content, blob_sha
@@ -294,8 +295,16 @@ def read_github_file_at_ref(
         )
     except MovedReleaseTagError:
         raise
-    except (SnapshotSourceError, SnapshotIntegrityError) as error:
-        raise requests.RequestException(str(error)) from error
+    except requests.HTTPError as error:
+        if error.response is not None and error.response.status_code == 404:
+            raise GitHubFileNotFoundError(str(error)) from error
+        raise SourceReadError(str(error)) from error
+    except (
+        requests.RequestException,
+        SnapshotSourceError,
+        SnapshotIntegrityError,
+    ) as error:
+        raise SourceReadError(str(error)) from error
 
 
 def invalidate_snapshot_refs(

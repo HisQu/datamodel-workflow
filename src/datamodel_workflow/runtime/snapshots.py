@@ -31,9 +31,11 @@ from datamodel_workflow.validation.models import (
 )
 from ..validation.catalogue import parse_cq_catalogue
 from ..validation.identity import report_identity
-from ..datamodel_snapshots.content_cache import MongoSnapshotCache
+from ..runtime.snapshot_content_cache import MongoSnapshotCache
+from .snapshot_http_rdf import fetch_http_rdf
+from .bounded_execution import run_bounded
 from .github_auth import get_github_read_headers
-from ..datamodel_snapshots.source import SnapshotSource
+from ..runtime.snapshot_source import SnapshotSource
 
 _lock = Lock()
 _client: MongoClient[dict[str, Any]] | None = None
@@ -154,3 +156,13 @@ def load_snapshot_artifacts(
     )
     report_identity(base)
     return SnapshotArtifacts(base, tuple(shapes), "\n\n".join(guidelines))
+
+
+def snapshot_resolver(source: SnapshotSource) -> SnapshotResolver:
+    """Supply the shared storage and bounded public HTTP adapter explicitly."""
+    return SnapshotResolver(
+        source,
+        content_store=source.cache,
+        linked_data_reader=fetch_http_rdf,
+        bounded_executor=run_bounded,
+    )

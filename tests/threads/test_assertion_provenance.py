@@ -11,7 +11,7 @@ from datamodel_workflow.assertion_provenance import (
     RecordedAssertionArtifact,
     emit_assertion_provenance,
 )
-from datamodel_workflow.generation.stages.modelling import AssertionEvidence
+from datamodel_workflow.ontology_design.proposals import AssertionEvidence
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.provenance import document, identity_iri
 from datamodel_workflow.rdf import canonical_rdf_input
@@ -165,7 +165,7 @@ def test_combining_marks_and_crlf_offsets_use_unchanged_document_codepoints():
 
 
 def test_shared_evidence_check_parses_the_abox_once_for_all_claims(monkeypatch):
-    from datamodel_workflow.generation.stages import modelling
+    from datamodel_workflow.ontology_design import proposals as modelling
 
     calls = []
     parse = modelling._abox_graph

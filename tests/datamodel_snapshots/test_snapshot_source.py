@@ -4,16 +4,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 import pytest
 import requests
-from datamodel_workflow.datamodel_snapshots.content_cache import (
-    SnapshotIntegrityError,
-)
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from datamodel_workflow.datamodel_snapshots.source import (
+from datamodel_workflow.datamodel_snapshots.errors import (
     MovedTagError,
     SnapshotSourceError,
-    SnapshotSource,
     StaleSnapshotError,
 )
+from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 from tests.support.snapshots import cache
 
 from tests.support.snapshot_http import REPO, A, B, BODY, Response, ref, file, FakeGet

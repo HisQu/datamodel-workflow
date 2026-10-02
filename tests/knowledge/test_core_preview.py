@@ -15,7 +15,7 @@ from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource
-from datamodel_workflow.datamodel_snapshots.source import ResolvedRef
+from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef
 from datamodel_workflow.routes.core_preview import create_core_preview_router
 from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.snapshots import cache

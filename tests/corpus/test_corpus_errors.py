@@ -12,7 +12,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     ResourceNotFound,
 )
-from datamodel_workflow.routes.corpus import source_errors
+from datamodel_workflow.routes.corpus_errors import source_errors
 from datamodel_workflow.runtime.corpus.errors import corpus_storage_errors
 
 

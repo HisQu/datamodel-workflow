@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 from .annotation_responses import SuccessResponse
 from .ontology_responses import (
     OntologyMergeReviewResponse,
@@ -9,7 +11,7 @@ from .ontology_responses import (
     OntologyMergeConflictsResponse,
     OntologyMergeAppliedResponse,
 )
-from .error_contracts import domain_errors, server_failure
+from datamodel_workflow.http_errors import domain_errors, server_failure
 
 import asyncio
 import logging
@@ -98,7 +100,7 @@ async def review_ontology_merge(
             )
         except HTTPException:
             raise
-        except requests.RequestException as exc:
+        except (requests.RequestException, SourceReadError) as exc:
             raise server_failure(exc) from None
 
 
@@ -251,7 +253,7 @@ async def write_ontology_merge_decisions_debug(
             )
         except HTTPException:
             raise
-        except requests.RequestException as exc:
+        except (requests.RequestException, SourceReadError) as exc:
             raise HTTPException(
                 status_code=502,
                 detail=_tr(
@@ -335,7 +337,7 @@ async def prepare_ontology_merge(
             )
         except HTTPException:
             raise
-        except requests.RequestException as exc:
+        except (requests.RequestException, SourceReadError) as exc:
             raise HTTPException(
                 status_code=502,
                 detail=_tr(

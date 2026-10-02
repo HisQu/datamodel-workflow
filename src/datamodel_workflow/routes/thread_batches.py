@@ -20,7 +20,7 @@ from datamodel_workflow.generation.context import (
     WorkflowContextChoice,
 )
 from datamodel_workflow.generation.prompts import PersonalPromptChoice
-from datamodel_workflow.generation.limits import OutputChoice
+from datamodel_workflow.core.limits import OutputChoice
 from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.threads.cq.contracts import ThreadDecisionCQSource
@@ -33,7 +33,7 @@ from .thread_responses import (
     DatamodelBatchPreview,
     ThreadBatchView,
 )
-from datamodel_workflow.connections.usage_models import UsageSummary
+from datamodel_workflow.core.usage import UsageSummary
 from .pipeline_views import public_thread
 from .threads import usage_summary
 from .pipeline import pipeline_errors

@@ -25,3 +25,7 @@ class StaleSnapshotError(SnapshotSourceError):
 
 class MovedTagError(StaleSnapshotError):
     """A release tag no longer points at its first observed commit."""
+
+
+class LinkedDataRetrievalError(ValueError):
+    """A document was unavailable or unsafe to retrieve; not an ontology defect."""

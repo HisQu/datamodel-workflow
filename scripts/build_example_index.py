@@ -10,7 +10,7 @@ from embedding.local_encoder import LocalSentenceTransformer
 from embedding.index_builder import validate_build_configuration
 from pydantic import ValidationError
 
-from datamodel_workflow.generation.example_index import build_example_index
+from datamodel_workflow.runtime.example_index import build_example_index
 from datamodel_workflow.core.source import SourceDocument
 
 

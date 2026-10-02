@@ -19,8 +19,8 @@ from ..connections.models import (
     ConnectionUnavailable,
     CreateConnection,
 )
-from ..connections.service import ConnectionService
-from ..connections.usage import (
+from datamodel_workflow.runtime.connections import ConnectionService
+from datamodel_workflow.runtime.connection_usage import (
     ConnectionUsageService,
     UsagePolicyConflict,
     UsagePolicyUpdate,

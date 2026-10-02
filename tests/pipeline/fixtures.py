@@ -20,24 +20,27 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
+from datamodel_workflow.ontology_design.checking import (
+    DraftEditScope,
+    EvidenceRequirements,
+)
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.prompts import PromptSource
-from datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.ontology_design.proposals import (
     AssertionRef,
     ModelProposal,
     PlanProposal,
     proposal_revision,
 )
 from datamodel_workflow.pipeline.context import prepare
-from datamodel_workflow.pipeline.kinds.context import (
+from datamodel_workflow.steps.kinds.context import (
     GuidelinesContext,
     InstructionContext,
     OntologyContext,
     SourcesContext,
 )
-from datamodel_workflow.pipeline.kinds.human import AcceptedRecord
+from datamodel_workflow.steps.kinds.human import AcceptedRecord
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.validation.models import (

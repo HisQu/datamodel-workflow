@@ -12,6 +12,7 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 from datamodel_workflow.core.text_references import DocumentRef, document_reference
+from datamodel_workflow.core.source import SourceDocument
 from .models import valid_id
 
 
@@ -141,3 +142,25 @@ async def accepted_current_texts(
 def literal_document_id(document_id: str) -> str:
     """Preserve source IDs for adapters with no aliases."""
     return document_id
+
+
+def merge_evidence_sources(
+    prepared: tuple[SourceDocument, ...],
+    discovered: tuple[SourceDocument, ...],
+) -> tuple[SourceDocument, ...]:
+    """Deduplicate exact rediscovery without changing primary-source ownership."""
+    by_id: dict[str, SourceDocument] = {}
+    by_document: dict[DocumentRef, SourceDocument] = {}
+    result: list[SourceDocument] = []
+    for source in (*prepared, *discovered):
+        existing = by_id.get(source.source_id) or by_document.get(source.document)
+        if existing is not None:
+            if existing != source:
+                raise IntegrityViolation(
+                    "search source alias or exact revision conflicts"
+                )
+            continue
+        by_id[source.source_id] = source
+        by_document[source.document] = source
+        result.append(source)
+    return tuple(result)

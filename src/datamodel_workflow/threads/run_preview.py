@@ -12,10 +12,10 @@ from ..generation.context import (
     CompletionSelection,
     PreparedExampleSource,
 )
-from ..generation.applicability import RecipeApplicability
+from datamodel_workflow.corpus.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
-from ..generation.stages.modelling import ProposedQuestion
+from datamodel_workflow.ontology_design.proposals import ProposedQuestion
 from datamodel_workflow.core.text_references import DocumentRef
 from ..corpus.config import CorpusSearchPolicy
 

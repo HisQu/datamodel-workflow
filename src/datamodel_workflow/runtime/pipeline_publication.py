@@ -17,14 +17,15 @@ from datamodel_workflow.datamodel_snapshots.models import (
     ManifestModule,
     SnapshotManifest,
 )
-from datamodel_workflow.generation.candidate import candidate_artifacts
-from datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.ontology_design.candidate import candidate_artifacts
+from datamodel_workflow.ontology_design.proposals import (
     ModelProposal,
     PlanProposal,
     proposal_revision,
 )
-from datamodel_workflow.pipeline.kinds.context import OntologyContext
-from datamodel_workflow.pipeline.models import PreparedRun, StepResult
+from datamodel_workflow.steps.kinds.context import OntologyContext
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.publishing.core import (
     PublicationCandidate,
     PublicationEvidence,

@@ -21,8 +21,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from .provider_responses import RunnerCredential, RunnerPage, RunnerPairing
 
 from ..auth import get_authorized_user
-from ..runners.dispatch import RunnerSessionBusy
-from ..runners.service import RunnerService
+from datamodel_workflow.runtime.runner_dispatch import RunnerSessionBusy
+from datamodel_workflow.runtime.runner_service import RunnerService
 
 
 class ExchangeRequest(BaseModel):

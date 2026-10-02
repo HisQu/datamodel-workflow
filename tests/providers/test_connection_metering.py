@@ -18,9 +18,9 @@ from gta.completion import (
 )
 
 from datamodel_workflow.connections.models import CreateConnection
-from datamodel_workflow.connections.secrets import ConnectionKeyring
-from datamodel_workflow.connections.service import ConnectionService
-from datamodel_workflow.connections.usage import (
+from datamodel_workflow.runtime.connection_secrets import ConnectionKeyring
+from datamodel_workflow.runtime.connections import ConnectionService
+from datamodel_workflow.runtime.connection_usage import (
     ConnectionUsageService,
     MeteredAdapter,
     UsageLimitExceeded,
@@ -282,7 +282,7 @@ async def test_absent_policy_preserves_unbounded_output_request(disposable_mongo
 async def test_personal_cap_requires_explicit_null_and_adapter_accounts_native_aggregate(
     disposable_mongo,
 ):
-    from datamodel_workflow.connections.usage_models import UsageContext
+    from datamodel_workflow.core.usage import UsageContext
 
     meter, connection_id = await _meter(disposable_mongo, calls=1)
     context = UsageContext(project_id="project", thread_id="thread")

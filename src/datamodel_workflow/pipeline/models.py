@@ -6,10 +6,10 @@ from typing import Literal
 
 from pydantic import Field, JsonValue
 
-from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
@@ -19,8 +19,8 @@ from datamodel_workflow.generation.context import (
     Message,
     Usage,
 )
-from datamodel_workflow.generation.limits import RunLimits
-from datamodel_workflow.generation.applicability import RecipeApplicability
+from datamodel_workflow.core.limits import RunLimits
+from datamodel_workflow.corpus.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import (
     PromptMessage,
     PromptSource,
@@ -55,12 +55,6 @@ class Recipe(FrozenModel):
     applicability: RecipeApplicability | None = None
 
 
-class StepResult(FrozenModel):
-    reference: ArtifactRef
-    payload: dict[str, JsonValue]
-    report: StageReport
-
-
 class PreparedStep(RecipeStep):
     context: dict[str, JsonValue] = Field(default_factory=dict)
 
@@ -79,13 +73,6 @@ class PreparedRun(FrozenModel):
     automation: AutomationPolicy
     input_sha256: str
     temperature: float | None = None
-
-
-class HumanInput(FrozenModel):
-    step_id: str
-    actor_id: str
-    reason: str = Field(min_length=1)
-    payload: dict[str, JsonValue]
 
 
 class Checkpoint(FrozenModel):

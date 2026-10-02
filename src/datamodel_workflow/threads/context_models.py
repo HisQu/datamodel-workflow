@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 from ..datamodel_snapshots.models import ManifestSource
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
-from ..generation.stages.modelling import (
+from datamodel_workflow.ontology_design.proposals import (
     AssertionEvidence,
     ProposedQuestion,
 )

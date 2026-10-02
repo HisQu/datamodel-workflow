@@ -11,8 +11,8 @@ from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.generation.stages.modelling import CQProposal
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.ontology_design.proposals import CQProposal
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime import pipeline_examples
 from datamodel_workflow.runtime.inputs import source_document
 

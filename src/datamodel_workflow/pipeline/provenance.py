@@ -16,8 +16,9 @@ from datamodel_workflow.provenance import (
     software_agent,
 )
 
-from .models import Checkpoint, PreparedRun, StepResult
-from .registry import StepRegistry
+from .models import Checkpoint, PreparedRun
+from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.steps.registry import StepRegistry
 
 
 def _result(

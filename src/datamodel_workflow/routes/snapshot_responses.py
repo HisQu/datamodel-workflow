@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from ..api_models import OntologyViewerModel
+from .ontology_responses import OntologyViewerModel
 from ..datamodel_snapshots.models import SnapshotManifest
 
 

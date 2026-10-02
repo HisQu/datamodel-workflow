@@ -9,8 +9,8 @@ from pydantic import ValidationError
 
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.content_cache import MongoSnapshotCache
-from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
+from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 from datamodel_workflow.routes.datamodel_snapshots import create_snapshot_router
 from tests.support.snapshots import Collection, catalog
 from tests.support.snapshot_http import FakeGet, file, ref

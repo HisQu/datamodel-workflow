@@ -11,7 +11,7 @@ from pymongo import ReturnDocument
 
 from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.datamodel_snapshots.content_cache import AsyncSnapshotBlobs
+from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
 from datamodel_workflow.threads.pipeline import (
     Body,

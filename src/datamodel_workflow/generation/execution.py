@@ -10,25 +10,22 @@ from dataclasses import dataclass, field, replace
 from typing import Literal, Protocol
 from uuid import uuid4
 
-from gta.completion import (
+from datamodel_workflow.core.completion import (
     CompletionRequest,
     CompletionResponse,
-    CompletionService,
-    Credentials,
     Message,
     ToolCall,
     ToolDefinition,
     Usage,
-    connection_capabilities,
     RetainedSessionContext,
     SessionState,
 )
-from gta.completion.errors import RateLimitedError
+from .provider import CompletionPort, ProviderRateLimited
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
-from .limits import RunLimits
+from datamodel_workflow.core.limits import RunLimits
 from .token_accounting import (
     estimated_request_tokens as estimated_request_tokens,
     reserved_request_tokens as reserved_request_tokens,
@@ -55,8 +52,7 @@ from .search import (
 class ProviderExecution:
     """Runtime provider transport and authorization; never a frozen input record."""
 
-    service: CompletionService | None = field(repr=False)
-    credentials: Credentials | None = field(default=None, repr=False)
+    service: CompletionPort | None = field(repr=False)
     before_sensitive_use: Callable[[], Awaitable[None]] | None = field(
         default=None, repr=False
     )
@@ -270,8 +266,7 @@ async def _complete_round[Output](
     prepared: StageCall,
     progress: _StageProgress[Output],
     definitions: tuple[ToolDefinition, ...],
-    service: CompletionService,
-    credentials: Credentials | None,
+    service: CompletionPort,
     tools: ToolRuntime | None,
     run_budget: RunBudget | None,
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
@@ -283,6 +278,7 @@ async def _complete_round[Output](
         definitions,
         limits.max_output_tokens,
         estimated_output_tokens=limits.estimated_output_tokens,
+        estimator=service.estimate_tokens,
     )
     if (
         limits.request_token_budget is not None
@@ -307,23 +303,19 @@ async def _complete_round[Output](
             "run deadline reached before another provider call",
         )
         return None
-    capabilities = connection_capabilities(
-        prepared.selection.provider,
-        prepared.selection.completion_mode,
+    request = CompletionRequest(
+        provider=prepared.selection.provider,
+        model=prepared.selection.model,
+        messages=progress.messages,
+        connection_mode=prepared.selection.connection_mode,
+        tools=definitions,
+        tool_mode=tools.tool_mode if tools else "native",
+        max_output_tokens=limits.max_output_tokens,
+        temperature=prepared.temperature,
+        session_context=progress.session_context,
+        session=progress.session,
     )
-    if (
-        limits.max_output_tokens is not None
-        and capabilities.supports_max_output_tokens is False
-    ):
-        raise InvalidRequest(
-            "Selected completion connection cannot enforce the requested output cap.",
-            code="generation.output_cap_unsupported",
-        )
-    if capabilities.supports_temperature is False and prepared.temperature is not None:
-        raise InvalidRequest(
-            "selected completion connection does not support temperature",
-            code="generation.temperature_unsupported",
-        )
+    service.validate_request(request)
     if before_sensitive_use is not None:
         await before_sensitive_use()
     if run_budget and not run_budget.reserve(estimated):
@@ -333,29 +325,14 @@ async def _complete_round[Output](
             "run estimated token or provider-call budget reached",
         )
         return None
-    request = CompletionRequest(
-        provider=prepared.selection.provider,
-        model=prepared.selection.model,
-        messages=progress.messages,
-        connection_mode=prepared.selection.completion_mode,
-        tools=definitions,
-        tool_mode=tools.tool_mode if tools else "native",
-        max_output_tokens=limits.max_output_tokens,
-        temperature=prepared.temperature,
-        session_context=progress.session_context,
-        session=progress.session,
-    )
     try:
         response = await (
             asyncio.wait_for(
-                service.complete(request, credentials=credentials),
+                service.complete(request),
                 timeout=remaining,
             )
             if remaining is not None
-            else service.complete(
-                request,
-                credentials=credentials,
-            )
+            else service.complete(request)
         )
     except TimeoutError:
         progress.report = _incomplete(
@@ -364,7 +341,7 @@ async def _complete_round[Output](
             "run deadline reached during a provider call; outcome may be unknown",
         )
         return None
-    except RateLimitedError:
+    except ProviderRateLimited:
         if not progress.usage_by_call:
             raise
         progress.report = _incomplete(
@@ -517,7 +494,6 @@ async def run_stage[Output](
             progress,
             definitions,
             service,
-            execution.credentials,
             tools,
             run_budget,
             execution.before_sensitive_use,

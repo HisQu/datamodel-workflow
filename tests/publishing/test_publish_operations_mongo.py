@@ -13,7 +13,7 @@ from datamodel_workflow.core.errors import (
     ResourceNotFound,
 )
 
-from datamodel_workflow.publishing.operations import MongoPublicationOperations
+from datamodel_workflow.runtime.publication_operations import MongoPublicationOperations
 
 pytest_plugins = ("tests.support.mongo",)
 

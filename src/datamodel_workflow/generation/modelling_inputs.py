@@ -4,10 +4,14 @@ from pydantic import Field, model_validator
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.text_references import DocumentRef, TextSha256
 from datamodel_workflow.core.models import FrozenModel
-from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from .stages.assessments import AssessedArtifact
-from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
-from .verification import VerificationArtifact
+from datamodel_workflow.ontology_design.artifacts import (
+    ABoxProposal,
+    SHACLProposal,
+    TBoxProposal,
+)
+from datamodel_workflow.ontology_design.assessments import AssessedArtifact
+from datamodel_workflow.ontology_design.proposals import CQProposal, PlanProposal
+from datamodel_workflow.ontology_design.verification import VerificationArtifact
 
 ArtifactProposal = (
     PlanProposal

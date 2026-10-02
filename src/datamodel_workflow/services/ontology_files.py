@@ -6,19 +6,20 @@ import logging
 from typing import Any, Protocol
 from dataclasses import dataclass
 
-from requests import RequestException, HTTPError
-
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
 )
 from ..ontology_file_manifest import OntologyFileManifestEntry, ontology_file_manifest
-from ..github_errors import MovedReleaseTagError, GitHubFileNotFoundError
+from ..github_errors import (
+    MovedReleaseTagError,
+    GitHubFileNotFoundError,
+    SourceReadError,
+)
 from ..ontology_refs import build_ontology_ref, ttl_sha256
 from datamodel_workflow.core.content_hash import utf8_sha256
-from ..application_settings import ApplicationSettings
-from ..projects.config import DatamodelSourceConfig
+from ..projects.config import DatamodelSourceConfig, ProjectConfig
 from datamodel_workflow.core.context import DatamodelSelector, RefType, RunContext
 
 logger = logging.getLogger(__name__)
@@ -34,36 +35,39 @@ class ProjectAccessError(PermissionError):
     """The selected legacy capability cannot serve this operation's scope."""
 
 
-def configuration_sha256(settings: ApplicationSettings) -> str:
+def configuration_sha256(configuration_json: str) -> str:
     """Identify the resolved nonsecret configuration used by this operation."""
-    return utf8_sha256(settings.model_dump_json())
+    return utf8_sha256(configuration_json)
 
 
 def read_ontology_files(
-    *, settings: ApplicationSettings, context: RunContext, fetch_file: SourceFileReader
+    *,
+    project: ProjectConfig,
+    configuration_hash: str,
+    context: RunContext,
+    fetch_file: SourceFileReader,
 ) -> dict[str, Any]:
     """Read RG sources after checking scope, independently of the HTTP adapter."""
-    require_ontology_read_access(settings=settings, context=context)
+    require_ontology_read_access(
+        project=project, configuration_hash=configuration_hash, context=context
+    )
     if not isinstance(context.datamodel, DatamodelSelector):
         raise InvalidRequest(
             "A source read requires a datamodel selector.",
             code="ontology.source.selector_required",
         )
     return build_ontology_files_response(
-        source=settings.project.datamodel_source,
+        source=project.datamodel_source,
         selector=context.datamodel,
         fetch_file=fetch_file,
     )
 
 
 def require_ontology_read_access(
-    *, settings: ApplicationSettings, context: RunContext
+    *, project: ProjectConfig, configuration_hash: str, context: RunContext
 ) -> None:
     """Apply the shared RG reader scope before any repository access."""
-    if (
-        settings.project.project_id != "rg"
-        or context.project_id != settings.project.project_id
-    ):
+    if project.project_id != "rg" or context.project_id != project.project_id:
         raise ProjectAccessError(
             "The legacy ontology source adapter only serves project 'rg'."
         )
@@ -73,7 +77,7 @@ def require_ontology_read_access(
         )
     if context.operation != "ontology:read":
         raise ProjectAccessError("This service only permits ontology:read.")
-    if context.configuration_sha256 != configuration_sha256(settings):
+    if context.configuration_sha256 != configuration_hash:
         raise ProjectAccessError(
             "The operation references a different project configuration."
         )
@@ -105,7 +109,7 @@ def build_ontology_files_response(
             )
         except MovedReleaseTagError:
             raise
-        except RequestException as exc:
+        except SourceReadError as exc:
             logger.warning("Could not fetch %s: %s", file_path, exc)
             files[file_key] = None
             continue
@@ -192,12 +196,6 @@ def read_manifest_modules(
             raise ResourceNotFound(
                 f"Ontology file {entry.filename} is unavailable."
             ) from None
-        except HTTPError as error:
-            if error.response is not None and error.response.status_code == 404:
-                raise ResourceNotFound(
-                    f"Ontology file {entry.filename} is unavailable."
-                ) from None
-            raise
         if not processed.strip():
             raise ResourceNotFound(
                 f"Processed ontology file {entry.filename} is empty."

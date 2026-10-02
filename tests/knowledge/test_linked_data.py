@@ -11,12 +11,10 @@ import pytest
 
 from rdflib import Graph
 
-from datamodel_workflow.datamodel_snapshots.http_rdf import (
-    HttpRdfResponse,
-    LinkedDataRetrievalError,
-)
+from datamodel_workflow.datamodel_snapshots.ports import HttpRdfResponse
+from datamodel_workflow.datamodel_snapshots.errors import LinkedDataRetrievalError
+from datamodel_workflow.datamodel_snapshots.ports import LinkedDataPolicy
 from datamodel_workflow.datamodel_snapshots.linked_data import (
-    LinkedDataPolicy,
     canonicalize_linked_document,
     discover_linked_data,
 )

@@ -28,9 +28,12 @@ from gta.completion.service import CompletionAdapter
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
-from datamodel_workflow.connections.service import ConnectionService
-from datamodel_workflow.connections.usage import ConnectionUsageService, MeteredAdapter
-from datamodel_workflow.connections.usage_models import UsageContext
+from datamodel_workflow.runtime.connections import ConnectionService
+from datamodel_workflow.runtime.connection_usage import (
+    ConnectionUsageService,
+    MeteredAdapter,
+)
+from datamodel_workflow.core.usage import UsageContext
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
@@ -38,13 +41,14 @@ from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from datamodel_workflow.generation.connection_policy import require_selection_route
+from datamodel_workflow.runtime.connection_policy import require_selection_route
 from datamodel_workflow.generation.context import (
     CompletionSelection,
     WorkflowContextChoice,
 )
-from datamodel_workflow.generation.execution import ProviderExecution, ToolRuntime
-from datamodel_workflow.generation.limits import (
+from datamodel_workflow.generation.execution import ToolRuntime
+from .provider import build_provider_execution, validate_selection
+from datamodel_workflow.core.limits import (
     OutputChoice,
     RunLimits,
     resolve_output_choice,
@@ -59,17 +63,17 @@ from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
 from datamodel_workflow.pipeline.models import (
     AutomationPolicy,
     Checkpoint,
-    HumanInput,
     PreparedRun,
     PreparedStep,
     Recipe,
-    StepResult,
 )
+from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.pipeline.recipes import load_recipe
-from datamodel_workflow.pipeline.registry import StepRegistry, StepServices
+from datamodel_workflow.steps.registry import StepRegistry
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.runners.dispatch import (
+from datamodel_workflow.runtime.runner_dispatch import (
     DispatchStore,
     RemoteCompletionAdapter,
     RunnerNotReady,
@@ -393,6 +397,7 @@ class PipelineRuntime(PipelineService):
                 raise InvalidRequest(
                     "AI recipe needs a connection", code="pipeline.selection_required"
                 )
+            validate_selection(command.selection)
             require_selection_route(
                 command.selection, self.settings.project.connection_policy
             )
@@ -707,7 +712,7 @@ class PipelineExecutor:
         )
         return RunPorts(
             self.registry,
-            ProviderExecution(service, credentials, check_access),
+            build_provider_execution(service, credentials, check_access),
             StepServices(
                 run_bounded,
                 result_check=results.checker(prepared.scope),
@@ -829,7 +834,7 @@ class PipelineExecutor:
 async def build_pipeline_runtime(
     settings: ApplicationSettings, database: Any = None
 ) -> PipelineRuntime:
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
 
     if database is None:
         from MongoDBAPI.database_connector import get_db

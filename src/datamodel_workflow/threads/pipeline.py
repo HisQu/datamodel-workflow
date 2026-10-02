@@ -14,12 +14,8 @@ from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 
-from datamodel_workflow.pipeline.models import (
-    Checkpoint,
-    HumanInput,
-    PreparedRun,
-    RunResult,
-)
+from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RunResult
+from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.pipeline.runner import RunPorts, run
 
 

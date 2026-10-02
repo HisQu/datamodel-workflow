@@ -1,5 +1,5 @@
 {
-  "src/datamodel_workflow/routes/error_contracts.py:domain_errors:BLE001:d985c2e7f7969d72": {
+  "src/datamodel_workflow/http_errors.py:domain_errors:BLE001:d985c2e7f7969d72": {
     "maximum": 1,
     "reason": "Outermost HTTP failure boundary logs unexpected failures and returns a redacted server error; no other catch site is covered."
   },

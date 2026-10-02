@@ -5,7 +5,7 @@ from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,

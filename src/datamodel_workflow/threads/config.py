@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
-from ..generation.limits import (
+from datamodel_workflow.core.limits import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_RUN_LIMITS,
     MAX_ACCEPTED_EXAMPLES,

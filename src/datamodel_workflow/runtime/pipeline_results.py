@@ -17,15 +17,17 @@ from datamodel_workflow.core.errors import (
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, StepResult
-from datamodel_workflow.pipeline.registry import StepFrame, StepRegistry, StepServices
-from datamodel_workflow.pipeline.kinds.context import OntologyContext, SourcesContext
+from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
+from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.steps.registry import StepRegistry
+from datamodel_workflow.steps.models import StepFrame, StepServices
+from datamodel_workflow.steps.kinds.context import OntologyContext, SourcesContext
 from datamodel_workflow.generation.search import (
     SearchSession,
-    merge_evidence_sources,
     parse_corpus_search_transcript,
 )
 from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.corpus.sources import merge_evidence_sources
 from datamodel_workflow.pipeline.results import (
     ResultPorts,
     ResultResolver,

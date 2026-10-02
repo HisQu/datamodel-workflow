@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.runtime.bounded_execution import run_bounded
+from datamodel_workflow.github_errors import SourceReadError
+
 
 import asyncio
 from collections.abc import Callable
@@ -16,12 +17,13 @@ from pydantic import TypeAdapter
 from ..application_settings import ApplicationSettings
 from ..auth import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
-from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
-from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
+from ..datamodel_snapshots.errors import SnapshotIntegrityError
+from ..runtime.snapshots import snapshot_resolver
+from ..runtime.snapshot_source import SnapshotSource
+from ..datamodel_snapshots.errors import SnapshotSourceError
 from datamodel_workflow.core.errors import IntegrityViolation
 from .snapshot_responses import CorePreviewResponse
-from .error_contracts import domain_errors, server_failure
+from datamodel_workflow.http_errors import domain_errors, server_failure
 from ..services.core_preview import (
     CorePreviewNotFound,
     read_core_preview,
@@ -61,9 +63,7 @@ def create_core_preview_router(
                     read_core_preview,
                     catalog=catalog,
                     knowledge=settings.workflow.knowledge,
-                    resolver=SnapshotResolver(
-                        source_factory(), bounded_executor=run_bounded
-                    ),
+                    resolver=snapshot_resolver(source_factory()),
                     module_id=module_id,
                     closure_sha256=closure_sha256,
                 )
@@ -93,7 +93,7 @@ def create_core_preview_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except requests.RequestException as error:
+        except (requests.RequestException, SourceReadError) as error:
             raise HTTPException(
                 status_code=502,
                 detail={

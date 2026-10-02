@@ -11,7 +11,7 @@ from pydantic import Field, model_validator
 
 from ..generation.context import CompletionSelection
 
-from ..generation.limits import OutputChoice
+from datamodel_workflow.core.limits import OutputChoice
 
 from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 

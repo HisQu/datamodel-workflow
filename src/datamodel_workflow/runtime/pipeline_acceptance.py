@@ -7,7 +7,7 @@ import json
 from typing import Any
 from pydantic import TypeAdapter, ValidationError
 from datamodel_workflow.extraction.release import AcceptedExtraction
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
 from datamodel_workflow.runtime.pipeline_release import (
@@ -24,10 +24,11 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.pipeline.results import StoredResult
-from datamodel_workflow.pipeline.registry import StepRegistry
-from datamodel_workflow.datamodel_snapshots.content_cache import AsyncSnapshotBlobs
-from datamodel_workflow.pipeline.kinds.human import AcceptedRecord
-from datamodel_workflow.pipeline.models import PreparedRun, StepResult
+from datamodel_workflow.steps.registry import StepRegistry
+from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
+from datamodel_workflow.steps.kinds.human import AcceptedRecord
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import StepResult
 
 
 def build_result_resolver(

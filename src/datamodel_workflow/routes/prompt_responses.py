@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ..generation.applicability import RecipeApplicability
+from datamodel_workflow.corpus.applicability import RecipeApplicability
 from ..generation.prompts import PromptMessage, PromptSource
 from ..pipeline.models import Recipe
 

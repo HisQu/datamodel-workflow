@@ -9,8 +9,8 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 
-from .models import StepResult
-from .registry import StepRegistry
+from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.steps.registry import StepRegistry
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,7 @@ from __future__ import annotations
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
-from datamodel_workflow.generation.examples import AcceptedExampleGroup, Example
+from datamodel_workflow.knowledge.examples import AcceptedExampleGroup, Example
 from datamodel_workflow.generation.request_tools import (
     RequestToolContext,
 )

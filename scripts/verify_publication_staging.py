@@ -39,7 +39,7 @@ from datamodel_workflow.publishing.core import (  # noqa: E402
     publish,
 )
 from datamodel_workflow.runtime.github_publisher import GitHubPublisher  # noqa: E402
-from datamodel_workflow.publishing.operations import MongoPublicationOperations  # noqa: E402
+from datamodel_workflow.runtime.publication_operations import MongoPublicationOperations  # noqa: E402
 from datamodel_workflow.validation.identity import digest  # noqa: E402
 from tests.support.publication import real_release_bundle  # noqa: E402
 

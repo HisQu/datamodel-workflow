@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
-from datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.ontology_design.proposals import (
     AssertionEvidence,
     EvidenceCheck,
     validate_assertion_evidence,

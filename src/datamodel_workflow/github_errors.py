@@ -1,15 +1,17 @@
 """Typed GitHub read errors shared by transport, services, and HTTP adapters."""
 
-from requests import RequestException
+
+class SourceReadError(RuntimeError):
+    """The repository source could not complete the requested read."""
 
 
-class MovedReleaseTagError(RequestException):
+class MovedReleaseTagError(SourceReadError):
     """A release tag moved; callers must select its recorded immutable commit."""
 
 
-class GitHubFileNotFoundError(RequestException):
+class GitHubFileNotFoundError(SourceReadError):
     """The requested historical file does not exist at its release tag."""
 
 
-class GitHubPublicationConflictError(RequestException):
+class GitHubPublicationConflictError(SourceReadError):
     """Publication would overwrite a changed branch or an existing release."""

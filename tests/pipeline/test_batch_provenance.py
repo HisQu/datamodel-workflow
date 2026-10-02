@@ -12,7 +12,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import SegmentRef, document_reference
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
 from datamodel_workflow.pipeline.models import (
@@ -24,7 +24,7 @@ from datamodel_workflow.pipeline.models import (
     RecipeStep,
 )
 from datamodel_workflow.pipeline.provenance import build_provenance
-from datamodel_workflow.pipeline.registry import ResultCodec, StepRegistry, StepSpec
+from datamodel_workflow.steps.registry import ResultCodec, StepRegistry, StepSpec
 
 
 class TextResult(BaseModel):
@@ -168,7 +168,7 @@ async def test_resolver_rechecks_authority_and_preserves_saved_reference():
 async def test_runtime_result_lookup_restores_authoritative_historical_context():
     from datamodel_workflow.core.artifacts import SavedArtifactOrigin
     from datamodel_workflow.runtime.pipeline_results import PipelineResults
-    from datamodel_workflow.pipeline.registry import StepServices
+    from datamodel_workflow.steps.models import StepServices
     from datamodel_workflow.threads.pipeline import (
         CheckpointBody,
         PipelineItem,

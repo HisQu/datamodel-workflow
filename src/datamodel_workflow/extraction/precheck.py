@@ -5,7 +5,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import Issue
-from datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.ontology_design.proposals import (
     AssertionRef,
     validate_assertion_evidence,
 )

@@ -30,7 +30,7 @@ from ..validation.datasets import (
 )
 from ..validation.identity import digest, report_identity
 from .validation_responses import DraftIntegrationResponse, DraftValidationResponse
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
 

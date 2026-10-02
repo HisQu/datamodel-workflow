@@ -14,7 +14,7 @@ from .regest_responses import (
     RegestNeighborsResponse,
     RegestsExportResponse,
 )
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw

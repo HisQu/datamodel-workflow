@@ -73,10 +73,10 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
 ):
     from datamodel_workflow.core.artifacts import SavedArtifactOrigin
     from datamodel_workflow.runtime.pipeline import PipelineRuntime
-    from datamodel_workflow.generation.execution import ProviderExecution
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-    from datamodel_workflow.pipeline.models import HumanInput
-    from datamodel_workflow.pipeline.registry import StepServices
+    from datamodel_workflow.runtime.provider import build_provider_execution
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.models import HumanInput
+    from datamodel_workflow.steps.models import StepServices
     from datamodel_workflow.pipeline.runner import RunPorts
     from datamodel_workflow.runtime.bounded_execution import run_bounded
     from datamodel_workflow.threads.pipeline import PipelineWorker
@@ -97,7 +97,7 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
         )
         return RunPorts(
             REGISTRY,
-            ProviderExecution(provider),
+            build_provider_execution(provider),
             StepServices(run_bounded, accept=accept_result),
             save,
             origin=lambda step, sha256: SavedArtifactOrigin(
@@ -204,7 +204,7 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
 
 @pytest.mark.asyncio
 async def test_unavailable_connection_returns_the_run_for_new_input():
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
     from datamodel_workflow.routes.pipeline_views import public_thread
     from datamodel_workflow.threads.pipeline import PipelineWorker, RunNeedsInput
     from tests.pipeline.fixtures import prepared
@@ -234,9 +234,9 @@ async def test_unavailable_connection_returns_the_run_for_new_input():
 async def test_cancel_during_a_provider_call_records_no_late_result():
     from gta.completion import CompletionResponse, CompletionService, Message
 
-    from datamodel_workflow.generation.execution import ProviderExecution
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-    from datamodel_workflow.pipeline.registry import StepServices
+    from datamodel_workflow.runtime.provider import build_provider_execution
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.models import StepServices
     from datamodel_workflow.pipeline.runner import RunPorts
     from datamodel_workflow.runtime.bounded_execution import run_bounded
     from datamodel_workflow.threads.pipeline import PipelineWorker
@@ -271,7 +271,7 @@ async def test_cancel_during_a_provider_call_records_no_late_result():
     async def ports(preparation, current, save):
         return RunPorts(
             REGISTRY,
-            ProviderExecution(CompletionService(CancelledWhileWaiting())),
+            build_provider_execution(CompletionService(CancelledWhileWaiting())),
             StepServices(run_bounded, accept=accept_result),
             save,
         )
@@ -289,7 +289,7 @@ def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
     from importlib import resources
 
     from datamodel_workflow.datamodel_snapshots.models import SourceRequest
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
     from datamodel_workflow.runtime import pipeline as runtime
 
     def configured(name):
@@ -326,7 +326,7 @@ def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
 
 @pytest.mark.asyncio
 async def test_compact_continuation_retains_history_and_latest_human_corrections():
-    from datamodel_workflow.pipeline.models import HumanInput
+    from datamodel_workflow.steps.models import HumanInput
     from datamodel_workflow.threads.pipeline import HumanBody
 
     store = PipelineStore(Database())

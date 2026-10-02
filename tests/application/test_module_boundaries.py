@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[2]
         ("datamodel_snapshots", ("validation", "projects.config")),
         ("validation", ("projects.config",)),
         ("validation.checker", ("runtime", "projects.config")),
-        ("generation.artifact_checks", ("runtime", "projects.config")),
-        ("generation.modelling_checks", ("runtime", "projects.config")),
-        ("generation.verification", ("runtime", "projects.config")),
+        ("ontology_design.artifact_checks", ("runtime", "projects.config")),
+        ("ontology_design.model_checks", ("runtime", "projects.config")),
+        ("ontology_design.verification", ("runtime", "projects.config")),
         ("extraction.precheck", ("runtime", "projects.config")),
         ("export.projection", ("runtime", "projects.config")),
         ("knowledge", ("validation", "projects.config")),
@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
         ("threads.pipeline", ("routes", "runtime")),
         ("extraction.candidate", ("application_settings", "runtime")),
         (
-            "generation.examples",
+            "knowledge.examples",
             ("threads", "runtime"),
         ),
         (
@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parents[2]
         ("generation.context", ("threads", "runtime")),
         ("pipeline.runner", ("threads", "runtime", "routes")),
         ("pipeline.recipes", ("threads", "runtime", "routes")),
-        ("pipeline.kinds.installed", ("threads", "runtime", "routes")),
+        ("steps.kinds.installed", ("threads", "runtime", "routes")),
         (
             "assertion_provenance",
             (
@@ -72,7 +72,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'pipeline.runner', 'pipeline.recipes', 'pipeline.kinds.installed', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.pipeline', 'extraction.precheck', 'export.projection'}:
+if MODULE in {'generation.context', 'pipeline.runner', 'pipeline.recipes', 'steps.kinds.installed', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.pipeline', 'extraction.precheck', 'export.projection'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):
@@ -82,7 +82,8 @@ class RejectAdapters(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, RejectAdapters())
 importlib.import_module('datamodel_workflow.' + MODULE)
 if MODULE == 'corpus.mapping':
-    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
+    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
+    from datamodel_workflow.steps.mapping import map_source
     from datamodel_workflow.core.source import SourceDocument
     from datamodel_workflow.core.text_references import document_reference, segment_reference
     text = ' Name '

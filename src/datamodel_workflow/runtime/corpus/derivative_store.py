@@ -11,7 +11,7 @@ from datamodel_workflow.core.errors import (
 import base64
 import json
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 from pymongo.errors import DuplicateKeyError
 
@@ -26,6 +26,7 @@ from ...corpus.derivatives import (
 )
 from ...corpus.models import (
     CorpusScope,
+    SourceRevision,
     SourceConflict,
     utc_timestamp,
     valid_request_id,
@@ -36,12 +37,43 @@ from ...corpus.revision_encoding import (
     revision_storage_key,
 )
 
-if TYPE_CHECKING:
-    from .repository import CorpusRepository
+from .generation_members import GenerationMembers
+from .visibility import CorpusVisibility
+
+
+class DerivativeSources(Protocol):
+    """Source storage operations required to publish a reviewed derivative."""
+
+    @property
+    def max_sections(self) -> int: ...
+
+    @property
+    def heads(self) -> Any: ...
+
+    @property
+    def revisions(self) -> Any: ...
+
+    @property
+    def generations(self) -> GenerationMembers: ...
+
+    @property
+    def visibility(self) -> CorpusVisibility: ...
+
+    async def read_revision(
+        self, scope: CorpusScope, document_id: str, revision: str
+    ) -> SourceRevision | None: ...
+
+    async def recover_head(
+        self, scope: CorpusScope, document_id: str
+    ) -> dict[str, Any] | None: ...
+
+    def effective_revision(
+        self, head: dict[str, Any] | None, member: dict[str, Any] | None
+    ) -> str | None: ...
 
 
 class DerivativeStore:
-    def __init__(self, database: Any, sources: CorpusRepository) -> None:
+    def __init__(self, database: Any, sources: DerivativeSources) -> None:
         self.records = database["corpus_derivatives"]
         self.sources = sources
 

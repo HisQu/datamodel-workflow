@@ -11,7 +11,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from ..datamodel_snapshots.source import SnapshotSource
+from ..runtime.snapshot_source import SnapshotSource
 from datamodel_workflow.core.context import RefType
 
 

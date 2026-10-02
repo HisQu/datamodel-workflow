@@ -6,9 +6,23 @@ provide credentials, retry requests or introduce network policy.
 """
 
 import time
-from typing import Literal
+from collections.abc import Mapping
+from typing import Any, Literal, Protocol
 
-from urllib3.response import BaseHTTPResponse
+
+class RawResponse(Protocol):
+    """Caller-owned decoded response consumed under explicit read bounds."""
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
+
+    @property
+    def status(self) -> int: ...
+
+    @property
+    def connection(self) -> Any: ...
+
+    def read(self, amt: int, *, decode_content: bool) -> bytes: ...
 
 
 class ResponseReadError(ValueError):
@@ -20,7 +34,7 @@ class ResponseReadError(ValueError):
 
 
 def read_http_response(
-    response: BaseHTTPResponse,
+    response: RawResponse,
     *,
     deadline: float,
     max_bytes: int,

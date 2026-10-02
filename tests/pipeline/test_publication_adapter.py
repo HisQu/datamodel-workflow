@@ -8,8 +8,8 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.publishing.core import check_candidate
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.pipeline_publication import (

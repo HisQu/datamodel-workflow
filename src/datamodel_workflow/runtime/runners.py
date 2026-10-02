@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from ..runners.config import RunnerPolicy
-from ..runners.dispatch import ExecutionContextLike
-from ..runners.service import RunnerService
+from datamodel_workflow.runtime.runner_dispatch import ExecutionContextLike
+from datamodel_workflow.runtime.runner_service import RunnerService
 
 
 def build_runner_service(database: Any, *, policy: RunnerPolicy) -> RunnerService:

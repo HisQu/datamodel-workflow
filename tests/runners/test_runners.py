@@ -23,14 +23,14 @@ from starlette.websockets import WebSocketDisconnect
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.routes.runners import create_runners_router
 from datamodel_workflow.runners.config import RunnerPolicy
-from datamodel_workflow.runners.dispatch import (
+from datamodel_workflow.runtime.runner_dispatch import (
     ClaimIsCurrent,
     ExecutionContextLike,
     RemoteCompletionAdapter,
     RemoteOutcomeUnknown,
     RunnerSessionBusy,
 )
-from datamodel_workflow.runners.service import RunnerService, _public
+from datamodel_workflow.runtime.runner_service import RunnerService, _public
 
 pytest_plugins = ("tests.support.mongo",)
 TEST_POLICY = RunnerPolicy()

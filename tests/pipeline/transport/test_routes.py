@@ -12,9 +12,9 @@ import pytest
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.registry import ResultCodec, StepRegistry
+from datamodel_workflow.annotation.models import AnnotationDraft, AnnotationEntity
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.steps.registry import ResultCodec, StepRegistry
 from datamodel_workflow.pipeline.models import Checkpoint
 from datamodel_workflow.threads.pipeline import (
     CheckpointBody,

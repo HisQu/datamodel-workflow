@@ -9,7 +9,7 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
-import requests
+from datamodel_workflow.github_errors import SourceReadError
 from pydantic import ValidationError
 
 from datamodel_workflow.application_settings import ApplicationSettings
@@ -33,7 +33,7 @@ def _context(settings: ApplicationSettings, **changes: Any) -> RunContext:
     values: dict[str, Any] = {
         "project_id": settings.project.project_id,
         "actor": ActorRef(user_id="reader", permission_level=0),
-        "configuration_sha256": configuration_sha256(settings),
+        "configuration_sha256": configuration_sha256(settings.model_dump_json()),
         "operation": "ontology:read",
         "datamodel": DatamodelSelector(ref_type="branch", ref_name="feature/foo"),
     }
@@ -84,7 +84,10 @@ def test_unsupported_operation_fails_before_source_io(changes: dict[str, Any]) -
     fetch = Mock(side_effect=AssertionError("scope guard must precede I/O"))
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
-            settings=settings, context=_context(settings, **changes), fetch_file=fetch
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            context=_context(settings, **changes),
+            fetch_file=fetch,
         )
     fetch.assert_not_called()
 
@@ -94,7 +97,10 @@ def test_configuring_a_second_project_does_not_grant_legacy_rg_access() -> None:
     fetch = Mock()
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
-            settings=settings, context=_context(settings), fetch_file=fetch
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            context=_context(settings),
+            fetch_file=fetch,
         )
     fetch.assert_not_called()
 
@@ -109,7 +115,10 @@ def test_context_from_previous_source_configuration_cannot_be_reused() -> None:
     fetch = Mock()
     with pytest.raises(ProjectAccessError):
         read_ontology_files(
-            settings=current, context=_context(previous), fetch_file=fetch
+            project=current.project,
+            configuration_hash=configuration_sha256(current.model_dump_json()),
+            context=_context(previous),
+            fetch_file=fetch,
         )
     fetch.assert_not_called()
 
@@ -133,7 +142,8 @@ def test_selector_is_never_a_resolved_snapshot() -> None:
     assert snapshot.kind == "snapshot"
     with pytest.raises(InvalidRequest) as failure:
         read_ontology_files(
-            settings=settings,
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
             context=_context(settings, datamodel=snapshot),
             fetch_file=fetch,
         )
@@ -156,7 +166,10 @@ def test_configurations_remain_independent_and_reader_level_zero_is_allowed() ->
             return_value=("@prefix : <urn:test:> .", "file-commit", "file-blob")
         )
         result = read_ontology_files(
-            settings=settings, context=_context(settings), fetch_file=fetch
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            context=_context(settings),
+            fetch_file=fetch,
         )
         assert result["ontology_ref"]["repo"] == f"HisQu/{source.repository}"
         assert result["files"]["ttl_raw"]["path"] == source.raw_path
@@ -176,11 +189,14 @@ def test_missing_files_preserve_the_existing_partial_response(missing: str) -> N
     ) -> tuple[str, str, str]:
         key = "ttl_raw" if path == source.raw_path else "ttl_processed"
         if missing in {key, "both"}:
-            raise requests.RequestException("source unavailable")
+            raise SourceReadError("source unavailable")
         return "TTL", "file-commit", "blob"
 
     result = read_ontology_files(
-        settings=settings, context=_context(settings), fetch_file=fetch
+        project=settings.project,
+        configuration_hash=configuration_sha256(settings.model_dump_json()),
+        context=_context(settings),
+        fetch_file=fetch,
     )
     assert result["success"] is True
     for key in ("ttl_raw", "ttl_processed"):

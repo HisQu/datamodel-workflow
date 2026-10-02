@@ -2,15 +2,16 @@
 
 from collections.abc import Awaitable, Callable
 from typing import Literal
-from datamodel_workflow.connections.usage import ConnectionUsageService
-from datamodel_workflow.connections.usage_models import UsageContext, UsageSummary
+from datamodel_workflow.runtime.connection_usage import ConnectionUsageService
+from datamodel_workflow.core.usage import UsageContext, UsageSummary
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.core.reports import StageReport
 from fastapi import APIRouter, Depends, Query
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES
-from datamodel_workflow.pipeline.models import PreparedRun, HumanInput
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 from datamodel_workflow.runtime.pipeline_release import PipelineRelease
 from datamodel_workflow.threads.pipeline import RecipeThread, CheckpointBody

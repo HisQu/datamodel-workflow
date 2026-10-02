@@ -10,7 +10,7 @@ from datamodel_workflow.generation.request_tools import (
     execute_request_tool,
     tool_definitions,
 )
-from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.knowledge.examples import AcceptedExampleGroup
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import (
     document_reference,

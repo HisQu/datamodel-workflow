@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 import asyncio
 import logging
 from typing import Literal
@@ -28,7 +30,7 @@ from .annotation_responses import (
     GitHubTagsResponse,
     AnnotationGuidelineResponse,
 )
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +136,7 @@ def create_github_annotation_router() -> APIRouter:
                 raise HTTPException(
                     409, detail="Release tag moved; select its recorded commit."
                 ) from None
-            except requests.RequestException as exc:
+            except (requests.RequestException, SourceReadError) as exc:
                 missing = isinstance(exc, GitHubFileNotFoundError) or (
                     isinstance(exc, requests.HTTPError)
                     and exc.response is not None
@@ -183,7 +185,7 @@ def create_github_annotation_router() -> APIRouter:
                 return GitHubTagsResponse.model_validate(
                     {"success": True, "tags": tag_list}
                 )
-            except requests.RequestException:
+            except (requests.RequestException, SourceReadError):
                 raise HTTPException(
                     502,
                     detail={
@@ -229,7 +231,7 @@ def create_github_annotation_router() -> APIRouter:
                     changelog_entry = await asyncio.to_thread(
                         get_changelog_entry_for_tag, ONTOLOGY_REPO_NAME, tag
                     )
-                except requests.RequestException as exc:
+                except (requests.RequestException, SourceReadError) as exc:
                     logger.warning(
                         "Could not fetch optional changelog (%s)", type(exc).__name__
                     )
@@ -249,7 +251,7 @@ def create_github_annotation_router() -> APIRouter:
                 raise HTTPException(
                     409, detail="Release tag moved; select its recorded commit."
                 ) from None
-            except requests.RequestException:
+            except (requests.RequestException, SourceReadError):
                 raise HTTPException(
                     502,
                     detail={

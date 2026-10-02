@@ -195,7 +195,7 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     from datamodel_workflow.runtime import pipeline, runners
     from datamodel_workflow.threads import work_scheduler
     from datamodel_workflow.threads import pipeline as threads_pipeline
-    from datamodel_workflow.connections import usage
+    from datamodel_workflow.runtime import connection_usage as usage
     from datamodel_workflow.runtime.corpus import sources
 
     configured, service_factory, close = worker_dependencies(

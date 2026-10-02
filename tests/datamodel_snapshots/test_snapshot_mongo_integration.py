@@ -1,6 +1,7 @@
 """Opt-in WP4 storage contract against a disposable local Mongo database."""
 
 from __future__ import annotations
+from tests.support.snapshots import no_linked_data
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
@@ -12,12 +13,10 @@ from pymongo import MongoClient
 
 from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.datamodel_snapshots.content_cache import (
-    MongoSnapshotCache,
-    SnapshotIntegrityError,
-)
+from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 
 
 @pytest.fixture
@@ -84,6 +83,9 @@ def test_shared_mongo_atomic_invalidation_integrity_and_historical_load(
         raise AssertionError("Historical load must not access GitHub")
 
     restored = SnapshotResolver(
-        SnapshotSource(worker, no_network), bounded_executor=run_bounded
+        SnapshotSource(worker, no_network),
+        content_store=worker,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     ).load(manifest.closure_sha256)
     assert restored is not None and restored.manifest == manifest

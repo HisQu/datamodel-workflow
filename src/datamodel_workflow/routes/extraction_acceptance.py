@@ -12,7 +12,8 @@ from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, Te
 from datamodel_workflow.extraction.release import ExtractionRelease, ReleaseModel
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
-from datamodel_workflow.pipeline.models import PreparedRun, StepResult
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
 from datamodel_workflow.validation.models import CompetencyQuestion, DatasetCheckReport
 from datamodel_workflow.validation.review import (

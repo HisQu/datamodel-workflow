@@ -13,7 +13,7 @@ from datamodel_workflow.diagnostics import (
 )
 from datamodel_workflow.runtime.bounded_execution import SandboxFailure
 from datamodel_workflow.core.errors import IntegrityViolation
-from datamodel_workflow.routes.error_contracts import domain_errors, server_failure
+from datamodel_workflow.http_errors import domain_errors, server_failure
 
 
 def _private_failure():

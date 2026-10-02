@@ -31,11 +31,11 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .mongo_topology import require_transactions
 
     from .runtime.pipeline import PipelineExecutor, build_pipeline_runtime
-    from .connections.service import (
+    from datamodel_workflow.runtime.connections import (
         COLLECTION as CONNECTIONS_COLLECTION,
         ConnectionService,
     )
-    from .connections.usage import ConnectionUsageService
+    from datamodel_workflow.runtime.connection_usage import ConnectionUsageService
     from .runtime.runners import build_runner_service
     from .runtime.credentials import (
         configured_provider_base_urls,

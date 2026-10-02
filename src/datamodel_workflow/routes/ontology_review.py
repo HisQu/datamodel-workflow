@@ -27,7 +27,7 @@ from ..ontology_contracts import (
 from ..ontology_payloads import build_generated_data_from_entry
 from ..i18n import tr as _tr
 from .annotation_responses import SuccessMessageResponse
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 
 DB_NAME = branch_storage.DB_NAME

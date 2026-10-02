@@ -461,3 +461,31 @@ def test_github_command_guards_identify_rule_before_io(monkeypatch, operation, c
     with pytest.raises(github_io.InvalidRequest) as failure:
         operation()
     assert failure.value.code == code
+
+
+@pytest.mark.parametrize("status", [404, 502, None])
+def test_snapshot_http_failures_are_normalized_to_source_errors(monkeypatch, status):
+    response = github_io.requests.Response()
+    response.status_code = status or 500
+    error = (
+        github_io.requests.HTTPError("source failed", response=response)
+        if status is not None
+        else github_io.requests.Timeout("source timed out")
+    )
+
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(
+        github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=fail)
+    )
+    expected = (
+        github_io.GitHubFileNotFoundError
+        if status == 404
+        else github_io.SourceReadError
+    )
+    with pytest.raises(expected) as caught:
+        github_io.read_github_file_at_ref(
+            "repo", "file.ttl", ref_type="branch", ref_name="main"
+        )
+    assert caught.value.__cause__ is error

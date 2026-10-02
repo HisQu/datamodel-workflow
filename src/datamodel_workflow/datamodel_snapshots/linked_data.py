@@ -9,7 +9,7 @@ import json
 import time
 from collections import deque
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from typing import Literal
 from urllib.parse import urldefrag, urlsplit
 
@@ -18,83 +18,8 @@ from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
 
 from ..rdf import canonical_rdf_input, declared_terms, schema_references
-from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError
-
-
-@dataclass(frozen=True)
-class LinkedDataPolicy:
-    enabled: bool = False
-    max_documents: int = 24
-    max_total_bytes: int = 8_000_000
-    max_document_bytes: int = 2_000_000
-    max_triples: int = 100_000
-    max_depth: int = 3
-    timeout_seconds: float = 8.0
-    max_redirects: int = 8
-    max_attempts: int = 48
-    max_total_seconds: float = 90.0
-    refresh_seconds: int = 3600
-    document_sources: tuple[tuple[str, str], ...] = ()
-
-    def __post_init__(self) -> None:
-        if (
-            self.max_documents < 1
-            or self.max_total_bytes < 1
-            or self.max_document_bytes < 1
-            or self.max_triples < 1
-            or self.max_depth < 0
-            or self.timeout_seconds <= 0
-            or self.max_redirects < 0
-            or self.max_attempts < 1
-            or self.max_total_seconds <= 0
-            or self.refresh_seconds < 0
-        ):
-            raise ValueError(
-                "Linked Data bounds must be positive (depth and redirects may be zero)"
-            )
-        sources = self.document_sources
-        if isinstance(sources, Mapping):
-            sources = tuple(sources.items())
-        if not isinstance(sources, (tuple, list)):
-            raise ValueError(
-                "document_sources must map document IRIs to retrieval URLs"
-            )
-        entries: list[tuple[str, str]] = []
-        for entry in sources:
-            if not isinstance(entry, (tuple, list)) or len(entry) != 2:
-                raise ValueError(
-                    "document_sources entries must pair a document IRI and retrieval URL"
-                )
-            document_iri, retrieval_url = entry
-            if not isinstance(document_iri, str) or not isinstance(retrieval_url, str):
-                raise ValueError("document_sources entries must contain URL strings")
-            for url in (document_iri, retrieval_url):
-                parts = urlsplit(url)
-                if (
-                    url != url.strip()
-                    or any(character.isspace() for character in url)
-                    or parts.scheme not in {"http", "https"}
-                    or not parts.hostname
-                    or parts.username
-                    or parts.password
-                    or parts.fragment
-                ):
-                    raise ValueError(
-                        "document_sources require anonymous HTTP(S) document URLs"
-                    )
-            entries.append((document_iri, retrieval_url))
-        if len({document_iri for document_iri, _ in entries}) != len(entries):
-            raise ValueError("document_sources document IRIs must be distinct")
-        object.__setattr__(self, "document_sources", tuple(sorted(entries)))
-
-    def recorded_policy(self) -> dict[str, bool | int | float | dict[str, str]]:
-        """Serialize source selection only when configured to preserve old closure identities."""
-        result = asdict(self)
-        if self.document_sources:
-            result["document_sources"] = dict(self.document_sources)
-        else:
-            result.pop("document_sources")
-        return result
+from .ports import HttpRdfResponse, LinkedDataPolicy, LinkedDataReader
+from .errors import LinkedDataRetrievalError
 
 
 @dataclass(frozen=True)
@@ -241,7 +166,7 @@ def _term_urls(iri: str, graphs: Collection[Graph]) -> tuple[str, ...]:
 
 def _linked_fetcher(
     policy: LinkedDataPolicy,
-    reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
+    reader: LinkedDataReader,
     documents: dict[tuple[str, str], LinkedDataDocument],
     graphs: dict[tuple[str, str], Graph],
     attempted: dict[str, tuple[str, str] | None],
@@ -415,7 +340,7 @@ def discover_linked_data(
     owned_ontology_iris: Collection[str],
     import_map: Mapping[str, str],
     policy: LinkedDataPolicy,
-    reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
+    reader: LinkedDataReader,
     bounded_executor: BoundedExecutor,
 ) -> LinkedDataDiscovery:
     """Discover external definitions; never mutate owned graphs or infer imports from prefixes.

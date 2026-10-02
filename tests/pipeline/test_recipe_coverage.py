@@ -5,13 +5,14 @@ import pytest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
-from datamodel_workflow.generation.checking import DraftEditScope
-from datamodel_workflow.generation.checking import EvidenceRequirements
-from datamodel_workflow.generation.execution import ProviderExecution
-from datamodel_workflow.pipeline.kinds.context import OntologyContext
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.models import AutomationPolicy, HumanInput
-from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.runtime.provider import build_provider_execution
+from datamodel_workflow.steps.kinds.context import OntologyContext
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.pipeline.models import AutomationPolicy
+from datamodel_workflow.steps.models import HumanInput
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from tests.pipeline.fixtures import (
@@ -37,7 +38,7 @@ async def execute(value, responses, human=None):
             value,
             RunPorts(
                 REGISTRY,
-                ProviderExecution(service),
+                build_provider_execution(service),
                 StepServices(run_bounded, accept=accept_result),
                 save,
             ),
@@ -174,7 +175,7 @@ async def test_mapping_obeys_automatic_acceptance_checkbox(automatic):
             value,
             RunPorts(
                 REGISTRY,
-                ProviderExecution(service),
+                build_provider_execution(service),
                 StepServices(run_bounded, accept=accept_result),
                 save,
             ),

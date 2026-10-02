@@ -22,10 +22,10 @@ from datamodel_workflow.datamodel_snapshots.models import (
     SnapshotManifest,
     git_blob_sha,
 )
-from datamodel_workflow.generation.candidate import candidate_artifacts
-from datamodel_workflow.generation.checking import DraftEditScope
-from datamodel_workflow.generation.modelling_checks import check_candidate
-from datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.ontology_design.candidate import candidate_artifacts
+from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.ontology_design.model_checks import check_candidate
+from datamodel_workflow.ontology_design.proposals import (
     ModelProposal,
     PlanProposal,
     ProposedQuery,
@@ -178,6 +178,7 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
         (own, linked),
         config,
         token_budget=5_000,
+        token_counter=lambda text: len(text.split()),
     )
     term = loaded.index.terms[EXT + "External"]
     assert term.label == "External"

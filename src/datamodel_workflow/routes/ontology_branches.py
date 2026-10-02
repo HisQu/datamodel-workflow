@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 from typing import Any
 
 import requests
@@ -46,7 +48,7 @@ from .ontology_responses import (
     OntologyBranchCreatedResponse,
     OntologyBranchImportResponse,
 )
-from .error_contracts import domain_errors, invalid_request
+from datamodel_workflow.http_errors import domain_errors, invalid_request
 
 
 async def import_ontology_branch_examples(
@@ -155,7 +157,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 ) from None
             except branch_storage.BranchNotFoundError:
                 raise ResourceNotFound("Ontology branch was not found.") from None
-            except requests.RequestException:
+            except (requests.RequestException, SourceReadError):
                 raise HTTPException(
                     502,
                     detail={
@@ -234,7 +236,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 raise HTTPException(
                     409, detail="The ontology branch changed; retry branch creation."
                 ) from None
-            except requests.RequestException:
+            except (requests.RequestException, SourceReadError):
                 raise HTTPException(
                     502, detail=_tr(http_request, "common.internal_server_error")
                 ) from None

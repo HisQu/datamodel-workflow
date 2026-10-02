@@ -7,7 +7,10 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from datamodel_workflow.core.models import FrozenModel
-from ...generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
+from datamodel_workflow.ontology_design.proposals import (
+    MAX_PROPOSED_QUESTIONS,
+    ProposedQuestion,
+)
 from datamodel_workflow.core.text_references import TextSha256
 from ...generation.saved_artifacts import SavedArtifactSelector
 

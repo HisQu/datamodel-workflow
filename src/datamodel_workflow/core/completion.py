@@ -1,0 +1,91 @@
+"""Application-owned recorded provider exchange values."""
+
+from __future__ import annotations
+from typing import Literal
+from pydantic import Field, JsonValue, model_validator
+from .models import FrozenModel
+
+ConnectionMode = Literal["api", "local", "mock"]
+Role = Literal["system", "developer", "user", "assistant", "tool"]
+JsonObject = dict[str, JsonValue]
+
+
+class ToolCall(FrozenModel):
+    id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    arguments: JsonObject = Field(default_factory=dict)
+
+
+class ToolDefinition(FrozenModel):
+    name: str = Field(min_length=1)
+    description: str
+    parameters: JsonObject
+
+
+class SessionState(FrozenModel):
+    """Versioned provider state, bound to one provider/model/mode identity.
+
+    On a Message, this preserves native response fragments needed for replay.
+    CompletionRequest.session instead carries an optional resume cursor.
+    """
+
+    version: int = Field(ge=1)
+    provider: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    connection_mode: ConnectionMode
+    data: JsonObject
+
+
+class Message(FrozenModel):
+    role: Role
+    content: str | None = None
+    tool_calls: tuple[ToolCall, ...] = ()
+    tool_call_id: str | None = None
+    provider_state: SessionState | None = None
+
+    @model_validator(mode="after")
+    def valid_message(self) -> Message:
+        if self.tool_calls and self.role != "assistant":
+            raise ValueError("Only assistant messages can contain tool calls")
+        if self.role == "tool" and not self.tool_call_id:
+            raise ValueError("Tool messages require tool_call_id")
+        if self.role != "tool" and self.tool_call_id is not None:
+            raise ValueError("Only tool messages can set tool_call_id")
+        if self.provider_state is not None and self.role != "assistant":
+            raise ValueError("Only assistant messages can contain provider state")
+        if self.content is None and not self.tool_calls and self.provider_state is None:
+            raise ValueError("A message needs content, tool calls or provider state")
+        return self
+
+
+class Usage(FrozenModel):
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    cached_input_tokens: int | None = Field(default=None, ge=0)
+
+
+class RetainedSessionContext(FrozenModel):
+    """Explicit provider retention for one caller-owned connection and stage."""
+
+    retention: Literal["provider"] = "provider"
+    connection_id: str = Field(min_length=1, max_length=120)
+    scope: str = Field(min_length=1, max_length=160)
+
+
+class CompletionRequest(FrozenModel):
+    provider: str
+    model: str
+    messages: tuple[Message, ...]
+    connection_mode: ConnectionMode = "api"
+    tools: tuple[ToolDefinition, ...] = ()
+    tool_mode: Literal["native", "emulated"] = "native"
+    session: SessionState | None = None
+    session_context: RetainedSessionContext | None = None
+    max_output_tokens: int | None = None
+    temperature: float | None = None
+
+
+class CompletionResponse(FrozenModel):
+    message: Message
+    usage: Usage = Field(default_factory=Usage)
+    session: SessionState | None = None

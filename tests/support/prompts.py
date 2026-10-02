@@ -1,6 +1,6 @@
 """Explicit followup messages for bounded executor fixtures."""
 
-from gta.completion import Message
+from datamodel_workflow.core.completion import Message
 
 FINISH_MESSAGES = (
     Message(

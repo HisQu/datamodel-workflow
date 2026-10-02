@@ -8,7 +8,10 @@ from gta.completion import CompletionRequest, CompletionResponse, Credentials, M
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.runners.config import RunnerPolicy
-from datamodel_workflow.runners.dispatch import DispatchStore, RemoteCompletionAdapter
+from datamodel_workflow.runtime.runner_dispatch import (
+    DispatchStore,
+    RemoteCompletionAdapter,
+)
 
 
 class Collection:

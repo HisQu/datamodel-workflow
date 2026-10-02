@@ -19,9 +19,9 @@ from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef, require_document_text
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.context import Message
-from datamodel_workflow.generation.limits import RunLimits
-from datamodel_workflow.generation.applicability import require_applicable_sources
-from datamodel_workflow.generation.examples import AcceptedExampleGroup, format_example
+from datamodel_workflow.core.limits import RunLimits
+from datamodel_workflow.corpus.applicability import require_applicable_sources
+from datamodel_workflow.knowledge.examples import AcceptedExampleGroup, format_example
 from datamodel_workflow.generation.prompts import (
     placeholders,
     replace_markers,
@@ -30,17 +30,11 @@ from datamodel_workflow.generation.prompts import (
 from datamodel_workflow.validation.identity import report_identity
 from datamodel_workflow.validation.models import ValidationInput
 
-from .models import (
-    AutomationPolicy,
-    PreparedRun,
-    PreparedStep,
-    Recipe,
-    RecipeStep,
-    StepResult,
-)
+from .models import AutomationPolicy, PreparedRun, PreparedStep, Recipe, RecipeStep
+from datamodel_workflow.steps.models import StepResult
 from .recipes import resolve
-from .registry import StepRegistry, StepSpec
-from .kinds.context import CONTEXT_SCHEMAS
+from datamodel_workflow.steps.registry import StepRegistry, StepSpec
+from datamodel_workflow.steps.kinds.context import CONTEXT_SCHEMAS
 
 
 @dataclass(frozen=True)

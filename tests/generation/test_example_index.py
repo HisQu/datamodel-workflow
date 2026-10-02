@@ -1,6 +1,7 @@
 """Offline whole-document builder through the active accepted-example selector."""
 
 from __future__ import annotations
+from datamodel_workflow.runtime.example_index import load_document_index
 
 
 from datamodel_workflow.core.errors import IntegrityViolation
@@ -9,13 +10,12 @@ import json
 
 import pytest
 
-from datamodel_workflow.generation.example_index import (
+from datamodel_workflow.runtime.example_index import (
     build_example_index,
     index_document,
 )
-from datamodel_workflow.generation.examples import (
+from datamodel_workflow.knowledge.examples import (
     document_vector_id,
-    load_document_index,
 )
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import (

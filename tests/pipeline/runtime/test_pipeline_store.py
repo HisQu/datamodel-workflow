@@ -2,9 +2,9 @@
 
 import pytest
 
-from datamodel_workflow.generation.execution import ProviderExecution
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.runtime.provider import build_provider_execution
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
@@ -95,7 +95,7 @@ async def test_worker_checkpoints_survive_reload_from_the_store(disposable_mongo
     async def ports(preparation, current, save):
         return RunPorts(
             REGISTRY,
-            ProviderExecution(
+            build_provider_execution(
                 scripted_service(['Header:\nEntities: [Person: "Alice"]\nSubentries:'])
             ),
             StepServices(run_bounded, accept=accept_result),
@@ -165,7 +165,7 @@ async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
     async def ports(preparation, current, save):
         return RunPorts(
             REGISTRY,
-            ProviderExecution(
+            build_provider_execution(
                 scripted_service(['Header:\nEntities: [Person: "Alice"]\nSubentries:'])
             ),
             StepServices(run_bounded, accept=accept_result),

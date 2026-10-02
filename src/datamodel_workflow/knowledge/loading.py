@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from collections.abc import Callable
 
-from gta.completion import Message, estimate_tokens
 from rdflib import Graph
 from rdflib.exceptions import ParserError
 
-from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
@@ -21,9 +19,6 @@ from ..validation.models import RdfInput
 from .config import KnowledgeConfig
 from .index import KnowledgeIndex, build_index
 from .ranking import ContextMode, KnowledgeContext, select_context
-
-if TYPE_CHECKING:
-    from ..datamodel_snapshots.resolver import SnapshotResolver
 
 
 @dataclass(frozen=True)
@@ -48,40 +43,13 @@ def _frozen_graph(source: RdfInput, *, ontology_iri: str | None = None) -> Graph
             ) from None
 
 
-def knowledge_from_snapshot(
-    resolver: SnapshotResolver,
-    build: SnapshotBuild,
-    config: KnowledgeConfig,
-    *,
-    token_budget: int,
-    mode: ContextMode = "full",
-    query_text: str = "",
-) -> LoadedKnowledge:
-    """Render every owned term or fail before generation; no unapproved cutoff."""
-    sources = tuple(
-        RdfInput(
-            module.tbox.path,
-            resolver.read_manifest_source(module.tbox),
-            module.tbox.sha256,
-        )
-        for module in build.manifest.modules
-    ) + tuple(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))
-    return knowledge_from_frozen_inputs(
-        build.manifest,
-        sources,
-        config,
-        token_budget=token_budget,
-        mode=mode,
-        query_text=query_text,
-    )
-
-
 def knowledge_from_frozen_inputs(
     manifest: SnapshotManifest,
     modules: tuple[RdfInput, ...],
     config: KnowledgeConfig,
     *,
     token_budget: int,
+    token_counter: Callable[[str], int],
     mode: ContextMode = "full",
     query_text: str = "",
 ) -> LoadedKnowledge:
@@ -129,6 +97,7 @@ def knowledge_from_frozen_inputs(
         config,
         manifest.closure_sha256,
         token_budget,
+        token_counter=token_counter,
         mode=mode,
         query_text=query_text,
     )
@@ -140,6 +109,7 @@ def _from_graphs(
     closure_sha256: str,
     token_budget: int,
     *,
+    token_counter: Callable[[str], int],
     mode: ContextMode = "full",
     query_text: str = "",
 ) -> LoadedKnowledge:
@@ -148,16 +118,12 @@ def _from_graphs(
         config=config,
         closure_sha256=closure_sha256,
     )
-    # GTA exposes an estimate, not a model-specific token guarantee. This
-    # budget applies to context alone; the full request is checked separately.
     context = select_context(
         index,
         query_text,
         mode=mode,
         token_budget=token_budget,
-        token_counter=lambda text: (
-            estimate_tokens((Message(role="user", content=text),)).tokens
-        ),
+        token_counter=token_counter,
     )
     if context.truncated and mode == "full":
         raise InvalidRequest(
@@ -174,23 +140,3 @@ def _from_graphs(
             code="knowledge.context.empty",
         )
     return LoadedKnowledge(index=index, context=context)
-
-
-def full_context_from_snapshot(
-    resolver: SnapshotResolver,
-    build: SnapshotBuild,
-    config: KnowledgeConfig,
-    *,
-    token_budget: int,
-    mode: ContextMode = "full",
-    query_text: str = "",
-) -> KnowledgeContext:
-    """Retain the annotation API while sharing its verified index with tools."""
-    return knowledge_from_snapshot(
-        resolver,
-        build,
-        config,
-        token_budget=token_budget,
-        mode=mode,
-        query_text=query_text,
-    ).context

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from gta.completion import Message, estimate_tokens
 from collections.abc import Container
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
@@ -18,11 +19,11 @@ from datamodel_workflow.generation.search import (
     SearchHit,
     SearchReceipt,
     SearchSession,
-    merge_evidence_sources,
     parse_corpus_search_transcript,
 )
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from datamodel_workflow.pipeline.kinds.context import (
+from datamodel_workflow.corpus.sources import merge_evidence_sources
+from datamodel_workflow.steps.kinds.context import (
     ExamplesContext,
     OntologyContext,
     SourcesContext,
@@ -118,6 +119,9 @@ class PipelineTools:
             ontology.base.modules,
             ontology.knowledge_config,
             token_budget=ontology.tool_context_budget,
+            token_counter=lambda text: (
+                estimate_tokens((Message(role="user", content=text),)).tokens
+            ),
         )
         sources = _tool_sources(prepared, step)
         groups = (

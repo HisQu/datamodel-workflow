@@ -23,7 +23,7 @@ from .models import (
     validated_ontology_iri,
     validate_ontology_declarations,
 )
-from .linked_data import LinkedDataPolicy
+from .ports import LinkedDataPolicy
 from .models import ModuleRequest, SourceRequest
 
 

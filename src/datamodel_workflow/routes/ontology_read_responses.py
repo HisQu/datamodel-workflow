@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ..api_models import OntologyViewerModel
+from .ontology_responses import OntologyViewerModel
 from ..ontology_file_manifest import OntologyFileManifestEntry
 from ..ontology_refs import OntologyRef
 

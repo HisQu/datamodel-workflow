@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 import asyncio
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -28,13 +30,13 @@ from .prompt_responses import (
     PromptView,
     StageTypePage,
 )
-from .error_contracts import domain_errors, request_data_errors
+from datamodel_workflow.http_errors import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
-from ..datamodel_snapshots.source import SnapshotSourceError
+from ..datamodel_snapshots.errors import SnapshotSourceError
 from ..pipeline.models import Recipe
 from ..pipeline.recipes import load_recipe, resolve
-from ..pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from ..generation.prompts import (
     PromptSource,
     personal_prompt_path,
@@ -62,7 +64,7 @@ def prompt_errors() -> Iterator[None]:
     with domain_errors():
         try:
             yield
-        except (requests.RequestException, SnapshotSourceError):
+        except (requests.RequestException, SourceReadError, SnapshotSourceError):
             raise HTTPException(
                 503,
                 detail={
@@ -133,7 +135,7 @@ def create_prompt_router(
     async def last_changed_at(source: PromptSource) -> str | None:
         try:
             return await asyncio.to_thread(date_reader, source)
-        except (requests.RequestException, SnapshotSourceError):
+        except (requests.RequestException, SourceReadError, SnapshotSourceError):
             return None
 
     async def checked_recipe(
@@ -338,7 +340,11 @@ def create_prompt_router(
                     raise HTTPException(
                         status, "personal prompt revision is unavailable"
                     ) from error
-                except (requests.RequestException, SnapshotSourceError):
+                except (
+                    requests.RequestException,
+                    SourceReadError,
+                    SnapshotSourceError,
+                ):
                     raise HTTPException(
                         503, "personal prompt revision is unavailable"
                     ) from None

@@ -10,11 +10,12 @@ from datamodel_workflow.corpus.imports.inputs import (
     ImportRecipe,
     parse_import_bytes,
 )
-from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
+from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
+from datamodel_workflow.steps.mapping import map_source
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.generation.applicability import RecipeApplicability
+from datamodel_workflow.corpus.applicability import RecipeApplicability
 from datamodel_workflow.core.source import SourceDocument
-from datamodel_workflow.generation.stages.modelling import validate_assertion_evidence
+from datamodel_workflow.ontology_design.proposals import validate_assertion_evidence
 from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,

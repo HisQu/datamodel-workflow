@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 import asyncio
 import logging
 from typing import Any, Literal
@@ -48,7 +50,7 @@ from .ontology_read_responses import (
     OntologyVersionFilesView,
     OntologyViewerView,
 )
-from .error_contracts import domain_errors, request_data_errors
+from datamodel_workflow.http_errors import domain_errors, request_data_errors
 
 
 logger = logging.getLogger(__name__)
@@ -196,7 +198,7 @@ async def version_files(*, tag: str, branch: str) -> dict[str, Any]:
         changelog = await asyncio.to_thread(
             get_changelog_entry_for_tag, ONTOLOGY_REPO_NAME, scoped_tag
         )
-    except requests.RequestException as error:
+    except (requests.RequestException, SourceReadError) as error:
         logger.warning("Ontology changelog unavailable: %s", type(error).__name__)
         changelog = ""
     payload = await asyncio.to_thread(
@@ -213,7 +215,7 @@ class _OntologyReadEndpoints:
 
     def __init__(self, settings: ApplicationSettings) -> None:
         self.settings = settings
-        self.configuration_hash = configuration_sha256(settings)
+        self.configuration_hash = configuration_sha256(settings.model_dump_json())
 
     async def get_ontology_manifest(
         self, current_user: dict[str, Any] = Depends(get_current_user)
@@ -235,7 +237,7 @@ class _OntologyReadEndpoints:
                 ONTOLOGY_REPO_NAME, branch_context.branch_slug
             )
             return OntologyTagPage.model_validate({"success": True, "tags": tag_list})
-        except requests.RequestException as e:
+        except (requests.RequestException, SourceReadError) as e:
             logger.warning("Ontology tags source unavailable: %s", type(e).__name__)
             raise HTTPException(
                 status_code=500,
@@ -267,7 +269,7 @@ class _OntologyReadEndpoints:
                     "refs": refs,
                 }
             )
-        except requests.RequestException as exc:
+        except (requests.RequestException, SourceReadError) as exc:
             logger.warning("Ontology refs source unavailable: %s", type(exc).__name__)
             raise HTTPException(
                 status_code=500,
@@ -320,7 +322,8 @@ class _OntologyReadEndpoints:
             return OntologyFilesView.model_validate(
                 await asyncio.to_thread(
                     read_ontology_files,
-                    settings=self.settings,
+                    project=self.settings.project,
+                    configuration_hash=self.configuration_hash,
                     context=context,
                     fetch_file=read_github_file_at_ref,
                 )
@@ -333,7 +336,7 @@ class _OntologyReadEndpoints:
                 status_code=409,
                 detail="Release tag moved; select its recorded commit.",
             ) from None
-        except requests.RequestException as e:
+        except (requests.RequestException, SourceReadError) as e:
             logger.warning("Ontology files source unavailable: %s", type(e).__name__)
             raise HTTPException(
                 status_code=500,
@@ -363,7 +366,7 @@ class _OntologyReadEndpoints:
                 status_code=409,
                 detail="Release tag moved; select its recorded commit.",
             ) from None
-        except requests.RequestException as e:
+        except (requests.RequestException, SourceReadError) as e:
             logger.warning("Ontology viewer source unavailable: %s", type(e).__name__)
             raise HTTPException(
                 status_code=500,
@@ -391,7 +394,7 @@ class _OntologyReadEndpoints:
                 status_code=409,
                 detail="Release tag moved; select its recorded commit.",
             ) from None
-        except requests.RequestException as e:
+        except (requests.RequestException, SourceReadError) as e:
             logger.warning("Ontology files source unavailable: %s", type(e).__name__)
             raise HTTPException(
                 status_code=500,

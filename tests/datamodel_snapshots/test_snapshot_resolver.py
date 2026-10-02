@@ -1,6 +1,7 @@
 """Snapshot closure loading remains pinned after mutable ref movement."""
 
 from __future__ import annotations
+from tests.support.snapshots import no_linked_data
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
@@ -10,10 +11,8 @@ from collections.abc import Mapping
 
 import pytest
 
-from datamodel_workflow.datamodel_snapshots.content_cache import (
-    MongoSnapshotCache,
-    SnapshotIntegrityError,
-)
+from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import (
     ModuleSource,
@@ -28,7 +27,7 @@ from datamodel_workflow.datamodel_snapshots.models import (
     ModuleRequest,
     SourceRequest,
 )
-from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 from tests.support.snapshots import Collection
 
 A, B = "a" * 40, "b" * 40
@@ -72,7 +71,10 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
         )
 
     resolver = SnapshotResolver(
-        SnapshotSource(store, request), bounded_executor=run_bounded
+        SnapshotSource(store, request),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     )
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     shape = SourceRequest(REPO, "branch", "main", "a.shape.ttl")
@@ -117,7 +119,10 @@ def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
         pytest.fail("frozen replay must not read the network")
 
     resolver = SnapshotResolver(
-        SnapshotSource(store, offline), bounded_executor=run_bounded
+        SnapshotSource(store, offline),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     )
     assert resolver.load(baseline.closure_sha256).manifest == baseline.manifest
     damaged = own.model_copy(update={"commit_sha": B, "content": invalid})
@@ -162,7 +167,10 @@ def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped(
         )
 
     resolver = SnapshotResolver(
-        SnapshotSource(store, request), bounded_executor=run_bounded
+        SnapshotSource(store, request),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     )
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     module = ModuleRequest("a", IRI, ref, ontology_declarations=(secondary, IRI))
@@ -180,7 +188,62 @@ def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped(
         pytest.fail("historical snapshot must not read the network")
 
     historical = SnapshotResolver(
-        SnapshotSource(store, offline), bounded_executor=run_bounded
+        SnapshotSource(store, offline),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     ).load(result.closure_sha256)
     assert historical is not None
     assert historical.manifest == result.build.manifest
+
+
+def test_resolver_uses_independent_structural_ports_without_source_cache():
+    from datamodel_workflow.datamodel_snapshots.ports import (
+        HttpRdfResponse,
+        LinkedDataPolicy,
+        ResolvedRef,
+    )
+    from tests.support.snapshots import cache
+
+    external = "https://external.test/model"
+    content = (
+        TTL
+        + f" <{IRI}> <http://www.w3.org/2002/07/owl#imports> <{external}> .".encode()
+    )
+    pinned = PinnedSource(repository=REPO, commit_sha=A, path="a.ttl", content=content)
+    store = cache()
+    store.put_source(pinned)
+
+    class Source:
+        def resolve_ref(self, repository, ref_type, ref_name, *, allow_stale=False):
+            return ResolvedRef(repository, ref_type, ref_name, A, "verified")
+
+        def read_pinned_file(self, repository, commit_sha, path):
+            return pinned
+
+    calls = []
+
+    def reader(url, policy):
+        calls.append(url)
+        return HttpRdfResponse(
+            url,
+            url,
+            "text/turtle",
+            "turtle",
+            f"<{external}> a <http://www.w3.org/2002/07/owl#Ontology> .".encode(),
+        )
+
+    resolver = SnapshotResolver(
+        Source(),
+        content_store=store,
+        linked_data_reader=reader,
+        bounded_executor=run_bounded,
+    )
+    result = resolver.resolve(
+        root_module_ids=("a",),
+        modules=(ModuleRequest("a", IRI, SourceRequest(REPO, "commit", A, "a.ttl")),),
+        linked_data_policy=LinkedDataPolicy(enabled=True),
+    )
+    assert calls == [external]
+    assert result.build.manifest.linked_data is not None
+    assert resolver.load(result.closure_sha256).manifest == result.build.manifest

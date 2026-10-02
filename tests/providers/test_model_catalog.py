@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from gta.capabilities import ModelCapabilities
 from gta.completion import Credentials
 
-from datamodel_workflow import model_catalog
+from datamodel_workflow.runtime import model_catalog
 from datamodel_workflow.connections.models import ConnectionUnavailable
 from datamodel_workflow.runtime.credentials import installation_credentials
 from datamodel_workflow.auth import get_current_user
@@ -379,7 +379,7 @@ async def test_local_catalogue_does_not_fall_back_to_installation_when_offline()
 async def test_explicit_installation_policy_discovers_only_injected_credentials(
     catalogue,
 ):
-    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    from datamodel_workflow.core.usage import ConnectionRoutingPolicy
 
     result = await model_catalog.build_model_catalog(
         use_case="ontology",
@@ -400,7 +400,7 @@ async def test_explicit_installation_policy_discovers_only_injected_credentials(
 
 @pytest.mark.asyncio
 async def test_route_policy_rejects_discovery_before_secret_or_local_access(catalogue):
-    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    from datamodel_workflow.core.usage import ConnectionRoutingPolicy
 
     policy = ConnectionRoutingPolicy(allowed_routes=())
     with pytest.raises(ConnectionUnavailable) as failure:
@@ -426,7 +426,7 @@ async def test_route_policy_rejects_discovery_before_secret_or_local_access(cata
 
 
 def test_installation_discovery_requires_authorized_account_when_enabled(monkeypatch):
-    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    from datamodel_workflow.core.usage import ConnectionRoutingPolicy
 
     app = FastAPI()
     app.include_router(

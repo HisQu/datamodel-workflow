@@ -19,7 +19,7 @@ from datamodel_workflow.generation.prompts import (
 
 from .catalogue import BUILTIN_RECIPES
 from .models import Recipe, RecipeStep
-from .registry import StepRegistry, StepSpec
+from datamodel_workflow.steps.registry import StepRegistry, StepSpec
 
 
 def bundled_recipe(name: str, source: PromptSource) -> Recipe:

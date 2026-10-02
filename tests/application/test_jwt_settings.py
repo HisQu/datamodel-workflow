@@ -99,11 +99,7 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
         "_pipeline_runtime",
         AsyncMock(return_value=SimpleNamespace(store=service)),
     )
-    monkeypatch.setattr(
-        application,
-        "_export_service",
-        AsyncMock(return_value=SimpleNamespace(repository=service)),
-    )
+    monkeypatch.setattr(application, "ExportRepository", Mock(return_value=service))
     monkeypatch.setattr(application, "close_snapshot_source", Mock())
     monkeypatch.setattr(application, "close_mongo_client", AsyncMock())
 

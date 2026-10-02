@@ -8,7 +8,6 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass
-from collections.abc import Callable
 from typing import Any, cast
 from collections.abc import Mapping
 
@@ -21,15 +20,23 @@ from .builder import (
     build_snapshot,
     reachable_git_modules,
 )
-from .content_cache import MongoSnapshotCache, SnapshotIntegrityError
+from .errors import SnapshotIntegrityError
 from .linked_data import (
     LinkedDataDiscovery,
     LinkedDataDocument,
-    LinkedDataPolicy,
     LinkedDataResolution,
     discover_linked_data,
 )
-from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError, fetch_http_rdf
+from .ports import (
+    HttpRdfResponse,
+    LinkedDataPolicy,
+    LinkedDataReader,
+    SourceReader,
+    ContentStore,
+    Freshness,
+    ResolvedRef,
+)
+from .errors import LinkedDataRetrievalError
 from .models import (
     ArtifactSource,
     ModuleRequest,
@@ -41,7 +48,6 @@ from .models import (
 )
 from datamodel_workflow.core.context import RefType
 from datamodel_workflow.core.errors import stored_data_errors
-from .source import Freshness, ResolvedRef, SnapshotSource
 
 
 @dataclass(frozen=True)
@@ -58,13 +64,16 @@ class SnapshotResolution:
 class SnapshotResolver:
     def __init__(
         self,
-        source: SnapshotSource,
+        source: SourceReader,
         *,
+        content_store: ContentStore,
+        linked_data_reader: LinkedDataReader,
         bounded_executor: BoundedExecutor,
     ) -> None:
         self.bounded_executor = bounded_executor
         self.source = source
-        self.cache: MongoSnapshotCache = source.cache
+        self.cache = content_store
+        self.linked_data_reader = linked_data_reader
 
     def resolve(
         self,
@@ -74,8 +83,7 @@ class SnapshotResolver:
         import_map: Mapping[str, str] | None = None,
         allow_stale: bool = False,
         linked_data_policy: LinkedDataPolicy | None = None,
-        linked_data_reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse]
-        | None = None,
+        linked_data_reader: LinkedDataReader | None = None,
     ) -> SnapshotResolution:
         """Resolve each ref once; every file read uses that verified commit."""
         refs: dict[tuple[str, RefType, str], ResolvedRef] = {}
@@ -198,7 +206,7 @@ class SnapshotResolver:
         inputs: tuple[ModuleSource, ...],
         import_map: Mapping[str, str] | None,
         linked_data_policy: LinkedDataPolicy,
-        linked_data_reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse] | None,
+        linked_data_reader: LinkedDataReader | None,
     ) -> LinkedDataDiscovery:
         """Traverse external imports within one shared transport and time budget."""
         by_iri = {module.ontology_iri: module for module in inputs}
@@ -207,7 +215,7 @@ class SnapshotResolver:
         total_bytes = 0
         attempts = 0
         started = time.monotonic()
-        reader = linked_data_reader or fetch_http_rdf
+        reader = linked_data_reader or self.linked_data_reader
 
         def bounded_reader(url: str, policy: LinkedDataPolicy) -> HttpRdfResponse:
             nonlocal attempts, total_bytes

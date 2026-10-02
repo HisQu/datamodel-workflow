@@ -8,7 +8,7 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, Self
 
-from gta.completion import Message
+from datamodel_workflow.core.completion import Message
 from pydantic import Field, FiniteFloat, model_validator
 
 from ..corpus.config import CorpusSearchPolicy
@@ -16,7 +16,8 @@ from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.models import FrozenModel
 from .request_tools import MAX_TOOL_REPLY_BYTES
 from datamodel_workflow.core.source import SourceDocument
-from datamodel_workflow.generation.stages.modelling import duplicate_free_json_object
+from datamodel_workflow.corpus.sources import merge_evidence_sources
+from datamodel_workflow.ontology_design.proposals import duplicate_free_json_object
 
 
 class SearchHit(FrozenModel):
@@ -91,28 +92,6 @@ def search_arguments(
             code="search.limit_out_of_range",
         )
     return query, limit
-
-
-def merge_evidence_sources(
-    prepared: tuple[SourceDocument, ...],
-    discovered: tuple[SourceDocument, ...],
-) -> tuple[SourceDocument, ...]:
-    """Deduplicate exact rediscovery without changing primary-source ownership."""
-    by_id: dict[str, SourceDocument] = {}
-    by_document: dict[DocumentRef, SourceDocument] = {}
-    result: list[SourceDocument] = []
-    for source in (*prepared, *discovered):
-        existing = by_id.get(source.source_id) or by_document.get(source.document)
-        if existing is not None:
-            if existing != source:
-                raise IntegrityViolation(
-                    "search source alias or exact revision conflicts"
-                )
-            continue
-        by_id[source.source_id] = source
-        by_document[source.document] = source
-        result.append(source)
-    return tuple(result)
 
 
 class SearchSession:

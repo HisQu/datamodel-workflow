@@ -8,7 +8,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
-from ..generation.limits import (
+from datamodel_workflow.core.limits import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_REQUEST_TOKEN_BUDGET,
     DeadlineSeconds,

@@ -15,7 +15,7 @@ from ..generation.context import (
     WorkflowContextChoice,
 )
 from ..generation.prompts import PersonalPromptChoice
-from ..generation.limits import OutputChoice
+from datamodel_workflow.core.limits import OutputChoice
 from datamodel_workflow.core.text_references import ReferenceId
 from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.core.scopes import ThreadScope

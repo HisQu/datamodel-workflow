@@ -9,12 +9,12 @@ from hashlib import sha256
 import pytest
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.runtime.snapshot_content_cache import (
     AsyncSnapshotBlobs,
     MONGO_DOCUMENT_BUDGET,
-    SnapshotIntegrityError,
     frozen_blob_document,
 )
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.core.errors import InvalidRequest
 from tests.support.snapshots import cache, pinned
 

@@ -10,7 +10,7 @@ from .. import branch_storage
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
-from ..annotation_spans import infer_regest_annotation_spans
+from datamodel_workflow.annotation.spans import infer_regest_annotation_spans
 from ..api_models import (
     AnnotationAcceptRequest,
     AnnotationCopyDraftRequest,
@@ -31,7 +31,7 @@ from .annotation_responses import (
     SuccessResponse,
     SuccessMessageResponse,
 )
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 DB_NAME = branch_storage.DB_NAME
 

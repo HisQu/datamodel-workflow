@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.runtime.bounded_execution import run_bounded
+from datamodel_workflow.github_errors import SourceReadError
+
 
 import asyncio
 from collections.abc import Callable
@@ -15,12 +16,14 @@ from pymongo.errors import PyMongoError
 from ..auth import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.config import SnapshotCatalog
-from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
-from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
-from ..datamodel_snapshots.resolver import SnapshotResolution, SnapshotResolver
+from ..datamodel_snapshots.errors import SnapshotIntegrityError
+from ..runtime.snapshot_source import SnapshotSource
+from ..datamodel_snapshots.errors import SnapshotSourceError
+from ..datamodel_snapshots.resolver import SnapshotResolution
+from ..runtime.snapshots import snapshot_resolver
 from datamodel_workflow.core.errors import IntegrityViolation
 from .snapshot_responses import SnapshotView
-from .error_contracts import domain_errors, server_failure
+from datamodel_workflow.http_errors import domain_errors, server_failure
 
 
 def current_snapshot_response(result: SnapshotResolution) -> dict[str, Any]:
@@ -88,9 +91,7 @@ def create_snapshot_router(
         )
         try:
             result = await asyncio.to_thread(
-                SnapshotResolver(
-                    source_factory(), bounded_executor=run_bounded
-                ).resolve,
+                snapshot_resolver(source_factory()).resolve,
                 root_module_ids=selected.root_module_ids,
                 modules=selected.modules,
                 import_map=selected.import_map,
@@ -118,7 +119,7 @@ def create_snapshot_router(
                     "message": "The ontology source could not be read.",
                 },
             ) from error
-        except requests.RequestException as error:
+        except (requests.RequestException, SourceReadError) as error:
             raise HTTPException(
                 status_code=502,
                 detail={
@@ -149,7 +150,7 @@ def create_snapshot_router(
             catalog, project_id_configured, project_id, current_user
         )
         try:
-            resolver = SnapshotResolver(source_factory(), bounded_executor=run_bounded)
+            resolver = snapshot_resolver(source_factory())
             manifest = await asyncio.to_thread(
                 resolver.cache.get_manifest, closure_sha256
             )

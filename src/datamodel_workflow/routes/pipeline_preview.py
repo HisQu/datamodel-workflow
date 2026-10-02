@@ -1,6 +1,6 @@
 """Current harness view of the exact frozen generic preparation."""
 
-from datamodel_workflow.generation.token_accounting import estimated_request_tokens
+from datamodel_workflow.runtime.provider import estimated_request_tokens
 from datamodel_workflow.pipeline.catalogue import LEGACY_TASKS
 from datamodel_workflow.pipeline.context import render
 from datamodel_workflow.pipeline.models import PreparedRun

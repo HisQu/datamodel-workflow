@@ -6,7 +6,6 @@ from typing import Literal, Self
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .ontology_refs import OntologyVersionIdentity
-from .routes.ontology_responses import OntologyViewerModel as OntologyViewerModel
 
 
 def _coalesce_ontology_identity(

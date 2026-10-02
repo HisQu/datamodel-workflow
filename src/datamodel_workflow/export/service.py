@@ -17,10 +17,47 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from datamodel_workflow.core.scopes import ThreadScope
 from ..validation.models import CQResult, CompetencyQuestion, ValidationPolicy
-from .graph_store import cq_result_facts
+from .cq_results import cq_result_facts
 from .models import ExportCommand, ExportGraph, ExportPackage, ExportProgress
-from .repository import ExportRepository
 from .projection import accepted_export_package, export_questions
+
+
+class ExportOperationJournal(Protocol):
+    """Record resumable export progress under the caller's owner/project scope."""
+
+    async def prepare(
+        self,
+        command: ExportCommand,
+        package: ExportPackage,
+        *,
+        destination_sha256: str,
+    ) -> ExportProgress: ...
+
+    async def command(self, operation_id: str, scope: ThreadScope) -> ExportCommand: ...
+
+    async def progress(
+        self, operation_id: str, scope: ThreadScope
+    ) -> ExportProgress: ...
+
+    async def graph_completed(
+        self, operation_id: str, scope: ThreadScope, graph_iri: str
+    ) -> None: ...
+
+    async def record_cqs(
+        self,
+        operation_id: str,
+        scope: ThreadScope,
+        results: tuple[dict[str, object], ...],
+    ) -> None: ...
+
+    async def complete(
+        self,
+        operation_id: str,
+        scope: ThreadScope,
+        *,
+        graph_count: int,
+        cq_results: tuple[dict[str, object], ...],
+    ) -> ExportProgress: ...
 
 
 class AcceptedLoader(Protocol):
@@ -53,7 +90,7 @@ DestinationResolver = Callable[[str, ThreadScope], ExportDestination]
 class ExportService:
     def __init__(
         self,
-        repository: ExportRepository,
+        repository: ExportOperationJournal,
         *,
         load_accepted: AcceptedLoader,
         destination: DestinationResolver,

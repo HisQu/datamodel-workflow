@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.github_errors import SourceReadError
+
 from .ontology_responses import (
     OntologyPublicationResponse,
     OntologyMergePublishedResponse,
 )
-from .error_contracts import domain_errors, server_failure
+from datamodel_workflow.http_errors import domain_errors, server_failure
 
 import asyncio
 import logging
@@ -55,7 +57,7 @@ from ..ontology_file_manifest import (
 )
 from ..ontology_refs import OntologyVersionIdentity
 from ..application_settings import ApplicationSettings
-from ..datamodel_snapshots.source import SnapshotSourceError
+from ..datamodel_snapshots.errors import SnapshotSourceError
 from ..ontology_merge_review import (
     validate_generated_abox,
     validate_generated_tbox,
@@ -216,7 +218,7 @@ def prepare_ontology_file_release(
 def _publication_base(branch: str) -> str:
     try:
         return get_head_commit_sha(ONTOLOGY_REPO_NAME, branch)
-    except (SnapshotSourceError, requests.RequestException):
+    except (SnapshotSourceError, requests.RequestException, SourceReadError):
         raise HTTPException(
             409, "The current publication branch could not be verified."
         ) from None
@@ -403,7 +405,7 @@ def create_ontology_publication_router(
                 )
                 return OntologyPublicationResponse.model_validate(response)
 
-            except requests.RequestException as e:
+            except (requests.RequestException, SourceReadError) as e:
                 raise server_failure(e) from None
 
     @router.post(
@@ -533,7 +535,7 @@ def create_ontology_publication_router(
                 )
             except HTTPException:
                 raise
-            except requests.RequestException as exc:
+            except (requests.RequestException, SourceReadError) as exc:
                 raise server_failure(exc) from None
 
     return router

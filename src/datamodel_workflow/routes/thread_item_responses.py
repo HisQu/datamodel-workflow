@@ -14,7 +14,11 @@ from datamodel_workflow.core.errors import stored_data_errors
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from ..generation.context import SourceSection
-from ..generation.stages.modelling import PlanProposal, ModelProposal, CQProposal
+from datamodel_workflow.ontology_design.proposals import (
+    PlanProposal,
+    ModelProposal,
+    CQProposal,
+)
 from ..generation.modelling_inputs import ArtifactProposal
 from ..generation.modelling_output import CQChange
 from ..threads.context_models import (
@@ -27,17 +31,21 @@ from datamodel_workflow.core.scopes import AcceptedScope
 from ..threads.run_preview import SelectedAnnotationPreview, SelectedArtifactPreview
 from ..generation.modelling_inputs import SelectedCQs
 from ..threads.models import Status
-from gta.completion import ToolCall, Usage
-from datamodel_workflow.generation.context import AnnotationDraft
+from datamodel_workflow.core.completion import ToolCall, Usage
+from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.reports import StageReport as GenerationReport
 from ..generation.modelling_output import (
     DurableCandidate,
     DurableRound,
     AssistantSummary,
 )
-from ..generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from ..generation.stages.assessments import AssessedArtifact
-from ..generation.verification import VerificationArtifact
+from datamodel_workflow.ontology_design.artifacts import (
+    ABoxProposal,
+    SHACLProposal,
+    TBoxProposal,
+)
+from datamodel_workflow.ontology_design.assessments import AssessedArtifact
+from datamodel_workflow.ontology_design.verification import VerificationArtifact
 from ..extraction.models import ExtractionProposal
 from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from ..threads.item_bodies import StageReviewRequest

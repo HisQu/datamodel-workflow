@@ -55,6 +55,7 @@ from .routes.validation import create_validation_router
 from .runtime.pipeline import PipelineRuntime, build_pipeline_runtime
 from .runtime.inputs import CurrentCorpusAccess
 from .runtime.exports import export_service
+from .runtime.export_journal import ExportRepository
 from .export.service import ExportService
 from .export.config import ExportConfig
 from .application_settings import (
@@ -75,8 +76,11 @@ from .routes.connections import create_connections_router
 from .routes.model_catalog import create_model_catalog_router
 from .routes.runners import create_runners_router
 from .routes.profile_portrait import create_profile_portrait_router
-from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
-from .connections.usage import ConnectionUsageService
+from datamodel_workflow.runtime.connections import (
+    COLLECTION as CONNECTIONS_COLLECTION,
+    ConnectionService,
+)
+from datamodel_workflow.runtime.connection_usage import ConnectionUsageService
 from .runtime.credentials import (
     configured_provider_base_urls,
     installation_credentials,
@@ -84,7 +88,7 @@ from .runtime.credentials import (
 
 installed_provider_credentials = installation_credentials()
 from .runtime.runners import build_runner_service
-from .runners.service import RunnerService
+from datamodel_workflow.runtime.runner_service import RunnerService
 from .corpus.service import CorpusService
 from .runtime.corpus.repository import CorpusRepository
 from .runtime.corpus.imports.service import ImportService
@@ -127,7 +131,7 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
         await (await _pipeline_runtime()).store.ensure_indexes()
         await (await _runner_service()).ensure_indexes()
-        await (await _export_service()).repository.ensure_indexes()
+        await ExportRepository(await get_db(DB_NAME)).ensure_indexes()
         yield
     finally:
         close_sandbox()
@@ -241,7 +245,7 @@ def _publication_target() -> PublicationTarget | None:
     repository = application_settings.workflow.publication_repository
     if repository is None:
         return None
-    from .publishing.operations import MongoPublicationOperations
+    from .runtime.publication_operations import MongoPublicationOperations
     from .runtime.github_publisher import GitHubPublisher
 
     return PublicationTarget(

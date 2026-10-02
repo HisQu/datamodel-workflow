@@ -6,7 +6,7 @@ import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 from datamodel_workflow.routes.pipeline import RunRecipe

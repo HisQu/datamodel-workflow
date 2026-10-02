@@ -1,6 +1,7 @@
 """Rank generic accepted results against current authorized source revisions."""
 
 from __future__ import annotations
+from datamodel_workflow.runtime.example_index import load_document_index
 
 import asyncio
 import contextlib
@@ -19,21 +20,20 @@ from datamodel_workflow.application_settings import (
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.corpus.models import CorpusScope
-from datamodel_workflow.datamodel_snapshots.content_cache import AsyncSnapshotBlobs
+from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.generation.context import WorkflowContextChoice
-from datamodel_workflow.generation.examples import (
+from datamodel_workflow.knowledge.examples import (
     EXAMPLE_TASKS,
     AcceptedExampleGroup,
     AcceptedResultRevision,
     Example,
     ExampleTask,
     document_vector_id,
-    load_document_index,
 )
 from datamodel_workflow.generation.prompts import placeholders
 from datamodel_workflow.pipeline.context import ContextRequest
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.models import StepResult
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.steps.models import StepResult
 from .corpus.repository import CorpusRepository
 from .inputs import CurrentCorpusAccess, source_document
 

@@ -18,8 +18,8 @@ from datamodel_workflow.connections.models import (
     ConnectionUnavailable,
     CreateConnection,
 )
-from datamodel_workflow.connections.secrets import ConnectionKeyring
-from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.runtime.connection_secrets import ConnectionKeyring
+from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.routes.connections import create_connections_router
 
 pytest_plugins = ("tests.support.mongo",)

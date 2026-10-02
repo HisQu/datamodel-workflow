@@ -1,6 +1,7 @@
 """Read-only Linked Data dependencies share the immutable snapshot identity."""
 
 from __future__ import annotations
+from tests.support.snapshots import no_linked_data
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
@@ -12,20 +13,18 @@ from rdflib import OWL, RDF, URIRef
 from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.content_cache import (
-    MongoSnapshotCache,
-    SnapshotIntegrityError,
-)
-from datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse
+from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel_snapshots.ports import HttpRdfResponse
+from datamodel_workflow.datamodel_snapshots.ports import LinkedDataPolicy
 from datamodel_workflow.datamodel_snapshots.linked_data import (
     LinkedDataDiscovery,
     LinkedDataDocument,
-    LinkedDataPolicy,
     LinkedDataResolution,
 )
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
-from datamodel_workflow.datamodel_snapshots.source import ResolvedRef
+from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef
 from tests.support.snapshots import Collection
 
 
@@ -106,7 +105,12 @@ def test_disabled_policy_uses_current_manifest_and_dynamic_term_uses_no_catalog_
         f"<https://project.test/Local> a owl:Class; rdfs:subClassOf <{TERM}> .\n"
     ).encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
+    resolver = SnapshotResolver(
+        GitSource(store, own),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
+    )
     request = _request()
     baseline = resolver.resolve(root_module_ids=("own",), modules=(request,))
     assert baseline.build.manifest.schema_version == 2
@@ -170,7 +174,12 @@ def test_configured_document_source_changes_identity_and_replays_offline():
     ).encode()
     external = f"<{TERM}> a <http://www.w3.org/2002/07/owl#Class> .".encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
+    resolver = SnapshotResolver(
+        GitSource(store, own),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
+    )
     document_iri = "https://vocabulary.test/terms"
     source_url = "https://raw.example.org/exact/schema.rdf"
     policy = LinkedDataPolicy(
@@ -219,7 +228,12 @@ def test_transitive_imports_replay_offline_and_detect_blob_tampering():
         ).encode(),
     }
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
+    resolver = SnapshotResolver(
+        GitSource(store, own),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
+    )
     resolved = resolver.resolve(
         root_module_ids=("own",),
         modules=(_request(),),
@@ -307,7 +321,12 @@ def test_explicit_external_import_alias_is_frozen_for_offline_replay():
         f"<{IMPORT}> a owl:Ontology .\n"
     ).encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
+    resolver = SnapshotResolver(
+        GitSource(store, own),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
+    )
     policy = LinkedDataPolicy(enabled=True)
     catalog = SnapshotCatalog(
         root_module_ids=("own",),
@@ -355,7 +374,10 @@ def test_http_import_activates_only_reached_git_module_and_its_external_imports(
     ).encode()
     store = _store()
     resolver = SnapshotResolver(
-        GitSource(store, own, {"b.ttl": b, "c.ttl": c}), bounded_executor=run_bounded
+        GitSource(store, own, {"b.ttl": b, "c.ttl": c}),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     )
     requests = (
         _request(),

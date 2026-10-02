@@ -9,9 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.content_cache import (
-    MongoSnapshotCache,
-)
+from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
 
 
 class Collection:
@@ -63,7 +61,7 @@ def cached_resolver(sources):
     """Production offline reader with the shared in-memory Mongo contract fake."""
     from datamodel_workflow.runtime.bounded_execution import run_bounded
     from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-    from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+    from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 
     store = cache()
     for source in sources:
@@ -73,7 +71,10 @@ def cached_resolver(sources):
         raise AssertionError("frozen source reads must not fetch")
 
     return SnapshotResolver(
-        SnapshotSource(store, no_network), bounded_executor=run_bounded
+        SnapshotSource(store, no_network),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
     )
 
 
@@ -101,3 +102,7 @@ def catalog() -> SnapshotCatalog:
             ],
         }
     )
+
+
+def no_linked_data(url, policy):
+    raise AssertionError("linked data transport must be explicitly scripted")

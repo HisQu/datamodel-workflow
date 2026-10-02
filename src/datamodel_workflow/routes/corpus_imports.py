@@ -1,8 +1,7 @@
 """Bounded transport for one shared source-import review and activation flow."""
 
 import json
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from pathlib import PureWindowsPath
 from typing import Annotated, Any, Literal
 
@@ -24,7 +23,7 @@ from ..runtime.corpus_imports import read_installed_mongo
 from ..runtime.corpus.imports.scan import ScanService
 from ..runtime.corpus.imports.service import ImportService
 from ..corpus.models import valid_id
-from ..corpus.imports.readers import MongoReadError, MongoReader
+from ..corpus.imports.readers import MongoReader
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
 from ..runtime.corpus.repository import CorpusRepository
@@ -40,9 +39,11 @@ from .import_responses import (
     ScanPage,
     ScanView,
 )
-from .error_contracts import request_data_errors
+from datamodel_workflow.http_errors import request_data_errors
 from .request_body import bounded_request
 from .provenance import create_import_provenance_router
+
+from .corpus_errors import import_errors
 
 
 class MongoImportRequest(BaseModel):
@@ -76,29 +77,6 @@ class ScanStart(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     operation_id: str = Field(min_length=1, max_length=200)
     connection_id: str = Field(min_length=1, max_length=120)
-
-
-@contextmanager
-def import_errors() -> Iterator[None]:
-    # Reuse the source-revision conflict and validation contract.
-    from .corpus import source_errors
-
-    with source_errors():
-        try:
-            yield
-        except MongoReadError as error:
-            if error.kind in {"limit", "invalid_source"}:
-                raise InvalidRequest(
-                    "The installed source selection exceeds its limits or is invalid.",
-                    code="corpus.import.source_invalid",
-                ) from None
-            raise HTTPException(
-                503,
-                detail={
-                    "code": "import_source_unavailable",
-                    "message": "The installed source is unavailable; retry the same operation.",
-                },
-            ) from None
 
 
 def import_capabilities(config: CorpusImportConfig, may_edit: bool) -> dict[str, Any]:

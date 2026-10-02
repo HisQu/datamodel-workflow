@@ -4,13 +4,13 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from datamodel_workflow.connections.usage import (
+from datamodel_workflow.runtime.connection_usage import (
     UsageLimitExceeded,
     UsageReservation,
     _check_allowance,
     _reservation_tokens,
 )
-from datamodel_workflow.connections.usage_models import MAX_BSON_INTEGER
+from datamodel_workflow.core.usage import MAX_BSON_INTEGER
 from datamodel_workflow.core.errors import InvalidRequest
 
 

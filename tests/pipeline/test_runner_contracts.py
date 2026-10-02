@@ -7,12 +7,13 @@ from rdflib.namespace import DCTERMS, PROV, RDF
 from rdflib import Literal
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
-from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.runtime.provider import build_provider_execution
 from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.models import AutomationPolicy, HumanInput
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.pipeline.models import AutomationPolicy
+from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.pipeline.provenance import build_provenance
-from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from tests.pipeline.fixtures import (
@@ -46,7 +47,7 @@ async def test_ner_opa_pauses_resumes_and_accepts_with_provenance(count):
 
             ports = RunPorts(
                 REGISTRY,
-                ProviderExecution(service),
+                build_provider_execution(service),
                 StepServices(run_bounded, accept=accept_result),
                 save,
             )
@@ -115,7 +116,7 @@ async def test_failed_parse_retains_exchange_and_rejects_resume():
             saved.append(checkpoint)
 
         ports = RunPorts(
-            REGISTRY, ProviderExecution(service), StepServices(run_bounded), save
+            REGISTRY, build_provider_execution(service), StepServices(run_bounded), save
         )
         failed = await run(value, ports)
         assert failed.status == "invalid"
@@ -143,7 +144,7 @@ async def test_resume_rejects_modified_input_hash():
             pass
 
         ports = RunPorts(
-            REGISTRY, ProviderExecution(service), StepServices(run_bounded), save
+            REGISTRY, build_provider_execution(service), StepServices(run_bounded), save
         )
         paused = await run(value, ports)
         assert paused.status == "paused"
@@ -159,7 +160,7 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
     monkeypatch,
     calls,
 ):
-    from gta.completion import Message, ToolCall, Usage
+    from datamodel_workflow.core.completion import Message, ToolCall, Usage
     from datamodel_workflow.core.reports import Issue, StageReport
     from datamodel_workflow.generation.execution import StageExecution
     from datamodel_workflow.pipeline.models import Checkpoint
@@ -211,7 +212,9 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
 
     failed = await run(
         value,
-        RunPorts(REGISTRY, ProviderExecution(None), StepServices(run_bounded), save),
+        RunPorts(
+            REGISTRY, build_provider_execution(None), StepServices(run_bounded), save
+        ),
     )
     assert failed.status == "invalid"
     assert saved[0].turns == ()
@@ -241,7 +244,7 @@ async def test_run_deadline_bounds_computed_production_and_check(slow_phase):
     from datamodel_workflow.core.content_hash import json_sha256
     from datamodel_workflow.core.reports import StageReport
     from datamodel_workflow.pipeline.context import _input_facts
-    from datamodel_workflow.pipeline.registry import ResultCodec, StepRegistry
+    from datamodel_workflow.steps.registry import ResultCodec, StepRegistry
 
     class Output(BaseModel):
         value: str
@@ -276,7 +279,9 @@ async def test_run_deadline_bounds_computed_production_and_check(slow_phase):
 
     failed = await run(
         value,
-        RunPorts(registry, ProviderExecution(None), StepServices(run_bounded), save),
+        RunPorts(
+            registry, build_provider_execution(None), StepServices(run_bounded), save
+        ),
     )
     assert failed.status == "invalid" and len(saved) == 1
     assert saved[0].calls_used == 0

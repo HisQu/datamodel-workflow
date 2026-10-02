@@ -31,7 +31,7 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     context = RunContext(
         project_id="rg",
         actor=ActorRef(user_id="reader"),
-        configuration_sha256=configuration_sha256(settings),
+        configuration_sha256=configuration_sha256(settings.model_dump_json()),
         operation="ontology:read",
         datamodel=selector,
     )
@@ -41,16 +41,20 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     snapshot = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="c" * 64)
     with pytest.raises(InvalidRequest) as failure:
         read_ontology_files(
-            settings=settings,
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
             context=context.model_copy(update={"datamodel": snapshot}),
             fetch_file=fetch,
         )
     assert failure.value.code == "ontology.source.selector_required"
     fetch.assert_not_called()
     assert (
-        read_ontology_files(settings=settings, context=context, fetch_file=fetch)[
-            "success"
-        ]
+        read_ontology_files(
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            context=context,
+            fetch_file=fetch,
+        )["success"]
         is True
     )
     assert fetch.call_args_list[1].kwargs == {
@@ -59,7 +63,12 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     }
     fetch.side_effect = [("raw", "a" * 40, "b" * 40), ("processed", "c" * 40, "d" * 40)]
     with pytest.raises(IntegrityViolation) as failure:
-        read_ontology_files(settings=settings, context=context, fetch_file=fetch)
+        read_ontology_files(
+            project=settings.project,
+            configuration_hash=configuration_sha256(settings.model_dump_json()),
+            context=context,
+            fetch_file=fetch,
+        )
     assert failure.value.code == "integrity_violation"
 
 

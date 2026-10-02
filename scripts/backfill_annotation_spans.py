@@ -17,7 +17,7 @@ if str(REPO_ROOT / "src") not in sys.path:
 
 # Direct script invocation establishes the repository import path first.
 from datamodel_workflow.annotation_entities import normalize_subentry_entities  # noqa: E402
-from datamodel_workflow.annotation_spans import has_valid_annotation_span  # noqa: E402
+from datamodel_workflow.annotation.spans import has_valid_annotation_span  # noqa: E402
 
 logger = logging.getLogger(__name__)
 DEFAULT_DB_NAME = os.getenv("MONGO_DB", "UserData")

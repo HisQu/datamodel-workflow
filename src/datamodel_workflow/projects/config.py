@@ -21,7 +21,7 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_RAW,
 )
 from datamodel_workflow.core.context import SourcePath, StableId
-from ..connections.usage_models import ConnectionRoutingPolicy, ResourceUsagePolicy
+from datamodel_workflow.core.usage import ConnectionRoutingPolicy, ResourceUsagePolicy
 from ..corpus.config import CorpusPolicy
 from ..corpus.imports.config import CorpusImportConfig
 

@@ -11,7 +11,7 @@ from pydantic import Field, field_validator
 
 from ..generation.context import CompletionSelection, WorkflowContextChoice
 
-from ..generation.limits import OutputChoice
+from datamodel_workflow.core.limits import OutputChoice
 
 
 from ..generation.prompts import PersonalPromptChoice

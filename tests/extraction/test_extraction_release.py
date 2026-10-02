@@ -173,11 +173,8 @@ def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() ->
         RecordedAssertionArtifact,
         emit_assertion_provenance,
     )
-    from datamodel_workflow.corpus.mapping import (
-        MappingField,
-        MappingRecipe,
-        map_source,
-    )
+    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
+    from datamodel_workflow.steps.mapping import map_source
     from datamodel_workflow.provenance import (
         RecordedEvent,
         activity,

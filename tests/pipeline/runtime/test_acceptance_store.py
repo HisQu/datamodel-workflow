@@ -7,8 +7,8 @@ import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.generation.context import AnnotationDraft
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.annotation.models import AnnotationDraft
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_acceptance import PipelineAcceptance
 from tests.pipeline.fixtures import prepared
 

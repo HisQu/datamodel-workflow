@@ -25,7 +25,7 @@ from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, SourceRequest
 from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.export.repository import ExportRepository
+from datamodel_workflow.runtime.export_journal import ExportRepository
 from datamodel_workflow.export.service import DestinationResolver, ExportService
 from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.extraction.candidate import (
@@ -44,13 +44,14 @@ from datamodel_workflow.extraction.release import (
     verify_release,
     verify_publication_sources,
 )
-from datamodel_workflow.pipeline.models import PreparedRun, StepResult
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.pipeline.provenance import build_provenance
-from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.results import StoredResult
-from datamodel_workflow.pipeline.kinds.human import Decision, AcceptedRecord
-from datamodel_workflow.pipeline.kinds.extract import model_contract
-from datamodel_workflow.pipeline.kinds.context import OntologyContext
+from datamodel_workflow.steps.kinds.human import Decision, AcceptedRecord
+from datamodel_workflow.steps.kinds.extract import model_contract
+from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.rdf import RdfInput, canonical_rdf_input
 from datamodel_workflow.validation.datasets import (
     DatasetCheck,
@@ -61,7 +62,7 @@ from datamodel_workflow.validation.datasets import (
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from datamodel_workflow.generation.checks import contract_issues
+from datamodel_workflow.ontology_design.checks import contract_issues
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,

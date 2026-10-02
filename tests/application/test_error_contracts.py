@@ -9,7 +9,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     stored_data_errors,
 )
-from datamodel_workflow.routes.error_contracts import domain_errors, request_data_errors
+from datamodel_workflow.http_errors import domain_errors, request_data_errors
 
 
 class _CallerPayload(BaseModel):

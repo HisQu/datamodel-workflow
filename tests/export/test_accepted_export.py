@@ -25,12 +25,10 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     ResourceNotFound,
 )
-from datamodel_workflow.export.graph_store import (
-    GraphStoreConfig,
-    GraphStoreDestination,
-)
+from datamodel_workflow.export.config import GraphStoreConfig
+from datamodel_workflow.runtime.graph_store import GraphStoreDestination
 from datamodel_workflow.export.models import ExportCommand
-from datamodel_workflow.export.repository import ExportRepository
+from datamodel_workflow.runtime.export_journal import ExportRepository
 from datamodel_workflow.export.serialization import (
     export_archive,
     export_package,

@@ -7,12 +7,12 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.extraction.release import AcceptedExtractionRef
-from datamodel_workflow.generation.checking import DraftEditScope
-from datamodel_workflow.generation.execution import ProviderExecution
-from datamodel_workflow.pipeline.kinds.context import OntologyContext
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
-from datamodel_workflow.pipeline.models import HumanInput
-from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.runtime.provider import build_provider_execution
+from datamodel_workflow.steps.kinds.context import OntologyContext
+from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.steps.models import HumanInput
+from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.pipeline_acceptance import (
@@ -101,7 +101,7 @@ async def test_released_extraction_accepts_into_the_dataset_and_loads_for_export
         results, _ = build_result_resolver(store, REGISTRY, access)
         return RunPorts(
             REGISTRY,
-            ProviderExecution(scripted_service([proposal(document)])),
+            build_provider_execution(scripted_service([proposal(document)])),
             StepServices(
                 run_bounded,
                 result_check=results.checker(preparation.scope),

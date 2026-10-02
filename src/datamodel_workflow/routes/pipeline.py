@@ -10,11 +10,12 @@ from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.pipeline.models import HumanInput, PreparedRun
+from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.threads.pipeline import PipelineConflict, RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 
 class RunRecipe(PrepareCommand):

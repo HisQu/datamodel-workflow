@@ -5,12 +5,12 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import Credentials
 
-from datamodel_workflow.connections.usage import MeteredAdapter
+from datamodel_workflow.runtime.connection_usage import MeteredAdapter
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.runners.dispatch import RemoteCompletionAdapter
+from datamodel_workflow.runtime.runner_dispatch import RemoteCompletionAdapter
 from datamodel_workflow.runtime.pipeline import AccessCheckedAdapter, PipelineExecutor
 from datamodel_workflow.threads.pipeline import RecipeThread, RunNeedsInput
 from tests.pipeline.fixtures import SCOPE, Database, prepared
@@ -85,7 +85,7 @@ async def executor_ports(
 
 
 def chain(ports):
-    checked = ports.execution.service.adapter
+    checked = ports.execution.service.service.adapter
     assert isinstance(checked, AccessCheckedAdapter)
     assert isinstance(checked.adapter, MeteredAdapter)
     return checked.adapter
@@ -106,7 +106,7 @@ async def test_installation_route_is_rejected_unless_policy_allows_it():
         routes=("installation",),
         installation={"openai": Credentials(api_key="shared-key")},
     )
-    assert ports.execution.credentials.api_key == "shared-key"
+    assert ports.execution.service.credentials.api_key == "shared-key"
     assert chain(ports).connection_id == "installation"
     assert connections.calls == []
 
@@ -117,7 +117,7 @@ async def test_personal_route_uses_the_owners_exact_connection_and_meter():
         provider="openai", model="gpt-x", connection_id="personal-1"
     )
     ports, connections = await executor_ports(selection)
-    assert ports.execution.credentials.api_key == "owner-key"
+    assert ports.execution.service.credentials.api_key == "owner-key"
     assert connections.calls == [("owner", "personal-1", "openai")]
     metered = chain(ports)
     assert metered.usage is METER
@@ -145,7 +145,7 @@ async def test_local_route_dispatches_to_the_selected_device_without_keys():
     assert isinstance(remote, RemoteCompletionAdapter)
     assert remote.device_id == "device-1"
     assert (remote.context.owner_id, remote.context.claim_token) == ("owner", "claim")
-    assert ports.execution.credentials is None
+    assert ports.execution.service.credentials is None
     assert connections.calls == []
 
 

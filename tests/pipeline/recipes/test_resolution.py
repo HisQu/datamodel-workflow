@@ -20,7 +20,7 @@ from datamodel_workflow.pipeline.models import (
     RecipeStep,
 )
 from datamodel_workflow.pipeline.recipes import bundled_recipe, load_recipe, resolve
-from datamodel_workflow.pipeline.registry import (
+from datamodel_workflow.steps.registry import (
     InputPort,
     ResultCodec,
     StepRegistry,
@@ -143,7 +143,7 @@ def test_authored_yaml_supports_human_steps(source):
 
 
 def test_installed_recipes_resolve_through_same_registry(source):
-    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
 
     for name in (
         "annotation",
@@ -167,7 +167,7 @@ async def test_prepare_freezes_only_declared_context(source):
         segment_reference,
     )
     from datamodel_workflow.generation.context import CompletionSelection
-    from datamodel_workflow.generation.limits import RunLimits
+    from datamodel_workflow.core.limits import RunLimits
 
     reference = document_reference(
         project_id="project",
@@ -309,7 +309,7 @@ def test_only_authored_recipe_steps_are_loaded(source):
 
 def test_counted_example_markers_select_exact_prefix(registry):
     from datamodel_workflow.core.text_references import document_reference
-    from datamodel_workflow.generation.examples import (
+    from datamodel_workflow.knowledge.examples import (
         AcceptedExampleGroup,
         AcceptedResultRevision,
         Example,
@@ -413,7 +413,7 @@ async def test_recipe_applicability_limits_the_corpora_it_prepares_for(source, c
         segment_reference,
     )
     from datamodel_workflow.generation.context import CompletionSelection
-    from datamodel_workflow.generation.limits import RunLimits
+    from datamodel_workflow.core.limits import RunLimits
 
     recipe = load_recipe(
         "id: scoped\n"

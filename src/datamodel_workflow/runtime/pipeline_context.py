@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from gta.completion import Message, estimate_tokens
 from collections.abc import Mapping
 
 from pydantic import JsonValue
@@ -19,26 +20,29 @@ from datamodel_workflow.datamodel_snapshots.models import (
     ManifestModule,
     SnapshotManifest,
 )
+from datamodel_workflow.runtime.snapshots import snapshot_resolver
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
-from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
+from datamodel_workflow.ontology_design.checking import (
+    DraftEditScope,
+    EvidenceRequirements,
+)
 from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
 from datamodel_workflow.pipeline.context import ContextProvider, ContextRequest
-from datamodel_workflow.pipeline.kinds.context import (
+from datamodel_workflow.steps.kinds.context import (
     GuidelinesContext,
     InstructionContext,
     OntologyContext,
     SourcesContext,
 )
-from datamodel_workflow.pipeline.models import StepResult
+from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,
 )
 from datamodel_workflow.validation.identity import report_identity
-from .bounded_execution import run_bounded
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 
 
@@ -169,7 +173,7 @@ async def build_context(
         raise InvalidRequest(
             "Sources are outside the configured project", code="pipeline.source_scope"
         )
-    resolver = SnapshotResolver(get_snapshot_source(), bounded_executor=run_bounded)
+    resolver = snapshot_resolver(get_snapshot_source())
     released = _released_base(scope, bound_inputs or {})
     if released is not None:
         base, manifest, shape_modules, guidelines = released
@@ -190,6 +194,9 @@ async def build_context(
             base.modules,
             knowledge_config,
             token_budget=settings.workflow.context_token_budget,
+            token_counter=lambda text: (
+                estimate_tokens((Message(role="user", content=text),)).tokens
+            ),
             mode=context_choice.knowledge_mode if context_choice else "full",
             query_text=intent
             + "\n"
@@ -236,7 +243,7 @@ async def build_context(
         return ontology.model_dump(mode="json")
 
     async def guidelines_provider(request: ContextRequest) -> JsonValue:
-        from datamodel_workflow.generation.stages.annotate import (
+        from datamodel_workflow.annotation.parsing import (
             parse_annotation_guidelines,
         )
 

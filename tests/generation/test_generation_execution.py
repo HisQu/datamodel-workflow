@@ -2,35 +2,37 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.runtime.provider import (
+    build_provider_execution,
+    validate_selection,
+)
 
 import json
 import asyncio
 from dataclasses import dataclass, field
 
+from datamodel_workflow.runtime.provider import estimated_request_tokens
 import pytest
 from pydantic import ValidationError
 from gta.completion import (
+    Message as GTAMessage,
     CompletionResponse,
     CompletionService,
     Credentials,
-    Message,
     MockAdapter,
-    SessionState,
-    ToolCall,
     Usage,
     RetryPolicy,
     estimate_tokens,
 )
 from gta.completion.errors import RateLimitedError
 
+from datamodel_workflow.core.completion import Message, ToolCall, SessionState
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.execution import (
     RunBudget,
     ToolRuntime,
-    estimated_request_tokens,
     run_stage,
 )
 from datamodel_workflow.generation.request_tools import (
@@ -88,7 +90,7 @@ def feedback(_issues: tuple[Issue, ...]) -> str:
 
 
 def test_provider_execution_diagnostics_do_not_expose_transport_credentials() -> None:
-    execution = ProviderExecution(
+    execution = build_provider_execution(
         CompletionService(MockAdapter([])),
         Credentials(api_key="private-test-credential", base_url="https://private.test"),
     )
@@ -104,7 +106,7 @@ async def test_missing_finish_is_rejected_before_provider_use() -> None:
             Prepared(),
             evaluate=evaluate,
             feedback=feedback,
-            execution=ProviderExecution(CompletionService(adapter)),
+            execution=build_provider_execution(CompletionService(adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
     assert failure.value.code == ("recipe.finish_messages_required")
@@ -118,8 +120,10 @@ def response(
     state: SessionState | None = None,
 ) -> CompletionResponse:
     return CompletionResponse(
-        message=Message(
-            role="assistant", content=text, tool_calls=calls, provider_state=state
+        message=GTAMessage.model_validate_json(
+            Message(
+                role="assistant", content=text, tool_calls=calls, provider_state=state
+            ).model_dump_json()
         ),
         usage=Usage(input_tokens=4, output_tokens=3),
     )
@@ -138,12 +142,14 @@ def test_local_selection_requires_device_and_supported_provider() -> None:
         ("test", "device"),
         ("kisski", "device"),
     ):
-        with pytest.raises(ValidationError):
-            CompletionSelection(
-                provider=provider,
-                model="test" if provider == "test" else "model",
-                connection_mode="local",
-                connection_id=connection,
+        with pytest.raises(InvalidRequest):
+            validate_selection(
+                CompletionSelection(
+                    provider=provider,
+                    model="test" if provider == "test" else "model",
+                    connection_mode="local",
+                    connection_id=connection,
+                )
             )
 
 
@@ -171,7 +177,7 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(service),
+        execution=build_provider_execution(service),
     )
     assert result.report.valid
     request, credentials = service.requests[0]
@@ -183,7 +189,7 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(service),
+            execution=build_provider_execution(service),
         )
     assert failure.value.code == ("generation.temperature_unsupported")
     assert len(service.requests) == 1
@@ -197,7 +203,7 @@ async def test_rate_limit_after_validation_feedback_keeps_prior_response() -> No
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(
+        execution=build_provider_execution(
             CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
         ),
     )
@@ -219,14 +225,16 @@ async def test_rate_limit_after_tool_response_keeps_transcript_and_usage() -> No
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(
+        execution=build_provider_execution(
             CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
         ),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.output is None and not result.report.valid
     assert result.report.issues[0].code == "rate_limited"
-    assert result.transcript[-2].tool_calls == (call,)
+    assert tuple(item.model_dump() for item in result.transcript[-2].tool_calls) == (
+        call.model_dump(),
+    )
     assert result.transcript[-1].tool_call_id == "lookup"
     assert result.usage_by_call[0].output_tokens == 3
 
@@ -252,18 +260,20 @@ async def test_multi_call_round_answers_all_ids_and_preserves_native_state() -> 
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.output == "final" and result.report.valid
     assert len(adapter.requests) == 2
     second = adapter.requests[1]
-    assert second.messages[-3].tool_calls == calls
-    assert second.messages[-3].provider_state == state
+    assert tuple(call.model_dump() for call in second.messages[-3].tool_calls) == tuple(
+        call.model_dump() for call in calls
+    )
+    assert second.messages[-3].provider_state.model_dump() == state.model_dump()
     assert [message.tool_call_id for message in second.messages[-2:]] == ["a", "b"]
     assert json.loads(second.messages[-2].content or "")["label"] == "Petition"
     assert result.turns[0].assistant_message == result.transcript[-1]
-    assert result.transcript[-1].provider_state == state
+    assert result.transcript[-1].provider_state.model_dump() == state.model_dump()
     assert len(result.usage_by_call) == 2
     assert [usage.output_tokens for usage in result.usage_by_call] == [3, 3]
 
@@ -289,7 +299,7 @@ async def test_repeated_request_stops_after_one_finish_instruction() -> None:
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.report.valid and len(adapter.requests) == 3
@@ -324,7 +334,7 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.report.valid
@@ -367,7 +377,7 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(fatal_adapter)),
+            execution=build_provider_execution(CompletionService(fatal_adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
 
@@ -382,7 +392,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
     definitions_message = Message(
         role="system",
         content=json.dumps(
-            [item.to_dict() for item in definitions],
+            [item.model_dump(mode="json") for item in definitions],
             ensure_ascii=False,
             sort_keys=True,
         ),
@@ -407,7 +417,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert len(adapter.requests) == 1
@@ -434,7 +444,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(unexpected_adapter)),
+            execution=build_provider_execution(CompletionService(unexpected_adapter)),
         )
     assert failure.value.code == ("integrity_violation")
     assert len(unexpected_adapter.requests) == 1
@@ -448,7 +458,7 @@ async def test_no_tool_stage_keeps_feedback_and_final_fragment() -> None:
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
     )
     assert result.report.valid and len(result.turns) == 2
     assert adapter.requests[1].messages[-2].content == "invalid"
@@ -472,7 +482,7 @@ async def test_reused_native_tool_id_is_rejected_before_another_call() -> None:
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(adapter)),
+            execution=build_provider_execution(CompletionService(adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
     assert failure.value.code == ("integrity_violation")
@@ -498,7 +508,7 @@ async def test_tool_request_after_finish_instruction_returns_incomplete_once() -
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert len(adapter.requests) == 3
@@ -546,7 +556,7 @@ async def test_tool_definitions_count_toward_initial_request_budget() -> None:
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(adapter)),
+            execution=build_provider_execution(CompletionService(adapter)),
             tools=tools,
         )
     assert failure.value.code == ("generation.request_token_budget_exceeded")
@@ -570,7 +580,7 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(adapter)),
+            execution=build_provider_execution(CompletionService(adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
     assert failure.value.code == ("integrity_violation")
@@ -594,7 +604,7 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(oversized_id_adapter)),
+            execution=build_provider_execution(CompletionService(oversized_id_adapter)),
             tools=ToolRuntime(request_tool_context()),
         )
     assert failure.value.code == ("integrity_violation")
@@ -612,7 +622,7 @@ async def test_shared_run_budget_stops_later_stage_and_keeps_partial_draft() -> 
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(first_adapter)),
+        execution=build_provider_execution(CompletionService(first_adapter)),
         run_budget=budget,
     )
     assert first.output == "incomplete"
@@ -628,7 +638,7 @@ async def test_shared_run_budget_stops_later_stage_and_keeps_partial_draft() -> 
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(second_adapter)),
+        execution=build_provider_execution(CompletionService(second_adapter)),
         run_budget=budget,
     )
     assert second.output is None and not second.report.valid
@@ -651,7 +661,7 @@ async def test_shared_estimated_token_budget_includes_output_reserve() -> None:
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(first)),
+            execution=build_provider_execution(CompletionService(first)),
             run_budget=budget,
         )
     ).report.valid
@@ -661,7 +671,7 @@ async def test_shared_estimated_token_budget_includes_output_reserve() -> None:
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(second)),
+        execution=build_provider_execution(CompletionService(second)),
         run_budget=budget,
     )
     assert {issue.code for issue in blocked.report.issues} == {"run_budget_exceeded"}
@@ -698,7 +708,7 @@ async def test_owned_deadline_bounds_provider_await_and_reports_unknown_outcome(
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(SlowAdapter())),
+        execution=build_provider_execution(CompletionService(SlowAdapter())),
         run_budget=budget,
     )
     assert not result.report.valid and result.output is None
@@ -732,7 +742,7 @@ async def test_emulated_tool_block_is_normalized_only_by_gta() -> None:
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context(), tool_mode="emulated"),
     )
     assert result.report.valid
@@ -759,7 +769,7 @@ async def test_unsupported_cap_rejects_before_reservation_but_pinned_managed_est
             evaluate=evaluate,
             feedback=feedback,
             finish=FINISH_MESSAGES,
-            execution=ProviderExecution(CompletionService(untouched)),
+            execution=build_provider_execution(CompletionService(untouched)),
             run_budget=budget,
         )
     assert failure.value.code == ("generation.output_cap_unsupported")
@@ -770,7 +780,7 @@ async def test_unsupported_cap_rejects_before_reservation_but_pinned_managed_est
         evaluate=evaluate,
         feedback=feedback,
         finish=FINISH_MESSAGES,
-        execution=ProviderExecution(CompletionService(managed)),
+        execution=build_provider_execution(CompletionService(managed)),
         run_budget=budget,
     )
     assert result.report.valid and len(managed.requests) == 1
@@ -790,7 +800,7 @@ async def test_frozen_stage_call_limit_caps_correction_rounds(with_tools):
         Prepared(feedback_limit=8, max_provider_calls_per_stage=2),
         evaluate=evaluate,
         feedback=feedback,
-        execution=ProviderExecution(CompletionService(adapter)),
+        execution=build_provider_execution(CompletionService(adapter)),
         tools=ToolRuntime(request_tool_context()) if with_tools else None,
         finish=FINISH_MESSAGES,
     )

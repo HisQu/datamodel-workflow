@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
 
-from gta.completion import ToolDefinition
+from datamodel_workflow.core.completion import ToolDefinition
 
 from ..corpus.config import CorpusSearchPolicy
 from datamodel_workflow.core.errors import InvalidRequest
@@ -19,7 +19,11 @@ from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
 from datamodel_workflow.core.text_references import require_document_text
 from ..validation.models import CompetencyQuestion
-from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
+from datamodel_workflow.knowledge.examples import (
+    EXAMPLE_TASKS,
+    AcceptedExampleGroup,
+    ExampleTask,
+)
 from datamodel_workflow.core.source import SourceDocument
 
 

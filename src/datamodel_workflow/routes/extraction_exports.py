@@ -14,7 +14,7 @@ from ..export.service import ExportService
 from ..extraction.release import AcceptedExtractionRef, ReleaseModel
 from datamodel_workflow.core.text_references import ReferenceId
 from datamodel_workflow.core.scopes import ThreadScope
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 
 
 class StartExport(ReleaseModel):

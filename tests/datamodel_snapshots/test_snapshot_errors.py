@@ -8,7 +8,7 @@ from pymongo.errors import PyMongoError
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_current_user
-from datamodel_workflow.datamodel_snapshots.content_cache import SnapshotIntegrityError
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,

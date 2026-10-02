@@ -1,7 +1,6 @@
 """Authenticated source revision transport; scope comes only from installation config."""
 
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,12 +13,10 @@ from ..corpus.derivatives import (
     LINES_RECIPE,
 )
 from ..corpus.imports.config import CorpusImportConfig
-from ..corpus.models import CorpusReadAccessDenied, SourceConflict, valid_id
+from ..corpus.models import CorpusReadAccessDenied, valid_id
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..runtime.corpus.repository import CorpusRepository
-from ..corpus.models import CorpusUnavailable
-from ..runtime.corpus.errors import corpus_storage_errors
 from datamodel_workflow.core.errors import ResourceNotFound
 from .corpus_responses import (
     DerivativePage,
@@ -30,8 +27,9 @@ from .corpus_responses import (
     SourcePreview,
     SourceView,
 )
-from .error_contracts import domain_errors
 from .provenance import create_source_provenance_router
+
+from .corpus_errors import source_errors
 
 
 class SourceEdit(BaseModel):
@@ -86,34 +84,6 @@ class DerivativeSave(DerivativeRequest):
     @classmethod
     def valid_reason(cls, value: str) -> str:
         return valid_id(value, "review reason", maximum=2000)
-
-
-@contextmanager
-def source_errors() -> Iterator[None]:
-    with domain_errors():
-        try:
-            with corpus_storage_errors():
-                yield
-        except SourceConflict as error:
-            raise HTTPException(
-                409,
-                detail=jsonable_encoder(
-                    {
-                        "code": "source_conflict",
-                        "message": "The source changed; refresh and retry.",
-                        "current": error.current,
-                        "candidate": error.candidate,
-                    }
-                ),
-            ) from None
-        except (CorpusUnavailable, TimeoutError):
-            raise HTTPException(
-                503,
-                detail={
-                    "code": "source_unavailable",
-                    "message": "Source temporarily unavailable; retry the same operation.",
-                },
-            ) from None
 
 
 def create_corpus_router(

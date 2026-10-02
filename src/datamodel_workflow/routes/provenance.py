@@ -117,7 +117,7 @@ def create_source_provenance_router(
         Awaitable[SourceView],
     ],
 ) -> APIRouter:
-    from .corpus import source_errors
+    from .corpus_errors import source_errors
 
     router = APIRouter()
 
@@ -146,7 +146,7 @@ def create_import_provenance_router(
     ],
     importer: Callable[..., Any],
 ) -> APIRouter:
-    from .corpus_imports import import_errors
+    from .corpus_errors import import_errors
 
     router = APIRouter()
 

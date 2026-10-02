@@ -19,7 +19,7 @@ from ..profile_portrait import (
     PortraitPolicy,
     normalize_portrait,
 )
-from .error_contracts import domain_errors
+from datamodel_workflow.http_errors import domain_errors
 from .request_body import bounded_request
 
 
