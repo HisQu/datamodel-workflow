@@ -401,6 +401,48 @@ StepSpec
 
 ---
 
+## 8a. Owners outside DMW
+
+**Decided by Johannes on 2026-10-02.** Some concerns belong to a separately owned
+project. DMW states what it needs and uses that project's interface. It does not
+re-implement, hard-code or work around the other project's mechanics.
+
+| Owner | Owns | DMW owns |
+|---|---|---|
+| **GTA** (model providers) | provider adapters and choosing the adapter for a provider; transport policy: per-attempt timeouts, retries and backoff on transient errors, rate-limit handling, concurrency; model facts: capabilities, context and output limits, recommended sampling, latency class; typed provider errors | budgets: run and stage deadlines, call and token limits; requested generation settings, such as temperature for a structured-output step; how a typed provider error changes the run |
+| **OWL-RS store** | SHACL, query and reasoning execution; accepted-graph storage | frozen inputs, reviewed-answer comparison, decisions and provenance (see the store boundary in WorkOrder §9) |
+| **DMW Connect** (in this repository) | dispatch to a user's local runner and its completion deadline | (DMW is the owner) |
+
+**The GTA interface:**
+- DMW asks GTA for a completion service by provider, connection mode, credentials
+  and an optional policy override. DMW never imports a concrete adapter class.
+- Every call carries the remaining deadline of its stage or run. GTA fits its attempts,
+  per-attempt timeouts and backoff inside that deadline and never exceeds it.
+- When a run leaves a generation setting open, GTA applies the model's default. The run
+  records which value was used, so a later run can repeat it.
+- Settings that change a run's result (model, temperature, output cap) are frozen into
+  the prepared run. Transport settings (timeouts, retries) are not part of a run's
+  identity.
+
+**Must hold:**
+- no timeout, retry, backoff or concurrency number for a model provider in DMW code;
+  `runtime` passes GTA's policy through and does not build `RetryPolicy` itself
+- DMW never retries a provider call on its own; the worker may retry a whole run
+- the run deadline in the run loop stays as DMW's backstop, but it is also passed to GTA
+- when GTA lacks something DMW needs, write the requirement for GTA (in the PR
+  description and under WorkOrder §9 Proposals) and bump the pinned GTA commit when it
+  lands. Do not patch around it in DMW and do not change GTA from this repository.
+
+**Known gaps (2026-10-02):**
+- GTA's API adapters hard-code a 60 s per-call timeout, and its retry policy defaults
+  to 60 s. KISSKI reasoning models and long `model` steps exceed this.
+- GTA's new completion layer no longer applies KISSKI's per-model sampling defaults.
+- `runtime/pipeline.py` picks adapter classes and builds `RetryPolicy()` for API routes.
+
+Close these after GTA delivers the interface above.
+
+---
+
 ## 9. Changing these contracts
 
 You may find a better design. Write it as a short proposal: what changes, why, and what
