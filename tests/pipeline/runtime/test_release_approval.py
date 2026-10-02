@@ -5,6 +5,7 @@ from importlib import resources
 import pytest
 
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
@@ -49,6 +50,17 @@ def pilot_recipe():
 
 
 async def reviewed_pilot(database, release, decision="accept"):
+    await database["extraction_releases"].insert_one(
+        {
+            "_id": release.release_sha256,
+            "release_sha256": release.release_sha256,
+            "result_sha256": json_sha256(release.model_dump(mode="json")),
+            "project_id": release.project_id,
+            "owner_id": release.owner_id,
+            "branch": release.branch,
+            "envelope": release.model_dump_json(),
+        }
+    )
     document = extraction_source()
     run = await prepared(
         REGISTRY,
@@ -207,7 +219,7 @@ async def test_reviewed_pilot_becomes_one_immutable_release(disposable_mongo):
             **{**approve, "review": REVIEW.model_copy(update={"rationale": "Other"})},
         )
     assert failure.value.code == "pipeline.release_conflict"
-    assert await disposable_mongo["extraction_releases"].count_documents({}) == 1
+    assert await disposable_mongo["extraction_releases"].count_documents({}) == 2
     # The pilot itself stays a draft: nothing was accepted into a dataset.
     assert await disposable_mongo["accepted_results"].count_documents({}) == 0
 
@@ -235,4 +247,4 @@ async def test_a_rejected_pilot_result_cannot_back_a_release(disposable_mongo):
             review=REVIEW,
         )
     assert failure.value.code == "pipeline.pilot_review"
-    assert await disposable_mongo["extraction_releases"].count_documents({}) == 0
+    assert await disposable_mongo["extraction_releases"].count_documents({}) == 1

@@ -19,6 +19,7 @@ class StoredResult:
     scope: ThreadScope
     snapshot_sha256: str
     documents: tuple[DocumentRef, ...]
+    authorized_consumer_scope: ThreadScope | None = None
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,9 @@ class ResultResolver:
         documents: tuple[DocumentRef, ...] | None = None,
     ) -> StepResult:
         loaded = await self.ports.read(reference, scope)
-        if loaded.scope != scope:
+        if loaded.scope.project_id != scope.project_id or (
+            loaded.scope != scope and loaded.authorized_consumer_scope != scope
+        ):
             raise InvalidRequest(
                 "Saved result is outside the consumer scope",
                 code="pipeline.result_scope",

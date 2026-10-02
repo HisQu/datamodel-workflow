@@ -6,11 +6,13 @@ import json
 
 from typing import Any
 from pydantic import TypeAdapter, ValidationError
+from pydantic_settings import SettingsError
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.extraction.release import AcceptedExtraction
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
+from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.runtime.pipeline_release import (
     DatasetReview,
     ExtractionAcceptance,
@@ -40,11 +42,30 @@ def build_result_resolver(
     ) -> None:
         await access.require_frozen_sources(scope.owner_id, documents)
 
+    async def readonly_sources(
+        scope: ThreadScope, documents: tuple[DocumentRef, ...]
+    ) -> None:
+        await access.require_readonly_sources(scope.owner_id, documents)
+
+    def sharing_enabled() -> bool:
+        try:
+            return bool(
+                access.settings
+                and access.settings.current().workflow.result_sharing_enabled
+            )
+        except (SettingsError, ValidationError):
+            return False
+
     async def load_release(reference: ArtifactRef, scope: ThreadScope) -> StoredResult:
         return await release.load_result(reference, scope)
 
     results = PipelineResults(
-        store, registry, check_sources, external_loaders={"release": load_release}
+        store,
+        registry,
+        check_sources,
+        external_loaders={"release": load_release},
+        grants=ResultGrants(store.database, is_enabled=sharing_enabled),
+        readonly_sources=readonly_sources,
     )
     release = PipelineRelease(
         store.database, results, run_bounded, settings=access.settings

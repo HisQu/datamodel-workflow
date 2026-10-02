@@ -3,6 +3,7 @@
 import pytest
 
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
@@ -44,6 +45,7 @@ async def test_released_extraction_accepts_into_the_dataset_and_loads_for_export
         {
             "_id": release.release_sha256,
             "release_sha256": release.release_sha256,
+            "result_sha256": json_sha256(release.model_dump(mode="json")),
             "project_id": release.project_id,
             "owner_id": release.owner_id,
             "branch": release.branch,

@@ -81,6 +81,7 @@ class WorkflowConfig(BaseModel):
         default=None,
         pattern=r"^HisQu/[A-Za-z0-9_][A-Za-z0-9_.-]*$",
     )
+    result_sharing_enabled: bool = False
     max_examples: int = Field(default=5, ge=1, le=MAX_ACCEPTED_EXAMPLES)
     example_candidate_limit: int = Field(default=1000, ge=1, le=10000)
 

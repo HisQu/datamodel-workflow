@@ -277,9 +277,7 @@ class PipelineWorker:
                 actor_id=value.actor_id,
             )
 
-        try:
-            ports = await self.ports(prepared, current, checkpoint)
-        except RunNeedsInput as error:
+        async def needs_input(error: RunNeedsInput) -> RunResult:
             await self.store.append(
                 current,
                 StatusBody(status="draft", reason=error.reason),
@@ -287,8 +285,15 @@ class PipelineWorker:
                 changes={"status": "draft", "claim_token": None},
             )
             return RunResult(
-                run_id=prepared.run_id, status="invalid", checkpoints=resume
+                run_id=prepared.run_id,
+                status="invalid",
+                checkpoints=await self.store.checkpoints(current),
             )
+
+        try:
+            ports = await self.ports(prepared, current, checkpoint)
+        except RunNeedsInput as error:
+            return await needs_input(error)
         human = {}
         for item in current.items:
             if isinstance(item.body, HumanBody) and item.body.run_id == prepared.run_id:
@@ -300,6 +305,8 @@ class PipelineWorker:
                 human.update({value.step_id: value for value in item.body.inputs})
         try:
             outcome = await run(prepared, ports, resume=resume, human_inputs=human)
+        except RunNeedsInput as error:
+            return await needs_input(error)
         finally:
             if ports.execution.service is not None:
                 await ports.execution.service.__aexit__(None, None, None)

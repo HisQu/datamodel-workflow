@@ -39,6 +39,11 @@ from datamodel_workflow.pipeline.results import (
 from datamodel_workflow.threads.pipeline import CheckpointBody, PreparedBody
 
 from .pipeline_storage import PipelineStore
+from .result_grants import ResultGrants
+from datamodel_workflow.pipeline.result_grants import (
+    ResultGrant,
+    ResultGrantUnavailable,
+)
 
 
 def frozen_source_references(prepared: PreparedRun) -> tuple[DocumentRef, ...]:
@@ -89,9 +94,17 @@ class PipelineResults:
             str, Callable[[ArtifactRef, ThreadScope], Awaitable[StoredResult]]
         ]
         | None = None,
+        *,
+        grants: ResultGrants | None = None,
+        readonly_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ]
+        | None = None,
     ) -> None:
         self.store, self.registry, self.check_sources = store, registry, check_sources
         self.external_loaders = external_loaders or {}
+        self.grants = grants
+        self.readonly_sources = readonly_sources or check_sources
         self.resolver = ResultResolver(
             registry, ResultPorts(self.lookup, check_sources)
         )
@@ -133,7 +146,10 @@ class PipelineResults:
         *,
         check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
         | None = None,
+        _path: tuple[ArtifactRef, ...] = (),
     ) -> RecordedResult:
+        if reference in _path:
+            raise IntegrityViolation("Recorded result inputs contain a cycle")
         origin = reference.origin
         if origin is None:
             raise InvalidRequest(
@@ -190,15 +206,12 @@ class PipelineResults:
             prefix,
         )
 
-        references = tuple(
-            dict.fromkeys(
-                (
-                    *frozen_source_references(prepared),
-                    *(source.document for source in self.discovered_sources(recorded)),
-                )
-            )
+        await (check_sources or self.check_sources)(
+            scope, self.source_references(recorded)
         )
-        await (check_sources or self.check_sources)(scope, references)
+        await self.check_bound_results(
+            prepared, check_sources=check_sources, _path=(*_path, reference)
+        )
         return recorded
 
     async def lookup(
@@ -208,6 +221,7 @@ class PipelineResults:
         *,
         check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
         | None = None,
+        _path: tuple[ArtifactRef, ...] = (),
     ) -> StoredResult:
         if reference.origin is None:
             loader = self.external_loaders.get(reference.kind)
@@ -228,9 +242,76 @@ class PipelineResults:
             self.registry.codec(reference.kind).decode(loaded.result)
             await (check_sources or self.check_sources)(scope, loaded.documents)
             return loaded
-        return (
-            await self.recorded(reference, scope, check_sources=check_sources)
-        ).stored
+        try:
+            return (
+                await self.recorded(
+                    reference, scope, check_sources=check_sources, _path=_path
+                )
+            ).stored
+        except ResourceNotFound:
+            if self.grants is None or not self.grants.enabled:
+                raise ResultGrantUnavailable(
+                    "Exact result grant does not exist"
+                ) from None
+        grant = await self.grants.require(reference, scope)
+        recorded = await self.recorded(
+            reference, grant.producer, check_sources=self.readonly_sources, _path=_path
+        )
+        await self.readonly_sources(scope, self.source_references(recorded))
+        # Re-read after authority/source I/O; a revocation never becomes a frozen permission.
+        await self.grants.require(reference, scope)
+        return replace(recorded.stored, authorized_consumer_scope=scope)
+
+    def source_references(
+        self, recorded: RecordedResult | RecordedRun
+    ) -> tuple[DocumentRef, ...]:
+        return tuple(
+            dict.fromkeys(
+                (
+                    *frozen_source_references(recorded.prepared),
+                    *(source.document for source in self.discovered_sources(recorded)),
+                )
+            )
+        )
+
+    async def grant_result(
+        self, grant: ResultGrant, producer: ThreadScope
+    ) -> ResultGrant:
+        if grant.producer != producer or grant.revoked:
+            raise InvalidRequest(
+                "Only the producer can grant an exact result",
+                code="pipeline.grant_owner",
+            )
+        if self.grants is None:
+            raise InvalidRequest(
+                "Result sharing is disabled", code="pipeline.grant_disabled"
+            )
+        self.grants.require_enabled()
+        recorded = await self.recorded(
+            grant.reference, producer, check_sources=self.readonly_sources
+        )
+        await self.readonly_sources(grant.recipient, self.source_references(recorded))
+        return await self.grants.save(grant)
+
+    async def check_bound_results(
+        self,
+        prepared: PreparedRun,
+        *,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
+        _path: tuple[ArtifactRef, ...] = (),
+    ) -> None:
+        for bound in prepared.bound_inputs.values():
+            loaded = await self.lookup(
+                bound.reference,
+                prepared.scope,
+                check_sources=check_sources,
+                _path=_path,
+            )
+            if loaded.result != bound:
+                raise IntegrityViolation(
+                    "Frozen input differs from its recorded authority"
+                )
 
     async def recording(
         self,
@@ -260,19 +341,8 @@ class PipelineResults:
             prepared=prepared, checkpoints=await self.store.checkpoints(historical)
         )
         verified_recorded_results(recorded, self.registry)
-        references = (
-            *frozen_source_references(prepared),
-            *(source.document for source in self.discovered_sources(recorded)),
-        )
-        await check_sources(scope, tuple(dict.fromkeys(references)))
-        for result in prepared.bound_inputs.values():
-            stored = await self.lookup(
-                result.reference, scope, check_sources=check_sources
-            )
-            if stored.result != result:
-                raise IntegrityViolation(
-                    "Frozen input differs from its recorded authority"
-                )
+        await check_sources(scope, self.source_references(recorded))
+        await self.check_bound_results(prepared, check_sources=check_sources)
         return recorded.model_copy(
             update={
                 "checkpoints": tuple(
@@ -295,7 +365,6 @@ class PipelineResults:
         lineage = result_lineage(
             RecordedRun(prepared=recorded.prepared, checkpoints=recorded.checkpoints)
         )
-        await self._check_recorded_inputs(recorded, check_sources)
         return lineage
 
     async def history(
@@ -308,29 +377,12 @@ class PipelineResults:
         ],
     ) -> RecordedRun:
         recorded = await self.recorded(reference, scope, check_sources=check_sources)
-        await self._check_recorded_inputs(recorded, check_sources)
         return RecordedRun(
             prepared=recorded.prepared,
             checkpoints=tuple(
                 portable_checkpoint(item) for item in recorded.checkpoints
             ),
         )
-
-    async def _check_recorded_inputs(
-        self,
-        recorded: RecordedResult,
-        check_sources: Callable[
-            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
-        ],
-    ) -> None:
-        for result in recorded.prepared.bound_inputs.values():
-            stored = await self.lookup(
-                result.reference, recorded.prepared.scope, check_sources=check_sources
-            )
-            if stored.result != result:
-                raise IntegrityViolation(
-                    "Frozen input differs from its recorded authority"
-                )
 
     async def lookup_selector(
         self, selector: ResultSelector, scope: ThreadScope

@@ -32,6 +32,8 @@ from datamodel_workflow.runtime.connection_usage import (
 )
 from datamodel_workflow.core.usage import UsageContext
 from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.pipeline.result_grants import ResultGrantUnavailable
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
@@ -727,8 +729,19 @@ class PipelineExecutor:
                 "Pipeline database is unavailable", code="pipeline.database"
             )
         references = frozen_source_references(prepared)
+        results, _ = build_result_resolver(
+            PipelineStore(database), self.registry, self.access
+        )
 
         async def check_access() -> None:
+            try:
+                await results.check_bound_results(prepared)
+            except (ResultGrantUnavailable, CorpusReadAccessDenied) as error:
+                raise RunNeedsInput("result_unavailable") from error
+            except InvalidRequest as error:
+                if error.code != "pipeline.grant_disabled":
+                    raise
+                raise RunNeedsInput("result_unavailable") from error
             await self.access.require_frozen_sources(
                 thread.owner_id, (*references, *tool_builder.discovered)
             )
@@ -765,9 +778,6 @@ class PipelineExecutor:
                 raise RunNeedsInput("connection_unavailable") from error
             except RunnerNotReady as error:
                 raise RunNeedsInput("runner_unavailable") from error
-        results, _ = build_result_resolver(
-            PipelineStore(database), self.registry, self.access
-        )
         return RunPorts(
             self.registry,
             build_provider_execution(service, credentials, check_access),

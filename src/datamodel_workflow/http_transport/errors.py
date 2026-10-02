@@ -144,7 +144,7 @@ def map_domain_error(error: Exception) -> HTTPException | None:
         return HTTPException(
             403,
             detail={
-                "code": "corpus_read_denied",
+                "code": error.code,
                 "message": "Corpus read access denied.",
             },
         )

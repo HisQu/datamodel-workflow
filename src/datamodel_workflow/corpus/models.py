@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import ClassVar
 
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.errors import InvalidRequest
@@ -115,6 +116,8 @@ class SourceConflict(RuntimeError):
 
 class CorpusReadAccessDenied(RuntimeError):
     """The current installation no longer permits this owner to read run sources."""
+
+    code: ClassVar[str] = "corpus_read_denied"
 
 
 class CorpusUnavailable(RuntimeError):
