@@ -1,11 +1,12 @@
 # Refactor status
 
-[WorkOrder](WorkOrder.md) owns the phase order; [Contracts](Contracts.md) and the [plan](refactor_plan.md) define the target. Every criterion below is one of: **met** (works and a current test covers it), **waiting** for a named person or input, or **Later** ([WorkOrder §10](WorkOrder.md#10-later-ideas-kept-not-part-of-the-core)). "Johannes" here includes his real-model test in Phase 5.
+[WorkOrder](WorkOrder.md) owns the phase order; [Contracts](Contracts.md) and the [plan](refactor_plan.md) define the target. Every criterion below is one of: **ready for independent re-check**, **waiting** for a named person or input, or **Later** ([WorkOrder §10](WorkOrder.md#10-later-ideas-kept-not-part-of-the-core)). "Johannes" here includes his real-model test in Phase 5.
 
 ## Where the core stands
 
-- **One pipeline (M1–M3).** Every workflow is a recipe run by one prepared run and one loop: annotation, NER & OPA, CQ & SHACL (with `verify_abox`), released extraction (with `verify_abox`), rule-based `map`. A batch is the same recipe over many documents. Human review, edit, decide and accept are steps with provenance. The worker and all thread, run, batch, release, acceptance, publication, export and provenance routes use only this core. The old per-workflow middle is deleted.
-- **Size.** Backend statements fell from 29,271 to about 22,300, and test statements from 31,812 to about 16,300 (same counting method). Sibling import cycles fell from 156 to 23.
+- **One pipeline (M1–M3).** The implementation is ready for independent re-check against the recipe, run, batch, human-step and deletion criteria.
+- **Size and boundaries.** Backend statements are 22,717 versus 29,271 before the core rewrite. Package cycles and upward layer imports are both zero, with empty baselines. Capabilities and steps use explicit ports; concrete implementations live in runtime. The remaining 39 adapter exceptions are in retained HTTP, authentication and CLI code, so the runtime-only contract is not fully closed.
+- **Review corrections.** Stage call limits, complete recorded exchanges, recipe automation, generic saved-result selection, usable compaction and current annotation acceptance are ready for independent re-check. Local verification passes: 1,456 offline tests, 144 disposable Mongo tests (four real-store skips), 384 frontend tests, and strict types, lint, format, complexity and API checks.
 - **Proof.** Scripted-provider tests run NER & OPA on one document and as a batch of three through the same code. The run pauses at review, resumes without repeating a model call, and ends in an accepted result with provenance. Integration tests against a disposable MongoDB cover acceptance, batch enqueue, claims, recovery, continuation and released extraction through to the export loader.
 - **Not yet shown.** Real-model quality, the real frontend, real stores and accounts. These wait for the people named below.
 
@@ -13,17 +14,17 @@
 
 | Delivery | State |
 |---|---|
-| D1: generate, correct, review | Core met; waiting for Johannes's real-model and historian review |
-| D2: compose, reuse | Core met: one registry, context providers, prepared run, loop and result reuse |
-| D3: import, correct sources | Core met; lemma scope and the original-corpus scan are Later |
-| D4: release, batch, export | Core met; waiting for a reviewed Core release, real stores and the FCO mapping (Lotta) |
-| D5: personal connections | Core met; signed installers and macOS are Later (WP19) |
-| D6: generalise, remove replaced stacks | Single-pipeline deletion done; neutral naming is Later (WP23) |
+| D1: generate, correct, review | Ready for independent re-check; waiting for Johannes's real-model and historian review |
+| D2: compose, reuse | Ready for independent re-check: one registry, context providers, prepared run, loop and result reuse |
+| D3: import, correct sources | Ready for independent re-check; lemma scope and the original-corpus scan are Later |
+| D4: release, batch, export | Ready for independent re-check; waiting for a reviewed Core release, real stores and the FCO mapping (Lotta) |
+| D5: personal connections | Ready for independent re-check; signed installers and macOS are Later (WP19) |
+| D6: generalise, remove replaced stacks | Single-pipeline deletion is ready for independent re-check; neutral naming is Later (WP23) |
 | D7: pipeline notebook | The thread, pipeline and import screens are a test harness; waiting for Johannes and Patrick's design |
 
 ## Workpackages
 
-| WP | Met | Waiting (who) | Later |
+| WP | Ready for independent re-check | Waiting (who) | Later |
 |---|---|---|---|
 | [1](Workpackage1.md) | AC1 | AC2 which harness aliases survive (Johannes, Patrick); AC3 gold expectations (Johannes) | |
 | [2](Workpackage2.md) | AC1–AC6 | | |
@@ -39,7 +40,7 @@
 | [11](Workpackage11.md) | AC1–AC4, AC6–AC8 | AC5 held-out comparison (Johannes); AC9 in the real interface (Johannes, Patrick) | |
 | [12](Workpackage12.md) | AC1–AC6 | A real reviewed publication (Johannes) | |
 | [13](Workpackage13.md) | | AC1–AC6 delivered frontend (Johannes, Patrick) | |
-| [14](Workpackage14.md) | AC1, AC3 | AC2: continuation carries intent and sources, and earlier results are reused by explicit selection; whether decisions must carry over automatically (Johannes); AC4 measured session savings (Johannes) | |
+| [14](Workpackage14.md) | AC1–AC3: continuation carries compacted latest human instructions and explicitly selected `ArtifactRef`s; approval is not carried automatically | AC4 measured session savings (Johannes) | |
 | [15](Workpackage15.md) | AC1, AC2, AC4 | AC3 staging approval (Johannes, historians); AC5 rollback rehearsal (Johannes, Phase 5); AC6 interface scenario (Johannes, Patrick) | |
 | [16](Workpackage16.md) | AC2–AC4; AC1 with a non-RG fixture project | AC1 a real second project (Johannes) | |
 | [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |

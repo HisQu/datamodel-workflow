@@ -33,8 +33,7 @@ and send it back; fixes start from it.
 
 ## 2. The test set
 
-Use the 10 **development** records of the gold set (`tests/fixtures/evaluation/manifest.json`,
-`proposed_split`). Keep the 10 held-out records untouched for the comparison in WP11.
+Select 10 current RG records for this test and record the exact source revision for each. The proposed 10/10 split in `tests/fixtures/evaluation/manifest.json` does not select the records for this evaluation. Held-out selection and domain-quality expectations remain pending; keep the held-out set untouched until Johannes defines it for WP11.
 
 ## 3. Runs
 
@@ -63,9 +62,9 @@ never as 0.
 
 Copy this table once per run set (B, C) and fill one row per record.
 
-| Record | Model | Context | Calls | Input tokens | Output tokens | Cost (or unknown) | Valid checks? | Grade | Notes |
-|---|---|---|---|---|---|---|---|---|---|
-| | | full / ranked | | | | | yes / no | accept as is / minor edits / major edits / unacceptable | |
+| Record | Source revision | Thread/run ID | Model | Context | Calls | Input tokens | Output tokens | Cost (or unknown) | Valid checks? | Grade | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | | full / ranked | | | | | yes / no | accept as is / minor edits / major edits / unacceptable | |
 
 **Overall:**
 - Full vs ranked: which gave better models for the same records? Was ranked worth the

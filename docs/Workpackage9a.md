@@ -10,7 +10,7 @@ Provide a readable private inbox over existing thread and corpus owners. A discu
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [9.1 Threads, documents and conversations](refactor_plan.md#91-threads-documents-and-conversations); [9.2 Data model in MongoDB (D8)](refactor_plan.md#92-data-model-in-mongodb-d8); [9.4 API and frontend contract](refactor_plan.md#94-api-and-frontend-contract).
 
-Code owners and verification: [routes/threads.py](../src/datamodel_workflow/routes/threads.py), [frontend/src/components/threads](../frontend/src/components/threads), [tests/threads/test_thread_routes.py](../tests/threads/test_thread_routes.py).
+Code owners and verification: [routes/threads.py](../src/datamodel_workflow/routes/threads.py), [frontend/src/components/threads](../frontend/src/components/threads), [tests/pipeline/transport/test_routes.py](../tests/pipeline/transport/test_routes.py).
 
 ## Acceptance criteria
 

@@ -10,7 +10,7 @@ Retrieve eligible accepted examples through one ranking service and format them 
 
 [5.2 Embedding](refactor_plan.md#52-embedding); [6.1 One recipe](refactor_plan.md#61-one-recipe); [6.3 Prompts](refactor_plan.md#63-prompts); [7.3 Relevance ranking](refactor_plan.md#73-relevance-ranking).
 
-Code owners and verification: [generation/examples.py](../src/datamodel_workflow/generation/examples.py), [scripts/build_example_index.py](../scripts/build_example_index.py), [tests/generation/test_example_index.py](../tests/generation/test_example_index.py).
+Code owners and verification: [knowledge/examples.py](../src/datamodel_workflow/knowledge/examples.py), [runtime/example_index.py](../src/datamodel_workflow/runtime/example_index.py), [tests/generation/test_example_index.py](../tests/generation/test_example_index.py).
 
 ## Acceptance criteria
 

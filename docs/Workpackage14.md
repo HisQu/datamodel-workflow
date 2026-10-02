@@ -10,7 +10,7 @@ Continue discussions using the recorded transcript and immutable accepted work. 
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [5.1 GTA](refactor_plan.md#51-gta); [6.1 One recipe](refactor_plan.md#61-one-recipe); [9.1 Threads, documents and conversations](refactor_plan.md#91-threads-documents-and-conversations).
 
-Code owners and verification: [routes/thread_continuation.py](../src/datamodel_workflow/routes/thread_continuation.py), [threads/prepared.py](../src/datamodel_workflow/threads/prepared.py), [tests/providers](../tests/providers).
+Code owners and verification: [routes/threads.py](../src/datamodel_workflow/routes/threads.py), [threads/pipeline.py](../src/datamodel_workflow/threads/pipeline.py), [tests/providers](../tests/providers).
 
 ## Acceptance criteria
 

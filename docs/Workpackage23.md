@@ -10,7 +10,7 @@ Use neutral storage, API and vector identities without changing workflow meaning
 
 [3. Platform model](refactor_plan.md#3-platform-model); [5.2 Embedding](refactor_plan.md#52-embedding); [9.4 API and frontend contract](refactor_plan.md#94-api-and-frontend-contract).
 
-Code owners and verification: [corpus](../src/datamodel_workflow/corpus), [routes/regests.py](../src/datamodel_workflow/routes/regests.py), [generation/examples.py](../src/datamodel_workflow/generation/examples.py).
+Code owners and verification: [corpus](../src/datamodel_workflow/corpus), [routes/regests.py](../src/datamodel_workflow/routes/regests.py), [knowledge/examples.py](../src/datamodel_workflow/knowledge/examples.py), [runtime/example_index.py](../src/datamodel_workflow/runtime/example_index.py).
 
 ## Acceptance criteria
 

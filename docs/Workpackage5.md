@@ -10,7 +10,7 @@ Store append-only private discussions and exact draft/input revisions. Acceptanc
 
 [9.1 Threads, documents and conversations](refactor_plan.md#91-threads-documents-and-conversations); [9.2 Data model in MongoDB (D8)](refactor_plan.md#92-data-model-in-mongodb-d8); [3.4 Datamodel contracts: competency questions and shapes](refactor_plan.md#34-datamodel-contracts-competency-questions-and-shapes); [4.2 Provenance as part of the datamodel](refactor_plan.md#42-provenance-as-part-of-the-datamodel).
 
-Code owners and verification: [threads/models.py](../src/datamodel_workflow/threads/models.py), [threads/acceptance](../src/datamodel_workflow/threads/acceptance), [tests/threads](../tests/threads).
+Code owners and verification: [threads/models.py](../src/datamodel_workflow/threads/models.py), [runtime/pipeline_acceptance.py](../src/datamodel_workflow/runtime/pipeline_acceptance.py), [tests/threads](../tests/threads).
 
 ## Acceptance criteria
 

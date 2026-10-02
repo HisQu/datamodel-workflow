@@ -10,7 +10,7 @@ Record exact source and generation provenance and distinguish exploratory extrac
 
 [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction); [4.2 Provenance as part of the datamodel](refactor_plan.md#42-provenance-as-part-of-the-datamodel); [14.2 Open](refactor_plan.md#142-open); [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance).
 
-Code owners and verification: [extraction](../src/datamodel_workflow/extraction), [threads/extraction_releases.py](../src/datamodel_workflow/threads/extraction_releases.py), [provenance.py](../src/datamodel_workflow/provenance.py).
+Code owners and verification: [extraction](../src/datamodel_workflow/extraction), [routes/extraction_releases.py](../src/datamodel_workflow/routes/extraction_releases.py), [runtime/pipeline_release.py](../src/datamodel_workflow/runtime/pipeline_release.py), [provenance.py](../src/datamodel_workflow/provenance.py).
 
 ## Acceptance criteria
 

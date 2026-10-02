@@ -10,7 +10,7 @@ Execute durable queued work with one scheduling/concurrency owner. Preserve inte
 
 [9.2 Data model in MongoDB (D8)](refactor_plan.md#92-data-model-in-mongodb-d8); [9.3 Lanes and worker (D9)](refactor_plan.md#93-lanes-and-worker-d9); [9.4 API and frontend contract](refactor_plan.md#94-api-and-frontend-contract); [12. Cut candidates: do we need it?](refactor_plan.md#12-cut-candidates-do-we-need-it).
 
-Code owners and verification: [threads/worker.py](../src/datamodel_workflow/threads/worker.py), [threads/repository.py](../src/datamodel_workflow/threads/repository.py), [threads/batches.py](../src/datamodel_workflow/threads/batches.py).
+Code owners and verification: [threads/worker.py](../src/datamodel_workflow/threads/worker.py), [runtime/pipeline_storage.py](../src/datamodel_workflow/runtime/pipeline_storage.py), [pipeline/batch.py](../src/datamodel_workflow/pipeline/batch.py).
 
 ## Acceptance criteria
 

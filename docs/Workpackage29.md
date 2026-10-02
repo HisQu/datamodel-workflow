@@ -10,7 +10,7 @@ Let researchers compose versioned recipes, prompt sections, materials and scoped
 
 [3.7 Configurable research pipelines and scoped skills](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills).
 
-Code owners and verification: [generation/prompts.py](../src/datamodel_workflow/generation/prompts.py), [generation/pipelines.py](../src/datamodel_workflow/generation/pipelines.py), [threads/prepared.py](../src/datamodel_workflow/threads/prepared.py).
+Code owners and verification: [generation/prompts.py](../src/datamodel_workflow/generation/prompts.py), [steps/registry.py](../src/datamodel_workflow/steps/registry.py), [pipeline/context.py](../src/datamodel_workflow/pipeline/context.py), [pipeline/runner.py](../src/datamodel_workflow/pipeline/runner.py), [pipeline/results.py](../src/datamodel_workflow/pipeline/results.py).
 
 ## Acceptance criteria
 

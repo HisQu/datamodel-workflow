@@ -10,7 +10,7 @@ Prepare exact versioned prompts and annotation inputs before provider work. Prom
 
 [6.1 One recipe](refactor_plan.md#61-one-recipe); [6.2 Stages](refactor_plan.md#62-stages); [6.3 Prompts](refactor_plan.md#63-prompts); [13. Work packages](refactor_plan.md#13-work-packages).
 
-Code owners and verification: [generation/prompts.py](../src/datamodel_workflow/generation/prompts.py), [generation/stages/annotate.py](../src/datamodel_workflow/generation/stages/annotate.py), [tests/generation](../tests/generation).
+Code owners and verification: [generation/prompts.py](../src/datamodel_workflow/generation/prompts.py), [annotation/parsing.py](../src/datamodel_workflow/annotation/parsing.py), [steps/kinds/annotate.py](../src/datamodel_workflow/steps/kinds/annotate.py), [tests/generation](../tests/generation).
 
 ## Acceptance criteria
 
