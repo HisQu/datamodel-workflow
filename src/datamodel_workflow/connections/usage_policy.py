@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from typing import Any
 from datamodel_workflow.core.completion import Usage
 from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.usage import (
     MAX_BSON_INTEGER,
+    ResourceUsagePolicy,
     UsageContext,
     UsageSummary,
     UsagePolicy,
@@ -173,7 +174,7 @@ def reconcile_reported_usage(
 
 def build_resource_scopes(
     owner_id: str, context: UsageContext
-) -> tuple[dict[str, Any], ...]:
+) -> tuple[dict[str, str], ...]:
     project = {"project_id": context.project_id}
     owned = {**project, "owner_id": owner_id}
     identities = [
@@ -183,6 +184,32 @@ def build_resource_scopes(
     if context.batch_id is not None:
         identities.append({"kind": "batch", **owned, "batch_id": context.batch_id})
     return tuple({"_id": json_sha256(identity), **identity} for identity in identities)
+
+
+def select_usage_charge_scopes(
+    owner_id: str,
+    connection_id: str,
+    connection_mode: str,
+    context: UsageContext | None,
+    resource_policy: ResourceUsagePolicy,
+) -> tuple[bool, tuple[dict[str, str], ...]]:
+    """Select the charged identities without allowing configured scopes to disappear."""
+    if context is None and any(
+        (resource_policy.project, resource_policy.thread, resource_policy.batch)
+    ):
+        raise IntegrityViolation("resource_usage_scope_unavailable")
+    if (
+        context is not None
+        and context.batch_work
+        and context.batch_id is None
+        and resource_policy.batch is not None
+    ):
+        raise IntegrityViolation("batch_usage_scope_unavailable")
+    personal = connection_mode == "api" and connection_id != "installation"
+    scopes = build_resource_scopes(owner_id, context) if context is not None else ()
+    if not personal and not scopes:
+        raise IntegrityViolation("resource_usage_scope_unavailable")
+    return personal, scopes
 
 
 def check_usage_policy_update(

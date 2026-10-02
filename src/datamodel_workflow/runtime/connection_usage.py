@@ -46,7 +46,7 @@ from datamodel_workflow.connections.usage_policy import (
     calculate_reservation_tokens,
     check_usage_allowance,
     reconcile_reported_usage,
-    build_resource_scopes,
+    select_usage_charge_scopes,
     check_usage_policy_update,
 )
 
@@ -187,25 +187,9 @@ class ConnectionUsageService:
             reservation.max_output_tokens,
             reservation.estimated_output_tokens,
         )
-        if context is None and any(
-            (
-                self.resource_policy.project,
-                self.resource_policy.thread,
-                self.resource_policy.batch,
-            )
-        ):
-            raise IntegrityViolation("resource_usage_scope_unavailable")
-        if (
-            context is not None
-            and context.batch_work
-            and context.batch_id is None
-            and self.resource_policy.batch is not None
-        ):
-            raise IntegrityViolation("batch_usage_scope_unavailable")
-        personal = connection_mode == "api" and connection_id != "installation"
-        scopes = build_resource_scopes(owner_id, context) if context is not None else ()
-        if not personal and not scopes:
-            raise IntegrityViolation("resource_usage_scope_unavailable")
+        personal, scopes = select_usage_charge_scopes(
+            owner_id, connection_id, connection_mode, context, self.resource_policy
+        )
         # Bootstrap empty aggregates independently; only the following transaction
         # grants reservations, atomically across every configured scope.
         for scope in scopes:
