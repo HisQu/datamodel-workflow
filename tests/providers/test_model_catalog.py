@@ -11,7 +11,7 @@ from gta.completion import Credentials
 from datamodel_workflow.runtime import model_catalog
 from datamodel_workflow.connections.models import ConnectionUnavailable
 from datamodel_workflow.runtime.credentials import installation_credentials
-from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.routes.model_catalog import create_model_catalog_router
 
 

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .provider_responses import ModelCatalogue
 
-from ..auth import get_authorized_user, get_current_user
+from ..http_transport.auth_dependencies import get_authorized_user, get_current_user
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.core.usage import ConnectionRoutingPolicy

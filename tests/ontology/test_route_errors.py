@@ -5,7 +5,7 @@ import requests
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow.auth import (
+from datamodel_workflow.http_transport.auth_dependencies import (
     get_authorized_root_user,
     get_authorized_user,
     get_current_user,

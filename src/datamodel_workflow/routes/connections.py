@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .provider_responses import ConnectionPage, ConnectionTestResult
 
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from ..connections.models import (
     ConnectionKeyUnavailable,
     ConnectionMetadata,

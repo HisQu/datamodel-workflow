@@ -29,7 +29,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
-from . import auth
+from .runtime import authentication as auth_runtime
+from .http_transport import auth_routes
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from .runtime.github_auth import is_github_auth_configured
 from .runtime.snapshots import (
@@ -128,7 +129,7 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     try:
         configure_sandbox(application_settings.sandbox)
         await require_transactions(await get_db(DB_NAME))
-        await auth.ensure_auth_indexes()
+        await auth_runtime.ensure_auth_indexes()
         await branch_storage.ensure_main_branch()
         await ImportService(
             (await _corpus_service()).repository,
@@ -157,7 +158,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(auth_routes.router, prefix="/auth", tags=["auth"])
 app.include_router(create_profile_portrait_router(application_settings.portrait))
 app.include_router(create_validation_router())
 

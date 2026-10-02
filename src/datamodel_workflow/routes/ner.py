@@ -16,7 +16,10 @@ from ..api_models import (
     AnnotationRejectRequest,
     AnnotationReviewRequest,
 )
-from ..auth import get_authorized_user, get_authorized_root_user
+from ..http_transport.auth_dependencies import (
+    get_authorized_user,
+    get_authorized_root_user,
+)
 from ..generation_placeholders import (
     clear_generation_placeholder_fields,
     is_generation_placeholder_entry,

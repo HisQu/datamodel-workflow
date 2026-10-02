@@ -13,7 +13,7 @@ from pydantic import TypeAdapter
 
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..knowledge.config import KnowledgeConfig
-from ..auth import get_current_user
+from ..http_transport.auth_dependencies import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.errors import SnapshotIntegrityError
 from ..runtime.snapshots import snapshot_resolver

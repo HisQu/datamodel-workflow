@@ -12,7 +12,7 @@ from rdflib import Graph
 from rdflib.compare import isomorphic
 
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
-from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource
 from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef

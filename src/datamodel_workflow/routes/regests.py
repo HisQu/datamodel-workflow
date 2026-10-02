@@ -22,7 +22,7 @@ from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation.entity_normalization import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
-from ..auth import get_authorized_user, get_current_user
+from ..http_transport.auth_dependencies import get_authorized_user, get_current_user
 from ..generation_placeholders import (
     is_generation_placeholder_entry,
 )

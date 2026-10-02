@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .provider_responses import RunnerCredential, RunnerPage, RunnerPairing
 
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.runtime.runner_dispatch import RunnerSessionBusy
 from datamodel_workflow.runtime.runner_service import RunnerService
 

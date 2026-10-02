@@ -5,7 +5,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from datamodel_workflow.runtime import ontology_source
 
-from datamodel_workflow.auth import get_authorized_user, get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import (
+    get_authorized_user,
+    get_current_user,
+)
 from datamodel_workflow.ontology.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,

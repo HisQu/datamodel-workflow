@@ -13,7 +13,8 @@ from jose import jwt
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from datamodel_workflow import auth
+from datamodel_workflow.runtime import authentication as auth
+from datamodel_workflow.http_transport import auth_dependencies
 from datamodel_workflow.runtime.settings.deployment import (
     get_jwt_settings,
     load_jwt_settings,
@@ -157,7 +158,7 @@ def test_configured_owner_is_shared_by_signing_and_verification(monkeypatch):
         external_claims, "wrong-fixture-signing-key-32-bytes", algorithm=auth.JWT_ALG
     )
     with pytest.raises(HTTPException) as rejected:
-        auth.verify_access_token(wrong_key_token)
+        auth_dependencies.verify_access_token(wrong_key_token)
     assert rejected.value.status_code == 401
 
 
@@ -178,9 +179,10 @@ def deny_effects(event, args):
 
 sys.addaudithook(deny_effects)
 with patch.object(application_settings, 'get_jwt_settings', forbidden_jwt):
-    from datamodel_workflow import auth
+    from datamodel_workflow.runtime import authentication as auth
+    from datamodel_workflow.http_transport import auth_routes, auth_dependencies
     from scripts.generate_thread_api import thread_schema
-    assert auth.router.routes
+    assert auth_routes.router.routes
     assert thread_schema()['paths']
     assert 'datamodel_workflow.app' not in sys.modules
     assert 'datamodel_workflow.runtime.settings.bootstrap' not in sys.modules

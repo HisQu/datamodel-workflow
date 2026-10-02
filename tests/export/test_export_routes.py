@@ -8,7 +8,7 @@ from fastapi import FastAPI
 import httpx
 import pytest
 
-from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.runtime.settings.application import load_application_settings
 from datamodel_workflow.export.config import (
     ExportConfig,

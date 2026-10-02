@@ -20,7 +20,7 @@ from pydantic import (
 
 from pydantic_core import CoreSchema, core_schema
 
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from ..corpus.config import CorpusPolicy
 from ..generation.context import (
     CompletionSelection,

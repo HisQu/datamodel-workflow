@@ -9,7 +9,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.api import WorkflowHTTPClient, WorkflowHTTPError
-from datamodel_workflow.auth import get_authorized_user, get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import (
+    get_authorized_user,
+    get_current_user,
+)
 from datamodel_workflow.routes.model_catalog import create_model_catalog_router
 from datamodel_workflow.routes.runners import create_runners_router
 from datamodel_workflow.routes.import_responses import ImportRecord, ImportPreview

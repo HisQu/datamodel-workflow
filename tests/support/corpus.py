@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
 
-from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.routes.corpus import create_corpus_router

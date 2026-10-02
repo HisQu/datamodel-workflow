@@ -6,7 +6,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
-from datamodel_workflow.auth import get_authorized_user, get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import (
+    get_authorized_user,
+    get_current_user,
+)
 from datamodel_workflow.routes.regests import create_regests_router
 from datamodel_workflow.routes import regests as regests_module
 from datamodel_workflow.runtime import ontology_branches as branch_storage

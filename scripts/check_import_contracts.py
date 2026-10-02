@@ -79,14 +79,13 @@ def native_policy(project: str, graph: grimp.ImportGraph) -> configparser.Config
                 )
             )
             if contract["id"] == "settings-boundary":
-                # These five entry points already loaded deployment settings before
+                # These four entry points already loaded deployment settings before
                 # grouping settings under runtime. New owners receive no permission.
                 entry_points = {
                     root + "." + name
                     for name in (
                         "api",
                         "app",
-                        "auth",
                         "http_transport.request_logging",
                         "worker",
                     )

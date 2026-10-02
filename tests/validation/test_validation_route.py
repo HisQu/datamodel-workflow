@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.routes import validation as validation_route
 from datamodel_workflow.routes.validation import (
     IntegrationCheckRequest,

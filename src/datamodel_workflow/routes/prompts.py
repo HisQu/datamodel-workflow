@@ -12,7 +12,7 @@ from ..runtime.io_failures import SOURCE_FAILURES, remote_status
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import (
     IntegrityViolation,

@@ -4,7 +4,7 @@ import requests
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.runtime import issue_reporting as issues
 from datamodel_workflow.routes.issues import create_issue_router
 

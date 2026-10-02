@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Path
 from ..runtime.io_failures import SOURCE_FAILURES, STORAGE_FAILURES
 
-from ..auth import get_current_user
+from ..http_transport.auth_dependencies import get_current_user
 from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.errors import SnapshotIntegrityError

@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from ..runtime.issue_reporting import (
     IssueReportingUnavailable,
     report_issue as file_issue,

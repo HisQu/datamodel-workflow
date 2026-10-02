@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router

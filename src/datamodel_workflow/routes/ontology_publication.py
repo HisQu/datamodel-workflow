@@ -28,7 +28,7 @@ from ..api_models import (
     OntologyMergePublishRequest,
     OntologyUploadRequest,
 )
-from ..auth import get_authorized_user
+from ..http_transport.auth_dependencies import get_authorized_user
 from ..ontology.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,

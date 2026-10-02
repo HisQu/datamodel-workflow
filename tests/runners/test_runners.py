@@ -20,7 +20,7 @@ from httpx import ASGITransport, AsyncClient
 from pymongo import AsyncMongoClient
 from starlette.websockets import WebSocketDisconnect
 
-from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.routes.runners import create_runners_router
 from datamodel_workflow.runners.config import RunnerPolicy
 from datamodel_workflow.runtime.runner_dispatch import (

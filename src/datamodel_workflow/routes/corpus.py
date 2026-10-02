@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..auth import get_current_user
+from ..http_transport.auth_dependencies import get_current_user
 from ..corpus.config import CorpusPolicy
 from ..corpus.derivatives import (
     LINES_RECIPE,

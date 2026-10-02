@@ -1,7 +1,8 @@
 from starlette.requests import Request
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
-from fastapi import HTTPException
+from unittest.mock import AsyncMock, call
+from fastapi import FastAPI, HTTPException
+from httpx import ASGITransport, AsyncClient
 from pymongo.errors import (
     DuplicateKeyError,
     OperationFailure,
@@ -9,8 +10,12 @@ from pymongo.errors import (
 )
 import pytest
 
-import datamodel_workflow.auth as auth_module
+from datamodel_workflow.runtime import authentication as auth_module
+from datamodel_workflow.http_transport import auth_routes, auth_dependencies
 from datamodel_workflow.http_transport.authentication import RegisterIn
+
+
+pytest_plugins = ("tests.support.mongo",)
 
 
 def _build_request(accept_language: str = "en") -> Request:
@@ -24,60 +29,36 @@ def _build_request(accept_language: str = "en") -> Request:
     )
 
 
-class _IndexCollection:
-    def __init__(self, index_info):
-        self._index_info = dict(index_info)
-        self.dropped = []
-        self.created = []
-
-    async def index_information(self):
-        return dict(self._index_info)
-
-    async def drop_index(self, index_name):
-        self.dropped.append(index_name)
-        self._index_info.pop(index_name, None)
-
-    async def create_index(self, field, **kwargs):
-        self.created.append((field, kwargs))
-        index_name = kwargs.get("name", f"{field}_1")
-        spec = {"key": [(field, 1)]}
-        if "expireAfterSeconds" in kwargs:
-            spec["expireAfterSeconds"] = kwargs["expireAfterSeconds"]
-        self._index_info[index_name] = spec
-        return index_name
-
-
 @pytest.mark.asyncio
-async def test_ensure_expires_ttl_index_recreates_legacy_non_ttl_index():
-    collection = _IndexCollection(
-        {
-            "expires_at_1": {"key": [("expires_at", 1)]},
-        }
+@pytest.mark.parametrize(
+    "name, specification, dropped, created",
+    [
+        (
+            "refresh_tokens",
+            {"key": [("expires_at", 1)]},
+            [call("expires_at_1")],
+            [call("expires_at", expireAfterSeconds=0, name="expires_at_1")],
+        ),
+        (
+            "verification_tokens",
+            {"key": [("expires_at", 1)], "expireAfterSeconds": 0},
+            [],
+            [],
+        ),
+    ],
+    ids=("recreate-legacy-index", "keep-ttl-index"),
+)
+async def test_ensure_expires_ttl_index_preserves_or_repairs_expiry(
+    name, specification, dropped, created
+):
+    collection = SimpleNamespace(
+        index_information=AsyncMock(return_value={"expires_at_1": specification}),
+        drop_index=AsyncMock(),
+        create_index=AsyncMock(),
     )
-
-    await auth_module._ensure_expires_ttl_index(collection, "refresh_tokens")
-
-    assert "expires_at_1" in collection.dropped
-    assert collection.created == [
-        ("expires_at", {"expireAfterSeconds": 0, "name": "expires_at_1"})
-    ]
-
-
-@pytest.mark.asyncio
-async def test_ensure_expires_ttl_index_keeps_existing_ttl_index():
-    collection = _IndexCollection(
-        {
-            "expires_at_1": {
-                "key": [("expires_at", 1)],
-                "expireAfterSeconds": 0,
-            }
-        }
-    )
-
-    await auth_module._ensure_expires_ttl_index(collection, "verification_tokens")
-
-    assert collection.dropped == []
-    assert collection.created == []
+    await auth_module._ensure_expires_ttl_index(collection, name)
+    assert collection.drop_index.await_args_list == dropped
+    assert collection.create_index.await_args_list == created
 
 
 @pytest.mark.asyncio
@@ -99,7 +80,7 @@ async def test_registration_duplicate_classification_is_typed_and_safe(
         auth_module, "ph", SimpleNamespace(hash=lambda _password: "test hash")
     )
     with pytest.raises(HTTPException) as failure:
-        await auth_module.register(
+        await auth_routes.register(
             RegisterIn(
                 username="tester", email="tester@example.org", password="testpassword"
             ),
@@ -131,7 +112,7 @@ async def test_authentication_db_faults_keep_retry_and_safe_diagnostics(
         auth_module, "verify_access_token", lambda *_args, **_kwargs: {"sub": "a" * 24}
     )
     with pytest.raises(HTTPException) as failure:
-        await auth_module.get_current_user(
+        await auth_dependencies.get_current_user(
             _build_request(), Authorization="Bearer valid"
         )
     assert failure.value.status_code == status
@@ -152,3 +133,80 @@ async def test_index_missing_uses_driver_code_not_exception_text():
     )
     with pytest.raises(RuntimeError):
         await auth_module._drop_index_if_exists(faulty, "expires_at_1")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_verification_and_reset_consume_challenges_and_revoke_sessions(
+    monkeypatch, disposable_mongo
+):
+    async def collection(_database, name):
+        return disposable_mongo[name]
+
+    monkeypatch.setattr(auth_module, "get_collection", collection)
+    monkeypatch.setattr(
+        auth_module,
+        "mail_settings",
+        auth_module.mail_settings.model_copy(update={"send_emails": False}),
+    )
+    monkeypatch.setattr(
+        auth_module,
+        "auth_policy_settings",
+        auth_module.auth_policy_settings.model_copy(
+            update={"cookie_domain": "auth.test", "cookie_secure": False}
+        ),
+    )
+    app = FastAPI()
+    app.include_router(auth_routes.router, prefix="/auth")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://auth.test"
+    ) as client:
+        credentials = {
+            "username": "lifecycle",
+            "email": "lifecycle@example.org",
+            "password": "before-reset-password",
+        }
+        registered = await client.post("/auth/register", json=credentials)
+        assert registered.status_code == 200
+        verification = await client.post(
+            "/auth/verify-email/request", json={"email": credentials["email"]}
+        )
+        verification_token = verification.json()["dev_token"]
+        confirmed = await client.post(
+            "/auth/verify-email/confirm", json={"token": verification_token}
+        )
+        assert confirmed.json() == {"success": True}
+        replay = await client.post(
+            "/auth/verify-email/confirm", json={"token": verification_token}
+        )
+        assert replay.status_code == 400
+        already_verified = await client.post(
+            "/auth/verify-email/request", json={"email": credentials["email"]}
+        )
+        assert already_verified.json() == {"success": True}
+        login = {"login": credentials["email"], "password": credentials["password"]}
+        assert (await client.post("/auth/login", json=login)).status_code == 200
+        assert client.cookies.get("refresh_token")
+        sessions = disposable_mongo[auth_module.REFRESH_TOKENS_COLLECTION]
+        assert await sessions.count_documents({"revoked_at": None}) == 1
+        reset = await client.post(
+            "/auth/password-reset/request", json={"email": credentials["email"]}
+        )
+        reset_payload = {
+            "token": reset.json()["dev_token"],
+            "new_password": "after-reset-password",
+        }
+        changed = await client.post("/auth/password-reset/confirm", json=reset_payload)
+        assert changed.json() == {"success": True}
+        assert not client.cookies.get("refresh_token")
+        assert await sessions.count_documents({"revoked_at": None}) == 0
+        assert (await client.post("/auth/login", json=login)).status_code == 401
+        login["password"] = reset_payload["new_password"]
+        assert (await client.post("/auth/login", json=login)).status_code == 200
+        assert (
+            await client.post("/auth/password-reset/confirm", json=reset_payload)
+        ).status_code == 400
+        unknown = await client.post(
+            "/auth/password-reset/request", json={"email": "unknown@example.org"}
+        )
+        assert unknown.json() == {"success": True}

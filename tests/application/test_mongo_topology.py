@@ -100,7 +100,7 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(
     indexes = AsyncMock()
     main_branch = AsyncMock()
     monkeypatch.setattr(application, "get_db", AsyncMock(return_value=configured))
-    monkeypatch.setattr(application.auth, "ensure_auth_indexes", indexes)
+    monkeypatch.setattr(application.auth_runtime, "ensure_auth_indexes", indexes)
     monkeypatch.setattr(application.branch_storage, "ensure_main_branch", main_branch)
     close = AsyncMock()
     monkeypatch.setattr(application, "close_mongo_client", close)

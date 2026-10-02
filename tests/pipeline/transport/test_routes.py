@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from pydantic import BaseModel
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.routes.threads import create_thread_router
 import pytest
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin

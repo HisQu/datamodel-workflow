@@ -12,7 +12,8 @@ from httpx import ASGITransport, AsyncClient
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from datamodel_workflow import auth
+from datamodel_workflow.runtime import authentication as auth
+from datamodel_workflow.http_transport import auth_routes, auth_dependencies
 from datamodel_workflow.profile_portrait import (
     PortraitInputError,
     PortraitPolicy,
@@ -74,7 +75,7 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(
     monkeypatch.setattr(auth, "get_collection", collection)
     monkeypatch.setattr(portrait_runtime, "get_collection", collection)
     app = FastAPI()
-    app.include_router(auth.router, prefix="/auth")
+    app.include_router(auth_routes.router, prefix="/auth")
     app.include_router(
         profile_portrait.create_profile_portrait_router(
             PortraitPolicy(
@@ -86,7 +87,7 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(
     )
 
     @app.get("/identity-probe")
-    async def identity_probe(user=Depends(auth.get_current_user)):
+    async def identity_probe(user=Depends(auth_dependencies.get_current_user)):
         return {"portrait_loaded": "portrait_data" in user}
 
     async with AsyncClient(
@@ -195,7 +196,9 @@ async def test_portrait_processor_fault_is_safe_and_does_not_write(
     monkeypatch.setattr(portrait_runtime, "normalize_portrait", broken)
     monkeypatch.setattr(portrait_runtime, "get_collection", forbidden)
     app = FastAPI()
-    app.dependency_overrides[auth.get_current_user] = lambda: {"_id": "reader"}
+    app.dependency_overrides[auth_dependencies.get_current_user] = lambda: {
+        "_id": "reader"
+    }
     app.include_router(
         profile_portrait.create_profile_portrait_router(PortraitPolicy())
     )

@@ -137,7 +137,7 @@ containers = [
     "datamodel_workflow"
 ]
 layers = [
-    "api : api_models : app : auth : cli : e2e_batch_runner : http_transport : routes : worker",
+    "api : api_models : app : cli : e2e_batch_runner : http_transport : routes : worker",
     "mongo_topology : runtime",
     "threads",
     "generation : pipeline",
@@ -182,8 +182,6 @@ ignore_imports = [
     "datamodel_workflow.api -> requests",
     "datamodel_workflow.app -> MongoDBAPI",
     "datamodel_workflow.app -> pymongo",
-    "datamodel_workflow.auth -> MongoDBAPI",
-    "datamodel_workflow.auth -> pymongo",
     "datamodel_workflow.cli -> requests",
     "datamodel_workflow.worker -> MongoDBAPI"
 ]

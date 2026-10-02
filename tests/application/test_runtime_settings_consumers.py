@@ -7,7 +7,8 @@ from fastapi import Response
 from jose import jwt
 
 from datamodel_workflow.runtime import github_auth
-from datamodel_workflow import auth
+from datamodel_workflow.runtime import authentication as auth
+from datamodel_workflow.http_transport import auth_routes
 from datamodel_workflow.http_transport import request_logging
 from datamodel_workflow.runtime.settings.deployment import (
     load_auth_policy_settings,
@@ -39,7 +40,7 @@ def test_auth_uses_injected_policy_without_changing_lazy_signing_settings(monkey
     now = int(auth.time.time())
     monkeypatch.setattr(auth.time, "time", lambda: now)
     response = Response()
-    auth.set_refresh_cookies(response, "test-refresh", "test-csrf")
+    auth_routes.set_refresh_cookies(response, "test-refresh", "test-csrf")
     signing.assert_not_called()
     cookies = response.headers.getlist("set-cookie")
     assert len(cookies) == 2
@@ -63,7 +64,7 @@ def test_auth_uses_injected_policy_without_changing_lazy_signing_settings(monkey
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "send", [auth._send_verification_email, auth._send_password_reset_email]
+    "send", [auth.send_verification_email, auth.send_password_reset_email]
 )
 async def test_mail_secret_is_unwrapped_at_sender_io(monkeypatch, send):
     settings = load_mail_settings(

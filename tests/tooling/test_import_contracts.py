@@ -384,7 +384,6 @@ def test_settings_owner_policy_preserves_only_existing_entry_points(
     allowed = {
         "api",
         "app",
-        "auth",
         "http_transport.request_logging",
         "worker",
         "runtime",

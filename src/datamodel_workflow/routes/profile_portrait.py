@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.datastructures import UploadFile
 
-from ..auth import get_current_user
+from ..http_transport.auth_dependencies import get_current_user
 from ..http_transport.authentication import UserOut, user_out
 from ..core.errors import ResourceNotFound
 from ..runtime.profile_portrait import update_portrait

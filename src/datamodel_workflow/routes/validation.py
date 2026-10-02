@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..auth import get_current_user
+from ..http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
