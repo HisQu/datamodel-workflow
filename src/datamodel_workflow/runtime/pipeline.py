@@ -84,9 +84,7 @@ from datamodel_workflow.runtime.runner_dispatch import (
 from datamodel_workflow.threads.pipeline import (
     RunNeedsInput,
     CreatedBody,
-    ContinuedBody,
-    MessageBody,
-    PipelineItem,
+    new_thread,
     DocumentsBody,
     HumanInputsBody,
     PipelineConflict,
@@ -94,6 +92,7 @@ from datamodel_workflow.threads.pipeline import (
     RecipeThread,
 )
 
+from datamodel_workflow.threads.preparation import preparation_context
 from .bounded_execution import run_bounded
 from .inputs import CurrentCorpusAccess, load_thread_documents, source_document
 from .pipeline_storage import PipelineStore
@@ -248,29 +247,15 @@ class PipelineRuntime(PipelineService):
             if document_ids
             else ()
         )
-        thread = RecipeThread(
-            **scope.model_dump(),
-            thread_id=thread_id,
-            branch=branch,
-            recipe_id=recipe_id,
-            revision=1,
-            status="draft",
-            items=(
-                PipelineItem(
-                    sequence=1,
-                    created_at=datetime.now(UTC).isoformat(),
-                    actor_id=scope.owner_id,
-                    body=CreatedBody(
-                        recipe_id=recipe_id,
-                        branch=branch,
-                        documents=tuple(reference for reference, _ in documents),
-                        intent=intent,
-                    ),
-                ),
+        references = tuple(reference for reference, _ in documents)
+        thread = new_thread(
+            scope,
+            thread_id,
+            CreatedBody(
+                recipe_id=recipe_id, branch=branch, documents=references, intent=intent
             ),
-            documents=tuple(reference for reference, _ in documents),
-            document_ids=document_ids,
-            intent=intent,
+            document_ids,
+            datetime.now(UTC).isoformat(),
         )
         return await self.store.create(thread)
 
@@ -477,43 +462,22 @@ class PipelineRuntime(PipelineService):
             )
         access = CurrentCorpusAccess(self.settings, self.store.database)
         resolver, _ = build_result_resolver(self.store, self.registry, access)
-        intent = thread.intent
-        inherited_references: dict[str, ArtifactRef] = {}
-        for index, item in reversed(tuple(enumerate(thread.items))):
-            if isinstance(item.body, ContinuedBody) and item.body.context is not None:
-                inherited_references = item.body.context.input_references
-                intent = "\n\n".join(
-                    [
-                        item.body.context.intent,
-                        *(
-                            later.body.text
-                            for later in thread.items[index + 1 :]
-                            if isinstance(later.body, MessageBody)
-                        ),
-                    ]
-                )
-                break
-        references = {
-            "external." + alias.removeprefix("external."): reference
-            for alias, reference in {
-                **inherited_references,
-                **{
-                    alias: result.reference
-                    for alias, result in command.bound_inputs.items()
-                },
-                **command.input_references,
-            }.items()
-        }
+        context = preparation_context(
+            thread,
+            command.bound_inputs,
+            command.input_references,
+            intent=command.intent,
+        )
         recorded = {
             alias: await resolver.lookup(reference, scope)
-            for alias, reference in references.items()
+            for alias, reference in context.input_references.items()
         }
         inputs = {alias: stored.result for alias, stored in recorded.items()}
         snapshot, providers = await build_context(
             self.settings,
             scope,
             documents,
-            intent=command.intent if command.intent is not None else intent,
+            intent=context.intent,
             context_choice=command.context_choice,
             bound_inputs=inputs,
             branch=thread.branch,

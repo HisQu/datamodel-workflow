@@ -155,6 +155,64 @@ class RecipeThread(ThreadScope):
     pending_step_id: str | None = None
 
 
+def new_thread(
+    scope: ThreadScope,
+    thread_id: str,
+    body: CreatedBody,
+    document_ids: tuple[str, ...],
+    created_at: str,
+) -> RecipeThread:
+    """Create a draft from its recorded creation event and explicit timestamp."""
+    return RecipeThread(
+        **scope.model_dump(),
+        thread_id=thread_id,
+        branch=body.branch,
+        recipe_id=body.recipe_id,
+        revision=1,
+        status="draft",
+        documents=body.documents,
+        document_ids=document_ids,
+        intent=body.intent,
+        created_at=created_at,
+        updated_at=created_at,
+        items=(
+            PipelineItem(
+                sequence=1, created_at=created_at, actor_id=scope.owner_id, body=body
+            ),
+        ),
+    )
+
+
+def linked_thread(
+    parent: RecipeThread,
+    body: ContinuedBody | SentToDesignBody,
+    recipe_id: str,
+    intent: str,
+    created_at: str,
+) -> RecipeThread:
+    """Create a linked draft inheriting the parent's exact scope and sources."""
+    assert body.new_thread_id is not None
+    return RecipeThread(
+        project_id=parent.project_id,
+        owner_id=parent.owner_id,
+        thread_id=body.new_thread_id,
+        branch=parent.branch,
+        recipe_id=recipe_id,
+        revision=1,
+        status="draft",
+        documents=parent.documents,
+        document_ids=parent.document_ids,
+        intent=intent,
+        created_at=created_at,
+        updated_at=created_at,
+        items=(
+            PipelineItem(
+                sequence=1, created_at=created_at, actor_id=parent.owner_id, body=body
+            ),
+        ),
+    )
+
+
 def continuation_context(
     thread: RecipeThread, prepared: PreparedRun | None, *, compact: bool
 ) -> ContinuationContext:
@@ -360,25 +418,14 @@ class PipelineService:
         document_ids: tuple[str, ...],
         intent: str,
     ) -> RecipeThread:
-        thread = RecipeThread(
-            **scope.model_dump(),
-            thread_id=thread_id,
-            branch=branch,
-            recipe_id=recipe_id,
-            revision=1,
-            status="draft",
-            items=(
-                PipelineItem(
-                    sequence=1,
-                    created_at=datetime.now(UTC).isoformat(),
-                    actor_id=scope.owner_id,
-                    body=CreatedBody(
-                        recipe_id=recipe_id, branch=branch, documents=(), intent=intent
-                    ),
-                ),
+        thread = new_thread(
+            scope,
+            thread_id,
+            CreatedBody(
+                recipe_id=recipe_id, branch=branch, documents=(), intent=intent
             ),
-            document_ids=document_ids,
-            intent=intent,
+            document_ids,
+            datetime.now(UTC).isoformat(),
         )
         return await self.store.create(thread)
 
@@ -487,24 +534,12 @@ class PipelineService:
         )
         child = None
         if new_thread_id is not None:
-            child = RecipeThread(
-                **scope.model_dump(),
-                thread_id=new_thread_id,
-                branch=thread.branch,
-                recipe_id=thread.recipe_id,
-                revision=1,
-                status="draft",
-                documents=thread.documents,
-                document_ids=thread.document_ids,
-                intent=context.intent,
-                items=(
-                    PipelineItem(
-                        sequence=1,
-                        created_at=datetime.now(UTC).isoformat(),
-                        actor_id=scope.owner_id,
-                        body=body,
-                    ),
-                ),
+            child = linked_thread(
+                thread,
+                body,
+                thread.recipe_id,
+                context.intent,
+                datetime.now(UTC).isoformat(),
             )
         return await self.store.continue_thread(thread, body, child)
 
@@ -540,24 +575,8 @@ class PipelineService:
             result=result,
             reason=reason.strip(),
         )
-        child = RecipeThread(
-            **scope.model_dump(),
-            thread_id=new_thread_id,
-            branch=thread.branch,
-            recipe_id=recipe_id,
-            revision=1,
-            status="draft",
-            documents=thread.documents,
-            document_ids=thread.document_ids,
-            intent=body.reason,
-            items=(
-                PipelineItem(
-                    sequence=1,
-                    created_at=datetime.now(UTC).isoformat(),
-                    actor_id=scope.owner_id,
-                    body=body,
-                ),
-            ),
+        child = linked_thread(
+            thread, body, recipe_id, body.reason, datetime.now(UTC).isoformat()
         )
         return await self.store.continue_thread(thread, body, child)
 
