@@ -157,6 +157,10 @@ class SectionResult:
     detail: str
     issues: tuple[str, ...] = ()
 
+    @property
+    def blocking(self) -> bool:
+        return self.status in {"failed", "unavailable"}
+
 
 @dataclass(frozen=True)
 class CQResult:
@@ -166,12 +170,20 @@ class CQResult:
     observed_ask: bool | None = None
     observed_rows: tuple[Mapping[str, RdfTerm], ...] | None = None
 
+    @property
+    def blocking(self) -> bool:
+        return self.execution.blocking or self.comparison.blocking
+
 
 @dataclass(frozen=True)
 class RegressionResult:
     fixture_id: str
     shacl: SectionResult
     cqs: tuple[CQResult, ...]
+
+    @property
+    def blocking(self) -> bool:
+        return self.shacl.blocking or any(cq.blocking for cq in self.cqs)
 
 
 @dataclass(frozen=True)
@@ -201,20 +213,9 @@ class DatasetCheckReport:
             self.robot,
         )
         return (
-            any(section.status in {"failed", "unavailable"} for section in sections)
-            or any(
-                result.execution.status == "failed"
-                or result.comparison.status == "failed"
-                for result in self.cqs
-            )
-            or any(
-                regression.shacl.status in {"failed", "unavailable"}
-                or any(
-                    cq.execution.status == "failed" or cq.comparison.status == "failed"
-                    for cq in regression.cqs
-                )
-                for regression in self.regressions
-            )
+            any(section.blocking for section in sections)
+            or any(result.blocking for result in self.cqs)
+            or any(regression.blocking for regression in self.regressions)
         )
 
 
