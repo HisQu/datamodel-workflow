@@ -52,6 +52,11 @@ _SYSTEM_VARIABLES = frozenset(
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+        "--store-check-url",
+        default=None,
+        help="Loopback base URL of a store implementing dmw-store-check/1 (e.g. NRESE)",
+    )
+    parser.addoption(
         "--fuseki-endpoint",
         default=None,
         help="Explicit disposable loopback Fuseki dataset URL for store integration tests",
