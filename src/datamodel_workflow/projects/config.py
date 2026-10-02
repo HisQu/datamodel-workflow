@@ -22,6 +22,7 @@ from ..ontology.ontology_defaults import (
 )
 from datamodel_workflow.core.context import SourcePath, StableId
 from datamodel_workflow.core.usage import ConnectionRoutingPolicy, ResourceUsagePolicy
+from ..export.researchspace import ResearchSpaceConfig
 from ..corpus.config import CorpusPolicy
 from ..corpus.imports.config import CorpusImportConfig
 
@@ -93,6 +94,9 @@ class ProjectConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
+    researchspace: ResearchSpaceConfig | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     project_id: StableId = "rg"
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"

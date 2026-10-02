@@ -1,10 +1,14 @@
 """Pure export projection of frozen accepted authority and checked query scope."""
 
 from dataclasses import replace
-from rdflib import Graph
+from rdflib import Graph, URIRef
 
 from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    ResourceNotFound,
+    stored_data_errors,
+)
 from ..extraction.release import AcceptedExtraction
 from ..rdf.graphs import canonical_rdf_input, parse_rdf
 from ..validation.graph_policy import named_subclass_links
@@ -13,10 +17,17 @@ from .models import ExportPackage
 from .serialization import export_package, immutable_graph
 
 
-def accepted_export_package(accepted: AcceptedExtraction) -> ExportPackage:
+def accepted_export_package(
+    accepted: AcceptedExtraction, subject_iri: str | None = None
+) -> ExportPackage:
     """Project existing authority; do not run a second checker or provenance mapper."""
     release = accepted.release
     contract = accepted.validation_contract
+    if subject_iri is not None:
+        with stored_data_errors():
+            data = parse_rdf(accepted.abox, contract.policy.max_triples)
+        if not any(data.triples((URIRef(subject_iri), None, None))):
+            raise ResourceNotFound("Entity is not a subject in this accepted export")
     release_identity: dict[str, object] = {
         "project_id": release.project_id,
         "branch": release.branch,

@@ -127,14 +127,18 @@ class ExportService:
         self,
         scope: ThreadScope,
         reference: AcceptedExtractionRef,
+        *,
+        subject_iri: str | None = None,
     ) -> ExportPackage:
-        return await self._package(await self._accepted(scope, reference))
+        return await self._package(await self._accepted(scope, reference), subject_iri)
 
-    async def _package(self, accepted: AcceptedExtraction) -> ExportPackage:
+    async def _package(
+        self, accepted: AcceptedExtraction, subject_iri: str | None = None
+    ) -> ExportPackage:
         return await asyncio.to_thread(
             self.bounded_executor,
             accepted_export_package,
-            (accepted,),
+            (accepted, subject_iri),
             seconds=accepted.validation_contract.policy.max_seconds,
             label="accepted export serialization",
         )
