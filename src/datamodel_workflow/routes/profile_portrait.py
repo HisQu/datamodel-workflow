@@ -15,7 +15,7 @@ from ..profile_portrait import (
     PortraitLimitExceeded,
     PortraitPolicy,
 )
-from datamodel_workflow.http_errors import domain_errors
+from datamodel_workflow.http_transport.errors import domain_errors
 from .request_body import bounded_request
 
 

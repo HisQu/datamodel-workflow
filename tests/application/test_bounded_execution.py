@@ -29,7 +29,7 @@ from datamodel_workflow.core.errors import (
 )
 from datamodel_workflow.diagnostics import exception_diagnostic
 from datamodel_workflow.extraction.release import UnsupportedProvenanceMapping
-from datamodel_workflow.http_errors import server_failure
+from datamodel_workflow.http_transport.errors import server_failure
 
 
 def _sum(left: int, right: int) -> int:

@@ -17,7 +17,7 @@ from datamodel_workflow.corpus.provenance import corpus_events_input
 from datamodel_workflow.corpus.service import CorpusService
 from datamodel_workflow.rdf import RdfInput, canonical_rdf_input
 from .thread_responses import ProvenanceView
-from .pipeline import pipeline_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 
 
 def provenance_response(result: RdfInput) -> ProvenanceView:
@@ -89,7 +89,7 @@ def create_thread_provenance_router(
         revision: int = Query(ge=1),
         owner: ThreadScope = Depends(scope),
     ) -> ProvenanceView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return await project(thread_id, draft_item_id, revision, owner)
 
     @router.get(
@@ -98,7 +98,7 @@ def create_thread_provenance_router(
     async def cq_provenance(
         thread_id: str, item_id: str, owner: ThreadScope = Depends(scope)
     ) -> ProvenanceView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return await project(thread_id, item_id, None, owner)
 
     return router
@@ -117,7 +117,7 @@ def create_source_provenance_router(
         Awaitable[SourceView],
     ],
 ) -> APIRouter:
-    from .corpus_errors import source_errors
+    from datamodel_workflow.http_transport.errors import domain_errors, map_source_error
 
     router = APIRouter()
 
@@ -127,7 +127,7 @@ def create_source_provenance_router(
         revision: str = Query(min_length=1, max_length=200),
         user: dict[str, Any] = Depends(reader),
     ) -> ProvenanceView:
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
@@ -146,7 +146,7 @@ def create_import_provenance_router(
     ],
     importer: Callable[..., Any],
 ) -> APIRouter:
-    from .corpus_errors import import_errors
+    from datamodel_workflow.http_transport.errors import domain_errors, map_import_error
 
     router = APIRouter()
 
@@ -154,7 +154,7 @@ def create_import_provenance_router(
     async def activation_provenance(
         import_id: str, user: dict[str, Any] = Depends(importer)
     ) -> ProvenanceView:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             receipt = await load_import_activation(
                 imports, corpus.scope, str(user["_id"]), import_id

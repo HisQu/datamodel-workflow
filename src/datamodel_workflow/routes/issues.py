@@ -11,7 +11,7 @@ from ..runtime.issue_reporting import (
     report_issue as file_issue,
 )
 from ..runtime.io_failures import SOURCE_FAILURES
-from ..http_errors import domain_errors
+from ..http_transport.errors import domain_errors
 from ..i18n import tr as _tr
 
 

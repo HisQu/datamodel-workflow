@@ -14,7 +14,7 @@ from ..auth import get_authorized_user, get_current_user
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.core.usage import ConnectionRoutingPolicy
-from datamodel_workflow.http_errors import domain_errors
+from datamodel_workflow.http_transport.errors import domain_errors
 from datamodel_workflow.runtime.model_catalog import (
     build_local_model_catalog,
     build_model_catalog,

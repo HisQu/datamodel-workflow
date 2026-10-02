@@ -46,7 +46,7 @@ from .ontology_responses import (
     OntologyBranchCreatedResponse,
     OntologyBranchImportResponse,
 )
-from datamodel_workflow.http_errors import domain_errors, invalid_request
+from datamodel_workflow.http_transport.errors import domain_errors, invalid_request
 
 
 async def import_ontology_branch_examples(

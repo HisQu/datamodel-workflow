@@ -25,7 +25,7 @@ from .annotation_responses import (
     AnnotationLabelsResponse,
     AnnotationGuidelineResponse,
 )
-from datamodel_workflow.http_errors import domain_errors
+from datamodel_workflow.http_transport.errors import domain_errors
 
 
 async def _selected_label_ref(

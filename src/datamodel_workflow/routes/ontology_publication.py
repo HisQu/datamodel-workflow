@@ -7,7 +7,7 @@ from .ontology_responses import (
     OntologyPublicationResponse,
     OntologyMergePublishedResponse,
 )
-from datamodel_workflow.http_errors import domain_errors, server_failure
+from datamodel_workflow.http_transport.errors import domain_errors, server_failure
 
 import asyncio
 import logging

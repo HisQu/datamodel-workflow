@@ -16,7 +16,7 @@ from pydantic import BaseModel, field_validator
 
 from ..runtime import records
 from ..record_views import AnnotationRecord, OntologyRecord, RawRecord
-from .record_errors import record_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
 
 from .. import branch_storage
 from ..annotation_entities import (
@@ -396,7 +396,7 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception:
-            with record_errors():
+            with domain_errors(map_record_error):
                 raise
 
     @router.get(
@@ -434,7 +434,7 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception:
-            with record_errors():
+            with domain_errors(map_record_error):
                 raise
 
     @router.get(
@@ -479,7 +479,7 @@ def create_regests_router(
             return RegestsMetadataResponse.model_validate(result)
 
         except Exception:
-            with record_errors():
+            with domain_errors(map_record_error):
                 raise
 
     @router.get(
@@ -510,7 +510,7 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception:
-            with record_errors():
+            with domain_errors(map_record_error):
                 raise
 
     @router.post(
@@ -544,7 +544,7 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception:
-            with record_errors():
+            with domain_errors(map_record_error):
                 raise
 
     return router

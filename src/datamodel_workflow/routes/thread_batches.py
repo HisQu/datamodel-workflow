@@ -36,7 +36,7 @@ from .thread_responses import (
 from datamodel_workflow.core.usage import UsageSummary
 from .pipeline_views import public_thread
 from .threads import usage_summary
-from .pipeline import pipeline_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 
 
 class BatchMemberInputs(FrozenModel):
@@ -144,7 +144,7 @@ def create_batch_router(
     async def preview(
         body: BatchRequest, owner: ThreadScope = Depends(scope)
     ) -> DatamodelBatchPreview:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             service = await service_factory()
             prepared = await service.preview_batch(
@@ -172,7 +172,7 @@ def create_batch_router(
     async def start(
         body: StartBatch, owner: ThreadScope = Depends(scope)
     ) -> ThreadBatchView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             service = await service_factory()
             command = await batch_command(
@@ -191,7 +191,7 @@ def create_batch_router(
     async def listing(
         branch: str | None = None, owner: ThreadScope = Depends(scope)
     ) -> list[ThreadBatchView]:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             rows = await service.store.list(owner, limit=1000)
             ids = dict.fromkeys(
@@ -218,7 +218,7 @@ def create_batch_router(
 
     @router.get("/api/thread-batches/{batch_id}/usage", response_model=UsageSummary)
     async def usage(batch_id: str, owner: ThreadScope = Depends(scope)) -> UsageSummary:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             rows = await members(service, batch_id, owner)
             await check_branch(rows[0].branch)
@@ -228,7 +228,7 @@ def create_batch_router(
     async def status(
         batch_id: str, owner: ThreadScope = Depends(scope)
     ) -> ThreadBatchView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return batch_view(await members(service, batch_id, owner))
 

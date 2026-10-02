@@ -23,7 +23,7 @@ from datamodel_workflow.validation.review import (
     reviewed_answers,
 )
 from .thread_responses import PublicThreadView
-from .pipeline import pipeline_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .pipeline_views import public_view
 
 Selection = tuple[PipelineRuntime, RecipeThread, PreparedRun, ExtractionRelease]
@@ -154,7 +154,7 @@ def create_extraction_acceptance_router(
     async def read_state(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> ExtractionAcceptanceState:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service, thread, prepared, release = await context(thread_id, owner)
             return await state(service, prepared, release, thread.branch, owner)
 
@@ -167,7 +167,7 @@ def create_extraction_acceptance_router(
         body: PreviewExtractionAcceptance,
         owner: ThreadScope = Depends(scope),
     ) -> ExtractionAcceptancePreview:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service, thread, prepared, release = await context(thread_id, owner)
             target = await selected(service, thread, body, owner)
             checked = await service.release.preview_acceptance(
@@ -196,7 +196,7 @@ def create_extraction_acceptance_router(
     async def accept(
         thread_id: str, body: AcceptExtraction, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service, thread, prepared, release = await context(thread_id, owner)
             if body.release_sha256 != release.release_sha256:
                 raise InvalidRequest(

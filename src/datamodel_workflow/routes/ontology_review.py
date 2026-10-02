@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from ..api_models import OntologyRejectRequest
 from ..auth import get_authorized_user, get_authorized_root_user
-from ..http_errors import domain_errors
+from ..http_transport.errors import domain_errors
 from ..i18n import tr as _tr
 from ..runtime.ontology_records import remove_ontology
 from .annotation_responses import SuccessMessageResponse

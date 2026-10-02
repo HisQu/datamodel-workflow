@@ -39,11 +39,11 @@ from .import_responses import (
     ScanPage,
     ScanView,
 )
-from datamodel_workflow.http_errors import request_data_errors
+from datamodel_workflow.http_transport.errors import request_data_errors
 from .request_body import bounded_request
 from .provenance import create_import_provenance_router
 
-from .corpus_errors import import_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_import_error
 
 
 class MongoImportRequest(BaseModel):
@@ -139,7 +139,7 @@ def create_import_router(
         limit: int = Query(default=50, ge=1, le=100),
         q: str = Query(default="", max_length=120),
     ) -> CorpusRecordPage:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus = await service_factory()
             rows, cursor = await corpus.repository.list_current(
                 corpus.scope,
@@ -183,7 +183,7 @@ def create_import_router(
             max_bytes=config.limits.max_bytes + 64 * 1024,
             detail="Upload exceeds the installed byte limit",
         )
-        with import_errors():
+        with domain_errors(map_import_error):
             async with bounded.form(
                 max_files=1, max_fields=3, max_part_size=16 * 1024
             ) as form:
@@ -271,7 +271,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def mongo(body: MongoImportRequest, user: Importer) -> ImportPreview:
-        with import_errors():
+        with domain_errors(map_import_error):
             connection = next(
                 (
                     item
@@ -305,7 +305,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def seal_generation(body: GenerationSeal, user: Importer) -> ImportPreview:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportPreview.model_validate(
                 await imports.assemble_generation(
@@ -323,7 +323,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def start_scan(body: ScanStart, user: Importer) -> ScanView:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ScanView.model_validate(
                 await scans.start(
@@ -342,7 +342,7 @@ def create_import_router(
         after: str | None = Query(default=None, min_length=1, max_length=200),
         limit: int = Query(default=50, ge=1, le=50),
     ) -> ScanPage:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ScanPage.model_validate(
                 await scans.list_for(
@@ -356,7 +356,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def scan_status(scan_id: str, user: Importer) -> ScanView:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ScanView.model_validate(
                 await scans.status(corpus.scope, str(user["_id"]), scan_id)
@@ -369,7 +369,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def resume_scan(scan_id: str, user: Importer) -> ScanView:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ScanView.model_validate(
                 await scans.resume(corpus.scope, str(user["_id"]), scan_id)
@@ -381,7 +381,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def stop_scan(scan_id: str, user: Importer) -> ScanView:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ScanView.model_validate(
                 await scans.stop(corpus.scope, str(user["_id"]), scan_id)
@@ -394,7 +394,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def seal_scan(scan_id: str, user: Importer) -> ImportPreview:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, scans = await scan_services()
             return ImportPreview.model_validate(
                 await scans.seal(corpus.scope, str(user["_id"]), scan_id)
@@ -404,7 +404,7 @@ def create_import_router(
         "/imports", response_model=ImportPage, response_model_exclude_unset=True
     )
     async def recent(user: Importer) -> ImportPage:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportPage.model_validate(
                 {"items": await imports.list_for(corpus.scope, str(user["_id"]))}
@@ -416,7 +416,7 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def review(import_id: str, user: Importer) -> ImportPreview:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportPreview.model_validate(
                 await imports.preview(corpus.scope, str(user["_id"]), import_id)
@@ -434,7 +434,7 @@ def create_import_router(
         after_id: str | None = Query(default=None, min_length=1, max_length=200),
         limit: int = Query(default=100, ge=1, le=100),
     ) -> ImportRowPage:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportRowPage.model_validate(
                 await imports.rows(
@@ -457,7 +457,7 @@ def create_import_router(
         user: Importer,
         document_id: str = Query(min_length=1, max_length=200),
     ) -> ImportRecord:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportRecord.model_validate(
                 await imports.record(
@@ -473,7 +473,7 @@ def create_import_router(
     async def decide_absence(
         import_id: str, body: AbsenceDecision, user: Importer
     ) -> AbsenceDecisionResult:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return AbsenceDecisionResult.model_validate(
                 await imports.decide_absence(
@@ -498,7 +498,7 @@ def create_import_router(
     async def activate(
         import_id: str, body: ImportActivation, user: Importer
     ) -> ImportPreview:
-        with import_errors():
+        with domain_errors(map_import_error):
             corpus, imports = await services()
             return ImportPreview.model_validate(
                 await imports.activate(

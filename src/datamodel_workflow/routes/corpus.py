@@ -29,7 +29,7 @@ from .corpus_responses import (
 )
 from .provenance import create_source_provenance_router
 
-from .corpus_errors import source_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_source_error
 
 
 class SourceEdit(BaseModel):
@@ -159,7 +159,7 @@ def create_corpus_router(
         user: Reader,
         revision: str | None = Query(default=None, max_length=200),
     ) -> SourceView:
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
@@ -175,7 +175,7 @@ def create_corpus_router(
         before: str | None = Query(default=None, max_length=512),
     ) -> SourceHistory:
         _ = user
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
@@ -196,7 +196,7 @@ def create_corpus_router(
     )
     async def preview(body: SourceEdit, user: Editor) -> SourcePreview:
         _ = user
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(body.document_id)
             current, diff = await service.preview(
@@ -211,7 +211,7 @@ def create_corpus_router(
 
     @router.post("/revisions", status_code=201, response_model=SourceView)
     async def save(body: SourceSave, user: Editor) -> SourceView:
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(body.document_id)
             saved = await service.save(
@@ -233,7 +233,7 @@ def create_corpus_router(
         body: DerivativeRequest, user: Editor
     ) -> DerivativePreview:
         _ = user
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(body.document_id)
             proposal, current = await service.preview_derivative(
@@ -255,7 +255,7 @@ def create_corpus_router(
         response_model_exclude_unset=True,
     )
     async def save_derivative(body: DerivativeSave, user: Editor) -> DerivativeView:
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(body.document_id)
             saved = await service.save_derivative(
@@ -280,7 +280,7 @@ def create_corpus_router(
         before: str | None = Query(default=None, max_length=2048),
     ) -> DerivativePage:
         _ = user
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             try:
@@ -318,7 +318,7 @@ def create_corpus_router(
         user: Reader,
     ) -> DerivativeView:
         _ = user
-        with source_errors():
+        with domain_errors(map_source_error):
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             item = await service.repository.derivatives.read(

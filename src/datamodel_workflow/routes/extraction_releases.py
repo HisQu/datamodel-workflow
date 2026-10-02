@@ -22,7 +22,7 @@ from datamodel_workflow.runtime.pipeline_release import (
 )
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.review import CQReviewQuestion, cq_review_questions
-from .pipeline import pipeline_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import RequestModel
 from .thread_responses import PublicReference
 
@@ -107,7 +107,7 @@ def create_extraction_release_router(
     async def prepare(
         body: PrepareRelease, owner: ThreadScope = Depends(scope)
     ) -> ReleasePreparationView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             service = await service_factory()
             return preparation_view(
@@ -120,7 +120,7 @@ def create_extraction_release_router(
     async def register(
         body: RegisterPilot, owner: ThreadScope = Depends(scope)
     ) -> RegisterPilot:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             await service.register_pilot(
                 owner,
@@ -140,7 +140,7 @@ def create_extraction_release_router(
     async def approve(
         body: ApproveRelease, owner: ThreadScope = Depends(scope)
     ) -> ExtractionReleaseView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             if body.review.reviewer_id != owner.owner_id:
                 raise InvalidRequest(
@@ -201,7 +201,7 @@ def create_extraction_release_router(
     async def get_release(
         release_sha256: str, owner: ThreadScope = Depends(scope)
     ) -> ExtractionReleaseView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             release = await service.load_release(owner, release_sha256)
             await check_branch(release.branch)

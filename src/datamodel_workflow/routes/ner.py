@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from .. import branch_storage
 from ..runtime import annotation_records, records
-from .record_errors import record_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
@@ -161,7 +161,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationCopySourcesResponse:
         """List accepted annotation versions that can seed a new review draft."""
-        with record_errors():
+        with domain_errors(map_record_error):
             normalized_target_version = _normalize_annotation_version_for_lookup(
                 target_version
             )
@@ -221,7 +221,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationVersionsResponse:
         """List accepted annotations and drafts already stored for this document."""
-        with record_errors():
+        with domain_errors(map_record_error):
             branch_context = await branch_storage.resolve_branch_context(branch)
             annotations = await branch_storage.get_annotated_regests_by_regest_id(
                 branch_context, regest_id
@@ -260,7 +260,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationReviewResponse:
         """Create a target annotation draft seeded from an existing annotation version."""
-        with record_errors():
+        with domain_errors(map_record_error):
             if request.source_version == request.target_version:
                 raise HTTPException(
                     status_code=400,
@@ -367,7 +367,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationReviewResponse:
         """Fetch generated annotations for review before accepting/rejecting."""
-        with record_errors():
+        with domain_errors(map_record_error):
             # Fetch the annotation from database
             branch_context = await branch_storage.resolve_branch_context(request.branch)
             annotation_entry = (
@@ -443,7 +443,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> SuccessResponse:
         """Accept and save modified annotations to the database."""
-        with record_errors():
+        with domain_errors(map_record_error):
             # Persist normalized 0-based indices to keep pipeline/indexing consistent.
             normalized_subentry_entities = _normalize_subentry_entities(
                 request.subentry_entities,
@@ -487,7 +487,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> SuccessMessageResponse:
         """Reject generated annotations (allowed for permission_level >= 1)."""
-        with record_errors():
+        with domain_errors(map_record_error):
             return SuccessMessageResponse.model_validate(
                 await _reject_annotation_impl(request, http_request)
             )
@@ -503,7 +503,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_root_user),
     ) -> SuccessMessageResponse:
         """Delete generated annotations (requires permission_level >= 2)."""
-        with record_errors():
+        with domain_errors(map_record_error):
             return SuccessMessageResponse.model_validate(
                 await _reject_annotation_impl(request, http_request)
             )

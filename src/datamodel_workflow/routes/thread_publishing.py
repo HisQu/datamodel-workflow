@@ -33,7 +33,7 @@ from .thread_responses import (
     PublicationReceipt,
 )
 from .validation_responses import ValidationReportView
-from .pipeline import pipeline_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 
 
 class ReviewedFixtureCQ(ReviewedCQ):
@@ -103,7 +103,7 @@ def create_publishing_router(
     async def readiness(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> PublicationReadiness:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
@@ -199,7 +199,7 @@ def create_publishing_router(
     async def prepare_publication(
         thread_id: str, body: PreparePublication, owner: ThreadScope = Depends(scope)
     ) -> PublicationPreparation:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
@@ -236,7 +236,7 @@ def create_publishing_router(
     async def publish_publication(
         thread_id: str, body: PublishPublication, owner: ThreadScope = Depends(scope)
     ) -> PublicationReceipt:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)

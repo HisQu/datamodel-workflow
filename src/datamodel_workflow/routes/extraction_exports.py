@@ -1,20 +1,18 @@
 """Thin authenticated export/download transport over accepted authority."""
 
 import asyncio
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 
 from ..export.models import ExportCommand, ExportProgress
-from ..export.errors import ExportWriteDenied
 from ..export.serialization import export_archive
 from ..export.service import ExportService
 from ..extraction.release import AcceptedExtractionRef, ReleaseModel
 from datamodel_workflow.core.text_references import ReferenceId
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.http_errors import domain_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_export_error
 
 
 class StartExport(ReleaseModel):
@@ -22,21 +20,6 @@ class StartExport(ReleaseModel):
     selection: AcceptedExtractionRef
     destination_id: ReferenceId
     mode: Literal["immutable_graphs", "live_promotion"] = "immutable_graphs"
-
-
-@contextmanager
-def export_errors() -> Iterator[None]:
-    with domain_errors():
-        try:
-            yield
-        except ExportWriteDenied:
-            raise HTTPException(
-                403,
-                detail={
-                    "code": "export_write_denied",
-                    "message": "Export destination write access denied.",
-                },
-            ) from None
 
 
 def create_extraction_export_router(
@@ -64,7 +47,7 @@ def create_extraction_export_router(
     async def download(
         reference: AcceptedExtractionRef, owner: ThreadScope = Depends(scope)
     ) -> Response:
-        with export_errors():
+        with domain_errors(map_export_error):
             await check_branch(reference.branch)
             service = await service_factory()
             package = await service.download(owner, reference)
@@ -83,7 +66,7 @@ def create_extraction_export_router(
     async def start(
         body: StartExport, owner: ThreadScope = Depends(scope)
     ) -> ExportProgress:
-        with export_errors():
+        with domain_errors(map_export_error):
             await check_branch(body.selection.branch)
             service = await service_factory()
             return await service.export(
@@ -97,7 +80,7 @@ def create_extraction_export_router(
     async def progress(
         operation_id: str, owner: ThreadScope = Depends(scope)
     ) -> ExportProgress:
-        with export_errors():
+        with domain_errors(map_export_error):
             service = await service_factory()
             command = await service.repository.command(operation_id, owner)
             await check_branch(command.selection.branch)
@@ -107,7 +90,7 @@ def create_extraction_export_router(
     async def retry(
         operation_id: str, owner: ThreadScope = Depends(scope)
     ) -> ExportProgress:
-        with export_errors():
+        with domain_errors(map_export_error):
             service = await service_factory()
             command = await service.repository.command(operation_id, owner)
             await check_branch(command.selection.branch)

@@ -12,7 +12,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     ResourceNotFound,
 )
-from datamodel_workflow.routes.corpus_errors import source_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_source_error
 from datamodel_workflow.runtime.corpus.errors import corpus_storage_errors
 
 
@@ -52,7 +52,7 @@ async def test_corpus_typed_error_contract(error, status, code, caplog):
 
     @app.get("/source")
     async def source():
-        with source_errors():
+        with domain_errors(map_source_error):
             raise error
 
     async with httpx.AsyncClient(

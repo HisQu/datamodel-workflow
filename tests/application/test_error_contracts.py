@@ -9,7 +9,17 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     stored_data_errors,
 )
-from datamodel_workflow.http_errors import domain_errors, request_data_errors
+from datamodel_workflow.http_transport.errors import (
+    domain_errors,
+    request_data_errors,
+    map_source_error,
+    map_import_error,
+    map_record_error,
+    map_pipeline_error,
+    map_export_error,
+)
+from datamodel_workflow.corpus.imports.readers import MongoReadError
+from datamodel_workflow.threads.pipeline import PipelineConflict
 
 
 class _CallerPayload(BaseModel):
@@ -66,3 +76,60 @@ def test_unexpected_value_error_in_use_case_is_an_internal_failure(caplog):
     assert rejected.value.status_code == 500
     assert rejected.value.detail["code"] == "internal_error"
     assert "private" not in str(rejected.value.detail) + caplog.text
+
+
+@pytest.mark.parametrize(
+    "translate",
+    [
+        None,
+        map_source_error,
+        map_import_error,
+        map_record_error,
+        map_pipeline_error,
+        map_export_error,
+    ],
+)
+def test_existing_http_rejection_preserves_identity_and_headers(translate):
+    original = HTTPException(
+        429, detail={"retry": "later"}, headers={"Retry-After": "5"}
+    )
+    with pytest.raises(HTTPException) as caught, domain_errors(translate):
+        raise original
+    assert caught.value is original
+    assert caught.value.headers == {"Retry-After": "5"}
+
+
+@pytest.mark.parametrize("kind", ["limit", "invalid_source", "unavailable", "timeout"])
+def test_import_reader_rejections_preserve_exact_contract(kind):
+    with pytest.raises(HTTPException) as caught, domain_errors(map_import_error):
+        raise MongoReadError(kind, "private source")
+    invalid = kind in {"limit", "invalid_source"}
+    assert caught.value.status_code == (422 if invalid else 503)
+    assert caught.value.detail == (
+        {
+            "code": "corpus.import.source_invalid",
+            "message": "The installed source selection exceeds its limits or is invalid.",
+        }
+        if invalid
+        else {
+            "code": "import_source_unavailable",
+            "message": "The installed source is unavailable; retry the same operation.",
+        }
+    )
+
+
+def test_pipeline_conflict_takes_precedence_over_invalid_request():
+    with pytest.raises(HTTPException) as caught, domain_errors(map_pipeline_error):
+        raise PipelineConflict()
+    assert caught.value.status_code == 409
+    assert caught.value.detail == {
+        "code": "thread.revision_conflict",
+        "message": "Thread revision changed",
+    }
+
+
+def test_record_outage_keeps_legacy_string_detail():
+    with pytest.raises(HTTPException) as caught, domain_errors(map_record_error):
+        raise TimeoutError("private store")
+    assert caught.value.status_code == 503
+    assert caught.value.detail == "Record storage is unavailable."

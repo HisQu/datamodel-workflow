@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .. import branch_storage
 from ..auth import get_current_user
 from ..github_errors import MovedReleaseTagError
-from ..http_errors import domain_errors, request_data_errors
+from ..http_transport.errors import domain_errors, request_data_errors
 from ..i18n import tr as _tr
 from ..ontology_file_manifest import ontology_manifest_payload
 from ..ontology_refs import build_ontology_ref, ttl_sha256

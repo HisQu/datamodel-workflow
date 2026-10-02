@@ -29,7 +29,7 @@ from .prompt_responses import (
     PromptView,
     StageTypePage,
 )
-from datamodel_workflow.http_errors import domain_errors, request_data_errors
+from datamodel_workflow.http_transport.errors import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..pipeline.models import Recipe

@@ -20,7 +20,7 @@ from ..datamodel_snapshots.resolver import SnapshotResolution
 from ..runtime.snapshots import snapshot_resolver
 from datamodel_workflow.core.errors import IntegrityViolation
 from .snapshot_responses import SnapshotView
-from datamodel_workflow.http_errors import domain_errors, server_failure
+from datamodel_workflow.http_transport.errors import domain_errors, server_failure
 
 
 def current_snapshot_response(result: SnapshotResolution) -> dict[str, Any]:

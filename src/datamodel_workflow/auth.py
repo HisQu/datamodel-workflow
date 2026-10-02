@@ -41,7 +41,7 @@ from .application_settings import (
 )
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
-from .http_errors import domain_errors
+from .http_transport.errors import domain_errors
 
 TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
     AutoReconnect,

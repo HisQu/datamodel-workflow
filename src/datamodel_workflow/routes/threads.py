@@ -15,7 +15,8 @@ from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 from datamodel_workflow.runtime.pipeline_release import PipelineRelease
 from datamodel_workflow.threads.pipeline import RecipeThread, CheckpointBody
-from .pipeline import pipeline_errors, HumanStepInput
+from .pipeline import HumanStepInput
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import (
     AcceptDraft,
     StartIntent,
@@ -145,7 +146,7 @@ def create_thread_router(
 
     @router.get("/capabilities", response_model=ThreadCapabilities)
     async def capabilities(owner: ThreadScope = Depends(scope)) -> ThreadCapabilities:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             ready = service.settings.workflow.prompt_source is not None
             reasons = [] if ready else ["recipe.source_unconfigured"]
@@ -170,7 +171,7 @@ def create_thread_router(
     async def intent(
         body: StartIntent, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             service = await service_factory()
             return await public_view(
@@ -193,7 +194,7 @@ def create_thread_router(
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadView]:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             rows = await service.store.list(owner, limit=limit)
             recipe = BUILTIN_RECIPES.get(task) if task else None
@@ -238,7 +239,7 @@ def create_thread_router(
     async def run_alias(
         thread_id: str, body: RunAnnotation, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service, prepared = await prepare(thread_id, body, owner)
             return await public_view(
                 service,
@@ -251,7 +252,7 @@ def create_thread_router(
     async def model_alias(
         thread_id: str, body: RunModel, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service, prepared = await prepare(thread_id, body, owner)
             return await public_view(
                 service,
@@ -264,14 +265,14 @@ def create_thread_router(
     async def annotation_preview(
         thread_id: str, body: RunAnnotation, owner: ThreadScope = Depends(scope)
     ) -> WorkflowPreview:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return prepared_preview((await prepare(thread_id, body, owner))[1])
 
     @router.post("/{thread_id}/model-preview", response_model=WorkflowPreview)
     async def model_preview(
         thread_id: str, body: RunModel, owner: ThreadScope = Depends(scope)
     ) -> WorkflowPreview:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return prepared_preview((await prepare(thread_id, body, owner))[1])
 
     @router.post(
@@ -280,7 +281,7 @@ def create_thread_router(
     async def human(
         thread_id: str, body: HumanStepInput, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -297,7 +298,7 @@ def create_thread_router(
     async def extract_alias(
         thread_id: str, body: RunExtraction, owner: ThreadScope = Depends(scope)
     ) -> DraftExtractionThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
@@ -396,7 +397,7 @@ def create_thread_router(
     async def review(
         thread_id: str, body: ReviewModel, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return await review_alias(thread_id, body, owner)
 
     @router.post(
@@ -407,7 +408,7 @@ def create_thread_router(
     async def extraction_review(
         thread_id: str, body: ReviewExtraction, owner: ThreadScope = Depends(scope)
     ) -> DraftExtractionThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             return DraftExtractionThreadView(
                 thread=await review_alias(thread_id, body, owner),
                 authority="draft",
@@ -418,7 +419,7 @@ def create_thread_router(
     async def message(
         thread_id: str, body: AddMessage, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -431,7 +432,7 @@ def create_thread_router(
     async def documents(
         thread_id: str, body: ReplaceDocuments, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -444,7 +445,7 @@ def create_thread_router(
     async def retry(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service, await service.retry(thread_id, owner, body.expected_revision)
@@ -459,7 +460,7 @@ def create_thread_router(
     async def accept(
         thread_id: str, body: AcceptDraft, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             return await public_view(
@@ -478,7 +479,7 @@ def create_thread_router(
     async def share_state(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> ShareExampleView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             view = await public_view(service, thread)
@@ -492,7 +493,7 @@ def create_thread_router(
     async def continue_thread(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -503,7 +504,7 @@ def create_thread_router(
     async def compact(
         thread_id: str, body: CompactThread, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -520,7 +521,7 @@ def create_thread_router(
     async def continue_new(
         thread_id: str, body: ContinueNew, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -536,7 +537,7 @@ def create_thread_router(
     async def send_to_design(
         thread_id: str, body: SendToDesign, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
@@ -558,7 +559,7 @@ def create_thread_router(
     async def continuation_preview(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> ContinuationPreview:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             view = await public_view(service, thread)
@@ -594,7 +595,7 @@ def create_thread_router(
     async def cancel(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(
                 service,
@@ -610,7 +611,7 @@ def create_thread_router(
         limit: int = Query(default=100, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadItemView]:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             return [
@@ -626,7 +627,7 @@ def create_thread_router(
         limit: int = Query(default=100, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> ThreadEventsView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             selected = [
@@ -646,7 +647,7 @@ def create_thread_router(
     async def usage(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> UsageSummary:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
@@ -660,7 +661,7 @@ def create_thread_router(
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> SavedArtifactsView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             service.registry.codec(kind)
             thread = await service.store.get(thread_id, owner)
@@ -701,7 +702,7 @@ def create_thread_router(
     async def status(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await public_view(service, await service.store.get(thread_id, owner))
 

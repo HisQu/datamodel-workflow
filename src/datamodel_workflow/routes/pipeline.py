@@ -1,11 +1,10 @@
 """Resource transport for the single prepared recipe queue."""
 
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 import json
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
@@ -14,10 +13,10 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.steps.models import HumanInput, StepResult
-from datamodel_workflow.threads.pipeline import PipelineConflict, RecipeThread
+from datamodel_workflow.threads.pipeline import RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 
-from datamodel_workflow.http_errors import domain_errors
+from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import RequestModel
 from .thread_item_responses import (
     PublicReference,
@@ -80,17 +79,6 @@ class RecordedRunView(PublicReference):
     checkpoints: tuple[RecordedCheckpointView, ...]
 
 
-@contextmanager
-def pipeline_errors() -> Iterator[None]:
-    with domain_errors():
-        try:
-            yield
-        except PipelineConflict as error:
-            raise HTTPException(
-                409, detail={"code": error.code, "message": error.public_message}
-            ) from None
-
-
 def create_pipeline_router(
     *,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
@@ -100,7 +88,7 @@ def create_pipeline_router(
 
     @router.get("/steps", response_model=list[StepView])
     async def steps(owner: ThreadScope = Depends(scope)) -> list[StepView]:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return [
                 StepView.model_validate_json(json.dumps(item))
@@ -111,7 +99,7 @@ def create_pipeline_router(
     async def start(
         body: RunRecipe, owner: ThreadScope = Depends(scope)
     ) -> RecipeThread:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             prepared = await service.prepare(body.thread_id, owner, body)
             return await service.submit(
@@ -122,7 +110,7 @@ def create_pipeline_router(
     async def preview(
         body: RunRecipe, owner: ThreadScope = Depends(scope)
     ) -> PreparedRun:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await service.prepare(body.thread_id, owner, body)
 
@@ -130,7 +118,7 @@ def create_pipeline_router(
     async def status(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> RecipeThread:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await service.store.get(thread_id, owner)
 
@@ -138,7 +126,7 @@ def create_pipeline_router(
     async def recording(
         thread_id: str, run_id: str | None = None, owner: ThreadScope = Depends(scope)
     ) -> RecordedRunView:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return RecordedRunView.model_validate(
                 await service.recording(thread_id, owner, run_id)
@@ -150,7 +138,7 @@ def create_pipeline_router(
     async def human(
         thread_id: str, body: HumanStepInput, owner: ThreadScope = Depends(scope)
     ) -> RecipeThread:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await service.human(
                 thread_id, owner, body.expected_revision, body.input
@@ -160,7 +148,7 @@ def create_pipeline_router(
     async def cancel(
         thread_id: str, body: CancelRun, owner: ThreadScope = Depends(scope)
     ) -> RecipeThread:
-        with pipeline_errors():
+        with domain_errors(map_pipeline_error):
             service = await service_factory()
             return await service.cancel(
                 thread_id, owner, body.expected_revision, body.reason
