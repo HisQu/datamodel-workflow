@@ -574,12 +574,6 @@ async def get_annotated_regests_by_regest_id(
     return result
 
 
-async def get_annotated_regest_by_mongo_id(
-    context: BranchContext, mongo_id: str
-) -> AnnotatedRegestInDB | None:
-    return await _repository(context).annotations.get_by_mongo_id(mongo_id)
-
-
 async def update_annotated_regest(
     context: BranchContext, regest_id: str, version: str, updates: dict[str, Any]
 ) -> bool:
