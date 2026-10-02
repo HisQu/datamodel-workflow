@@ -15,8 +15,9 @@ from ..github_errors import MovedReleaseTagError
 from ..http_transport.errors import domain_errors, request_data_errors
 from ..i18n import tr as _tr
 from ..ontology_file_manifest import ontology_manifest_payload
-from ..ontology_refs import build_ontology_ref, ttl_sha256
-from ..ontology_versions import build_scoped_tag_name
+from ..ontology.ontology_references import build_ontology_ref
+from ..core.content_hash import utf8_sha256
+from ..ontology.ontology_versions import build_scoped_tag_name
 from ..runtime.github import ONTOLOGY_REPO_NAME, list_github_release_tags
 from ..runtime.io_failures import SOURCE_FAILURES
 from ..runtime.ontology_source import (
@@ -47,7 +48,7 @@ def _viewer_module_payload(
         "raw_path": entry.raw_path,
         "processed_path": entry.processed_path,
         "raw_ttl": module.raw_ttl,
-        "processed_ttl_sha256": ttl_sha256(module.processed_ttl),
+        "processed_ttl_sha256": utf8_sha256(module.processed_ttl or ""),
         "blob_sha": module.blob_sha,
         "commit_sha": module.commit_sha,
         "model": ontology_viewer.build_ontology_viewer_model(

@@ -29,7 +29,7 @@ from ..api_models import (
     OntologyUploadRequest,
 )
 from ..auth import get_authorized_user
-from ..ontology_defaults import (
+from ..ontology.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,
 )
@@ -50,7 +50,7 @@ from ..ontology_file_manifest import (
     ontology_file_manifest,
     validate_complete_file_ids,
 )
-from ..ontology_refs import OntologyVersionIdentity
+from ..ontology.ontology_references import OntologyVersionIdentity
 from ..ontology_merge_review import (
     validate_generated_abox,
     validate_generated_tbox,

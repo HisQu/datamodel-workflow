@@ -12,7 +12,7 @@ from ontology_merging.model import EntityType, OntologyDocument
 from ontology_merging.ontology_io import extract_document_entities
 
 from datamodel_workflow import ontology_merge_review
-from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
     TargetOntologyContext,
@@ -161,7 +161,7 @@ def test_build_merge_review_includes_snippet_viewer_model_for_broad_tbox():
     assert viewer_model["source"] == {
         "branch": "feature_foo",
         "version": "review:10300057:1.0.0",
-        "ttlSha256": ttl_sha256(snippet),
+        "ttlSha256": utf8_sha256(snippet),
         "classification": "explicit_normalized",
         "warnings": [],
     }

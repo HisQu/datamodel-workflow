@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from datamodel_workflow.ontology_refs import OntologyVersionIdentity
-from datamodel_workflow.ontology_versions import (
+from datamodel_workflow.ontology.ontology_references import OntologyVersionIdentity
+from datamodel_workflow.ontology.ontology_versions import (
     BranchValidationError,
     normalize_branch_slug,
     validate_branch_slug,
@@ -66,7 +66,7 @@ class NoIOImports:
             raise AssertionError(f"Pure identity imported {fullname}")
 
 sys.meta_path.insert(0, NoIOImports())
-from datamodel_workflow.ontology_refs import OntologyVersionIdentity, build_ontology_ref
+from datamodel_workflow.ontology.ontology_references import OntologyVersionIdentity, build_ontology_ref
 from datamodel_workflow.core.text_references import document_reference
 assert OntologyVersionIdentity(branch="MAIN", version="v1.2.3").tag_name == "main_v1.2.3"
 assert build_ontology_ref(
@@ -83,7 +83,7 @@ assert document_reference(
 
 
 def test_ref_builder_requires_an_explicit_repository() -> None:
-    from datamodel_workflow.ontology_refs import build_ontology_ref
+    from datamodel_workflow.ontology.ontology_references import build_ontology_ref
 
     with pytest.raises(TypeError, match="repo_name"):
         build_ontology_ref(ref_type="branch", ref_name="main", ttl_content="")

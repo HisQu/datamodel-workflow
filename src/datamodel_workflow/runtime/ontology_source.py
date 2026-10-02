@@ -9,7 +9,7 @@ from .. import branch_storage
 from ..application_settings import ApplicationSettings
 from ..core.context import ActorRef, DatamodelSelector, RunContext
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
-from ..ontology_versions import build_scoped_tag_name
+from ..ontology.ontology_versions import build_scoped_tag_name
 from ..services.ontology_files import (
     OntologyModuleFiles,
     configuration_sha256,

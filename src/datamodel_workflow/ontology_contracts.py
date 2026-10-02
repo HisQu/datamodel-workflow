@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from .ontology_refs import OntologyRef
+from .ontology.ontology_references import OntologyRef
 
 
 class OntologyPrompts(BaseModel):

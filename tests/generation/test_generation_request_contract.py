@@ -8,7 +8,8 @@ from datamodel_workflow.api_models import (
 )
 import pytest
 from pydantic import ValidationError
-from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
+from datamodel_workflow.ontology.ontology_references import build_ontology_ref
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.ontology_payloads import build_generated_data_from_entry
 
 
@@ -76,11 +77,6 @@ def test_merge_publish_separates_source_version_from_target_release_and_file_set
     assert request.ttl_content is None
 
 
-def test_ttl_sha256_is_stable_for_exact_payload():
-    assert ttl_sha256("@prefix : <x> .\n") == ttl_sha256("@prefix : <x> .\n")
-    assert ttl_sha256("@prefix : <x> .\n") != ttl_sha256("@prefix : <y> .\n")
-
-
 def test_build_ontology_ref_normalizes_repo_and_hashes_ttl():
     ref = build_ontology_ref(
         ref_type="tag",
@@ -94,7 +90,7 @@ def test_build_ontology_ref_normalizes_repo_and_hashes_ttl():
     assert ref.ref_type == "tag"
     assert ref.ref_name == "feature_x_v1.2.3"
     assert ref.base_ref_name == "feature_x"
-    assert ref.ttl_sha256 == ttl_sha256("ttl payload")
+    assert ref.ttl_sha256 == utf8_sha256("ttl payload")
 
 
 def test_build_generated_data_from_entry_parses_stringified_prompts():
@@ -108,7 +104,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "ref_type": "tag",
             "ref_name": "main_v1.0.0",
             "file_path": "files/processed/rg_ontology.ttl",
-            "ttl_sha256": ttl_sha256("ttl"),
+            "ttl_sha256": utf8_sha256("ttl"),
             "ontology_family_id": "HisQu/Ontology-Development",
         }
         ontology_context: ClassVar[dict[str, str]] = {"workspace": "canonical"}

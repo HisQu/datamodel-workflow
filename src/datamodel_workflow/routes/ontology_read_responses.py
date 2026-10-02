@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from .ontology_responses import OntologyViewerModel
 from ..ontology_file_manifest import OntologyFileManifestEntry
-from ..ontology_refs import OntologyRef
+from ..ontology.ontology_references import OntologyRef
 
 
 class OntologyManifestView(BaseModel):

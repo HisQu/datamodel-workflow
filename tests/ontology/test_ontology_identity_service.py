@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 from datamodel_workflow.runtime import ontology_identity
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
-from datamodel_workflow.ontology_refs import OntologyVersionIdentity
+from datamodel_workflow.ontology.ontology_references import OntologyVersionIdentity
 
 
 @pytest.mark.asyncio

@@ -9,7 +9,7 @@ from typing import Any, Literal
 from rdflib import Graph, Literal as RdfLiteral, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
-from ..ontology_refs import ttl_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 
 OntologyEntityType = Literal[
     "classes",
@@ -415,7 +415,7 @@ def build_ontology_viewer_model_from_graph(
     building the viewer model, such as merge review snippets that may require
     prefix repair using target ontology context.
     """
-    resolved_ttl_hash = ttl_hash or ttl_sha256(ttl_content)
+    resolved_ttl_hash = ttl_hash or utf8_sha256(ttl_content or "")
     warnings: list[str] = []
     # Populate entity buckets with the declarations and relations used by the viewer.
     # keyed by IRI
@@ -464,7 +464,9 @@ def build_ontology_viewer_model(
     model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
     spanning the ontology
     """
-    ttl_hash = ttl_sha256(ttl_content)  # cache by content hash to avoid re-parsing
+    ttl_hash = utf8_sha256(
+        ttl_content or ""
+    )  # cache by content hash to avoid re-parsing
     cache_key = ttl_hash
     _prune_viewer_cache()
     cached = VIEWER_CACHE.get(cache_key)

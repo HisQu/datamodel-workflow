@@ -9,8 +9,8 @@ from .github import (
     ONTOLOGY_REPO_NAME,
     read_github_file_at_ref,
 )
-from ..ontology_versions import build_scoped_tag_name
-from ..ontology_refs import (
+from ..ontology.ontology_versions import build_scoped_tag_name
+from ..ontology.ontology_references import (
     OntologyIdentity,
     OntologyRef,
     OntologyVersionIdentity,

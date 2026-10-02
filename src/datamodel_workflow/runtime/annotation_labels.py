@@ -8,8 +8,8 @@ from typing import Literal
 
 from .. import branch_storage
 from ..core.errors import InvalidRequest
-from ..ontology_defaults import ANNOTATION_GUIDELINES_PATH
-from ..ontology_versions import build_scoped_tag_name
+from ..ontology.ontology_defaults import ANNOTATION_GUIDELINES_PATH
+from ..ontology.ontology_versions import build_scoped_tag_name
 from .io_failures import SOURCE_FAILURES
 
 from ..annotation_labels import (
@@ -17,7 +17,7 @@ from ..annotation_labels import (
     parse_relevant_annotation_labels,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
-from ..ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from ..ontology.ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
 from . import github as github_io
 
 

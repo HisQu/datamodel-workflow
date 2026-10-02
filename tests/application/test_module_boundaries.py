@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
     "module,forbidden",
     [
         ("annotation_labels", ("application_settings", "runtime")),
-        ("ontology_changelog", ("application_settings", "runtime")),
+        ("ontology.release_changelog", ("application_settings", "runtime")),
         ("rdf", ("validation", "datamodel_snapshots", "projects.config")),
         ("datamodel_snapshots", ("validation", "projects.config")),
         ("validation", ("projects.config",)),

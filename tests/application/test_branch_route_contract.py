@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datamodel_workflow.ontology_versions import build_scoped_tag_name
+from datamodel_workflow.ontology.ontology_versions import build_scoped_tag_name
 
 
 def test_annotations_and_ontologies_share_branch_scoped_tag_format():

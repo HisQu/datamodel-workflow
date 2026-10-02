@@ -14,7 +14,7 @@ from pydantic import (
     field_validator,
 )
 
-from ..ontology_defaults import (
+from ..ontology.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
     DEFAULT_ONTOLOGY_REPO_NAME,
     ONTOLOGY_TTL_PROCESSED,

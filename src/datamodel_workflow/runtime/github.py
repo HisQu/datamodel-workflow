@@ -19,8 +19,8 @@ from ..github_errors import (
     SourceReadError,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from ..ontology_versions import strip_scoped_tag_name
-from ..ontology_changelog import extract_changelog_entry
+from ..ontology.ontology_versions import strip_scoped_tag_name
+from ..ontology.release_changelog import extract_changelog_entry
 from .github_auth import (
     GITHUB_API_URL,
     get_github_read_headers,

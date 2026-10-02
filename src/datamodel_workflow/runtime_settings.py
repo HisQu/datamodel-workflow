@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from .ontology_defaults import DEFAULT_ONTOLOGY_REPO_NAME
+from .ontology.ontology_defaults import DEFAULT_ONTOLOGY_REPO_NAME
 
 
 class RuntimeSettingsModel(BaseModel):

@@ -6,12 +6,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.auth import get_authorized_user, get_current_user
-from datamodel_workflow.ontology_defaults import (
+from datamodel_workflow.ontology.ontology_defaults import (
     ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW,
 )
 from datamodel_workflow.github_errors import MovedReleaseTagError
-from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.runtime import ontology_source as ontology_routes
 from datamodel_workflow.routes.ontology import create_ontology_router
 from datamodel_workflow.application_settings import ApplicationSettings
@@ -123,7 +123,7 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
     assert payload["files"]["ttl_processed"]["blob_sha"] == (
         f"blob-{ONTOLOGY_TTL_PROCESSED}"
     )
-    assert payload["files"]["ttl_processed"]["ttl_sha256"] == ttl_sha256(
+    assert payload["files"]["ttl_processed"]["ttl_sha256"] == utf8_sha256(
         "PROCESSED_TTL"
     )
     assert payload["ontology_ref"] == {
@@ -133,7 +133,7 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
         "base_ref_name": "main",
         "commit_sha": "a" * 40,
         "file_path": ONTOLOGY_TTL_PROCESSED,
-        "ttl_sha256": ttl_sha256("PROCESSED_TTL"),
+        "ttl_sha256": utf8_sha256("PROCESSED_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
 

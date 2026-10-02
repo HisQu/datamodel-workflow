@@ -4,7 +4,7 @@ import pytest
 from rdflib import Graph
 
 from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
-from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
 from datamodel_workflow.runtime import ontology_source
 from datamodel_workflow.routes.ontology_reads import create_ontology_reads_router
@@ -214,7 +214,7 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
     assert from_graph["source"] == {
         "branch": "review-branch",
         "version": "review:10300057:1.0.0",
-        "ttlSha256": ttl_sha256(ttl),
+        "ttlSha256": utf8_sha256(ttl),
         "classification": "explicit_normalized",
         "warnings": [],
     }
@@ -279,11 +279,11 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(
     assert first_file["model"]["source"] == {
         "branch": "feature_foo",
         "version": "feature_foo_v1.2.3:rgo_core",
-        "ttlSha256": ttl_sha256(processed_ttl),
+        "ttlSha256": utf8_sha256(processed_ttl),
         "classification": "explicit_normalized",
         "warnings": [],
     }
-    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256(processed_ttl)
+    assert payload["ontology_ref"]["ttl_sha256"] == utf8_sha256(processed_ttl)
     assert payload["ontology_ref"]["file_path"] == "files/processed/rgo_core.ttl"
     assert "http://example.org/Person" in _entities_by_iri(
         first_file["model"], "classes"

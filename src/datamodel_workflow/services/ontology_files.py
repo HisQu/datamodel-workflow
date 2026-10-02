@@ -17,7 +17,7 @@ from ..github_errors import (
     GitHubFileNotFoundError,
     SourceReadError,
 )
-from ..ontology_refs import build_ontology_ref, ttl_sha256
+from ..ontology.ontology_references import build_ontology_ref
 from datamodel_workflow.core.content_hash import utf8_sha256
 from ..projects.config import DatamodelSourceConfig, ProjectConfig
 from datamodel_workflow.core.context import DatamodelSelector, RefType, RunContext
@@ -123,7 +123,7 @@ def build_ontology_files_response(
             "path": file_path,
             "commit_sha": commit_sha,
             "blob_sha": blob_sha,
-            "ttl_sha256": ttl_sha256(content),
+            "ttl_sha256": utf8_sha256(content or ""),
         }
 
     processed = files.get("ttl_processed") or {}

@@ -4,7 +4,7 @@ import re
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from .ontology_refs import OntologyVersionIdentity
+from .ontology.ontology_references import OntologyVersionIdentity
 
 
 def _coalesce_ontology_identity(

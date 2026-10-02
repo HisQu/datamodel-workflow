@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from .ontology_file_manifest import generation_context_entry
+from ..ontology_file_manifest import generation_context_entry
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from datamodel_workflow.core.content_hash import utf8_sha256
@@ -81,10 +81,6 @@ class OntologyIdentity(BaseModel):
         return self.version_identity.version
 
 
-def ttl_sha256(ttl_content: str) -> str:
-    return utf8_sha256(ttl_content or "")
-
-
 def build_ontology_ref(
     *,
     ref_type: Literal["branch", "tag", "commit"],
@@ -106,6 +102,6 @@ def build_ontology_ref(
         base_ref_name=base_ref_name,
         commit_sha=commit_sha,
         file_path=file_path or generation_context_entry().processed_path,
-        ttl_sha256=ttl_sha256(ttl_content),
+        ttl_sha256=utf8_sha256(ttl_content or ""),
         ontology_family_id=ontology_family_id,
     )
