@@ -11,13 +11,13 @@ from fastapi.testclient import TestClient
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.auth import get_authorized_user, get_current_user
-from datamodel_workflow.ontology_contracts import OntologyGeneratedData
+from datamodel_workflow.ontology.generated_data import OntologyGeneratedData
 from datamodel_workflow.ontology_merge_review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
 )
-from datamodel_workflow.ontology_payloads import build_generated_data_from_entry
+from datamodel_workflow.ontology.generated_data import build_generated_data_from_entry
 from datamodel_workflow.routes import (
     github_annotation,
     github_webhook,

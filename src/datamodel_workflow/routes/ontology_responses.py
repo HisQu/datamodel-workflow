@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from datamodel_workflow.runtime.ontology_branches import OntologyBranchInDB
-from ..ontology_contracts import OntologyPrompts, OntologyPromptTokenReport
+from ..ontology.generated_data import OntologyPrompts, OntologyPromptTokenReport
 from .annotation_responses import GitHubFileSource, SuccessResponse
 
 

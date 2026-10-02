@@ -38,7 +38,7 @@ from ..ontology_merge_review import (
 from ..i18n import tr as _tr
 
 
-from ..ontology_payloads import build_generated_data_from_entry
+from ..ontology.generated_data import build_generated_data_from_entry
 from ..runtime.ontology_records import persist_ontology_updates
 
 logger = logging.getLogger(__name__)
