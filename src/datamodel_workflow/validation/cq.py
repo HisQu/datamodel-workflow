@@ -6,6 +6,7 @@ from datamodel_workflow.core.execution import BoundedExecutor
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Literal as TypingLiteral, cast
 
 from pyparsing import ParseBaseException, ParseResults
@@ -95,10 +96,8 @@ def readonly_query_details(
     query: str,
 ) -> tuple[TypingLiteral["ASK", "SELECT"], tuple[str, ...]]:
     """Describe a CQ only when the checker will permit its query syntax."""
-    operation, algebra = _readonly_query(query)
-    if operation == "AskQuery":
-        return "ASK", ()
-    return "SELECT", tuple(str(variable) for variable in algebra.PV)
+    inspected = inspected_query(query)
+    return inspected.operation, inspected.variables
 
 
 def _evaluate_query(
@@ -106,22 +105,11 @@ def _evaluate_query(
     query: str,
     max_results: int,
 ) -> tuple[bool | None, list[dict[str, RdfTerm]] | None, list[str]]:
-    operation, algebra = _readonly_query(query)
-
-    references: set[str] = set()
-    for node in _walk(algebra):
-        if node.name != "BGP":
-            continue
-        for _subject, predicate, obj in node.triples:
-            if predicate != RDF.type:
-                references.update(_path_terms(predicate))
-            if predicate == RDF.type and isinstance(obj, URIRef):
-                references.add(str(obj))
-
+    inspected = inspected_query(query)
     graph = Graph().parse(data=nt_data, format="nt")
     result = graph.query(query)
-    if operation == "AskQuery":
-        return bool(result.askAnswer), None, sorted(references)
+    if inspected.operation == "ASK":
+        return bool(result.askAnswer), None, list(inspected.references)
     rows: list[dict[str, RdfTerm]] = []
     for row in result:
         if len(rows) >= max_results:
@@ -132,7 +120,38 @@ def _evaluate_query(
                 for key, term in cast(ResultRow, row).asdict().items()
             }
         )
-    return None, rows, sorted(references)
+    return None, rows, list(inspected.references)
+
+
+@dataclass(frozen=True)
+class InspectedQuery:
+    text: str
+    operation: TypingLiteral["ASK", "SELECT"]
+    references: tuple[str, ...]
+    variables: tuple[str, ...]
+
+
+def inspected_query(query: str) -> InspectedQuery:
+    """Inspect the existing read-only grammar and its asserted schema references."""
+    operation, algebra = _readonly_query(query)
+    references: set[str] = set()
+    for node in _walk(algebra):
+        if node.name != "BGP":
+            continue
+        for _subject, predicate, obj in node.triples:
+            if predicate != RDF.type:
+                references.update(_path_terms(predicate))
+            if predicate == RDF.type and isinstance(obj, URIRef):
+                references.add(str(obj))
+
+    return InspectedQuery(
+        query,
+        "ASK" if operation == "AskQuery" else "SELECT",
+        tuple(sorted(references)),
+        ()
+        if operation == "AskQuery"
+        else tuple(str(variable) for variable in algebra.PV),
+    )
 
 
 def execute_query(

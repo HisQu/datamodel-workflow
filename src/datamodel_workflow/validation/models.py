@@ -8,6 +8,7 @@ import json
 from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
+from ..core.scopes import ThreadScope
 
 from ..rdf.graphs import ContentInput as ContentInput
 from ..rdf.graphs import RdfInput as RdfInput
@@ -187,6 +188,36 @@ class RegressionResult:
 
 
 @dataclass(frozen=True)
+class StoreLimits:
+    max_seconds: float
+    max_results: int
+    max_triples: int
+
+
+@dataclass(frozen=True)
+class StoreEvidence:
+    operation: Literal["shacl", "query", "reasoning"]
+    request_sha256: str
+    scope: ThreadScope
+    build_id: str
+    semantics_id: str
+    profile: str
+    input_hashes: Mapping[str, str]
+    effective_limits: StoreLimits
+    outcome: SectionResult
+    complete: bool = False
+    unsupported: tuple[str, ...] = ()
+    observed_ask: bool | None = None
+    observed_rows: tuple[Mapping[str, RdfTerm], ...] | None = None
+    shacl_conforms: bool | None = None
+    shacl_applicable: bool | None = None
+    logical_consistent: bool | None = None
+    unsatisfiable_classes: tuple[str, ...] = ()
+    code: str | None = None
+    reply_binding: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class DatasetCheckReport:
     report_sha256: str
     input_hashes: Mapping[str, str]
@@ -201,6 +232,9 @@ class DatasetCheckReport:
     tool_versions: Mapping[str, str] = field(default_factory=dict)
     shape_suggestions: tuple[ShapeSuggestion, ...] = ()
     unsupported_derivations: tuple[str, ...] = ()
+    store_evidence: Annotated[
+        tuple[StoreEvidence, ...], Field(exclude_if=lambda value: not value)
+    ] = ()
 
     @property
     def blocking(self) -> bool:
@@ -216,6 +250,7 @@ class DatasetCheckReport:
             any(section.blocking for section in sections)
             or any(result.blocking for result in self.cqs)
             or any(regression.blocking for regression in self.regressions)
+            or any(item.outcome.blocking for item in self.store_evidence)
         )
 
 

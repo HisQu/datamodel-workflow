@@ -1956,6 +1956,11 @@ export interface components {
              */
             shape_suggestions?: components["schemas"]["ShapeSuggestion"][];
             shape_syntax: components["schemas"]["SectionResult"];
+            /**
+             * Store Evidence
+             * @default []
+             */
+            store_evidence?: components["schemas"]["StoreEvidence"][];
             syntax: components["schemas"]["SectionResult"];
             /** Tool Versions */
             tool_versions?: {
@@ -4582,6 +4587,71 @@ export interface components {
             needs: string[];
             /** Output */
             output: string;
+        };
+        /** StoreEvidence */
+        StoreEvidence: {
+            /** Build Id */
+            build_id: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Complete
+             * @default false
+             */
+            complete?: boolean;
+            effective_limits: components["schemas"]["StoreLimits"];
+            /** Input Hashes */
+            input_hashes: {
+                [key: string]: string;
+            };
+            /** Logical Consistent */
+            logical_consistent?: boolean | null;
+            /** Observed Ask */
+            observed_ask?: boolean | null;
+            /** Observed Rows */
+            observed_rows?: {
+                [key: string]: components["schemas"]["RdfTerm"];
+            }[] | null;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "shacl" | "query" | "reasoning";
+            outcome: components["schemas"]["SectionResult"];
+            /** Profile */
+            profile: string;
+            /** Reply Binding */
+            reply_binding?: {
+                [key: string]: string;
+            };
+            /** Request Sha256 */
+            request_sha256: string;
+            scope: components["schemas"]["ThreadScope"];
+            /** Semantics Id */
+            semantics_id: string;
+            /** Shacl Applicable */
+            shacl_applicable?: boolean | null;
+            /** Shacl Conforms */
+            shacl_conforms?: boolean | null;
+            /**
+             * Unsatisfiable Classes
+             * @default []
+             */
+            unsatisfiable_classes?: string[];
+            /**
+             * Unsupported
+             * @default []
+             */
+            unsupported?: string[];
+        };
+        /** StoreLimits */
+        StoreLimits: {
+            /** Max Results */
+            max_results: number;
+            /** Max Seconds */
+            max_seconds: number;
+            /** Max Triples */
+            max_triples: number;
         };
         /** TBoxProposal */
         TBoxProposal: {

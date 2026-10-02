@@ -31,6 +31,7 @@ from .rdf import (
     vocabulary_result,
 )
 from .shacl import check_shacl, check_shacl_evaluation
+from .store_execution import StoreSelection, select_store_execution
 
 
 def _reference_module_ids(
@@ -235,6 +236,7 @@ def _run_check(
     value: ValidationInput,
     *,
     bounded_executor: BoundedExecutor,
+    store_selection: StoreSelection | None = None,
 ) -> tuple[DatasetCheckReport, bool]:
     """Verify exact bytes; then run bounded asserted-data SHACL and CQ checks.
 
@@ -249,6 +251,9 @@ def _run_check(
     validated_policy(value.policy)
     decode_cq_rows(tuple(asdict(cq) for cq in value.cqs))
     versions = tool_versions()
+    selected_executor, bounded_executor, versions = select_store_execution(
+        value, store_selection, bounded_executor, versions
+    )
     report_sha256, hashes = report_identity(value, versions)
     manifest = (
         SnapshotManifest.model_validate_json(value.manifest_json)
@@ -301,6 +306,8 @@ def _run_check(
             tool_versions=versions,
         ), False
 
+    if selected_executor is not None:
+        selected_executor.check_reasoning()
     shape_syntax, shacl, applicable = check_shacl_evaluation(
         abox, tbox, shapes, policy, bounded_executor=bounded_executor
     )
@@ -377,6 +384,7 @@ def _run_check(
         tool_versions=versions,
         shape_suggestions=suggestions,
         unsupported_derivations=unsupported,
+        store_evidence=tuple(selected_executor.evidence) if selected_executor else (),
     ), applicable
 
 
@@ -384,15 +392,21 @@ def run_check(
     value: ValidationInput,
     *,
     bounded_executor: BoundedExecutor,
+    store_selection: StoreSelection | None = None,
 ) -> DatasetCheckReport:
     """Return the stable shared contract report without draft-only metadata."""
-    return _run_check(value, bounded_executor=bounded_executor)[0]
+    return _run_check(
+        value, bounded_executor=bounded_executor, store_selection=store_selection
+    )[0]
 
 
 def run_check_with_applicability(
     value: ValidationInput,
     *,
     bounded_executor: BoundedExecutor,
+    store_selection: StoreSelection | None = None,
 ) -> tuple[DatasetCheckReport, bool]:
     """Return the same report and current-ABox applicability from one checker run."""
-    return _run_check(value, bounded_executor=bounded_executor)
+    return _run_check(
+        value, bounded_executor=bounded_executor, store_selection=store_selection
+    )
