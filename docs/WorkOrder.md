@@ -370,6 +370,15 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Store execution boundary (Johannes's direction, 2026-10-02): OWL-RS stays an
+independently owned store. Inject its SHACL, query and reasoning execution at the
+shared checker boundary; reuse `ExportDestination` for accepted graph writes.
+DMW keeps frozen inputs, reviewed-answer comparison, decisions and provenance.
+Before the WP25/WP24 adapters, agree exact input/engine identity, supported profiles
+and server-side project isolation; unavailable required checks must block.
+Do not build a second reasoning or store service inside DMW. Existing offline
+checks remain operational while the replaceable execution contract is agreed.
+
 Cleanup blocker: Git removed 96 local worktrees and pruned four stale registrations.
 Deletion of the remaining ignored candidate/receipt folders, including `.local/quality`,
 was rejected twice by automatic approval review with the reason "blocked by policy".
