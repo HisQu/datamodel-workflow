@@ -23,7 +23,7 @@ The optional ODK checking/build pilot remains a separate integration boundary.
 ### Methodological purpose and acceptance
 
 DMW combines hermeneutic interpretation with
-computational modelling: researchers develop a datamodel alongside a lemmatised
+computational modelling: researchers develop a datamodel alongside a document
 source corpus, configure workflows for their research questions, and use the
 reviewed model to extract information. The corpus adapter supplies existing
 documents/segments through the shared source boundary. DMW imports and versions
@@ -239,7 +239,7 @@ allowed; broad storage renaming remains separate (original WP16/execution Workpa
 |---|---|---|---|
 | Installation | one deployment that a customer runs for its users, next to its ResearchSpace | datamodel.hisqu.de | the company's own instance |
 | Project | selected corpora, datamodel, configured research pipelines and access grants | Repertorium Germanicum | intangibles in German annual reports |
-| Document | unit of work (the "lemma") with ordered segments | regest in `RG_raw` | one annual report, or one section of it |
+| Document | unit of work with ordered segments (historically called a "lemma") | regest in `RG_raw` | one annual report, or one section of it |
 | Segment | addressable text unit that annotations and provenance point to | header, subentry | page, section, table, footnote |
 | Corpus adapter | exposes exact source revisions and reference/segment syntax through one corpus service (3.6, 9.1) | `RG_raw`; `@1/14` → `10100014` | extraction output; `@2024/BASF/12` |
 | Datamodel | modules with `owl:imports`, versioned per module and as a full stack (3.3) | Ontology-Development (core ontology modules) | own modules importing external vocabularies |
@@ -429,7 +429,7 @@ and **the modelling/extraction workflow interprets and maps**. GTA remains the p
 execution boundary; it does not own source storage or imports. Project access governs
 corpus read/edit and connector administration; this is not multi-customer tenancy.
 
-Preserve original bytes and upstream identity. Corrections, added records, lemmatisation
+Preserve original bytes and upstream identity. Corrections, added records, document preparation
 and segmentation create explicit revisions/representations with author and derivation
 metadata. Existing `DocumentRef`/`SegmentRef` hashes stay authoritative for each run.
 Changing the current source never changes old quotes, spans, accepted examples or

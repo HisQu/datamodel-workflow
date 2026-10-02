@@ -410,7 +410,7 @@ re-implement, hard-code or work around the other project's mechanics.
 | Owner | Owns | DMW owns |
 |---|---|---|
 | **GTA** (model providers) | provider adapters and choosing the adapter for a provider; transport policy: per-attempt timeouts, retries and backoff on transient errors, rate-limit handling, concurrency; model facts: capabilities, context and output limits, recommended sampling, latency class; typed provider errors | budgets: run and stage deadlines, call and token limits; requested generation settings, such as temperature for a structured-output step; how a typed provider error changes the run |
-| **OWL-RS store** | SHACL, query and reasoning execution; accepted-graph storage | frozen inputs, reviewed-answer comparison, decisions and provenance (see the store boundary in WorkOrder §9) |
+| **External triplestore (capability-based)** | SHACL, query and reasoning execution; accepted-graph storage | frozen inputs, reviewed-answer comparison, decisions and provenance (see the store boundary in WorkOrder §9) |
 | **DMW Connect** (in this repository) | dispatch to a user's local runner and its completion deadline | (DMW is the owner) |
 
 **The GTA interface:**
@@ -440,6 +440,10 @@ re-implement, hard-code or work around the other project's mechanics.
 - `runtime/pipeline.py` picks adapter classes and builds `RetryPolicy()` for API routes.
 
 Close these after GTA delivers the interface above.
+
+The store interface is backend-agnostic: NRESE is one possible implementation, not a
+prerequisite. Define the API contract and test it with mock replies before end-to-end
+store integration. A backend must declare and satisfy the capabilities a run requires.
 
 ---
 

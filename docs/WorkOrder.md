@@ -315,7 +315,7 @@ Directly after M3:
 4. **`Status.md` brought up to date:** per workpackage, either met, or waiting for a
    named person or external input, or "Later".
 
-Items listed in section 10 (neutral naming, lemma scope, full scan, signing, ResearchSpace,
+Items listed in section 10 (neutral naming, document/index preparation, full scan, signing, ResearchSpace,
 …) are **not** part of this phase.
 
 **Done when:** every core contract in `Contracts.md` works, and `Status.md` shows for
@@ -370,16 +370,16 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
-Store execution boundary (Johannes's direction, 2026-10-02): the active checkout is
-`C:/Users/Johannes/Documents/OWL-RS` (NRESE), independently owned.
+Store execution boundary (Johannes's direction, 2026-10-02): use a capability-based
+API for any suitable triplestore; NRESE is one possible independently owned backend.
 Keep accepted writes behind `ExportDestination`; draft checks need one isolated,
-non-publishing executor at the shared checker. Current endpoints check stored data;
-named graphs are not reasoning boundaries, and classification can skip axioms.
+non-publishing executor at the shared checker. No backend may silently mix inputs
+or treat unsupported axioms as complete reasoning evidence.
 Request pinned data/TBox/imports/shapes/queries, scope, profile and resource limits.
 Return terminal status, completeness/unsupported findings, typed answers, exact
 input/build/semantics identity and effective limits; required incomplete checks block.
 DMW keeps answer comparison, decisions and provenance. No duplicate store/reasoner.
-Existing offline checks stay operational; WP25 draft execution awaits this store API.
+Define/test the API with mock replies now; real backend integration comes later.
 
 Cleanup blocker: Git removed 96 local worktrees and pruned four stale registrations.
 Deletion of the remaining ignored candidate/receipt folders, including `.local/quality`,
@@ -399,7 +399,7 @@ These stay in the specification as ideas. They are **not** built before the end 
 - CQ-Manager capture and cross-owner CQ sharing (WP31)
 - the ODK/ROBOT pilot (WP25)
 - the pipeline graph editor (WP30)
-- the lemma scope (WP26)
+- document/segment and index preparation (WP26); "lemma" means a document entry, not linguistic lemmatisation (Johannes, 2026-10-02)
 - the full original-corpus scan (WP27)
 - extra hardening and edge cases found while building the core
 - a paired prompt comparison over exported `PreparedRun` + checkpoints (replaces the
