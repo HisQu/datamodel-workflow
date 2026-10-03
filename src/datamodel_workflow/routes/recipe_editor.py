@@ -10,6 +10,7 @@ from datamodel_workflow.generation.prompts import (
 )
 from datamodel_workflow.pipeline.recipe_graph import RecipeGraph
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
+from datamodel_workflow.ontology_design.revisions import ProposalDiff
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.runtime.recipe_editor import RecipeEditor
 from datamodel_workflow.runtime.recipe_layouts import RecipeLayouts
@@ -31,6 +32,11 @@ class SaveLayout(RequestModel):
     expected_revision: int = Field(ge=0, strict=True)
     semantic_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     layout: RecipeLayout
+
+
+class ResultDiffRequest(RequestModel):
+    before: ArtifactRef
+    after: ArtifactRef
 
 
 def create_recipe_editor_router(
@@ -106,6 +112,15 @@ def create_recipe_editor_router(
         with domain_errors(map_pipeline_error):
             return RecordedRunView.model_validate(
                 await (await service_factory()).result_history(reference, owner)
+            )
+
+    @router.post("/results/diff", response_model=ProposalDiff)
+    async def diff(
+        body: ResultDiffRequest, owner: ThreadScope = Depends(scope)
+    ) -> ProposalDiff:
+        with domain_errors(map_pipeline_error):
+            return await (await service_factory()).result_diff(
+                body.before, body.after, owner
             )
 
     return router

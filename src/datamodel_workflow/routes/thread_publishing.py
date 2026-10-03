@@ -21,6 +21,7 @@ from datamodel_workflow.runtime.pipeline_publication import (
 )
 from datamodel_workflow.validation.models import ExpectedAnswer
 from datamodel_workflow.validation.review import (
+    CQReviewIdentity,
     ReviewedCQ,
     reviewed_answers,
     question_view,
@@ -158,7 +159,16 @@ def create_publishing_router(
                     }
                     questions = [
                         question_view(
-                            item.id, item.question, item.scope, queries.get(item.id, "")
+                            item.id,
+                            item.question,
+                            item.scope,
+                            queries.get(item.id, ""),
+                            identity=CQReviewIdentity(
+                                origin=f"pipeline:{plan.reference.producer_id}",
+                                revision=plan.reference.sha256,
+                                status="unreviewed",
+                                artifact=plan.reference,
+                            ),
                         )
                         for item in proposed.questions
                     ]

@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/results/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Diff */
+        post: operations["diff_api_results_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/results/grants": {
         parameters: {
             query?: never;
@@ -2094,6 +2111,9 @@ export interface components {
          * @description Exact query to assess for a new source; fixture answers confer no new oracle.
          */
         CQReviewQuestion: {
+            artifact?: components["schemas"]["ArtifactRef"] | null;
+            /** Origin */
+            origin?: string | null;
             /** Query */
             query: string;
             /**
@@ -2105,8 +2125,18 @@ export interface components {
             question: string;
             /** Question Id */
             question_id: string;
+            /** Reviewed Revision */
+            reviewed_revision?: string | null;
+            /** Revision */
+            revision?: string | null;
             /** Scope */
             scope: string;
+            /**
+             * Status
+             * @default unknown
+             * @enum {string}
+             */
+            status?: "unknown" | "unreviewed" | "reviewed";
             /** Variables */
             variables: string[];
         };
@@ -3389,6 +3419,33 @@ export interface components {
              */
             scope: "default" | "personal";
         };
+        /** ProposalDiff */
+        ProposalDiff: {
+            after: components["schemas"]["ArtifactRef"];
+            /** After Annotation Accounting */
+            after_annotation_accounting: components["schemas"]["AnnotationAccounting"][];
+            /** After Summary */
+            after_summary: string | null;
+            /** After Unresolved */
+            after_unresolved: string[];
+            /**
+             * Authority
+             * @default draft_comparison
+             * @constant
+             */
+            authority?: "draft_comparison";
+            before: components["schemas"]["ArtifactRef"];
+            /** Before Annotation Accounting */
+            before_annotation_accounting: components["schemas"]["AnnotationAccounting"][];
+            /** Before Summary */
+            before_summary: string | null;
+            /** Before Unresolved */
+            before_unresolved: string[];
+            /** Changes */
+            changes: components["schemas"]["QuestionChange"][];
+            instruction?: components["schemas"]["RevisionInstruction"] | null;
+            reason: components["schemas"]["RevisionReason"] | null;
+        };
         /** ProposedQuery */
         ProposedQuery: {
             /** Query */
@@ -3865,6 +3922,18 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** QuestionChange */
+        QuestionChange: {
+            after: components["schemas"]["ProposedQuestion"] | null;
+            before: components["schemas"]["ProposedQuestion"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "added" | "revised" | "dropped";
+            /** Question Id */
+            question_id: string;
+        };
         /** RdfTerm */
         RdfTerm: {
             /** Datatype */
@@ -4280,6 +4349,11 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /** ResultDiffRequest */
+        ResultDiffRequest: {
+            after: components["schemas"]["ArtifactRef"];
+            before: components["schemas"]["ArtifactRef"];
+        };
         /** ResultGrant */
         ResultGrant: {
             /** Grant Id */
@@ -4365,6 +4439,28 @@ export interface components {
             draft_revision: number;
             /** Expected Revision */
             expected_revision: number;
+        };
+        /**
+         * RevisionInstruction
+         * @description Frozen request context, without inferring a reason for individual changes.
+         */
+        RevisionInstruction: {
+            /** Correction */
+            correction: string | null;
+            /** Intent */
+            intent: string;
+        };
+        /**
+         * RevisionReason
+         * @description An actual human action; generated question rationale is never this reason.
+         */
+        RevisionReason: {
+            /** Actor Id */
+            actor_id: string;
+            /** Reason */
+            reason: string;
+            /** Step Id */
+            step_id: string;
         };
         /** RevisionRequest */
         RevisionRequest: {
@@ -5698,6 +5794,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeGraph"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_api_results_diff_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultDiffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDiff"];
                 };
             };
             /** @description Validation Error */

@@ -36,6 +36,7 @@ from datamodel_workflow.pipeline.result_grants import ResultGrantUnavailable
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
+from datamodel_workflow.ontology_design.revisions import ProposalDiff
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
@@ -168,6 +169,13 @@ class PipelineRuntime(PipelineService):
     ) -> RecordedRun:
         return await self.results.history(
             reference, scope, check_sources=self._check_history_sources
+        )
+
+    async def result_diff(
+        self, before: ArtifactRef, after: ArtifactRef, scope: ThreadScope
+    ) -> ProposalDiff:
+        return await self.results.proposal_diff(
+            before, after, scope, check_sources=self._check_history_sources
         )
 
     def recipe_source_for(

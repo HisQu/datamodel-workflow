@@ -28,6 +28,14 @@ from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepFrame, StepServices
 from datamodel_workflow.steps.kinds.context import SourcesContext
+from datamodel_workflow.steps.kinds.context import InstructionContext
+from datamodel_workflow.ontology_design.proposals import CQProposal, PlanProposal
+from datamodel_workflow.ontology_design.revisions import (
+    ProposalDiff,
+    RevisionInstruction,
+    RevisionReason,
+    proposal_diff,
+)
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.corpus.sources import merge_evidence_sources
 from datamodel_workflow.pipeline.results import (
@@ -357,6 +365,71 @@ class PipelineResults:
             RecordedRun(prepared=recorded.prepared, checkpoints=recorded.checkpoints)
         )
         return lineage
+
+    async def proposal_diff(
+        self,
+        before: ArtifactRef,
+        after: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ],
+    ) -> ProposalDiff:
+        if before.kind not in ("cqs", "plan") or after.kind not in ("cqs", "plan"):
+            raise InvalidRequest(
+                "Question revisions require CQ or plan results",
+                code="pipeline.result_diff_type",
+            )
+        earlier = await self.recorded(before, scope, check_sources=check_sources)
+        later = await self.recorded(after, scope, check_sources=check_sources)
+        previous = (
+            CQProposal.model_validate_json(json.dumps(earlier.stored.result.payload))
+            if before.kind == "cqs"
+            else PlanProposal.model_validate_json(
+                json.dumps(earlier.stored.result.payload)
+            )
+        )
+        current = (
+            CQProposal.model_validate_json(json.dumps(later.stored.result.payload))
+            if after.kind == "cqs"
+            else PlanProposal.model_validate_json(
+                json.dumps(later.stored.result.payload)
+            )
+        )
+        checkpoint = later.checkpoints[-1]
+        step = later.prepared.steps[checkpoint.ordinal]
+        inputs = dict(later.prepared.bound_inputs)
+        inputs.update(
+            {
+                item.step_id: item.result
+                for item in later.checkpoints[:-1]
+                if item.result is not None
+            }
+        )
+        target = inputs.get(step.inputs.get("target", ""))
+        action = checkpoint.action
+        reason = (
+            RevisionReason(
+                step_id=action.step_id, actor_id=action.actor_id, reason=action.reason
+            )
+            if action is not None and target is not None and target.reference == before
+            else None
+        )
+        result = proposal_diff(before, previous, after, current, reason)
+        frozen_instruction = step.context.get("instruction")
+        if frozen_instruction is not None:
+            instruction = InstructionContext.model_validate_json(
+                json.dumps(frozen_instruction)
+            )
+            result = result.model_copy(
+                update={
+                    "instruction": RevisionInstruction(
+                        intent=instruction.intent, correction=instruction.correction
+                    )
+                }
+            )
+        return result
 
     async def history(
         self,

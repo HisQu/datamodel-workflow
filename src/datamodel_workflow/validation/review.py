@@ -8,14 +8,25 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pyparsing import ParseException
 
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.artifacts import ArtifactRef
 from .models import CompetencyQuestion, ExpectedAnswer, RdfTerm
 from .cq import readonly_query_details
 
 
-class CQReviewQuestion(BaseModel):
-    """Exact query to assess for a new source; fixture answers confer no new oracle."""
+class CQReviewIdentity(BaseModel):
+    """Recorded authority facts, independent of executable query details."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+    origin: str | None = None
+    revision: str | None = None
+    reviewed_revision: str | None = None
+    status: Literal["unknown", "unreviewed", "reviewed"] = "unknown"
+    artifact: ArtifactRef | None = None
+
+
+class CQReviewQuestion(CQReviewIdentity):
+    """Exact query to assess for a new source; fixture answers confer no new oracle."""
+
     question_id: str
     question: str
     scope: str
@@ -35,7 +46,12 @@ def query_details(
 
 
 def question_view(
-    question_id: str, question: str, scope: str, query: str
+    question_id: str,
+    question: str,
+    scope: str,
+    query: str,
+    *,
+    identity: CQReviewIdentity | None = None,
 ) -> CQReviewQuestion:
     kind, variables = query_details(query)
     return CQReviewQuestion(
@@ -45,6 +61,7 @@ def question_view(
         query=query,
         query_kind=kind,
         variables=tuple(variables),
+        **(identity or CQReviewIdentity()).model_dump(),
     )
 
 
@@ -52,7 +69,18 @@ def cq_review_questions(
     questions: tuple[CompetencyQuestion, ...],
 ) -> list[CQReviewQuestion]:
     return [
-        question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
+        question_view(
+            cq.cq_id,
+            cq.question,
+            cq.scope,
+            cq.query or "",
+            identity=CQReviewIdentity(
+                origin=cq.origin,
+                revision=cq.revision,
+                reviewed_revision=cq.reviewed_revision,
+                status="reviewed" if cq.reviewed_revision is not None else "unreviewed",
+            ),
+        )
         for cq in questions
     ]
 
