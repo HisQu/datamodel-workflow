@@ -9,21 +9,69 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pymongo import AsyncMongoClient
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from datamodel_workflow.runtime.settings.deployment import load_corpus_source_uri
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
+from datamodel_workflow.runtime.project_settings import (
+    load_current_project,
+    require_project_permission,
+)
+from datamodel_workflow.projects.permissions import Permission
+from datamodel_workflow.projects.administration import ProjectAccessDenied
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..corpus.imports.config import MongoConnection, MongoSourceConfig, ScanPolicy
+from ..corpus.imports.ports import ScanBlocked
 from ..corpus.imports.readers import (
     MongoReadError,
     MongoReadResult,
 )
 from .corpus.mongo_source import read_mongo_page
 from .corpus.imports.scan import ScanService
-from ..corpus.models import SourceConflict
+from .io_failures import STORAGE_FAILURES
+from ..corpus.models import CorpusScope, SourceConflict
 from ..corpus.service import CorpusService
 from ..runtime.corpus.repository import CorpusRepository
 from ..threads.work_scheduler import WorkSource
 
 logger = logging.getLogger(__name__)
+
+
+async def current_scan_connection(
+    settings: ApplicationSettings,
+    database: Any,
+    scope: CorpusScope,
+    owner_id: str,
+    connection_id: str,
+) -> MongoConnection:
+    """Reload saved policy under fresh installation ceilings for each sensitive page use."""
+    try:
+        project = await load_current_project(settings, database)
+        await require_project_permission(
+            settings, database, owner_id, Permission.CORPUS_EDIT
+        )
+    except (ProjectAccessDenied, ResourceNotFound):
+        raise ScanBlocked("access_denied") from None
+    except (SettingsError, ValidationError, InvalidRequest):
+        raise ScanBlocked("policy_unavailable") from None
+    except STORAGE_FAILURES:
+        raise ScanBlocked("policy_unavailable") from None
+    if scope != CorpusScope(project.project_id, project.corpus_id):
+        raise ScanBlocked("configuration_changed")
+    if not project.corpus_imports.enabled:
+        raise ScanBlocked("disabled")
+    connection = next(
+        (
+            item
+            for item in project.corpus_imports.connections
+            if item.source_id == connection_id
+        ),
+        None,
+    )
+    if connection is None:
+        raise ScanBlocked("configuration_changed")
+    return connection
 
 
 async def read_installed_mongo(

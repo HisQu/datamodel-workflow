@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import signal
 from pathlib import Path
+from functools import partial
 
 from datamodel_workflow.runtime.settings.deployment import load_database_settings
 import contextlib
@@ -53,7 +54,11 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .threads.work_scheduler import WorkScheduler, WorkSource
     from .runtime.corpus.imports.service import ImportService
     from .runtime.corpus.imports.scan import ScanService
-    from .runtime.corpus_imports import ScanWorker, read_installed_mongo
+    from .runtime.corpus_imports import (
+        ScanWorker,
+        read_installed_mongo,
+        current_scan_connection,
+    )
     from .runtime.corpus.sources import installed_corpus_source
     from .runtime.inputs import CurrentCorpusAccess
 
@@ -110,6 +115,9 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                     ImportService(corpus.repository, imports_config.limits),
                     connections=imports_config.connections,
                     reader=read_installed_mongo,
+                    selection_reader=partial(
+                        current_scan_connection, settings, database
+                    ),
                 )
                 await scans.ensure_indexes()
                 sources.append(ScanWorker(scans, corpus, imports_config.scans).source())

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from typing import Any
+from collections.abc import Awaitable, Callable
 
 from .config import MongoConnection
 from .commands import ImportCapture, ImportPageIdentity, ImportPayload
@@ -24,6 +25,7 @@ async def capture_installed_mongo_page[Revisions: SourceRevisions](
     operation_id: str,
     after_id: str | None,
     reader: MongoReader,
+    check_access: Callable[[], Awaitable[None]] | None = None,
 ) -> dict[str, Any] | None:
     """Return a staged preview, or None for a real empty terminal observation."""
     request_hash = hashlib.sha256(
@@ -41,7 +43,11 @@ async def capture_installed_mongo_page[Revisions: SourceRevisions](
     prior = await imports.resume(corpus.scope, owner_id, operation_id, request_hash)
     if prior is not None:
         return prior
+    if check_access is not None:
+        await check_access()
     page = await reader(connection, after_id)
+    if check_access is not None:
+        await check_access()
     if not page.parsed:
         if page.next_after is not None:
             raise MongoReadError(
@@ -49,6 +55,8 @@ async def capture_installed_mongo_page[Revisions: SourceRevisions](
             )
         return None
     await corpus.read_current_many(tuple(row.document_id for row in page.parsed))
+    if check_access is not None:
+        await check_access()
     return await imports.stage(
         scope=corpus.scope,
         owner_id=owner_id,

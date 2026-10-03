@@ -19,6 +19,7 @@ from pymongo.errors import DuplicateKeyError
 from ....corpus.imports.capture import capture_installed_mongo_page
 from ....corpus.imports.config import MongoConnection
 from ....corpus.imports.readers import MongoReadError, MongoReader
+from ....corpus.imports.ports import ScanBlocked, ScanSelectionReader
 from .service import ImportService
 from ....corpus.models import (
     CorpusScope,
@@ -47,18 +48,47 @@ class ScanService:
         *,
         connections: tuple[MongoConnection, ...],
         reader: MongoReader,
+        selection_reader: ScanSelectionReader | None = None,
     ) -> None:
         self.imports = imports
         self.connections = {
             connection.source_id: connection for connection in connections
         }
         self.reader = reader
+        self.selection_reader = selection_reader
 
     @staticmethod
     def _selection_sha256(connection: MongoConnection) -> str:
         return corpus_identity_sha256(
             (connection.model_dump(mode="json", exclude={"label"}),)
         )
+
+    async def _connection(self, row: Row) -> MongoConnection:
+        connection_id = row["source"]["connection_id"]
+        connection = (
+            await self.selection_reader(
+                CorpusScope(row["project_id"], row["corpus_id"]),
+                row["owner_id"],
+                connection_id,
+            )
+            if self.selection_reader is not None
+            else self.connections.get(connection_id)
+        )
+        if (
+            connection is None
+            or self._selection_sha256(connection) != row["scan_config_sha256"]
+        ):
+            raise ScanBlocked("configuration_changed")
+        return connection
+
+    async def _page_access(self, row: Row) -> MongoConnection:
+        connection = await self._connection(row)
+        active = await self.imports.sources.find_one({"_id": row["source_key"]})
+        if (active["active_manifest_id"] if active else None) != row[
+            "expected_source_manifest_id"
+        ]:
+            raise ScanBlocked("source_changed")
+        return connection
 
     @staticmethod
     def _summary(row: Row) -> Row:
@@ -207,12 +237,7 @@ class ScanService:
 
     async def resume(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
         row = await self._row(scope, owner_id, scan_id)
-        connection = self.connections.get(row["source"]["connection_id"])
-        if (
-            connection is None
-            or self._selection_sha256(connection) != row["scan_config_sha256"]
-        ):
-            raise SourceConflict("installed source configuration changed", None)
+        await self._continuation_connection(row)
         if row["kind"] != "scan" or row["status"] not in {"failed", "stopped"}:
             return self._summary(row)
         result = await self.imports.manifests.find_one_and_update(
@@ -229,6 +254,16 @@ class ScanService:
         return self._summary(
             cast(Row, result or await self._row(scope, owner_id, scan_id))
         )
+
+    async def _continuation_connection(self, row: Row) -> None:
+        try:
+            await self._connection(row)
+        except ScanBlocked as error:
+            if error.kind != "configuration_changed":
+                raise
+            raise SourceConflict(
+                "installed source configuration changed", None
+            ) from None
 
     async def stop(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
         row = await self._row(scope, owner_id, scan_id)
@@ -319,21 +354,14 @@ class ScanService:
             or row["kind"] != "scan"
         ):
             raise SourceConflict("scan claim changed", None)
-        connection = self.connections.get(row["source"]["connection_id"])
-        if (
-            connection is None
-            or self._selection_sha256(connection) != row["scan_config_sha256"]
-        ):
-            return await self._fail(row, "configuration_changed")
-        active = await self.imports.sources.find_one({"_id": row["source_key"]})
-        if (active["active_manifest_id"] if active else None) != row[
-            "expected_source_manifest_id"
-        ]:
-            return await self._fail(row, "source_changed")
-        ordinal = row["page_count"]
-        observed = await self.imports.journal.observation(row, ordinal)
         try:
+            connection = await self._page_access(row)
+            ordinal = row["page_count"]
+            observed = await self.imports.journal.observation(row, ordinal)
             page = await self._page_or_terminal(corpus, row, connection, observed)
+            await self._page_access(row)
+        except ScanBlocked as error:
+            return await self._fail(row, error.kind)
         except MongoReadError as error:
             return await self._fail(row, error.kind)
         if page is None:
@@ -389,6 +417,10 @@ class ScanService:
         operation_id = corpus_identity_sha256(
             (row["_id"], ordinal, row.get("after_id"))
         )
+
+        async def check_access() -> None:
+            await self._page_access(row)
+
         preview = await capture_installed_mongo_page(
             corpus,
             self.imports,
@@ -397,6 +429,7 @@ class ScanService:
             operation_id=operation_id,
             after_id=row.get("after_id"),
             reader=self.reader,
+            check_access=check_access,
         )
         if preview is None:
             await self.imports.journal.append_terminal(
@@ -420,6 +453,10 @@ class ScanService:
         terminal: Row | None,
         retrieved_at: datetime | None = None,
     ) -> Row:
+        try:
+            await self._page_access(row)
+        except ScanBlocked as error:
+            return await self._fail(row, error.kind)
         changes: Row = {
             "page_count": page_count,
             "after_id": after_id,
@@ -453,12 +490,8 @@ class ScanService:
 
     async def seal(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
         row = await self._row(scope, owner_id, scan_id)
-        connection = self.connections.get(row["source"]["connection_id"])
-        if row["kind"] != "generation" and (
-            connection is None
-            or self._selection_sha256(connection) != row["scan_config_sha256"]
-        ):
-            raise SourceConflict("installed source configuration changed", None)
+        if row["kind"] != "generation":
+            await self._continuation_connection(row)
         if row["kind"] == "scan" and (
             row["status"] != "terminal" or row.get("claim_token") is not None
         ):
