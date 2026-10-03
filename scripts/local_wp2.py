@@ -562,9 +562,18 @@ def child_environment(
 
 
 def frontend_environment(profile: LauncherProfile | None = None) -> dict[str, str]:
-    """CRA receives no database, JWT, GitHub or model-provider configuration."""
+    """The frontend receives no database, JWT, GitHub or provider configuration."""
     RUNTIME, _, API, _, _, _, PORTS, _ = profile_values(profile)
     env = runtime_environment(RUNTIME)
+    if profile == DEMO_PROFILE:
+        env.update(
+            {
+                "VITE_PROJECT_ID": "fictional-demo",
+                "VITE_API_BASE": "",
+                "DMW_API_PROXY_TARGET": API,
+            }
+        )
+        return env
     env.update(
         {
             "HOST": "127.0.0.1",
@@ -576,6 +585,55 @@ def frontend_environment(profile: LauncherProfile | None = None) -> dict[str, st
         }
     )
     return env
+
+
+def frontend_command(profile: LauncherProfile | None = None) -> tuple[Path, list[str]]:
+    """Resolve one managed frontend process before starting any services."""
+    demo = profile == DEMO_PROFILE
+    frontend = ROOT / "frontend-next" if demo else FRONTEND
+    executable = (os.environ.get("DMW_NODE", "").strip() or "node") if demo else "node"
+    node = shutil.which(executable)
+    script = (
+        frontend
+        / "node_modules"
+        / ("vite/bin/vite.js" if demo else "react-scripts/scripts/start.js")
+    )
+    if not node or not script.is_file():
+        raise RuntimeError(
+            f"Install Node and frontend dependencies first: npm ci in {frontend.name}."
+        )
+    if demo:
+        version = subprocess.run(
+            [node, "--version"],
+            env=frontend_environment(profile),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=5,
+        ).stdout.strip()
+        match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", version)
+        if not match or not (
+            int(match[1]) == 24 or (int(match[1]) == 22 and int(match[2]) >= 12)
+        ):
+            raise RuntimeError(
+                "The demo requires Node 22.12+ or Node 24. Set DMW_NODE to a supported Node executable, or update PATH."
+            )
+        return frontend, [
+            node,
+            str(script),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(DEMO_PROFILE.frontend_port),
+            "--strictPort",
+        ]
+    # CRA discovers private dotenv files independently of python-dotenv.
+    for name in (".env", ".env.local", ".env.development", ".env.development.local"):
+        if (frontend / name).exists():
+            raise RuntimeError(
+                f"Frontend auto-loads {name}; remove it from this isolated checkout before starting."
+            )
+    return frontend, [node, str(ROOT / "scripts" / "local_wp2_frontend.cjs")]
 
 
 def launch(
@@ -742,20 +800,11 @@ def start(profile: LauncherProfile | None = None) -> None:
         / (".venv_test" if DEMO else ".venv")
         / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     )
-    node = shutil.which("node")
-    frontend_script = (
-        FRONTEND / "node_modules" / "react-scripts" / "scripts" / "start.js"
-    )
-    if not python.is_file() or not node or not frontend_script.is_file():
+    if not python.is_file():
         raise RuntimeError(
-            "Install dependencies first: uv sync --frozen --group local; then npm ci in frontend."
+            "Install Python dependencies first: uv sync --frozen --group local."
         )
-    # CRA discovers private dotenv files independently of python-dotenv.
-    for name in (".env", ".env.local", ".env.development", ".env.development.local"):
-        if (FRONTEND / name).exists():
-            raise RuntimeError(
-                f"Frontend auto-loads {name}; remove it from this isolated checkout before starting."
-            )
+    frontend, frontend_arguments = frontend_command(profile)
     read_token = None if DEMO else github_read_token()
     env = child_environment_for_profile(prepare_runtime_for_profile())
     if read_token is not None:
@@ -811,8 +860,8 @@ def start(profile: LauncherProfile | None = None) -> None:
         save_state_for_profile(state)
         state["frontend"] = launch_for_profile(
             "frontend",
-            [node, str(ROOT / "scripts" / "local_wp2_frontend.cjs")],
-            FRONTEND,
+            frontend_arguments,
+            frontend,
             frontend_environment_for_profile(),
         )
         save_state_for_profile(state)

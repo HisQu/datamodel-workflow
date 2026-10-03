@@ -592,7 +592,124 @@ def test_demo_profile_has_separate_loopback_resources(monkeypatch, tmp_path):
     assert ui == "http://127.0.0.1:3013"
     assert mongo == "mongodb://127.0.0.1:27028"
     assert database == "dmw_demo_disposable"
-    assert local_wp2.frontend_environment(local_wp2.DEMO_PROFILE)["PORT"] == "3013"
+    frontend = local_wp2.frontend_environment(local_wp2.DEMO_PROFILE)
+    assert frontend["VITE_PROJECT_ID"] == "fictional-demo"
+    assert frontend["VITE_API_BASE"] == ""
+    assert frontend["DMW_API_PROXY_TARGET"] == api
+
+
+@pytest.fixture
+def demo_launcher(monkeypatch, tmp_path):
+    """Exercise the existing start/cleanup path without opening any services."""
+    monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    runtime = tmp_path / ".local" / "demo"
+    for directory in ("logs", "tmp"):
+        (runtime / directory).mkdir(parents=True)
+    for path in (
+        tmp_path
+        / ".venv_test"
+        / ("Scripts/python.exe" if os.name == "nt" else "bin/python"),
+        tmp_path / "frontend-next" / "node_modules" / "vite" / "bin" / "vite.js",
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    monkeypatch.setattr(local_wp2, "_port_is_open", lambda _port: False)
+    monkeypatch.setattr(local_wp2.shutil, "which", lambda name: name)
+    node_version = Mock(return_value=subprocess.CompletedProcess([], 0, "v24.0.0"))
+    monkeypatch.setattr(local_wp2.subprocess, "run", node_version)
+    monkeypatch.setattr(local_wp2, "prepare_runtime", lambda **_kwargs: "demo-jwt")
+    for name in ("compose", "await_ready", "status", "stop_process"):
+        monkeypatch.setattr(local_wp2, name, Mock())
+    monkeypatch.setattr(local_wp2, "owned_process", lambda _record: Mock())
+    from scripts import local_demo_seed
+
+    monkeypatch.setattr(local_demo_seed, "seed_demo", Mock())
+    launches = {}
+
+    def launch(label, command, cwd, env, *, runtime):
+        record = {"pid": len(launches) + 1, "created": 123.0, "command": command}
+        launches[label] = (command, cwd, env, record, runtime)
+        return record
+
+    monkeypatch.setattr(local_wp2, "launch", launch)
+    return tmp_path, runtime, node_version, launches
+
+
+def test_demo_starts_owned_vite_with_explicit_node_and_isolated_proxy(
+    demo_launcher, monkeypatch
+):
+    root, runtime, version, launches = demo_launcher
+    monkeypatch.setenv("DMW_NODE", "portable-node24.exe")
+    for name in ("VITE_API_BASE", "VITE_PRIVATE_SECRET", "JWT_SECRET", "NODE_OPTIONS"):
+        monkeypatch.setenv(name, "inherited-secret")
+    monkeypatch.setenv("SystemDrive", "Z:")
+    local_wp2.start(local_wp2.DEMO_PROFILE)
+    command, cwd, env, record, owned_runtime = launches["frontend"]
+    assert command == [
+        "portable-node24.exe",
+        str(root / "frontend-next" / "node_modules" / "vite" / "bin" / "vite.js"),
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3013",
+        "--strictPort",
+    ]
+    assert cwd == root / "frontend-next"
+    assert owned_runtime == runtime
+    assert env["VITE_PROJECT_ID"] == "fictional-demo"
+    assert env["VITE_API_BASE"] == ""
+    assert env["DMW_API_PROXY_TARGET"] == "http://127.0.0.1:8013"
+    assert {key.upper(): value for key, value in env.items()}["SYSTEMDRIVE"] == "Z:"
+    assert "inherited-secret" not in env.values()
+    assert not local_wp2.PROVIDER_VARIABLES.intersection(env)
+    assert version.call_args.args[0] == ["portable-node24.exe", "--version"]
+    assert version.call_args.kwargs["env"] == env
+    assert local_wp2.read_state(local_wp2.DEMO_PROFILE)["frontend"] == record
+    local_wp2.await_ready.assert_any_call(
+        "frontend", record, "http://127.0.0.1:3013", runtime=runtime
+    )
+
+
+@pytest.mark.parametrize("version", ["v22.12.0", "v22.22.1", "v24.0.0", "v24.14.0"])
+def test_demo_accepts_supported_node_from_path(demo_launcher, monkeypatch, version):
+    _, _, check, _ = demo_launcher
+    monkeypatch.delenv("DMW_NODE", raising=False)
+    check.return_value.stdout = version
+    _, command = local_wp2.frontend_command(local_wp2.DEMO_PROFILE)
+    assert command[0] == "node"
+
+
+@pytest.mark.parametrize(
+    "version", ["v20.19.0", "v22.11.0", "v23.11.0", "v25.0.0", "not-node"]
+)
+def test_demo_rejects_unsupported_node_before_starting_services(demo_launcher, version):
+    _, runtime, check, launches = demo_launcher
+    check.return_value.stdout = version
+    with pytest.raises(RuntimeError, match="DMW_NODE"):
+        local_wp2.start(local_wp2.DEMO_PROFILE)
+    assert not launches
+    local_wp2.compose.assert_not_called()
+    local_wp2.stop_process.assert_not_called()
+    assert not (runtime / "state.json").exists()
+
+
+def test_failed_demo_frontend_reaps_only_its_recorded_services(demo_launcher):
+    _, _, _, launches = demo_launcher
+
+    def ready(label, *_args, **_kwargs):
+        if label == "frontend":
+            raise RuntimeError("Frontend failed")
+
+    local_wp2.await_ready.side_effect = ready
+    with pytest.raises(RuntimeError, match="Frontend failed"):
+        local_wp2.start(local_wp2.DEMO_PROFILE)
+    assert [call.args[0] for call in local_wp2.stop_process.call_args_list] == [
+        launches[label][3] for label in ("frontend", "worker", "backend")
+    ]
+    assert local_wp2.read_state(local_wp2.DEMO_PROFILE) == {}
+    local_wp2.compose.assert_called_with(
+        "stop", "mongo", profile=local_wp2.DEMO_PROFILE
+    )
 
 
 def test_demo_upload_sends_json_file_matching_existing_import_contract():
