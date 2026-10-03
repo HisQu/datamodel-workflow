@@ -12,6 +12,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.projects.administration import ProjectConflict
 from datamodel_workflow.projects.user_preferences import (
     DocumentPin,
+    OntologyPin,
     PipelinePin,
     UserWorkspacePreferences,
     UserWorkspacePreferencesPolicy,
@@ -109,6 +110,36 @@ def test_exact_pins_roundtrip_and_legacy_pins_remain_readable():
         ThreadPin()
 
 
+def test_ontology_candidate_pin_preserves_exact_provenance_and_existing_baseline():
+    baseline = OntologyPin(release_sha256="b" * 64, term_iri="urn:term")
+    assert "result_reference" not in baseline.model_dump(mode="json")
+    reference = saved_reference().model_copy(update={"kind": "model"})
+    preferences = UserWorkspacePreferences(
+        left=WorkspacePane(
+            view="ontology",
+            pin=OntologyPin(
+                result_reference=reference, release_sha256="b" * 64, term_iri="urn:term"
+            ),
+        )
+    )
+    assert (
+        UserWorkspacePreferences.model_validate_json(preferences.model_dump_json())
+        == preferences
+    )
+    assert preferences.left.pin.result_reference.origin.attempt_id == "historical-run"
+    assert preferences.referenced_threads() == ("producer",)
+    with pytest.raises(ValidationError, match="exact model result"):
+        OntologyPin(result_reference=saved_reference())
+    oversized = saved_reference(stage_id="x" * 501).model_copy(update={"kind": "model"})
+    with pytest.raises(InvalidRequest) as failure:
+        UserWorkspacePreferences(
+            left=WorkspacePane(
+                view="ontology", pin=OntologyPin(result_reference=oversized)
+            )
+        ).require_bounds(UserWorkspacePreferencesPolicy())
+    assert failure.value.code == "preferences.reference"
+
+
 def test_nested_exact_pin_references_obey_the_installed_bounds():
     preferences = UserWorkspacePreferences(
         left=WorkspacePane(
@@ -137,6 +168,12 @@ def test_legacy_operation_hash_still_replays_when_new_pin_fields_are_absent():
         {"view": "document", "document_id": "literal/id", "source_revision": "v1"},
         {"view": "pipeline", "recipe_id": "annotation", "thread_id": "thread"},
         {"view": "thread", "thread_id": "thread"},
+        {
+            "view": "ontology",
+            "branch": None,
+            "release_sha256": "b" * 64,
+            "term_iri": "urn:term",
+        },
     ):
         preferences = UserWorkspacePreferences.model_validate(
             {"left": {"view": pin["view"], "pin": pin}}

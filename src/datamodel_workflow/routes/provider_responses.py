@@ -85,7 +85,7 @@ class ModelCapability(BaseModel):
     provider_model_id: str
     context_window_tokens: int | None
     max_output_tokens: int | None
-    supports_tools: bool
+    supports_tools: bool | None
     capability_source: str
     is_available: bool
     selection: CompletionSelection | None = None

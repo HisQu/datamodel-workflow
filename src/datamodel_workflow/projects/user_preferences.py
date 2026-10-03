@@ -38,6 +38,15 @@ class OntologyPin(FrozenModel):
     branch: str | None = None
     release_sha256: str | None = None
     term_iri: str | None = None
+    result_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def candidate_is_model(self) -> Self:
+        if self.result_reference is not None and self.result_reference.kind != "model":
+            raise ValueError("An ontology candidate pin requires an exact model result")
+        return self
 
 
 class PipelinePin(FrozenModel):
@@ -120,7 +129,7 @@ class UserWorkspacePreferences(FrozenModel):
                 identities.append(pane.pin.thread_id)
             if (
                 pane is not None
-                and isinstance(pane.pin, ThreadPin)
+                and isinstance(pane.pin, (ThreadPin, OntologyPin))
                 and pane.pin.result_reference is not None
                 and pane.pin.result_reference.origin is not None
             ):

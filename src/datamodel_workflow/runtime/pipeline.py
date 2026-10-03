@@ -978,7 +978,11 @@ class PipelineRuntime(PipelineService):
 
             async def start(prepared: PreparedRun) -> RecipeThread:
                 return await self.store.enqueue(
-                    prepared, branch=branch, batch_id=identifier, session=session
+                    prepared,
+                    branch=branch,
+                    intent=command.intent or "",
+                    batch_id=identifier,
+                    session=session,
                 )
 
             return await self._batch(

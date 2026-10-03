@@ -303,14 +303,19 @@ def validate_annotation(
     return annotated, StageReport(valid=not issues, issues=tuple(issues))
 
 
+def guideline_heading(line: str, prefix: str) -> str | None:
+    stripped = line.strip()
+    if stripped.lower().startswith(prefix.lower()):
+        return stripped[len(prefix) :].strip() or None
+    return None
+
+
 def _headings(markdown: str, prefix: str) -> tuple[str, ...]:
     values: list[str] = []
     for line in markdown.splitlines():
-        stripped = line.strip()
-        if stripped.lower().startswith(prefix.lower()):
-            value = stripped[len(prefix) :].strip()
-            if value and value not in values:
-                values.append(value)
+        value = guideline_heading(line, prefix)
+        if value and value not in values:
+            values.append(value)
     return tuple(values)
 
 

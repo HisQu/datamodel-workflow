@@ -1,6 +1,11 @@
 """Pure projection of frozen guidelines, source sections and ontology references."""
 
-from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from collections.abc import Mapping, Sequence
+
+from datamodel_workflow.annotation.guidelines import (
+    GuidelinesContext,
+    guideline_label_classes,
+)
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.source import SourceDocument
@@ -15,7 +20,11 @@ from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.datamodel.validation.models import ValidationInput
 
 
-def guidelines_context(manifest: SnapshotManifest, text: str) -> GuidelinesContext:
+def guidelines_context(
+    manifest: SnapshotManifest,
+    text: str,
+    ontology_contents: Mapping[str, str] | Sequence[str] = (),
+) -> GuidelinesContext:
     from datamodel_workflow.annotation.parsing import parse_annotation_guidelines
 
     labels, categories = parse_annotation_guidelines(text) if text else ((), ())
@@ -30,7 +39,11 @@ def guidelines_context(manifest: SnapshotManifest, text: str) -> GuidelinesConte
         else ()
     )
     return GuidelinesContext(
-        text=text, allowed_labels=labels, category_names=categories, sources=sources
+        text=text,
+        allowed_labels=labels,
+        label_classes=guideline_label_classes(text, ontology_contents),
+        category_names=categories,
+        sources=sources,
     )
 
 

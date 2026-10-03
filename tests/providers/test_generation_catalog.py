@@ -57,6 +57,56 @@ def test_neutral_catalogue_exposes_scripted_demo_selection_without_provider_call
     discovery.assert_not_awaited()
 
 
+@pytest.mark.parametrize("supports_tools", [None, False, True])
+def test_catalogue_route_preserves_gta_unknown_capabilities(
+    monkeypatch, supports_tools
+):
+    discovery = AsyncMock(
+        return_value=[
+            ModelCapabilities(
+                "models/gemini-future", "google", None, None, supports_tools, "unknown"
+            )
+        ]
+    )
+    monkeypatch.setattr(model_catalog, "list_registered_model_capabilities", discovery)
+    connections, runners = AsyncMock(), AsyncMock()
+    app = FastAPI()
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "demo-owner",
+        "permission_level": 1,
+    }
+    app.include_router(
+        create_model_catalog_router(
+            connections=connections,
+            runners=runners,
+            routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
+            installation_credentials={"google": Credentials(api_key="fixture-only")},
+        )
+    )
+    with TestClient(app) as client:
+        response = client.get("/api/models/catalog?text_generation_only=true")
+    assert response.status_code == 200
+    entry = next(
+        model for model in response.json()["models"] if model["provider"] == "google"
+    )
+    assert entry["context_window_tokens"] is None
+    assert entry["max_output_tokens"] is None
+    assert entry["supports_tools"] is supports_tools
+    assert entry["capability_source"] == "unknown"
+    assert entry["is_available"] is True
+    assert entry["display_name"] == "gemini-future"
+    assert entry["selection"] == {
+        "provider": "google",
+        "model": "models/gemini-future",
+        "connection_id": "installation",
+        "connection_mode": "api",
+    }
+    discovery.assert_awaited_once()
+    assert discovery.await_args.kwargs["text_generation_only"] is True
+    connections.assert_not_awaited()
+    runners.assert_not_awaited()
+
+
 @pytest.mark.asyncio
 async def test_generation_filter_reuses_gta_and_preserves_raw_google_ids(monkeypatch):
     discovery = AsyncMock(

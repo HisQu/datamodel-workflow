@@ -413,6 +413,7 @@ class PipelineStore(Protocol):
         prepared: PreparedRun,
         *,
         branch: str,
+        intent: str = "",
         batch_id: str | None = None,
         session: Any = None,
     ) -> RecipeThread: ...

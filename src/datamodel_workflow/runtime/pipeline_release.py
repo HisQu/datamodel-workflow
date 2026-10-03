@@ -306,7 +306,11 @@ class PipelineRelease:
                 if modelling
                 else False
             ),
-            guidelines=guidelines_context(manifest, "\n\n".join(guideline_texts)),
+            guidelines=guidelines_context(
+                manifest,
+                "\n\n".join(guideline_texts),
+                tuple(module.content.decode("utf-8") for module in contract.modules),
+            ),
             limits=self.settings.workflow.extraction.run_limits,
             knowledge_config=self.settings.workflow.knowledge,
             corpus_search_policy=modelling.corpus_search if modelling else None,

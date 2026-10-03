@@ -1,5 +1,8 @@
 """HTTP JSON arrays enter strict domain models through the request boundary."""
 
+import json
+from unittest.mock import AsyncMock, Mock
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -7,12 +10,29 @@ from pydantic import ValidationError
 
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.datamodel.design.proposals import ModelProposal
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
+from datamodel_workflow.datamodel.validation.models import (
+    CQResult,
+    DatasetCheckReport,
+    SectionResult,
+)
+from datamodel_workflow.pipeline.context import verify_prepared
+from datamodel_workflow.pipeline.models import Recipe, RecipeStep
 from datamodel_workflow.pipeline.recipes import bundled_recipe
-from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
+from datamodel_workflow.routes.pipeline import (
+    RunPreview,
+    RunRecipe,
+    create_pipeline_router,
+)
 from datamodel_workflow.routes.thread_batches import BatchRequest, create_batch_router
+from datamodel_workflow.runtime import pipeline
 from datamodel_workflow.runtime.pipeline import PrepareCommand
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from tests.pipeline.fixtures import SOURCE
+from tests.pipeline.fixtures import SOURCE, model_response, prepared
 from tests.support.pipeline_transport import PipelineRouteService as Service
 
 
@@ -95,6 +115,80 @@ def test_real_run_endpoint_accepts_advertised_arrays_and_nested_domain_contracts
     assert RunRecipe.model_validate_json(command.model_dump_json()) == command
     assert command.model_config["strict"] is True
     assert command.model_config["frozen"] is True
+
+
+@pytest.mark.asyncio
+async def test_run_preview_preserves_bound_model_typed_check_evidence(monkeypatch):
+    passed = SectionResult("passed", "Exact bound model checked")
+    report = DatasetCheckReport(
+        report_sha256="b" * 64,
+        input_hashes={"model": "c" * 64},
+        syntax=passed,
+        vocabulary=passed,
+        shape_syntax=passed,
+        shacl=passed,
+        catalogue=passed,
+        cqs=(CQResult("q1", passed, passed, observed_ask=True),),
+        robot=SectionResult("skipped", "Not requested"),
+    )
+    evidence = CheckEvidence(
+        dataset_report=report,
+        evidence_coverage_assessed=True,
+        interpretation_present=False,
+        warnings=("Reasoning was not requested",),
+    )
+    result = REGISTRY.codec("model").encode(
+        "model",
+        ModelProposal.model_validate_json(json.dumps(model_response())),
+        CheckOutcome(valid=True, check_evidence=evidence),
+    )
+    recipe = Recipe(
+        id="model-review",
+        source=SOURCE,
+        external_inputs={"model": "model"},
+        steps=(
+            RecipeStep(id="review", kind="review", inputs={"target": "external.model"}),
+        ),
+    )
+    frozen = await prepared(
+        REGISTRY, recipe=recipe, bound_inputs={"external.model": result}
+    )
+    service = Service()
+    service.registry = REGISTRY
+    service.prepare = AsyncMock(return_value=frozen)
+    service.submit = AsyncMock(side_effect=AssertionError("Preview must not submit"))
+    model_calls = Mock(side_effect=AssertionError("Preview must not call a model"))
+    monkeypatch.setattr(pipeline, "build_provider_execution", model_calls)
+    response = http(service).post(
+        "/api/runs/preview",
+        json={
+            "thread_id": "thread",
+            "expected_revision": 1,
+            "recipe_id": recipe.id,
+            "recipe": recipe.model_dump(mode="json"),
+            "bound_inputs": {"external.model": result.model_dump(mode="json")},
+            "input_references": {
+                "external.model": result.reference.model_dump(mode="json")
+            },
+        },
+    )
+    assert response.status_code == 200, response.text
+    preview = RunPreview.model_validate_json(response.content)
+    verify_prepared(preview)
+    assert preview.run_id == frozen.run_id
+    assert preview.input_sha256 == frozen.input_sha256
+    assert preview.recipe_sha256 == frozen.recipe_sha256
+    assert preview.bound_inputs == frozen.bound_inputs
+    restored_evidence = preview.bound_inputs["external.model"].check_evidence
+    assert restored_evidence == evidence
+    assert restored_evidence is not None
+    assert isinstance(restored_evidence.dataset_report, DatasetCheckReport)
+    assert preview.preview_steps[0].status == "no_model_call"
+    service.prepare.assert_awaited_once()
+    command = service.prepare.await_args.args[2]
+    assert command.bound_inputs["external.model"] == result
+    service.submit.assert_not_awaited()
+    model_calls.assert_not_called()
 
 
 @pytest.mark.parametrize(

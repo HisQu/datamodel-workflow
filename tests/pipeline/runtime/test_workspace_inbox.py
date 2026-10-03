@@ -11,6 +11,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.projects.administration import ProjectConflict
 from datamodel_workflow.projects.user_preferences import (
     DocumentPin,
+    OntologyPin,
     PipelinePin,
     ThreadPin,
     UserPreferencesService,
@@ -20,6 +21,7 @@ from datamodel_workflow.projects.user_preferences import (
     WorkspacePane,
 )
 from datamodel_workflow.routes.threads import create_thread_router
+from datamodel_workflow.routes.pipeline_views import public_thread
 from datamodel_workflow.routes.user_preferences import create_user_preferences_router
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
@@ -108,6 +110,80 @@ async def test_literal_search_filters_order_and_cursor_before_limit(disposable_m
         await store.list_page(SCOPE, query, before="private")
 
 
+async def test_attention_filter_pages_all_public_input_states_with_search_and_privacy(
+    disposable_mongo,
+):
+    store = PipelineStore(disposable_mongo)
+    await seed(store)
+    service = PipelineService(store)
+    for identity, owner, status, outcome, intent in (
+        ("review", "owner", "paused", None, "Alpha [literal]"),
+        ("invalid", "owner", "invalid", None, "Alpha [literal]"),
+        ("changes", "owner", "complete", "changes_requested", "Alpha [literal]"),
+        ("running", "owner", "running", None, "Alpha [literal]"),
+        ("accepted", "owner", "complete", "accepted", "Alpha [literal]"),
+        ("completed", "owner", "complete", "completed", "Alpha [literal]"),
+        ("foreign-review", "someone-else", "paused", None, "Alpha [literal]"),
+    ):
+        thread = await service.create(
+            identity,
+            SCOPE.model_copy(update={"owner_id": owner}),
+            branch="main",
+            recipe_id="recipe-one",
+            document_ids=("doc",),
+            intent=intent,
+        )
+        await store.append(
+            thread,
+            StatusBody(status=status),
+            actor_id=owner,
+            changes={
+                "status": status,
+                "terminal_outcome": outcome,
+                "updated_at": "2026-10-03T00:00:00Z",
+            },
+        )
+    preferences = UserWorkspacePreferences(read_revisions={"changes": 1})
+    query = ThreadListQuery(
+        status="needs_attention",
+        search="[literal]",
+        sort="manual",
+        manual_order=("running", "review", "changes", "invalid", "a"),
+        limit=1,
+    )
+    identities, cursor = [], None
+    while True:
+        page = await store.list_page(
+            SCOPE, query, preferences=preferences, cursor=cursor
+        )
+        identities.extend(entry.thread.thread_id for entry in page.entries)
+        assert all(entry.unread for entry in page.entries)
+        assert all(
+            public_thread(entry.thread).status in {"needs_review", "needs_input"}
+            for entry in page.entries
+        )
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+    assert identities == ["review", "changes", "invalid", "a"]
+    input_page = await store.list_page(
+        SCOPE, query.model_copy(update={"status": "needs_input", "limit": 50})
+    )
+    assert [entry.thread.thread_id for entry in input_page.entries] == [
+        "changes",
+        "invalid",
+        "a",
+    ]
+    first = await store.list_page(SCOPE, query)
+    with pytest.raises(InvalidRequest) as failure:
+        await store.list_page(
+            SCOPE,
+            query.model_copy(update={"status": "needs_review"}),
+            cursor=first.next_cursor,
+        )
+    assert failure.value.code == "thread.cursor_selection"
+
+
 async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
     disposable_mongo,
 ):
@@ -187,9 +263,11 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
 
 
 @pytest.mark.parametrize("producer", ["private", "foreign-project"])
+@pytest.mark.parametrize("view", ["thread", "ontology"])
 async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
     disposable_mongo,
     producer,
+    view,
 ):
     store = PipelineStore(disposable_mongo)
     await seed(store)
@@ -207,7 +285,7 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
     )
     reference = ArtifactRef(
         producer_id="annotate",
-        kind="annotations",
+        kind="model" if view == "ontology" else "annotations",
         sha256="a" * 64,
         origin=SavedArtifactOrigin(
             thread_id=producer,
@@ -217,14 +295,21 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
             sha256="a" * 64,
         ),
     )
+
+    def pane(result):
+        return WorkspacePane(
+            view=view,
+            pin=OntologyPin(
+                result_reference=result, release_sha256="b" * 64, term_iri="urn:term"
+            )
+            if view == "ontology"
+            else ThreadPin(thread_id="a", result_reference=result),
+        )
+
     command = WorkspaceSave(
         expected_revision=0,
         operation_id="pin-exact",
-        preferences=UserWorkspacePreferences(
-            left=WorkspacePane(
-                view="thread", pin=ThreadPin(thread_id="a", result_reference=reference)
-            )
-        ),
+        preferences=UserWorkspacePreferences(left=pane(reference)),
     )
     with pytest.raises(ResourceNotFound, match="private thread"):
         await service.save(SCOPE, command)
@@ -234,14 +319,7 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
         update={"origin": reference.origin.model_copy(update={"thread_id": "b"})}
     )
     command = command.model_copy(
-        update={
-            "preferences": UserWorkspacePreferences(
-                left=WorkspacePane(
-                    view="thread",
-                    pin=ThreadPin(thread_id="a", result_reference=allowed),
-                )
-            )
-        }
+        update={"preferences": UserWorkspacePreferences(left=pane(allowed))}
     )
     saved = await service.save(SCOPE, command)
     assert saved.preferences.left.pin.result_reference == allowed

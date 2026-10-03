@@ -3,7 +3,7 @@
 import base64
 from typing import Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, TypeAdapter, field_validator
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.models import FrozenModel
@@ -12,6 +12,47 @@ from datamodel_workflow.projects.user_preferences import UserWorkspacePreference
 from datamodel_workflow.threads.pipeline import RecipeThread
 
 ThreadSort = Literal["date", "name", "manual"]
+ThreadStatusFilter = Literal[
+    "needs_attention",
+    "needs_input",
+    "needs_review",
+    "queued",
+    "running",
+    "failed",
+    "completed",
+    "accepted",
+    "rejected",
+    "changes_requested",
+    "cancelled",
+    "draft",
+    "invalid",
+    "paused",
+    "complete",
+    "discarded",
+]
+
+
+def parse_thread_status(value: object) -> ThreadStatusFilter | None:
+    if value is None:
+        return None
+    try:
+        selected: ThreadStatusFilter = TypeAdapter(ThreadStatusFilter).validate_python(
+            value
+        )
+        return selected
+    except ValidationError:
+        raise InvalidRequest(
+            "Select a supported thread status", code="thread.query_status"
+        ) from None
+
+
+def selected_thread_statuses(
+    status: ThreadStatusFilter | None,
+) -> tuple[ThreadStatusFilter, ...]:
+    """Expand inbox groups into the same public statuses used by individual filters."""
+    if status is None:
+        return ()
+    return ("needs_review", "needs_input") if status == "needs_attention" else (status,)
 
 
 def thread_name(thread: RecipeThread) -> str:
@@ -33,11 +74,16 @@ class ThreadListQuery(FrozenModel):
     recipe_id: str | None = None
     result_type: str | None = None
     document_id: str | None = None
-    status: str | None = None
+    status: ThreadStatusFilter | None = None
     search: str | None = None
     sort: ThreadSort = "date"
     manual_order: tuple[str, ...] = ()
     limit: int = Field(default=50, ge=1)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def known_status(cls, value: object) -> ThreadStatusFilter | None:
+        return parse_thread_status(value)
 
     def identity(self, scope: ThreadScope) -> str:
         return json_sha256(

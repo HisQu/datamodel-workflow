@@ -1,6 +1,7 @@
 """Batch members reuse exact recorded outputs through the ordinary result resolver."""
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -10,6 +11,7 @@ from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
+from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.datamodel.design.proposals import CQProposal
 from datamodel_workflow.pipeline.models import Recipe
 from datamodel_workflow.pipeline.recipes import bundled_recipe
@@ -28,7 +30,8 @@ from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.threads.cq.contracts import ThreadDecisionCQSource
-from datamodel_workflow.threads.pipeline import CheckpointBody
+from datamodel_workflow.threads.pipeline import CheckpointBody, StatusBody
+from datamodel_workflow.threads.thread_queries import thread_name
 from tests.pipeline.fixtures import (
     Database,
     SCOPE,
@@ -163,6 +166,112 @@ steps:
     )
     runtime.authorize = permitted
     return runtime, denied
+
+
+class Session:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    async def start_transaction(self):
+        return self
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ("same", "new", "compact"))
+async def test_batch_continuation_retains_exact_personal_recipe_and_authored_context(
+    monkeypatch, mode
+):
+    database = Database()
+    database.client = SimpleNamespace(start_session=Session)
+    runtime, _denied = await batch_runtime(monkeypatch, database)
+    _producer, cqs = await saved_cqs(database, "doc1", "Question?")
+    source = SOURCE.model_copy(
+        update={
+            "scope": "personal",
+            "owner_id": SCOPE.owner_id,
+            "path": "prompts/personal/owner/review-cqs.yaml",
+        }
+    )
+    context_choice = WorkflowContextChoice(example_count=0, knowledge_mode="ranked")
+    intent = "Review this exact personal recipe\nKeep the authored correction"
+    command = PrepareCommand(
+        recipe_id="review-cqs",
+        recipe_source=source,
+        intent=intent,
+        context_choice=context_choice,
+        bound_inputs={"cqs": cqs},
+    )
+    (queued,) = await runtime.start_batch(
+        SCOPE, command, branch="main", document_ids=("doc1",)
+    )
+    frozen = await runtime.store.prepared_for(queued)
+    assert queued.recipe_source == frozen.recipe.source == source
+    assert queued.context_choice == frozen.context_choice == context_choice
+    assert queued.intent == intent
+    assert [item.body.type for item in queued.items] == ["created", "prepared"]
+    assert [item.sequence for item in queued.items] == [1, 2]
+    assert queued.revision == 2
+    assert queued.items[0].actor_id == SCOPE.owner_id
+    assert queued.items[0].body.intent == intent
+    assert thread_name(queued) == intent.split("\n", 1)[0]
+    completed = await runtime.store.append(
+        queued,
+        StatusBody(status="complete"),
+        actor_id="dmw",
+        changes={"status": "complete"},
+    )
+    continued = await runtime.continue_run(
+        completed.thread_id,
+        SCOPE,
+        completed.revision,
+        new_thread_id="continued-personal" if mode == "new" else None,
+        compact=mode == "compact",
+    )
+    configured = replace(
+        runtime.settings.workflow.prompt_source,
+        ref_type="branch",
+        ref_name="moved-main",
+    )
+    runtime.settings = runtime.settings.model_copy(
+        update={
+            "workflow": runtime.settings.workflow.model_copy(
+                update={"prompt_source": configured}
+            )
+        }
+    )
+    reads = []
+    instructions = []
+
+    def read(selected):
+        reads.append(selected)
+        assert selected == source
+        return """schema_version: 3
+id: review-cqs
+external_inputs: {cqs: cqs}
+steps:
+- {id: review, kind: review, inputs: {target: external.cqs}}
+"""
+
+    async def context(*args, **kwargs):
+        instructions.append(kwargs["instruction"])
+        assert kwargs["context_choice"] == context_choice
+        return frozen.snapshot, {}
+
+    monkeypatch.setattr("datamodel_workflow.runtime.pipeline.read_pinned_prompt", read)
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline_context.build_context", context
+    )
+    next_run = await runtime.prepare(
+        continued.thread_id, SCOPE, PrepareCommand(recipe_id="review-cqs")
+    )
+    assert reads == [source]
+    assert next_run.recipe.source == source
+    assert next_run.context_choice == context_choice
+    assert instructions[0].intent == intent
+    assert (await runtime.store.prepared_for(completed)) == frozen
 
 
 @pytest.mark.asyncio

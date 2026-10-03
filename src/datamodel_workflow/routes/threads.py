@@ -1,7 +1,7 @@
 """Owner scoped recipe threads and current caller aliases."""
 
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Literal, get_args
 from datamodel_workflow.runtime.connection_usage import ConnectionUsageService
 from datamodel_workflow.core.usage import UsageContext, UsageSummary
 from datamodel_workflow.connections.usage_policy import build_resource_scopes
@@ -10,7 +10,12 @@ from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.core.reports import StageReport
 from fastapi import APIRouter, Depends, Query, Response
 from datamodel_workflow.runtime.user_preferences import build_user_preferences_service
-from datamodel_workflow.threads.thread_queries import ThreadListQuery, ThreadSort
+from datamodel_workflow.threads.thread_queries import (
+    ThreadListQuery,
+    ThreadSort,
+    ThreadStatusFilter,
+    parse_thread_status,
+)
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES
 from datamodel_workflow.pipeline.models import PreparedRun
@@ -202,13 +207,17 @@ def create_thread_router(
         result_type: str | None = None,
         search: str | None = None,
         sort: ThreadSort | None = None,
-        status: str | None = None,
+        status: str | None = Query(
+            default=None,
+            json_schema_extra={"enum": [*get_args(ThreadStatusFilter), None]},
+        ),
         before: str | None = None,
         cursor: str | None = None,
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadView]:
         with domain_errors(map_pipeline_error):
+            selected_status = parse_thread_status(status)
             service = await service_factory()
             preference_service = build_user_preferences_service(
                 service.settings, service.store.database, service.store.thread_revisions
@@ -224,7 +233,7 @@ def create_thread_router(
                     document_id=document_id,
                     result_type=result_type,
                     search=search,
-                    status=status,
+                    status=selected_status,
                     sort=selected_sort,
                     manual_order=preferences.thread_order
                     if selected_sort == "manual"

@@ -23,6 +23,7 @@ from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
 from datamodel_workflow.threads.pipeline import (
     Body,
     CheckpointBody,
+    CreatedBody,
     ContinuedBody,
     SentToDesignBody,
     PipelineConflict,
@@ -32,6 +33,7 @@ from datamodel_workflow.threads.pipeline import (
     StatusBody,
     ThreadOperation,
     replayed_operation,
+    new_thread,
 )
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.projects.user_preferences import (
@@ -44,6 +46,7 @@ from datamodel_workflow.threads.thread_queries import (
     ThreadInboxPage,
     ThreadPageCursor,
     thread_name,
+    selected_thread_statuses,
 )
 
 
@@ -183,23 +186,48 @@ class PipelineStore:
                 if value is not None
             }
         )
-        if query.status is not None:
-            if query.status == "needs_input":
-                selection["status"] = {"$in": ["draft", "invalid"]}
-            elif query.status == "needs_review":
-                selection["status"] = "paused"
+        predicates: list[dict[str, Any]] = []
+        status_options: list[dict[str, Any]] = []
+        for status in selected_thread_statuses(query.status):
+            if status == "needs_input":
+                status_options.append(
+                    {
+                        "$or": [
+                            {"status": {"$in": ["draft", "invalid"]}},
+                            {
+                                "status": "complete",
+                                "terminal_outcome": "changes_requested",
+                            },
+                        ]
+                    }
+                )
             else:
-                selection[
-                    "terminal_outcome"
-                    if query.status
-                    in {"completed", "accepted", "rejected", "changes_requested"}
-                    else "status"
-                ] = query.status
+                status_options.append(
+                    {
+                        "terminal_outcome"
+                        if status
+                        in {"completed", "accepted", "rejected", "changes_requested"}
+                        else "status": "paused" if status == "needs_review" else status,
+                    }
+                )
+        if status_options:
+            predicates.append({"$or": status_options})
         if query.search and query.search.strip():
-            selection["$or"] = [
-                {name: {"$regex": re.escape(query.search.strip()), "$options": "i"}}
-                for name in ("intent", "recipe_id", "document_ids", "thread_id")
-            ]
+            predicates.append(
+                {
+                    "$or": [
+                        {
+                            name: {
+                                "$regex": re.escape(query.search.strip()),
+                                "$options": "i",
+                            }
+                        }
+                        for name in ("intent", "recipe_id", "document_ids", "thread_id")
+                    ]
+                }
+            )
+        if predicates:
+            selection["$and"] = predicates
         return selection
 
     @staticmethod
@@ -407,6 +435,7 @@ class PipelineStore:
         prepared: PreparedRun,
         *,
         branch: str,
+        intent: str = "",
         batch_id: str | None = None,
         session: Any = None,
     ) -> RecipeThread:
@@ -417,27 +446,38 @@ class PipelineStore:
             input_sha256=prepared.input_sha256,
             closure_sha256=prepared.snapshot.closure_sha256,
         )
-        thread = RecipeThread(
-            **prepared.scope.model_dump(),
-            thread_id=prepared.run_id,
-            branch=branch,
-            recipe_id=prepared.recipe.id,
-            revision=1,
-            status="queued",
-            prepared=body,
-            documents=tuple(source.document for source in prepared.documents),
-            document_ids=tuple(
-                source.document.document_id for source in prepared.documents
+        documents = tuple(source.document for source in prepared.documents)
+        stamp = datetime.now(UTC).isoformat()
+        thread = new_thread(
+            prepared.scope,
+            prepared.run_id,
+            CreatedBody(
+                branch=branch,
+                recipe_id=prepared.recipe.id,
+                recipe_source=prepared.recipe.source,
+                context_choice=prepared.context_choice,
+                documents=documents,
+                intent=intent,
             ),
-            items=(
-                PipelineItem(
-                    sequence=1,
-                    created_at=datetime.now(UTC).isoformat(),
-                    actor_id=prepared.scope.owner_id,
-                    body=body,
+            tuple(document.document_id for document in documents),
+            stamp,
+        )
+        thread = thread.model_copy(
+            update={
+                "revision": 2,
+                "status": "queued",
+                "prepared": body,
+                "batch_id": batch_id,
+                "items": (
+                    *thread.items,
+                    PipelineItem(
+                        sequence=2,
+                        created_at=stamp,
+                        actor_id=prepared.scope.owner_id,
+                        body=body,
+                    ),
                 ),
-            ),
-            batch_id=batch_id,
+            }
         )
         await self.threads.insert_one(
             {"_id": thread.thread_id, **thread.model_dump(mode="json")}, session=session

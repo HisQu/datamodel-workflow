@@ -133,11 +133,9 @@ def create_pipeline_router(
         with domain_errors(map_pipeline_error):
             service = await service_factory()
             prepared = await service.prepare(body.thread_id, owner, body)
-            return RunPreview.model_validate(
-                {
-                    **prepared.model_dump(),
-                    "preview_steps": rendered_steps(prepared, service.registry),
-                }
+            return RunPreview(
+                **{name: getattr(prepared, name) for name in PreparedRun.model_fields},
+                preview_steps=rendered_steps(prepared, service.registry),
             )
 
     @router.get("/runs/{thread_id}", response_model=RecipeThread)

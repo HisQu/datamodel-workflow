@@ -6706,7 +6706,7 @@ export interface components {
             provider_model_id: string;
             selection?: components["schemas"]["CompletionSelection"] | null;
             /** Supports Tools */
-            supports_tools: boolean;
+            supports_tools: boolean | null;
         };
         /** ModelCatalogue */
         ModelCatalogue: {
@@ -7544,6 +7544,7 @@ export interface components {
             branch?: string | null;
             /** Release Sha256 */
             release_sha256?: string | null;
+            result_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Term Iri */
             term_iri?: string | null;
             /**
@@ -16110,7 +16111,7 @@ export interface operations {
                 result_type?: string | null;
                 search?: string | null;
                 sort?: ("date" | "name" | "manual") | null;
-                status?: string | null;
+                status?: "needs_attention" | "needs_input" | "needs_review" | "queued" | "running" | "failed" | "completed" | "accepted" | "rejected" | "changes_requested" | "cancelled" | "draft" | "invalid" | "paused" | "complete" | "discarded" | null;
             };
             header?: {
                 Authorization?: string | null;

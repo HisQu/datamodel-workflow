@@ -350,7 +350,11 @@ async def build_context(
     guideline_context = (
         execution_policy.guidelines
         if execution_policy
-        else guidelines_context(manifest, guidelines)
+        else guidelines_context(
+            manifest,
+            guidelines,
+            tuple(module.content.decode("utf-8") for module in base.modules),
+        )
     )
     frozen_instruction = instruction or InstructionContext(intent=intent)
 
