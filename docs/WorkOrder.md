@@ -371,6 +371,12 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Windows cloud gate (2026-10-03): run 37123146835 passes the route-inventory fix,
+but the sandbox concurrency/recycling test exceeds its 20-second lease deadline.
+All local gates and Linux/Mongo/frontend cloud jobs pass; a lifecycle fault is unproven.
+Under the two-attempt stop rule, no third cloud retry or test-limit change is made.
+Next: one bounded queue/start/reap timing diagnosis, then fix the identified owner.
+
 Project configuration save boundary (resolved by Johannes, 2026-10-03): retain
 validation on save and expose backend project settings plus administrator-managed
 roles/task permissions. Use one versioned project aggregate; installed capabilities
