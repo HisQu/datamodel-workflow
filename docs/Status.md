@@ -19,7 +19,8 @@
   thirteen partly evidenced software criteria, including persistence interruptions,
   moved-tag cache identity, stale reviews, mapping reuse and CLI/worker agreement.
   Installed project configuration is checked on load/reload, before use; there is no
-  project-config save API. Expired-session replay works through the injected provider
+  project-config save API; W16-AC2's literal save boundary remains open (WorkOrder §9).
+  Expired-session replay works through the injected provider
   port; real-provider expiry detection waits for GTA's typed signal (WorkOrder §9).
 
 ## Deliveries
@@ -32,7 +33,7 @@
 | D4: release, batch, export | Ready for independent re-check; waiting for a reviewed Core release, real stores and the FCO mapping (Lotta) |
 | D5: personal connections | Ready for independent re-check; signed installers and macOS are Later (WP19) |
 | D6: generalise, remove replaced stacks | Single-pipeline deletion and neutral identity contracts are ready for independent re-check (WP23) |
-| D7: pipeline notebook | The thread, pipeline and import screens are a test harness; waiting for Johannes and Patrick's design |
+| D7: pipeline notebook | Waiting for Johannes and Patrick's design; the retained recipe editor also needs schema-3 `steps` contracts instead of schema-2 `stages` (WorkOrder §9) |
 
 ## Workpackages
 
@@ -54,7 +55,7 @@
 | [13](Workpackage13.md) | | AC1–AC6 delivered frontend (Johannes, Patrick) | |
 | [14](Workpackage14.md) | AC1–AC2; AC3 bounded replay and provider/connection/stage isolation through the provider port; continuation retains explicit `ArtifactRef`s without approval | AC3 real-provider expiry signal (GTA); AC4 measured session savings (Johannes) | |
 | [15](Workpackage15.md) | AC1, AC2, AC4 | AC3 staging approval (Johannes, historians); AC5 rollback rehearsal (Johannes, Phase 5); AC6 interface scenario (Johannes, Patrick) | |
-| [16](Workpackage16.md) | AC2–AC4; AC1 with a non-RG fixture project | AC1 a real second project (Johannes) | |
+| [16](Workpackage16.md) | AC2 load/reload guards; AC3–AC4; AC1 with a non-RG fixture project | AC2 configuration-save boundary decision; AC1 a real second project (Johannes) | |
 | [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |
 | [18](Workpackage18.md) | AC1–AC5 | Native profile and disconnect review (Johannes) | |
 | [19](Workpackage19.md) | AC4-AC6 backend guidance/reconnect parts | AC3 native frontend; real setup/recovery and signing evidence (Johannes, Patrick) | Signed channel and actual download/restart verification |

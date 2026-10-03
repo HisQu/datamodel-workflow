@@ -371,6 +371,17 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Project configuration save boundary (2026-10-03): W16-AC2 says validation happens
+on save, but the retained configuration surface is installed YAML, validated on
+load/reload; no save API exists. These guards are tested, not a literal save path.
+Proposal: name activation as the boundary, or specify a configuration-authoring
+surface. Johannes decides; no unused writer or extra endpoint is added meanwhile.
+
+Recipe frontend contract (2026-10-03): the retained editor still models schema-2
+`stages`, while the backend supplies schema-3 `steps`. Its old-shape fixtures mask
+the crash. Repair the UI against generated recipe contracts and a real-response
+fixture in the frontend phase; do not restore a legacy backend representation.
+
 Retained-session expiry (2026-10-03): the pinned GTA exposes generic invalid-request
 errors, without distinguishing an expired cursor from other failures. Requirement:
 GTA must expose a typed expired-session rejection that guarantees no generation took
