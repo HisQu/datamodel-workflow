@@ -13,6 +13,14 @@
 - **Optional store-check wiring: ready for independent re-check.** `project.store_check` selects one runtime adapter per worker execution for model, extraction and both ABox verification paths, including ontology-design checks and edited results. No setting keeps the offline checker. NRESE implements `dmw-store-check/1` at `/api/v1/draft-check` on OWL-RS `feature/dmw-draft-check`; its compiled/well-formed flag is distinct from the bounded local SHACL-SHACL check. Tokens are resolved by environment name only. Verification results retain store evidence; full check-report recording for model/extraction is proposed in WorkOrder §9. Real-store execution remains unverified here.
 - **Collaboration/Connect contracts.** CQ capture is disabled by default and requires explicit project-shared visibility; captured ratings/examples confer no approval. Separate disabled-by-default grants share exact recorded results within a project, preserve producer identity and deny private history. Revocation rechecks before each call and retains completed checkpoints. Release/publishing authority is unchanged. Connect guidance reports observations and recovery actions; native UI, signing and actual download/restart evidence remain waiting.
 - **Verification.** Full local/cloud results and current measurements are in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183). Recorded comparison, frozen lookup tools, versioned examples/prompt selections, neutral document IDs and acceptance/release checks remain ready for independent re-check. Real-model/domain quality, real stores/accounts and delivered frontend are not shown by software fixtures.
+- **October 3 criterion follow-up: ready for independent re-check.** CQ/plan revision
+  diffs retain exact prior/current references, question changes and recorded reasons;
+  draft/catalogue views expose identity and review status. Targeted tests cover the
+  thirteen partly evidenced software criteria, including persistence interruptions,
+  moved-tag cache identity, stale reviews, mapping reuse and CLI/worker agreement.
+  Installed project configuration is checked on load/reload, before use; there is no
+  project-config save API. Expired-session replay works through the injected provider
+  port; real-provider expiry detection waits for GTA's typed signal (WorkOrder §9).
 
 ## Deliveries
 
@@ -44,7 +52,7 @@
 | [11](Workpackage11.md) | AC1–AC4, AC6–AC8 | AC5 held-out comparison (Johannes); AC9 in the real interface (Johannes, Patrick) | |
 | [12](Workpackage12.md) | AC1–AC6 | A real reviewed publication (Johannes) | |
 | [13](Workpackage13.md) | | AC1–AC6 delivered frontend (Johannes, Patrick) | |
-| [14](Workpackage14.md) | AC1–AC3: continuation carries compacted latest human instructions and explicitly selected `ArtifactRef`s; approval is not carried automatically | AC4 measured session savings (Johannes) | |
+| [14](Workpackage14.md) | AC1–AC2; AC3 bounded replay and provider/connection/stage isolation through the provider port; continuation retains explicit `ArtifactRef`s without approval | AC3 real-provider expiry signal (GTA); AC4 measured session savings (Johannes) | |
 | [15](Workpackage15.md) | AC1, AC2, AC4 | AC3 staging approval (Johannes, historians); AC5 rollback rehearsal (Johannes, Phase 5); AC6 interface scenario (Johannes, Patrick) | |
 | [16](Workpackage16.md) | AC2–AC4; AC1 with a non-RG fixture project | AC1 a real second project (Johannes) | |
 | [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |

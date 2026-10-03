@@ -416,7 +416,7 @@ new frontend work. The current harness aliases remain until the design team deci
 | Runs | `POST /api/runs`, `/runs/preview`; `GET /api/runs/{id}`, `/{id}/recording`; `POST /api/runs/{id}/cancel` | Prepare, start, track and audit one recipe |
 | Batches | `POST /api/batches`; `/api/thread-batches` list/create, preview and `/{batch_id}` | Apply the same recipe to many documents |
 | Human input | `POST /api/runs/{id}/human-input`; thread review/accept and CQ decisions | Submit recorded review, edits, decisions and acceptance |
-| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance`; `POST /api/results/lineage`, `/history`, `/read`, `/grants`, `/grants/{grant_id}/revoke` | Inspect/reuse exact results and provenance; explicit grants share one recorded result and keep producer history private |
+| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance`; `POST /api/results/lineage`, `/history`, `/read`, `/diff`, `/grants`, `/grants/{grant_id}/revoke` | Inspect/reuse exact results and provenance; compare identifiable CQ/plan revisions; explicit grants share one recorded result and keep producer history private |
 | Releases | `/api/threads/extraction-releases/prepare`, `/pilots`, `/approve`, `/{release_sha256}`; thread publication readiness/prepare/publish | Review pilots and publish/release the model |
 | Exports | `/api/threads/extraction-exports`, `/download`, `/{operation_id}`, `/{operation_id}/retry` | Download or resume accepted-data export |
 | ResearchSpace | `GET /api/projects/{project_id}/researchspace/entity-link`, `/connection` | Scoped accepted-entity links and safe, recoverable connection status; real store adapter is separate |
@@ -463,7 +463,10 @@ re-implement, hard-code or work around the other project's mechanics.
 - no concrete API adapter selection or provider transport policy in DMW;
   retries, backoff, rate handling and API concurrency belong to GTA
 - metering and source-access checks surround every actual provider attempt
-- DMW never retries a provider call itself; the worker may retry a whole run
+- DMW never retries transport failures itself; the worker may retry a whole run.
+  A typed pre-generation rejection of an expired retained session permits one full
+  transcript replay through the same call limits, reservations and access checks.
+  Generic invalid requests and ambiguous outcomes do not permit replay.
 - when GTA lacks something DMW needs, record the requirement under WorkOrder
   section 9 and use GTA's interface when delivered; do not patch around it in DMW
 
@@ -472,6 +475,8 @@ re-implement, hard-code or work around the other project's mechanics.
 - Run/stage call caps currently count logical completions, while GTA can retry them.
   Enforcing actual-attempt caps requires the GTA per-completion hook proposed in
   WorkOrder section 9; the cap contract remains open until a new dependency pin.
+- The pinned GTA exposes no typed expired-session rejection. DMW's bounded replay
+  port is tested; mapping a real provider's expiry to it awaits that upstream signal.
 
 The store interface is backend-agnostic: NRESE is one possible implementation, not a
 prerequisite. Define the API contract and test it with mock replies before end-to-end

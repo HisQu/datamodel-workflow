@@ -371,6 +371,13 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Retained-session expiry (2026-10-03): the pinned GTA exposes generic invalid-request
+errors, without distinguishing an expired cursor from other failures. Requirement:
+GTA must expose a typed expired-session rejection that guarantees no generation took
+place. DMW's conversation-state recovery clears the cursor once and replays the full
+transcript through its existing budgets and access checks; the port is tested.
+Real-provider mapping stays pending that upstream signal; generic errors are not retried.
+
 Store-check recording (2026-10-03): model/extraction checks retain validity and issues,
 but discard the full check report; verification results retain it. External evidence
 therefore needs one shared checkpoint/check-report contract, not per-step wrappers.
