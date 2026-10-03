@@ -203,8 +203,10 @@ class _Selection:
 
     async def ranked(
         self, eligible: Mapping[str, DocumentRef], count: int
-    ) -> list[tuple[str, float]]:
+    ) -> tuple[list[tuple[str, float]], tuple[str, ...], tuple[str, ...]]:
         scores: dict[str, float] = {}
+        reasons: set[str] = set()
+        warnings: list[str] = []
         for query in self.request.documents:
             ranked = await asyncio.to_thread(
                 self.ranker.similar,
@@ -213,12 +215,21 @@ class _Selection:
                 {key: reference.text_sha256 for key, reference in eligible.items()},
                 count,
             )
+            if ranked.reason:
+                reasons.add(ranked.reason)
+                warnings.append(
+                    f"{document_vector_id(query.document)}: {ranked.reason}"
+                )
             for hit in ranked.hits:
                 if hit.document_id in eligible:
                     scores[hit.document_id] = max(
                         scores.get(hit.document_id, float("-inf")), hit.score
                     )
-        return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:count]
+        return (
+            sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:count],
+            tuple(sorted(reasons)),
+            tuple(warnings),
+        )
 
     async def example(
         self,
@@ -262,6 +273,7 @@ class _Selection:
         self, task: ExampleTask, count: int, guideline_revision: str | None = None
     ) -> AcceptedExampleGroup:
         examples: list[Example] = []
+        warnings: tuple[str, ...] = ()
         if not count:
             reason = "examples_disabled"
         elif self.ranker is None:
@@ -290,7 +302,8 @@ class _Selection:
                 and current[reference.document_id].document == reference
                 and visible.issuperset(evidence)
             }
-            for key, score in await self.ranked(eligible, count):
+            ranked, reasons, warnings = await self.ranked(eligible, count)
+            for key, score in ranked:
                 reference = eligible[key]
                 row, evidence = by_reference[reference]
                 examples.append(
@@ -307,12 +320,15 @@ class _Selection:
                 "ranked_accepted_results"
                 if examples
                 else "no_current_accepted_examples"
+                if not eligible
+                else ", ".join(reasons) or "no_ranked_accepted_examples"
             )
         return AcceptedExampleGroup(
             task=task,
             examples=tuple(examples),
             requested_count=count,
             selection_reason=reason,
+            selection_warnings=warnings,
         )
 
 
@@ -346,6 +362,7 @@ async def _groups(
         }
         if count == 0:
             updates["selection_reason"] = "examples_disabled"
+            updates["selection_warnings"] = ()
         rule = selection.request.step.example_slots.get(alias)
         if rule is not None:
             updates.update(

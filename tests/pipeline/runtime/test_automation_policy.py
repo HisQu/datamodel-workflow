@@ -13,9 +13,10 @@ from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
+from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
 from datamodel_workflow.threads.pipeline import RecipeThread
-from tests.pipeline.fixtures import SCOPE, SOURCE, prepared, source_document
+from tests.pipeline.fixtures import Database, SCOPE, SOURCE, prepared, source_document
 
 
 @pytest.mark.asyncio
@@ -54,7 +55,12 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
             return provide
 
         return baseline.snapshot, {
-            key: provider(value) for key, value in contexts.items()
+            key: provider(
+                kwargs["instruction"].model_dump(mode="json")
+                if key == "instruction"
+                else value
+            )
+            for key, value in contexts.items()
         }
 
     async def documents(ids, scope, settings):
@@ -79,7 +85,7 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     )
     runtime = PipelineRuntime.__new__(PipelineRuntime)
     runtime.registry = REGISTRY
-    runtime.store = SimpleNamespace(database=None)
+    runtime.store = PipelineStore(Database())
     from datamodel_workflow.runtime.settings.application import ApplicationSettings
 
     runtime.settings = ApplicationSettings(
@@ -158,13 +164,19 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     )
     single = await runtime._prepare_for(thread, command)
     assert received_intents[-1] == "Reviewed correction\n\nLater instruction"
+    assert single.steps[0].context["instruction"]["intent"] == received_intents[-1]
     await runtime._prepare_for(
         thread, command.model_copy(update={"intent": "Explicit"})
     )
     assert received_intents[-1] == "Explicit"
 
     batch = await runtime.preview_batch(
-        SCOPE, command, branch="main", document_ids=("doc1", "doc2", "doc3")
+        SCOPE,
+        command.model_copy(
+            update={"intent": single.steps[0].context["instruction"]["intent"]}
+        ),
+        branch="main",
+        document_ids=("doc1", "doc2", "doc3"),
     )
     expected = authored if override is None else override
     assert branches == ["main"] * 5

@@ -29,6 +29,7 @@ from datamodel_workflow.generation.execution import (
     run_stage,
 )
 from datamodel_workflow.core.limits import RunLimits
+from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
 
 from .context import render, render_feedback, render_finish
 from .recording import verified_recorded_results
@@ -174,12 +175,18 @@ async def _produce(
         return StageExecution(None, _deadline_report(), ())
     if request is not None and spec.mode != "human":
         output = parse_human_payload(frame, spec.output.schema)
-        return StageExecution(output, await spec.check(output, frame), ())
+        report = await spec.check(output, frame)
+        return StageExecution(
+            output, report, (), check_evidence=getattr(report, "check_evidence", None)
+        )
     if spec.mode != "ai":
         if spec.produce is None:
             raise IntegrityViolation("Non-AI step has no producer")
         output = await spec.produce(frame)
-        return StageExecution(output, await spec.check(output, frame), ())
+        report = await spec.check(output, frame)
+        return StageExecution(
+            output, report, (), check_evidence=getattr(report, "check_evidence", None)
+        )
     if spec.parse is None:
         raise IntegrityViolation("AI step has no parser")
     if prepared.selection is None:
@@ -203,8 +210,10 @@ async def _produce(
                 report = await spec.check(output, current_frame)
         except TimeoutError:
             return output, _deadline_report()
-        return output, StageReport(
-            valid=report.valid and not issues, issues=(*issues, *report.issues)
+        return output, CheckOutcome(
+            valid=report.valid and not issues,
+            issues=(*issues, *report.issues),
+            check_evidence=getattr(report, "check_evidence", None),
         )
 
     call = StageRequest(
@@ -260,12 +269,15 @@ def _result(
     report: StageReport,
     frame: StepFrame,
     registry: StepRegistry,
+    check_evidence: CheckEvidence | None,
 ) -> StepResult:
     if spec.project is None:
-        return spec.output.encode(step.id, output, report)
-    projected = spec.project(output, frame)
-    codec = registry.codec(projected.reference.kind)
-    return codec.encode(step.id, codec.decode(projected), report)
+        result = spec.output.encode(step.id, output, report)
+    else:
+        projected = spec.project(output, frame)
+        codec = registry.codec(projected.reference.kind)
+        result = codec.encode(step.id, codec.decode(projected), report)
+    return result.model_copy(update={"check_evidence": check_evidence})
 
 
 def _validation_frame(
@@ -275,6 +287,11 @@ def _validation_frame(
     services: StepServices,
     registry: StepRegistry,
 ) -> StepFrame | None:
+    if results.get(result.reference.producer_id) != result:
+        return None
+    origin = result.reference.origin
+    if origin is not None and origin.attempt_id != prepared.run_id:
+        return None
     step = next(
         (item for item in prepared.steps if item.id == result.reference.producer_id),
         None,
@@ -362,9 +379,20 @@ async def run(
         execution, interruption = await _produce_bounded_step(
             prepared, step, spec, frame, ports, budget, request
         )
-        output, report = execution.output, execution.report
+        output = execution.output
+        report = StageReport(
+            valid=execution.report.valid, issues=execution.report.issues
+        )
         result = (
-            _result(spec, step, output, report, frame, ports.registry)
+            _result(
+                spec,
+                step,
+                output,
+                report,
+                frame,
+                ports.registry,
+                execution.check_evidence,
+            )
             if output is not None
             else None
         )
@@ -380,6 +408,7 @@ async def run(
             step_id=step.id,
             result=result,
             report=report,
+            check_evidence=execution.check_evidence,
             actor_id=request.actor_id if request and not automatic else "dmw",
             actor_mode="person" if request and not automatic else "software",
             action=request,

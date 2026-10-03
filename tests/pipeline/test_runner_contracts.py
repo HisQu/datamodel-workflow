@@ -23,6 +23,7 @@ from tests.pipeline.fixtures import (
     prepared,
     scripted_service,
     source_document,
+    ontology_context,
 )
 
 
@@ -401,3 +402,150 @@ async def test_run_deadline_bounds_computed_production_and_check(slow_phase):
     assert failed.status == "invalid" and len(saved) == 1
     assert saved[0].calls_used == 0
     assert {issue.code for issue in saved[0].report.issues} == {"run_deadline_exceeded"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("remote", [False, True])
+async def test_model_check_retains_observed_unassessed_and_store_evidence(remote):
+    from datamodel_workflow.validation.store_execution import (
+        StoreCapabilities,
+        StoreSelection,
+        StoreReply,
+    )
+    from datamodel_workflow.pipeline.models import RecordedRun
+    from datamodel_workflow.pipeline.recording import verified_recorded_results
+    from datamodel_workflow.routes.pipeline import RecordedRunView
+    from datamodel_workflow.routes.pipeline_views import modelling
+    from datamodel_workflow.ontology_design.proposals import ModelProposal
+
+    from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+
+    value = await prepared(
+        REGISTRY,
+        extra_context={
+            "ontology": ontology_context(),
+            "policy": EvidenceRequirements(),
+        },
+    )
+    requests = []
+
+    def execute(request):
+        requests.append(request)
+        return StoreReply(
+            operation=request.operation,
+            request_sha256=request.request_sha256,
+            scope=request.scope,
+            build_id=request.build_id,
+            semantics_id=request.semantics_id,
+            profile=request.profile,
+            input_hashes=dict(request.input_hashes),
+            effective_limits=request.limits,
+            terminal_status="completed",
+            complete=True,
+            **(
+                {
+                    "shacl_conforms": True,
+                    "shacl_applicable": True,
+                    "shacl_meta_validated": True,
+                }
+                if request.operation == "shacl"
+                else {"observed_ask": True}
+            ),
+        )
+
+    selection = (
+        StoreSelection(
+            StoreCapabilities(
+                operations=frozenset({"shacl", "query"}),
+                profiles=frozenset({"asserted"}),
+                semantics=frozenset({"rdf-asserted"}),
+                build_id="checked-build",
+            ),
+            value.scope,
+            "asserted",
+            "rdf-asserted",
+            execute,
+        )
+        if remote
+        else None
+    )
+    saved = []
+
+    async def save(checkpoint):
+        saved.append(checkpoint)
+
+    async with scripted_service(
+        [
+            'Header:\nEntities: [Person: "Alice"]\nSubentries:',
+            plan_response(),
+            model_response(),
+        ]
+    ) as service:
+        result = await run(
+            value,
+            RunPorts(
+                REGISTRY,
+                build_provider_execution(service),
+                StepServices(run_bounded, store_selection=selection),
+                save,
+            ),
+        )
+    checked = result.checkpoints[-1]
+    evidence = checked.check_evidence
+    assert result.status == "paused" and evidence is not None
+    assert checked.result.check_evidence == evidence
+    report = evidence.dataset_report
+    assert report is not None and report.shacl.status == "passed"
+    assert report.cqs[-1].execution.status == "passed"
+    assert report.cqs[-1].comparison.status == "skipped"
+    assert report.cqs[-1].observed_ask is True
+    assert evidence.evidence_coverage_assessed is False
+    assert evidence.warnings and evidence.interpretation_present is False
+    recorded = RecordedRun.model_validate_json(
+        RecordedRun(prepared=value, checkpoints=result.checkpoints).model_dump_json()
+    )
+    verified_recorded_results(recorded, REGISTRY)
+    wire = RecordedRunView.model_validate_json(recorded.model_dump_json()).model_dump(
+        mode="json"
+    )
+    assert wire["checkpoints"][-1]["calls"] == [
+        call.model_dump(mode="json") for call in checked.calls
+    ]
+    assert wire["checkpoints"][-1]["software"] == (
+        checked.software.model_dump(mode="json") if checked.software else None
+    )
+    assert (
+        wire["checkpoints"][-1]["check_evidence"]["dataset_report"]["cqs"][-1][
+            "comparison"
+        ]["status"]
+        == "skipped"
+    )
+    projection = modelling("datamodel", "model")(
+        ModelProposal.model_validate_json(json.dumps(model_response())), checked, value
+    )
+    assert projection.stages[0].transcript[-1].content
+    assert projection.assistant_messages[-1].text == checked.transcript[-1].content
+    assert projection.check_evidence == evidence
+    if remote:
+        assert requests and report.store_evidence
+        assert all(
+            item.build_id == "checked-build"
+            and item.semantics_id == "rdf-asserted"
+            and item.profile == "asserted"
+            for item in report.store_evidence
+        )
+        assert report.store_evidence[0].effective_limits == requests[0].limits
+    else:
+        assert report.store_evidence == ()
+    graph = build_provenance(
+        value, result.checkpoints, REGISTRY, bounded_executor=run_bounded
+    )
+    assert (None, DCTERMS.identifier, Literal(report.report_sha256)) in graph
+    damaged = checked.model_copy(update={"check_evidence": None})
+    with pytest.raises(IntegrityViolation):
+        verified_recorded_results(
+            recorded.model_copy(
+                update={"checkpoints": (*recorded.checkpoints[:-1], damaged)}
+            ),
+            REGISTRY,
+        )

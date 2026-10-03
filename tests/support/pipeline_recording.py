@@ -1,6 +1,7 @@
 """Small recording fixtures shared by pipeline transport and runtime tests."""
 
 from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.completion import Usage
 from datamodel_workflow.pipeline.models import Checkpoint, SoftwareRevision
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
@@ -51,6 +52,43 @@ async def stored_run(frozen, *, checkpoint=None, configuration=None, database=No
             actor_id="owner",
         )
     return PipelineRuntime(store, configuration or _settings(), REGISTRY), thread
+
+
+async def execute_recorded(
+    frozen, services, *, database=None, human_inputs=None, execution=None
+):
+    """Execute through the runner and persist its ordinary checkpoints."""
+    runtime, thread = await stored_run(frozen, database=database)
+
+    async def save(value):
+        nonlocal thread
+        address = await runtime.store.blobs.put_blob(value.model_dump_json().encode())
+        thread = await runtime.store.append(
+            thread,
+            CheckpointBody(
+                run_id=value.run_id,
+                ordinal=value.ordinal,
+                item_id=f"{value.run_id}:{value.step_id}",
+                payload_sha256=address,
+            ),
+            actor_id=value.actor_id,
+        )
+
+    ports = RunPorts(
+        REGISTRY,
+        execution or build_provider_execution(scripted_service([])),
+        services,
+        save,
+        origin=lambda step, sha256: SavedArtifactOrigin(
+            thread_id=thread.thread_id,
+            attempt_id=frozen.run_id,
+            item_id=f"{frozen.run_id}:{step.id}",
+            stage_id=step.id,
+            sha256=sha256,
+        ),
+    )
+    outcome = await run(frozen, ports, human_inputs=human_inputs)
+    return outcome, runtime, thread
 
 
 def checkpoint(frozen, *, result=None, transcript=(), turns=()) -> Checkpoint:

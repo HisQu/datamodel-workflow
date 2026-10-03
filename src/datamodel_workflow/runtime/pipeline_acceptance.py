@@ -23,6 +23,8 @@ from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.artifacts import ArtifactRef
@@ -31,7 +33,8 @@ from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, SupersededAcceptance
 from datamodel_workflow.pipeline.models import PreparedRun
-from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.steps.models import StepResult, StepServices
+from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.runtime.project_settings import require_project_permission
 
@@ -75,6 +78,12 @@ def build_result_resolver(
     return results, release
 
 
+class AcceptedExampleState(FrozenModel):
+    eligible: bool
+    shared: bool
+    accepted_revision: int
+
+
 class PipelineAcceptance:
     def __init__(
         self,
@@ -95,8 +104,39 @@ class PipelineAcceptance:
         self.accepted = database["accepted_results"]
         self.operations = database["acceptance_operations"]
         self.blobs = AsyncSnapshotBlobs(database)
-        _, self.release = build_result_resolver(
+        self.results, self.release = build_result_resolver(
             PipelineStore(database), REGISTRY, access
+        )
+
+    async def example_state(self, *, eligible: bool) -> AcceptedExampleState:
+        """Read the current run's model acceptance without inferring publication."""
+        row = await self.accepted.find_one(
+            {
+                "project_id": self.prepared.scope.project_id,
+                "owner_id": self.prepared.scope.owner_id,
+                "thread_id": self.thread_id,
+                "branch": self.branch,
+                "run_id": self.prepared.run_id,
+                "result_type": "model",
+            }
+        )
+        if row is None:
+            return AcceptedExampleState(
+                eligible=eligible, shared=False, accepted_revision=0
+            )
+        receipt = AcceptedRecord.model_validate(row["receipt"])
+        reference = ArtifactRef.model_validate(row["reference"])
+        if (
+            receipt.target != reference
+            or receipt.actor_id != self.prepared.scope.owner_id
+            or reference.kind != "model"
+            or row["revision"] < 1
+        ):
+            raise IntegrityViolation("Accepted model state differs from its receipt")
+        return AcceptedExampleState(
+            eligible=eligible,
+            shared=row.get("shared") is True,
+            accepted_revision=row["revision"],
         )
 
     async def __call__(
@@ -111,6 +151,7 @@ class PipelineAcceptance:
                 "Acceptance requires owner and passing checks",
                 code="pipeline.accept_invalid",
             )
+        guideline_revision = await self.guideline_revision(result)
         receipt = AcceptedRecord(
             target=result.reference, actor_id=actor_id, operation_id=operation_id
         )
@@ -161,7 +202,6 @@ class PipelineAcceptance:
             "thread_id": self.thread_id,
             "revision": revision,
         }
-        guideline_revision = self.guideline_revision(result)
         if guideline_revision is not None:
             row["guideline_revision_sha256"] = guideline_revision
         if extraction is not None:
@@ -219,19 +259,22 @@ class PipelineAcceptance:
             )
         return receipt
 
-    def guideline_revision(self, result: StepResult) -> str | None:
+    async def guideline_revision(self, result: StepResult) -> str | None:
         """Use only the producing step's consumed, frozen guideline context."""
-        if result.reference.origin is not None:
+        if result.reference.kind != "annotations" or result.reference.origin is None:
             return None
-        producer = next(
-            (
-                step
-                for step in self.prepared.steps
-                if step.id == result.reference.producer_id
-            ),
-            None,
+        original = await self.results.checking_frame(
+            result.reference, self.prepared.scope, StepServices(run_bounded)
         )
-        value = producer.context.get("guidelines") if producer is not None else None
+        checked_sources = original.frozen("sources", SourcesContext).documents
+        if tuple(source.document for source in checked_sources) != tuple(
+            source.document for source in self.prepared.documents
+        ):
+            raise InvalidRequest(
+                "Annotations can only be accepted for their original checked source revisions",
+                code="pipeline.accept_annotation_sources",
+            )
+        value = original.context.get("guidelines")
         return (
             GuidelinesContext.model_validate_json(json.dumps(value)).revision_sha256
             if value is not None

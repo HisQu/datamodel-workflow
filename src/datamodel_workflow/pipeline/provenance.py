@@ -2,7 +2,8 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
+from datamodel_workflow.validation.models import StoreEvidence
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
@@ -13,7 +14,7 @@ from datamodel_workflow.provenance.assertion_evidence import (
 from datamodel_workflow.core.completion import CallRecord, RunnerFacts
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.execution import BoundedExecutor
-from datamodel_workflow.core.content_hash import canonical_json
+from datamodel_workflow.core.content_hash import canonical_json, json_sha256
 from datamodel_workflow.provenance.recorded_events import (
     RecordedEvent,
     associate_plan,
@@ -458,6 +459,7 @@ def build_provenance(
             *(results[producer] for producer in step.inputs.values()),
         ):
             graph.add((output, PROV.wasDerivedFrom, reference))
+        _check_evidence(graph, project, checkpoint, action, output)
         _exchanges(graph, project, prepared.run_id, checkpoint, facts, action, models)
         if checkpoint.result is not None:
             value = registry.codec(checkpoint.result.reference.kind).decode(
@@ -482,3 +484,31 @@ def build_provenance(
             )
         results[step.id] = output
     return graph
+
+
+def _check_evidence(
+    graph: Graph, project: str, checkpoint: Checkpoint, action: URIRef, output: URIRef
+) -> None:
+    """Identify only reports and execution receipts actually recorded by the check."""
+    evidence = checkpoint.check_evidence
+    if evidence is None:
+        return
+    recorded = evidence.model_dump(mode="json")
+    digest = json_sha256(recorded)
+    checked = entity(graph, project, "check-evidence", digest, digest)
+    graph.add((checked, PROV.value, Literal(canonical_json(recorded))))
+    graph.add((checked, PROV.wasGeneratedBy, action))
+    graph.add((output, PROV.wasDerivedFrom, checked))
+    if evidence.dataset_report is None:
+        return
+    report = evidence.dataset_report
+    graph.add((checked, DCTERMS.identifier, Literal(report.report_sha256)))
+    # Each response identity binds its recorded request, observed outcome and limits.
+    for store_receipt in report.store_evidence:
+        receipt = TypeAdapter(StoreEvidence).dump_python(store_receipt, mode="json")
+        receipt_hash = json_sha256(receipt)
+        executed = entity(
+            graph, project, "store-check-evidence", receipt_hash, receipt_hash
+        )
+        graph.add((executed, PROV.value, Literal(canonical_json(receipt))))
+        graph.add((checked, PROV.wasDerivedFrom, executed))

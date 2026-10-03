@@ -162,6 +162,9 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
         assert outcome.status == "complete"
         assert outcome.checkpoints[-1].calls_used == 1
         assert (
+            await store.get(thread.thread_id, value.scope)
+        ).terminal_outcome == "accepted"
+        assert (
             len(await store.checkpoints(await store.get(thread.thread_id, value.scope)))
             == 3
         )
@@ -207,6 +210,7 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
     assert outcome.checkpoints[-1].calls_used == 1
     current = await store.get(thread.thread_id, value.scope)
     assert len(await store.checkpoints(current)) == 3
+    assert current.terminal_outcome == "accepted"
     assert current.items[: len(thread.items)] == thread.items
 
 

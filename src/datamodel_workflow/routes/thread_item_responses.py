@@ -48,13 +48,17 @@ from datamodel_workflow.ontology_design.assessments import AssessedArtifact
 from datamodel_workflow.ontology_design.verification import VerificationArtifact
 from ..extraction.models import ExtractionProposal
 from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
-from ..threads.item_bodies import StageReviewRequest
-from ..threads.context_models import (
-    CQDecisionLink,
-    CQQuestionCollection,
-    CQResolvedSource,
+from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.threads.pipeline import (
+    CreatedBody,
+    DocumentsBody,
+    HumanBody,
+    HumanInputsBody,
+    ContinuedBody,
+    SentToDesignBody,
+    StatusBody,
 )
-from ..threads.cq.contracts import CQDecisionRequest
+from ..threads.item_bodies import StageReviewRequest
 from ..threads.models import ArtifactRevision, HumanModelEdit, HumanAnnotationEdit
 from ..validation.review import ReviewedCQ
 
@@ -114,6 +118,7 @@ class GenerationTurnView(PublicReference):
     assistant_message: TranscriptMessageView | None = None
     usage: Usage
     report: GenerationReport
+    check_evidence: CheckEvidence | None = None
 
 
 class StageView(PublicReference):
@@ -146,6 +151,7 @@ class StageView(PublicReference):
         | None
     )
     report: GenerationReport
+    check_evidence: CheckEvidence | None = None
     transcript: tuple[TranscriptMessageView, ...]
     usage_by_call: tuple[Usage, ...]
     sampling_by_call: tuple[SamplingSettings | None, ...] = ()
@@ -156,6 +162,7 @@ class StageView(PublicReference):
 class AnnotationOutputView(PublicReference):
     draft: AnnotationDraft | None
     report: GenerationReport
+    check_evidence: CheckEvidence | None = None
     section_spans: tuple[tuple[int, int], ...]
     status: Literal["valid", "needs_review"] | None = None
     turns: tuple[GenerationTurnView, ...] = ()
@@ -182,6 +189,7 @@ class ModellingOutputView(PublicReference):
     selected_model_stage_id: str | None = None
     selected_artifact_stage_id: str | None = None
     report: GenerationReport
+    check_evidence: CheckEvidence | None = None
     stages: tuple[StageView, ...]
     assistant_messages: tuple[AssistantSummary, ...]
     cq_changes: tuple[CQChange, ...] = ()
@@ -191,13 +199,14 @@ class ExtractionOutputView(PublicReference):
     kind: Literal["extraction"]
     schema_version: Literal[1]
     status: Literal["proposed", "needs_review"]
-    candidate_sha256: TextSha256
+    candidate_sha256: TextSha256 | None
     run_input_sha256: TextSha256
     proposal: ExtractionProposal | None
     report: GenerationReport
+    check_evidence: CheckEvidence | None = None
     checker_report: ContractReport | None
-    unassessed_cqs: tuple[str, ...]
-    interpretation_present: bool
+    unassessed_cqs: tuple[str, ...] | None
+    interpretation_present: bool | None
     turns: tuple[GenerationTurnView, ...]
 
 
@@ -285,15 +294,6 @@ class StageReviewView(PublicReference):
     reviewer_id: ReferenceId
 
 
-class CQDecisionView(PublicReference):
-    request: CQDecisionRequest
-    sources: tuple[CQResolvedSource, ...]
-    result: CQQuestionCollection
-    result_sha256: TextSha256
-    links: tuple[CQDecisionLink, ...]
-    actor_id: ReferenceId
-
-
 class PublicItemEnvelope(PublicReference):
     model_config = ConfigDict(
         frozen=True, extra="ignore", from_attributes=True, populate_by_name=True
@@ -379,11 +379,6 @@ class PublicStageReviewItem(PublicItemEnvelope):
     body: StageReviewView
 
 
-class PublicCQDecisionItem(PublicItemEnvelope):
-    type: Literal["cq_decision"]
-    body: CQDecisionView
-
-
 class PublicCarryForwardItem(PublicItemEnvelope):
     type: Literal["carry_forward"]
     body: CarryForwardView
@@ -392,6 +387,35 @@ class PublicCarryForwardItem(PublicItemEnvelope):
 class PublicCompactionItem(PublicItemEnvelope):
     type: Literal["compaction"]
     body: CompactionView
+
+
+class RecordedEventView(PublicReference):
+    actor_id: ReferenceId
+    event: (
+        CreatedBody
+        | DocumentsBody
+        | HumanBody
+        | HumanInputsBody
+        | ContinuedBody
+        | SentToDesignBody
+        | StatusBody
+    )
+
+
+class RunRecordingReferenceView(PublicReference):
+    run_id: ReferenceId
+    ordinal: int | None = None
+    recording_url: str
+
+
+class PublicRecordedEventItem(PublicItemEnvelope):
+    type: Literal["recorded_event"]
+    body: RecordedEventView
+
+
+class PublicRunRecordingItem(PublicItemEnvelope):
+    type: Literal["run_recording"]
+    body: RunRecordingReferenceView
 
 
 PublicItem = Annotated[
@@ -407,9 +431,10 @@ PublicItem = Annotated[
     | PublicExtractionReviewItem
     | PublicStageCheckpointItem
     | PublicStageReviewItem
-    | PublicCQDecisionItem
     | PublicCarryForwardItem
-    | PublicCompactionItem,
+    | PublicCompactionItem
+    | PublicRecordedEventItem
+    | PublicRunRecordingItem,
     Field(discriminator="type"),
 ]
 

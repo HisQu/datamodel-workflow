@@ -74,6 +74,7 @@ from datamodel_workflow.pipeline.models import (
     RecordedRun,
 )
 from datamodel_workflow.steps.models import HumanInput, StepResult
+from datamodel_workflow.steps.kinds.context import InstructionContext
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepServices
@@ -103,14 +104,24 @@ from datamodel_workflow.threads.pipeline import (
     RecipeThread,
 )
 
-from datamodel_workflow.threads.preparation import preparation_context
+from datamodel_workflow.threads.preparation import (
+    external_input_aliases,
+    preparation_context,
+)
 from .bounded_execution import run_bounded
 from .inputs import CurrentCorpusAccess, load_thread_documents, source_document
 from .pipeline_storage import PipelineStore
 from .prompt_repository import read_pinned_prompt
-from .pipeline_acceptance import PipelineAcceptance, build_result_resolver
+from .pipeline_acceptance import (
+    AcceptedExampleState,
+    PipelineAcceptance,
+    build_result_resolver,
+)
 from .pipeline_results import frozen_source_references
 from .store_check import configured_store_selection
+from datamodel_workflow.extraction.release import ExtractionRelease
+from datamodel_workflow.extraction.config import ExtractionConfig
+from datamodel_workflow.extraction.candidate import require_generation_choices
 
 
 class PrepareCommand(FrozenModel):
@@ -122,11 +133,41 @@ class PrepareCommand(FrozenModel):
     recipe: Recipe | None = None
     input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
     bound_inputs: dict[str, StepResult] = Field(default_factory=dict)
+    document_bound_inputs: dict[str, dict[str, StepResult]] = Field(
+        default_factory=dict
+    )
     automation: AutomationPolicy | None = None
     output_choice: OutputChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     expected_prepared_sha256: str | None = None
     temperature: float | None = None
+
+
+def generation_choices(
+    command: PrepareCommand, defaults: RunLimits, release: ExtractionRelease | None
+) -> tuple[RunLimits, float | None]:
+    """Resolve caller choices, preserving a release's reviewed generation envelope."""
+    policy = release.candidate.execution_policy if release is not None else None
+    if release is not None and policy is None:
+        raise InvalidRequest(
+            "Release has no execution policy", code="pipeline.release_policy"
+        )
+    if policy is not None:
+        return require_generation_choices(
+            policy, command.output_choice, command.temperature
+        )
+    limits = defaults
+    output = resolve_output_choice(
+        command.output_choice,
+        max_output_tokens=limits.max_output_tokens,
+        estimated_output_tokens=limits.estimated_output_tokens,
+    )
+    return limits.model_copy(
+        update={
+            "max_output_tokens": output.max_output_tokens,
+            "estimated_output_tokens": output.estimated_output_tokens,
+        }
+    ), command.temperature
 
 
 def require_recipe_source_owner(source: PromptSource, scope: ThreadScope) -> None:
@@ -168,6 +209,42 @@ class PipelineRuntime(PipelineService):
     ) -> RecordedRun:
         return await self.results.recording(
             thread_id, scope, run_id=run_id, check_sources=self._check_history_sources
+        )
+
+    async def share_example_state(
+        self, thread_id: str, scope: ThreadScope
+    ) -> AcceptedExampleState:
+        thread = await self.store.get(thread_id, scope)
+        if thread.prepared is None:
+            return AcceptedExampleState(
+                eligible=False, shared=False, accepted_revision=0
+            )
+        checkpoint = await self.store.latest_checkpoint(thread)
+        reference = None
+        if (
+            checkpoint is not None
+            and checkpoint.result is not None
+            and checkpoint.report.valid
+        ):
+            from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
+
+            value = self.registry.codec(checkpoint.result.reference.kind).decode(
+                checkpoint.result
+            )
+            reference = (
+                value.target
+                if isinstance(value, (AcceptedRecord, Decision))
+                else checkpoint.result.reference
+            )
+        acceptance = PipelineAcceptance(
+            self.store.database,
+            await self.store.prepared_for(thread),
+            branch=thread.branch,
+            thread_id=thread.thread_id,
+            access=CurrentCorpusAccess(self.settings, self.store.database),
+        )
+        return await acceptance.example_state(
+            eligible=reference is not None and reference.kind == "model"
         )
 
     async def result_lineage(
@@ -289,21 +366,43 @@ class PipelineRuntime(PipelineService):
         scope: ThreadScope,
         expected_revision: int,
         document_ids: tuple[str, ...],
+        *,
+        refresh_document_ids: tuple[str, ...] = (),
+        operation_id: str | None = None,
     ) -> RecipeThread:
+        from datamodel_workflow.threads.pipeline import replayed_operation
+
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
+        identity = f"documents:{operation_id or expected_revision}"
+        payload: dict[str, JsonValue] = {
+            "document_ids": list(document_ids),
+            "refresh_document_ids": list(refresh_document_ids),
+        }
+        replay = replayed_operation(thread, identity, payload)
+        if replay is not None:
+            return replay
         if thread.revision != expected_revision:
             raise PipelineConflict()
         if thread.status in {"queued", "running", "paused"}:
             raise InvalidRequest(
                 "Active run sources are frozen", code="thread.sources_active"
             )
-        documents = tuple(
-            reference
+        existing = {reference.document_id: reference for reference in thread.documents}
+        loaded = {
+            reference.document_id: reference
             for reference, _ in await load_thread_documents(
-                document_ids, scope, self.settings
+                tuple(
+                    identifier
+                    for identifier in document_ids
+                    if identifier not in existing or identifier in refresh_document_ids
+                ),
+                scope,
+                self.settings,
             )
-        )
+        }
+        existing.update(loaded)
+        documents = tuple(existing[identifier] for identifier in document_ids)
         return await self.store.append(
             thread,
             DocumentsBody(documents=documents),
@@ -314,6 +413,8 @@ class PipelineRuntime(PipelineService):
                     document.model_dump(mode="json") for document in documents
                 ],
             },
+            operation_id=identity,
+            operation_payload=payload,
         )
 
     async def human(
@@ -460,7 +561,7 @@ class PipelineRuntime(PipelineService):
         command: PrepareCommand,
         documents: tuple[SourceDocument, ...] | None = None,
     ) -> PreparedRun:
-        from .pipeline_context import build_context
+        from .pipeline_context import build_context, selected_release
 
         await resolve_branch_context(thread.branch)
         await self._require(thread.owner_id, Permission.WORKFLOW_RUN)
@@ -471,35 +572,31 @@ class PipelineRuntime(PipelineService):
         settings = base.with_project(
             revision.state.config if revision else base.project
         )
-        configuration = None
-        if revision is not None:
-            validate_configuration(settings.project, base.project, settings.project)
-            address = await self.store.blobs.put_blob(
-                settings.project.model_dump_json().encode()
-            )
-            configuration = ProjectConfigurationRef(
-                project_id=settings.project.project_id,
-                sha256=address,
-                revision=revision.revision,
-            )
-        scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
-        source = command.recipe_source
-        if source is None:
-            source = await asyncio.to_thread(
-                self.recipe_source_for, None, thread.recipe_id, settings=settings
-            )
-        require_recipe_source_owner(source, scope)
-        recipe = load_recipe(
-            await asyncio.to_thread(read_pinned_prompt, source), source
+        validate_configuration(settings.project, base.project, settings.project)
+        address = await self.store.blobs.put_blob(
+            settings.project.model_dump_json().encode()
         )
-        if command.recipe is not None and command.recipe != recipe:
-            raise InvalidRequest(
-                "Recipe bytes differ from pinned source", code="recipe.pinned_mismatch"
-            )
-        if recipe.id != thread.recipe_id or recipe.id != command.recipe_id:
-            raise InvalidRequest(
-                "Recipe differs from thread", code="thread.recipe_identity"
-            )
+        configuration = ProjectConfigurationRef(
+            project_id=settings.project.project_id,
+            sha256=address,
+            revision=revision.revision if revision else 0,
+        )
+        scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
+        access = CurrentCorpusAccess(settings, self.store.database)
+        resolver, _ = build_result_resolver(self.store, self.registry, access)
+        context = preparation_context(
+            thread,
+            command.bound_inputs,
+            command.input_references,
+            intent=command.intent,
+        )
+        recorded = {
+            alias: await resolver.lookup(reference, scope)
+            for alias, reference in context.input_references.items()
+        }
+        inputs = {alias: stored.result for alias, stored in recorded.items()}
+        release = selected_release(scope, inputs)
+        recipe = await self._pinned_recipe(thread, command, settings, release=release)
         automation = (
             recipe.automation if command.automation is None else command.automation
         )
@@ -528,19 +625,17 @@ class PipelineRuntime(PipelineService):
                 "Source revision changed; refresh linked documents first",
                 code="thread.sources_changed",
             )
-        access = CurrentCorpusAccess(settings, self.store.database)
-        resolver, _ = build_result_resolver(self.store, self.registry, access)
-        context = preparation_context(
-            thread,
-            command.bound_inputs,
-            command.input_references,
-            intent=command.intent,
-        )
-        recorded = {
-            alias: await resolver.lookup(reference, scope)
-            for alias, reference in context.input_references.items()
+        carried = {
+            step_id: await resolver.lookup(reference, scope)
+            for step_id, reference in context.results.items()
         }
-        inputs = {alias: stored.result for alias, stored in recorded.items()}
+        instruction = InstructionContext(
+            intent=context.intent,
+            previous_results={key: value.result for key, value in carried.items()},
+            previous_reports=context.reports,
+            previous_decisions=context.decisions,
+        )
+        extraction = self._extraction_configuration(settings, recipe)
         snapshot, providers = await build_context(
             settings,
             scope,
@@ -549,6 +644,9 @@ class PipelineRuntime(PipelineService):
             context_choice=command.context_choice,
             bound_inputs=inputs,
             branch=thread.branch,
+            instruction=instruction,
+            release=release,
+            validation_policy=extraction.policy if extraction else None,
         )
         for alias, stored in recorded.items():
             inputs[alias] = await resolver.resolve(
@@ -557,17 +655,15 @@ class PipelineRuntime(PipelineService):
                 snapshot.closure_sha256,
                 stored.documents,
             )
-        output = resolve_output_choice(
-            command.output_choice,
-            max_output_tokens=settings.workflow.max_output_tokens,
-            estimated_output_tokens=settings.workflow.estimated_output_tokens,
-        )
-        limits = RunLimits(
-            feedback_limit=settings.workflow.feedback_limit,
-            request_token_budget=settings.workflow.request_token_budget,
-            max_output_tokens=output.max_output_tokens,
-            estimated_output_tokens=output.estimated_output_tokens,
-            deadline_seconds=settings.workflow.worker.run_timeout_seconds,
+        for stored in carried.values():
+            await resolver.resolve(
+                stored.result.reference,
+                scope,
+                snapshot.closure_sha256,
+                stored.documents,
+            )
+        limits, temperature = generation_choices(
+            command, self._configured_limits(settings, extraction), release
         )
         prepared = await prepare(
             recipe,
@@ -580,7 +676,7 @@ class PipelineRuntime(PipelineService):
             limits,
             providers,
             registry=self.registry,
-            temperature=command.temperature,
+            temperature=temperature,
             project_configuration=configuration,
         )
         if (
@@ -591,6 +687,90 @@ class PipelineRuntime(PipelineService):
                 "Preparation changed since preview", code="pipeline.preview_changed"
             )
         return prepared
+
+    def _extraction_configuration(
+        self, settings: ApplicationSettings, recipe: Recipe
+    ) -> ExtractionConfig | None:
+        """Select the installed result policy through the registry's output contract."""
+        if any(
+            self.registry.get(step.kind).output.name == "extraction"
+            for step in recipe.steps
+        ):
+            return settings.workflow.extraction
+        return None
+
+    def _configured_limits(
+        self, settings: ApplicationSettings, extraction: ExtractionConfig | None
+    ) -> RunLimits:
+        workflow = settings.workflow
+        if extraction is not None:
+            return extraction.run_limits
+        return RunLimits(
+            feedback_limit=workflow.feedback_limit,
+            request_token_budget=workflow.request_token_budget,
+            max_output_tokens=workflow.max_output_tokens,
+            estimated_output_tokens=workflow.estimated_output_tokens
+            if workflow.max_output_tokens is None
+            else None,
+            deadline_seconds=workflow.worker.run_timeout_seconds,
+            max_total_provider_calls=workflow.modelling.max_total_provider_calls
+            if workflow.modelling
+            else RunLimits().max_total_provider_calls,
+            max_total_estimated_tokens=workflow.modelling.max_total_estimated_tokens
+            if workflow.modelling
+            else RunLimits().max_total_estimated_tokens,
+        )
+
+    async def _pinned_recipe(
+        self,
+        thread: RecipeThread,
+        command: PrepareCommand,
+        settings: ApplicationSettings,
+        *,
+        release: ExtractionRelease | None = None,
+    ) -> Recipe:
+        source: PromptSource | None = command.recipe_source
+        if release is not None:
+            pinned = release.recipe_source
+            if pinned is None:
+                raise InvalidRequest(
+                    "The reviewed release has no frozen recipe",
+                    code="pipeline.release_recipe",
+                )
+            source = PromptSource(
+                repository=pinned.repository,
+                commit_sha=pinned.commit_sha,
+                path=pinned.path,
+                scope="personal"
+                if pinned.path.startswith("prompts/personal/")
+                else "default",
+                owner_id=thread.owner_id
+                if pinned.path.startswith("prompts/personal/")
+                else None,
+            )
+            if command.recipe_source is not None and command.recipe_source != source:
+                raise InvalidRequest(
+                    "Recipe source differs from the reviewed release",
+                    code="pipeline.release_recipe",
+                )
+            content = pinned.content.decode("utf-8")
+        else:
+            if source is None:
+                source = await asyncio.to_thread(
+                    self.recipe_source_for, None, thread.recipe_id, settings=settings
+                )
+            content = await asyncio.to_thread(read_pinned_prompt, source)
+        require_recipe_source_owner(source, thread)
+        recipe = load_recipe(content, source)
+        if command.recipe is not None and command.recipe != recipe:
+            raise InvalidRequest(
+                "Recipe bytes differ from pinned source", code="recipe.pinned_mismatch"
+            )
+        if recipe.id != thread.recipe_id or recipe.id != command.recipe_id:
+            raise InvalidRequest(
+                "Recipe differs from thread", code="thread.recipe_identity"
+            )
+        return recipe
 
     async def preview_batch(
         self,
@@ -620,6 +800,16 @@ class PipelineRuntime(PipelineService):
             raise InvalidRequest(
                 "Batch exceeds document limit", code="pipeline.batch_limit"
             )
+        if len(set(document_ids)) != len(document_ids):
+            raise InvalidRequest(
+                "Select distinct batch documents",
+                code="pipeline.batch_documents_duplicate",
+            )
+        if set(command.document_bound_inputs) - set(document_ids):
+            raise InvalidRequest(
+                "Member inputs name documents outside the batch",
+                code="pipeline.batch_member_unknown",
+            )
         documents = tuple(
             source_document(reference, sections)
             for reference, sections in await load_thread_documents(
@@ -637,7 +827,35 @@ class PipelineRuntime(PipelineService):
             intent=command.intent or "",
         )
         per_run = command.model_copy(update={"expected_prepared_sha256": None})
-        first = await self._prepare_for(template, per_run, (documents[0],))
+        member_ids = {
+            source.document: identifier
+            for identifier, source in zip(document_ids, documents, strict=True)
+        }
+
+        def document_command(document: SourceDocument) -> PrepareCommand:
+            selected = external_input_aliases(
+                command.document_bound_inputs.get(member_ids[document.document], {})
+            )
+            return per_run.model_copy(
+                update={
+                    "bound_inputs": {
+                        **external_input_aliases(command.bound_inputs),
+                        **selected,
+                    },
+                    "input_references": {
+                        alias: value
+                        for alias, value in external_input_aliases(
+                            command.input_references
+                        ).items()
+                        if alias not in selected
+                    },
+                    "document_bound_inputs": {},
+                }
+            )
+
+        first = await self._prepare_for(
+            template, document_command(documents[0]), (documents[0],)
+        )
         staged = {documents[0].document: first}
 
         async def prepare_document(
@@ -649,7 +867,9 @@ class PipelineRuntime(PipelineService):
                 return staged.pop(sources[0].document)
             return await self._prepare_for(
                 template,
-                per_run.model_copy(update={"recipe": recipe, "automation": automation}),
+                document_command(sources[0]).model_copy(
+                    update={"recipe": recipe, "automation": automation}
+                ),
                 sources,
             )
 
@@ -1023,8 +1243,7 @@ async def build_pipeline_runtime(
         )
 
         database = await get_db(load_database_settings().name)
-    store = PipelineStore(database)
+    settings = await effective_application_settings(settings, database)
+    store = PipelineStore(database, worker_policy=settings.workflow.worker)
     await store.ensure_indexes()
-    return PipelineRuntime(
-        store, await effective_application_settings(settings, database), REGISTRY
-    )
+    return PipelineRuntime(store, settings, REGISTRY)

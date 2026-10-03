@@ -224,8 +224,12 @@ def test_human_registry_declares_distinct_task_permissions():
 
 
 @pytest.mark.asyncio
-async def test_preparation_pins_managed_revision_across_configuration_change(
+@pytest.mark.parametrize(
+    "managed", (True, False), ids=("managed", "installed-baseline")
+)
+async def test_preparation_pins_configuration_bytes_across_configuration_change(
     monkeypatch,
+    managed,
 ):
     baseline = await prepared(REGISTRY, name="annotation")
     installed = ProjectConfig(
@@ -244,12 +248,16 @@ async def test_preparation_pins_managed_revision_across_configuration_change(
     runtime.authorize = permitted
 
     async def revision(*args):
-        return current
+        return current if managed else None
 
     async def context(*args, **kwargs):
         def for_name(name):
             async def value(request):
-                return baseline.steps[0].context[name]
+                return (
+                    kwargs["instruction"].model_dump(mode="json")
+                    if name == "instruction"
+                    else baseline.steps[0].context[name]
+                )
 
             return value
 
@@ -299,10 +307,15 @@ async def test_preparation_pins_managed_revision_across_configuration_change(
             )
         }
     )
+    if not managed:
+        runtime.settings = ApplicationSettings(project=current.state.config)
     second = await runtime._prepare_for(thread, command, baseline.documents)
-    assert first.project_configuration.revision == 1
-    assert second.project_configuration.revision == 2
+    assert first.project_configuration.revision == (1 if managed else 0)
+    assert second.project_configuration.revision == (2 if managed else 0)
     assert first.project_configuration.sha256 != second.project_configuration.sha256
+    assert await store.blobs.get_blob(first.project_configuration.sha256) == (
+        installed.model_dump_json().encode()
+    )
     retained = await store.enqueue(first, branch="main")
     resumed = await store.prepared_for(retained)
     assert (
@@ -348,3 +361,13 @@ async def test_owner_can_cancel_after_workflow_permission_is_revoked():
     )
     assert cancelled.status == "cancelled"
     assert cancelled.items[-1].actor_id == SCOPE.owner_id
+
+
+def test_installed_baseline_configuration_reference_has_revision_zero():
+    reference = ProjectConfigurationRef(
+        project_id="project", revision=0, sha256="a" * 64
+    )
+    assert (
+        ProjectConfigurationRef.model_validate_json(reference.model_dump_json())
+        == reference
+    )

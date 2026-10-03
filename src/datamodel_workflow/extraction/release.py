@@ -34,6 +34,13 @@ class ReleaseModel(BaseModel):
 
 
 class AcceptancePolicy(ReleaseModel):
+    """Acceptance uses reviewed contracts and checks, with automation per run.
+
+    ``reviewed_only`` describes the authority of the model, shapes and expected
+    answers. It does not require a separate manual decision for every valid
+    extraction; the recipe/run checkbox controls automatic acceptance.
+    """
+
     version: Literal[1] = 1
     mode: Literal["reviewed_only"]
     review_revision: str = Field(min_length=1, max_length=200)

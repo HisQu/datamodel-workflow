@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from gta.completion import Message, estimate_tokens
 from collections.abc import Mapping
 
@@ -23,6 +23,10 @@ from datamodel_workflow.datamodel_snapshots.models import (
 from datamodel_workflow.runtime.snapshots import snapshot_resolver
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
+from datamodel_workflow.extraction.candidate import (
+    ExtractionExecutionPolicy,
+    require_mapping_recipe,
+)
 from datamodel_workflow.ontology_design.checking import (
     DraftEditScope,
     EvidenceRequirements,
@@ -94,9 +98,9 @@ class _OntologyProvider:
         return ontology.model_copy(update={"parts": parts}).model_dump(mode="json")
 
 
-def _released_base(
+def selected_release(
     scope: ThreadScope, bound_inputs: Mapping[str, StepResult]
-) -> Base | None:
+) -> ExtractionRelease | None:
     """A bound release fixes the frozen model; the result type, not the name, decides."""
     releases = [
         ExtractionRelease.model_validate_json(json.dumps(result.payload))
@@ -116,6 +120,10 @@ def _released_base(
         raise InvalidRequest(
             "Release is outside the run scope", code="pipeline.release_scope"
         )
+    return release
+
+
+def _released_base(release: ExtractionRelease) -> Base:
     base = release.candidate.contract
     if base.manifest_json is None:
         raise InvalidRequest(
@@ -203,32 +211,49 @@ def _edit_scope(
     )
 
 
-async def build_context(
+async def _frozen_ontology(
     settings: ApplicationSettings,
-    scope: ThreadScope,
+    base: ValidationInput,
+    manifest: SnapshotManifest,
+    shape_modules: tuple[RdfInput, ...],
+    context_choice: WorkflowContextChoice | None,
     documents: tuple[SourceDocument, ...],
-    *,
-    intent: str = "",
-    context_choice: WorkflowContextChoice | None = None,
-    bound_inputs: Mapping[str, StepResult] | None = None,
-    branch: str = "main",
-) -> tuple[DatamodelSnapshotRef, Mapping[str, ContextProvider]]:
-    """Resolve one snapshot, then provide only explicitly requested context slices."""
-    if scope.project_id != settings.project.project_id:
-        raise InvalidRequest(
-            "Sources are outside the configured project", code="pipeline.source_scope"
-        )
-    resolver = snapshot_resolver(get_snapshot_source())
-    released = _released_base(scope, bound_inputs or {})
-    if released is not None:
-        base, manifest, shape_modules, guidelines = released
-    else:
-        base, manifest, shape_modules, guidelines = await _catalog_base(
-            settings, resolver
-        )
-    report_identity(base)
+    intent: str,
+    execution_policy: ExtractionExecutionPolicy | None,
+) -> tuple[OntologyContext, ManifestModule]:
+    """Resolve the selected ontology text under the frozen context policy."""
     modelling = settings.workflow.modelling
-    knowledge_config = settings.workflow.knowledge
+    knowledge_config = (
+        execution_policy.knowledge_config
+        if execution_policy
+        else settings.workflow.knowledge
+    )
+    tool_budget = (
+        execution_policy.tool_context_budget
+        if execution_policy
+        else settings.workflow.context_token_budget
+    )
+    knowledge_mode = (
+        execution_policy.knowledge_mode
+        if execution_policy
+        else (context_choice.knowledge_mode if context_choice else "full")
+    )
+    if (
+        execution_policy
+        and context_choice
+        and (
+            context_choice.knowledge_mode != knowledge_mode
+            or (
+                context_choice.interpretation_allowed is not None
+                and context_choice.interpretation_allowed
+                != execution_policy.evidence.interpretation_allowed
+            )
+        )
+    ):
+        raise InvalidRequest(
+            "Context choices differ from the reviewed release policy",
+            code="pipeline.release_policy",
+        )
     target, edit = _edit_scope(settings, manifest, context_choice)
     target_id = target.module_id
     text = "\n\n".join(module.content.decode("utf-8") for module in base.modules)
@@ -238,11 +263,11 @@ async def build_context(
             manifest,
             base.modules,
             knowledge_config,
-            token_budget=settings.workflow.context_token_budget,
+            token_budget=tool_budget or settings.workflow.context_token_budget,
             token_counter=lambda text: (
                 estimate_tokens((Message(role="user", content=text),)).tokens
             ),
-            mode=context_choice.knowledge_mode if context_choice else "full",
+            mode=knowledge_mode,
             query_text=intent
             + "\n"
             + "\n".join(document.text for document in documents),
@@ -255,14 +280,77 @@ async def build_context(
         shape_modules=shape_modules,
         text=text,
         knowledge_config=knowledge_config,
-        corpus_search_policy=modelling.corpus_search if modelling else None,
-        tool_context_budget=settings.workflow.context_token_budget,
+        knowledge_mode=knowledge_mode,
+        corpus_search_policy=(
+            execution_policy.corpus_search_policy
+            if execution_policy
+            else (modelling.corpus_search if modelling else None)
+        ),
+        tool_context_budget=tool_budget,
     )
+    return ontology, target
+
+
+async def build_context(
+    settings: ApplicationSettings,
+    scope: ThreadScope,
+    documents: tuple[SourceDocument, ...],
+    *,
+    intent: str = "",
+    context_choice: WorkflowContextChoice | None = None,
+    bound_inputs: Mapping[str, StepResult] | None = None,
+    branch: str = "main",
+    instruction: InstructionContext | None = None,
+    release: ExtractionRelease | None = None,
+    validation_policy: ValidationPolicy | None = None,
+) -> tuple[DatamodelSnapshotRef, Mapping[str, ContextProvider]]:
+    """Resolve one snapshot, then provide only explicitly requested context slices."""
+    if scope.project_id != settings.project.project_id:
+        raise InvalidRequest(
+            "Sources are outside the configured project", code="pipeline.source_scope"
+        )
+    resolver = snapshot_resolver(get_snapshot_source())
+    release = release or selected_release(scope, bound_inputs or {})
+    execution_policy = release.candidate.execution_policy if release else None
+    if release is not None:
+        if execution_policy is None:
+            raise InvalidRequest(
+                "Release has no reviewed execution policy",
+                code="pipeline.release_policy",
+            )
+        base, manifest, shape_modules, guidelines = _released_base(release)
+    else:
+        base, manifest, shape_modules, guidelines = await _catalog_base(
+            settings, resolver
+        )
+        if validation_policy is not None:
+            base = replace(base, policy=validation_policy)
+    report_identity(base)
+    ontology, target = await _frozen_ontology(
+        settings,
+        base,
+        manifest,
+        shape_modules,
+        context_choice,
+        documents,
+        intent,
+        execution_policy,
+    )
+    modelling = settings.workflow.modelling
     interpretation = modelling.interpretation_allowed if modelling else False
     if context_choice is not None and context_choice.interpretation_allowed is not None:
         interpretation = context_choice.interpretation_allowed
-    policy = EvidenceRequirements(interpretation_allowed=interpretation)
-    guideline_context = guidelines_context(manifest, guidelines)
+    policy = (
+        execution_policy.evidence
+        if execution_policy
+        else EvidenceRequirements(interpretation_allowed=interpretation)
+    )
+    guideline_context = (
+        execution_policy.guidelines
+        if execution_policy
+        else guidelines_context(manifest, guidelines)
+    )
+    frozen_instruction = instruction or InstructionContext(intent=intent)
 
     async def sources(request: ContextRequest) -> JsonValue:
         from .inputs import load_reference_materials
@@ -276,7 +364,7 @@ async def build_context(
         return guideline_context.model_dump(mode="json")
 
     async def instruction_provider(request: ContextRequest) -> JsonValue:
-        return InstructionContext(intent=intent).model_dump(mode="json")
+        return frozen_instruction.model_dump(mode="json")
 
     async def policy_provider(request: ContextRequest) -> JsonValue:
         return policy.model_dump(mode="json")
@@ -294,6 +382,8 @@ async def build_context(
         }
 
     async def mapping_provider(request: ContextRequest) -> JsonValue:
+        if execution_policy is not None:
+            return require_mapping_recipe(execution_policy).model_dump(mode="json")
         config = settings.workflow.extraction
         if (
             config is None

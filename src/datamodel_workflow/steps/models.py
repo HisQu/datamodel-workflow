@@ -10,12 +10,16 @@ from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.validation.store_execution import StoreSelection
+from datamodel_workflow.validation.check_outcome import CheckEvidence
 
 
 class StepResult(FrozenModel):
     reference: ArtifactRef
     payload: dict[str, JsonValue]
     report: StageReport
+    check_evidence: CheckEvidence | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class HumanInput(FrozenModel):

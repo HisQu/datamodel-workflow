@@ -11,6 +11,7 @@ from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.completion import SamplingSettings
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.validation.check_outcome import CheckEvidence
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
@@ -74,7 +75,7 @@ class PreparedStep(RecipeStep):
 class ProjectConfigurationRef(FrozenModel):
     project_id: str
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    revision: int = Field(ge=1)
+    revision: int = Field(ge=0)
 
 
 class PreparedRun(FrozenModel):
@@ -112,6 +113,9 @@ class Checkpoint(FrozenModel):
     step_id: str
     result: StepResult | None
     report: StageReport
+    check_evidence: CheckEvidence | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     actor_id: str
     actor_mode: Literal["person", "software"]
     action: HumanInput | None = None

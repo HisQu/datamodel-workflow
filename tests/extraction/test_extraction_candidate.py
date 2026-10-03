@@ -44,3 +44,19 @@ def test_candidate_requires_frozen_shapes():
     with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(replace(extraction_contract(), shapes=None))
     assert rejected.value.code == "extraction.candidate.shapes_required"
+
+
+def test_legacy_candidate_json_keeps_its_identity_without_new_policy_field():
+    import json
+    from pydantic import TypeAdapter
+    from datamodel_workflow.extraction.candidate import ExtractionCandidate
+
+    candidate = prepare_candidate(extraction_contract())
+    stored = TypeAdapter(ExtractionCandidate).dump_json(candidate)
+    assert "execution_policy" not in json.loads(stored)
+    loaded = TypeAdapter(ExtractionCandidate).validate_json(stored)
+    assert (
+        loaded.execution_policy is None
+        and loaded.candidate_sha256 == candidate.candidate_sha256
+    )
+    verify_candidate(loaded)

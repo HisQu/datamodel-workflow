@@ -13,6 +13,8 @@ const PRESENTATION: Record<ThreadStatus, { tone: Tone; icon: Icon }> = {
   needs_input: { tone: "info", icon: PencilSquareIcon },
   needs_review: { tone: "info", icon: EyeIcon },
   accepted: { tone: "success", icon: CheckCircleIcon },
+  completed: { tone: "neutral", icon: CheckCircleIcon },
+  rejected: { tone: "danger", icon: XCircleIcon },
   failed: { tone: "danger", icon: ExclamationTriangleIcon },
   discarded: { tone: "danger", icon: XCircleIcon },
   running: { tone: "working", icon: ArrowPathIcon },

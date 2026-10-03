@@ -70,7 +70,16 @@ async def test_cli_and_worker_agree_on_frozen_release_contract(
         policy=ValidationPolicy(require_shapes=True, require_robot=required_robot),
     )
     # The policy is part of the frozen release identity, so rebuild the candidate/release.
-    release = release.model_copy(update={"candidate": prepare_candidate(contract)})
+    release = release.model_copy(
+        update={
+            "candidate": prepare_candidate(
+                contract,
+                recipe_source=release.candidate.recipe_source,
+                model_origin=release.candidate.model_origin,
+                execution_policy=release.candidate.execution_policy,
+            )
+        }
+    )
     release = release.model_copy(update={"release_sha256": release_identity(release)})
     model = REGISTRY.codec("release").encode(
         "release", release, StageReport(valid=True)

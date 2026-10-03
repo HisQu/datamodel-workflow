@@ -88,9 +88,6 @@ export function statusItem(value: Partial<Omit<Wire["PublicStatusItem"], "body">
   return { ...metadata, type: "status", ...value, body: { ...{ from: "running", to: "needs_review", reason: "Draft saved" }, ...value.body } };
 }
 
-export function cqDecisionItem(value: Partial<Omit<Wire["PublicCQDecisionItem"], "body">> & { body?: Partial<Wire["CQDecisionView"]> } = {}): Wire["PublicCQDecisionItem"] {
-  return { ...metadata, type: "cq_decision", ...value, body: { ...{ actor_id: "reviewer", links: [], request: { operation_id: "decision", action: "author", reason: "Reviewed source", source_selections: [] }, result: { questions: [], unresolved: [] }, result_sha256: fixtureHash, sources: [] }, ...value.body } };
-}
 
 export function carryForwardItem(value: Partial<Omit<Wire["PublicCarryForwardItem"], "body">> & { body?: Partial<Wire["CarryForwardView"]> } = {}): Wire["PublicCarryForwardItem"] {
   return { ...metadata, type: "carry_forward", ...value, body: { ...{ source_thread_id: "source-thread", source_revision: 1, context: continuationPreview() }, ...value.body } };
@@ -112,13 +109,7 @@ export function shaclProposal(value: Partial<Wire["SHACLProposal"]>): Wire["SHAC
   return { summary: "Proposed SHACL", shapes: "", ...value };
 }
 
-export function resolvedIntentSource(value: Partial<Wire["ResolvedIntentCQSource"]>): Wire["ResolvedIntentCQSource"] {
-  return { kind: "intent", item_id: "intent", intent_sequence: 1, intent_text: "Research intent", source_sha256: fixtureHash, collection: { questions: [], unresolved: [] }, ...value };
-}
 
-export function resolvedDraftSource(value: Partial<Wire["ResolvedDraftCQSource"]>): Wire["ResolvedDraftCQSource"] {
-  return { kind: "draft", item_id: "draft", revision: 1, stage_id: "cqs", proposal_kind: "cq", attempt_item_id: "attempt", input_sha256: fixtureHash, prompt_sha256: fixtureHash, source_sha256: fixtureHash, collection: { questions: [], unresolved: [] }, ...value };
-}
 
 export function preparedInputs(value: Partial<Wire["ModellingInputsDisplay"]>): Wire["ModellingInputsDisplay"] {
   return { intent: "Research intent", sources: [], ...value };
@@ -132,12 +123,6 @@ export function stageCheckpoint(value: Partial<Wire["CheckpointView"]> = {}): Wi
 export function stageCheckpointItem(value: Partial<Omit<Wire["PublicStageCheckpointItem"], "body">> &
   { body?: Wire["CheckpointView"] } = {}): Wire["PublicStageCheckpointItem"] {
   return { ...metadata, type: "stage_checkpoint", ...value, body: value.body ?? stageCheckpoint() };
-}
-export function resolvedArtifactSource(value: Partial<Wire["ResolvedArtifactCQSource"]>): Wire["ResolvedArtifactCQSource"] {
-  return { kind: "saved_artifact", selector: { thread_id: "producer", item_id: "saved", stage_id: "cqs", sha256: fixtureHash },
-    origin: { thread_id: "producer", item_id: "saved", stage_id: "cqs", sha256: fixtureHash, attempt_id: "attempt" },
-    proposal_kind: "cqs", input_sha256: fixtureHash, prompt_sha256: fixtureHash,
-    source_sha256: fixtureHash, collection: { questions: [], unresolved: [] }, ...value };
 }
 export function extractionException(value: Partial<Wire["ExtractionExceptionContext"]>): Wire["ExtractionExceptionContext"] {
   return { attempt_id: "attempt", authority: "draft", candidate_sha256: fixtureHash,
@@ -160,9 +145,6 @@ export function verificationArtifact(value: Partial<Wire["VerificationArtifact"]
     shacl: { producer_id: "shacl", kind: "shacl", sha256: fixtureHash }, contract_report: checkerReport(), ...value };
 }
 
-export function cqRequest(value: Partial<Wire["CQDecisionRequest"]>): Wire["CQDecisionRequest"] {
-  return { operation_id: "decision", action: "author", reason: "Reviewed question", source_selections: [], ...value };
-}
 export function cqQuestion(value: Partial<Wire["ProposedQuestion"]>): Wire["ProposedQuestion"] {
   return { id: "q1", question: "Who petitioned?", rationale: "Question about the source", scope: "document", ...value };
 }

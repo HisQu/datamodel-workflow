@@ -48,26 +48,47 @@ _TOOLS = {
     "term_axioms": (
         "Exact RDF axioms and blank-node restrictions of one pinned term.",
         "iri",
+        ("ontology",),
     ),
     "guideline_lookup": (
         "Search the exact consumed annotation guideline revision.",
         "query",
+        ("guidelines",),
     ),
-    "term_details": ("Full details and directed relations of one known term.", "iri"),
-    "term_neighbors": ("Bounded graph neighbors of one known term.", "iri"),
-    "term_search": ("Search known terms by name or definition.", "query"),
-    "term_contracts": ("Prepared CQ and SHACL summaries involving one term.", "iri"),
+    "term_details": (
+        "Full details and directed relations of one known term.",
+        "iri",
+        ("ontology",),
+    ),
+    "term_neighbors": (
+        "Bounded graph neighbors of one known term.",
+        "iri",
+        ("ontology",),
+    ),
+    "term_search": (
+        "Search known terms by name or definition.",
+        "query",
+        ("ontology",),
+    ),
+    "term_contracts": (
+        "Prepared CQ and SHACL summaries involving one term.",
+        "iri",
+        ("ontology",),
+    ),
     "similar_examples": (
         "Already authorized accepted examples selected for this run.",
         None,
+        ("ontology", "examples"),
     ),
     "source_reference": (
         "One exact prepared source or pre-resolved reference.",
         "reference",
+        ("ontology", "sources"),
     ),
     "corpus_search": (
         "Search current managed corpus sources for exact citable evidence.",
         "query",
+        ("ontology", "sources"),
     ),
 }
 
@@ -76,6 +97,60 @@ def validate_tool_names(enabled: tuple[str, ...]) -> None:
     """Validate recipe names without inventing run-specific policy bounds."""
     if len(set(enabled)) != len(enabled) or set(enabled) - _TOOLS.keys():
         raise ToolContextError("unknown or repeated enabled request tool")
+
+
+def validate_recipe_tools(enabled: tuple[str, ...], needs: tuple[str, ...]) -> None:
+    """Reject every authored tool before execution using the installed catalogue."""
+    try:
+        validate_tool_names(enabled)
+    except ToolContextError:
+        raise InvalidRequest(
+            "Recipe tools must be known and unique", code="recipe.tool_unknown"
+        ) from None
+    if any(set(_TOOLS[name][2]) - set(needs) for name in enabled):
+        raise InvalidRequest(
+            "Tool requires context the step does not declare",
+            code="recipe.tool_context",
+        )
+
+
+def validate_frozen_tool_context(
+    enabled: tuple[str, ...], context: Mapping[str, Any]
+) -> None:
+    """Preflight run-specific facts before the first provider step can execute."""
+    validate_recipe_tools(enabled, tuple(context))
+    if set(enabled) <= {"guideline_lookup"}:
+        return
+    ontology = context.get("ontology", {})
+    base = ontology.get("base", {})
+    if any(
+        value is None
+        for value in (
+            ontology.get("knowledge_config"),
+            base.get("manifest_json"),
+            ontology.get("tool_context_budget"),
+        )
+    ):
+        raise InvalidRequest(
+            "Request tools need frozen knowledge configuration and manifest",
+            code="pipeline.tool_knowledge",
+        )
+    if "corpus_search" in enabled:
+        sources = context.get("sources", {})
+        documents = (
+            *sources.get("documents", ()),
+            *sources.get("materials", ()),
+            *context.get("materials", {}).get("documents", ()),
+        )
+        if (
+            ontology.get("corpus_search_policy") is None
+            or not documents
+            or len({item["document"]["corpus_id"] for item in documents}) != 1
+        ):
+            raise InvalidRequest(
+                "Corpus search needs frozen policy and one scoped corpus",
+                code="pipeline.tool_search_scope",
+            )
 
 
 def tool_definitions(
@@ -87,7 +162,7 @@ def tool_definitions(
     validate_tool_names(enabled)
     definitions: list[ToolDefinition] = []
     for name in enabled:
-        description, required = _TOOLS[name]
+        description, required, _ = _TOOLS[name]
         properties: dict[str, Any] = {}
         if name == "corpus_search":
             if search_policy is None:
@@ -353,7 +428,7 @@ def execute_request_tool(
         raise ToolContextError("corpus search requires the injected server adapter")
     if not isinstance(arguments, Mapping):
         raise ToolInputError("request tool arguments must be an object")
-    _, required = _TOOLS[name]
+    _, required, _ = _TOOLS[name]
     if name == "similar_examples":
         return _similar_examples(arguments, context)
     value, limit = _args(

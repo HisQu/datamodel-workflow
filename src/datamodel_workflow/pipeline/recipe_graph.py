@@ -22,6 +22,9 @@ class GraphNode(FrozenModel):
     inputs: dict[str, GraphPort]
     output: str
     needs: tuple[str, ...]
+    additional_inputs: GraphPort | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class GraphEdge(FrozenModel):
@@ -61,10 +64,23 @@ def recipe_graph(recipe: Recipe, registry: StepRegistry) -> RecipeGraph:
                 mode=spec.mode,
                 inputs={
                     name: GraphPort(types=port.types, required=port.required)
-                    for name, port in spec.inputs.items()
+                    for name, port in {
+                        **spec.inputs,
+                        **{
+                            name: spec.input_port(name)
+                            for name in step.inputs
+                            if name not in spec.inputs
+                        },
+                    }.items()
+                    if port is not None
                 },
                 output=output,
                 needs=spec.needs,
+                additional_inputs=(
+                    GraphPort(types=spec.additional_inputs.types, required=False)
+                    if spec.additional_inputs is not None
+                    else None
+                ),
             )
         )
         edges.extend(

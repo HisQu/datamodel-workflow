@@ -17,6 +17,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.generation.context import GenerationTurn
 from datamodel_workflow.generation.search import SearchHit, SearchReceipt
+from datamodel_workflow.knowledge.config import KnowledgeConfig
 from datamodel_workflow.pipeline.recording import verified_recorded_results
 from datamodel_workflow.pipeline.models import (
     RecordedRun,
@@ -30,6 +31,7 @@ from datamodel_workflow.routes.provenance import create_thread_provenance_router
 from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import (
+    EX,
     SCOPE,
     SOURCE,
     ontology_context,
@@ -180,7 +182,23 @@ async def test_recording_rechecks_material_and_discovered_source_visibility(
         recipe = recipe.model_copy(update={"materials": {"reference": extra.document}})
     else:
         policy = CorpusSearchPolicy()
-        context = context.model_copy(update={"corpus_search_policy": policy})
+        context = context.model_copy(
+            update={
+                "corpus_search_policy": policy,
+                "tool_context_budget": 100_000,
+                "knowledge_config": KnowledgeConfig(
+                    modules=(
+                        {
+                            "module_id": "core",
+                            "ontology_iri": EX + "ontology",
+                            "repository": "owner/model",
+                            "path": "core.ttl",
+                            "owned_namespaces": (EX,),
+                        },
+                    )
+                ),
+            }
+        )
         recipe = recipe.model_copy(
             update={
                 "steps": (

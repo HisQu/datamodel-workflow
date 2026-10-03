@@ -8,10 +8,11 @@ from fastapi import APIRouter, Depends
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.core.completion import SamplingSettings, Usage
+from datamodel_workflow.core.completion import CallRecord, SamplingSettings, Usage
 from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.validation.check_outcome import CheckEvidence
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.pipeline.models import PreparedRun, SoftwareRevision
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
@@ -51,6 +52,9 @@ class StepView(FrozenModel):
     inputs: dict[str, InputPortView]
     needs: list[str]
     output: str
+    additional_inputs: InputPortView | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class RecordedCheckpointView(PublicReference):
@@ -62,6 +66,7 @@ class RecordedCheckpointView(PublicReference):
     step_id: str
     result: StepResult | None
     report: StageReport
+    check_evidence: CheckEvidence | None = None
     actor_id: str
     actor_mode: Literal["person", "software"]
     action: HumanInput | None
@@ -70,6 +75,8 @@ class RecordedCheckpointView(PublicReference):
     transcript: tuple[TranscriptMessageView, ...]
     usage_by_call: tuple[Usage, ...]
     sampling_by_call: tuple[SamplingSettings | None, ...]
+    calls: tuple[CallRecord, ...] = ()
+    software: SoftwareRevision | None = None
     calls_used: int
     estimated_tokens_used: int
     elapsed_seconds: float

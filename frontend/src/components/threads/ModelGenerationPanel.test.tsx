@@ -1,4 +1,4 @@
-import { attemptItem, cqDecisionItem, cqQuestion, cqRequest, draftItem, fixtureDocument, threadFixture, userMessageItem } from "../../threads/testFixtures";
+import { attemptItem, draftItem, fixtureDocument, threadFixture, userMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -95,21 +95,6 @@ test("the persistent saved recipe passes its exact revision to a new model attem
   expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].personal_prompt).toEqual(choice);
 });
 
-test("a saved decision affects a new attempt only after explicit selection", async () => {
-  const onRun = jest.fn(async () => {});
-  const decision: ThreadItem = cqDecisionItem({ item_id: "decision-1", sequence: 3, type: "cq_decision",
-    created_at: "2026-09-28T10:00:00Z", body: { request: cqRequest({ reason: "Consolidated sources" }),
-      result: { questions: [cqQuestion({ id: "q1", question: "Who petitioned?" })], unresolved: [] } } });
-  render(<ModelGenerationPanel api={previewApi} thread={thread} items={[items[0], items[1], decision]}
-    ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }} onRun={onRun} />);
-  expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "threads.runRevisedWorkflow" }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("threads.cqRunSelection"), { target: { value: "decision-1" } });
-  expect(screen.queryByText("threads.saveCorrectionFirst")).toBeNull();
-  await previewThenRun("threads.runRevisedWorkflow");
-  expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].cq_decision_item_id).toBe("decision-1");
-  expect((onRun as jest.Mock).mock.calls[0][0].cq_decision_item_id).toBe("decision-1");
-});
 
 const savedRecipe: RecipeSet = { schema_version: 2, id: "saved-plan",
   external_inputs: { research: "plan", unused: "cqs" },
@@ -170,16 +155,4 @@ test("clearing a chosen input rejects a late preview and recipe/scope changes re
     workflow={{ ...props.workflow, activeRecipe: { ...savedRecipe, id: "other-recipe" } }} />);
   expect(await screen.findByText("threads.savedInputRequired")).toBeTruthy();
   expect(onRun).not.toHaveBeenCalled();
-});
-
-
-test.each([undefined, null])("saved CQ selection omits unknown timestamp %s", created_at => {
-  const decision: ThreadItem = cqDecisionItem({ item_id: "undated-decision", sequence: 3, type: "cq_decision", created_at,
-    body: { request: cqRequest({ reason: "Historical question" }),
-      result: { questions: [cqQuestion({ id: "q1", question: "Who petitioned?" })], unresolved: [] } } });
-  render(<ModelGenerationPanel api={previewApi} thread={thread} items={[...items, decision]}
-    ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }}
-    onRun={jest.fn(async () => {})} />);
-  expect(screen.getByRole("option", { name: "threads.cqRunOptionUndated" })).toBeInTheDocument();
-  expect(screen.queryByRole("option", { name: "threads.cqRunOption" })).not.toBeInTheDocument();
 });

@@ -205,6 +205,29 @@ def parse_annotation(
     return draft, tuple(issues)
 
 
+def _section_spans(
+    text: str, entities: tuple[AnnotationEntity, ...]
+) -> dict[int, dict[str, Any]]:
+    values = [
+        {**entity.model_dump(), "_source_index": index}
+        for index, entity in enumerate(entities)
+    ]
+    inferred = infer_annotation_spans(
+        text,
+        [
+            value
+            for value in values
+            if (value["start"] is None and value["end"] is None)
+            or has_valid_annotation_span(text, value)
+        ],
+    )
+    spans = {item["_source_index"]: item for item in inferred.spanned}
+    for index, entity in enumerate(entities):
+        if entity.start is not None or entity.end is not None:
+            spans[index] = values[index]
+    return spans
+
+
 def validate_annotation(
     draft: AnnotationDraft,
     *,
@@ -224,14 +247,7 @@ def validate_annotation(
     )
     checked: list[tuple[AnnotationEntity, ...]] = []
     for name, text, entities in sections:
-        inferred = infer_annotation_spans(
-            text,
-            [
-                {"type": entity.type, "value": entity.value, "_source_index": index}
-                for index, entity in enumerate(entities)
-            ],
-        )
-        spans = {item["_source_index"]: item for item in inferred.spanned}
+        spans = _section_spans(text, entities)
         farthest_end = 0
         section_entities: list[AnnotationEntity] = []
         for index, entity in enumerate(entities):

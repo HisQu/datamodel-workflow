@@ -112,6 +112,7 @@ class RevisionRequest(RequestModel):
 
 
 class ReplaceDocuments(RevisionRequest):
+    operation_id: str | None = Field(default=None, min_length=1, max_length=120)
     document_ids: list[ReferenceId] = Field(max_length=20)
     refresh_document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)
 

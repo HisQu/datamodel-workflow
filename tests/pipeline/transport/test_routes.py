@@ -172,7 +172,7 @@ async def test_polling_and_events_report_the_same_finished_result():
     polled = http.get("/api/threads/thread").json()
     events = http.get("/api/threads/thread/events").json()
     assert polled == events["thread"]
-    assert polled["status"] == "accepted"  # the harness name for a complete run
+    assert polled["status"] == "completed"  # completion alone records no acceptance
     assert polled["current_draft"]["item_id"] == origin.item_id
     assert [item["item_id"] for item in events["items"]] == [origin.item_id]
     assert events["next_sequence"] == 1
@@ -241,3 +241,108 @@ def test_saved_result_catalogue_rejects_unknown_type_with_rule_code():
     )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "pipeline.unknown_result"
+
+
+@pytest.mark.asyncio
+async def test_thread_items_preserve_intent_actions_and_prior_recording_reference():
+    from datamodel_workflow.threads.pipeline import CreatedBody, HumanBody
+    from datamodel_workflow.steps.models import HumanInput
+
+    service, origin = await annotated_thread()
+    current = service.thread.items[0]
+    prior = current.body.model_copy(
+        update={"run_id": "prior-run", "item_id": "prior-item"}
+    )
+    service.thread = service.thread.model_copy(
+        update={
+            "items": (
+                PipelineItem(
+                    sequence=1,
+                    actor_id="owner",
+                    created_at=current.created_at,
+                    body=CreatedBody(
+                        recipe_id="annotation",
+                        branch="main",
+                        documents=(),
+                        intent="Original research question",
+                    ),
+                ),
+                PipelineItem(
+                    sequence=2,
+                    actor_id="dmw",
+                    created_at=current.created_at,
+                    body=prior,
+                ),
+                PipelineItem(
+                    sequence=3,
+                    actor_id="owner",
+                    created_at=current.created_at,
+                    body=HumanBody(
+                        run_id="prior-run",
+                        input=HumanInput(
+                            step_id="review",
+                            actor_id="owner",
+                            reason="Historian corrected the interpretation",
+                            payload={"decision": "change"},
+                        ),
+                    ),
+                ),
+                current.model_copy(update={"sequence": 4}),
+            )
+        }
+    )
+    response = client(service).get("/api/threads/thread/items")
+    assert response.status_code == 200
+    items = response.json()
+    assert [item["sequence"] for item in items] == [1, 2, 3, 4]
+    assert items[0]["body"]["event"]["intent"] == "Original research question"
+    assert items[1]["body"] == {
+        "run_id": "prior-run",
+        "ordinal": 0,
+        "recording_url": "/api/runs/thread/recording?run_id=prior-run",
+    }
+    assert items[2]["body"]["actor_id"] == "owner"
+    assert (
+        items[2]["body"]["event"]["input"]["reason"]
+        == "Historian corrected the interpretation"
+    )
+    assert items[-1]["body"]["attempt_id"] == origin.attempt_id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "outcome,expected",
+    [
+        ("accept", "completed"),
+        ("reject", "rejected"),
+        ("change", "needs_input"),
+        ("recorded_acceptance", "accepted"),
+    ],
+)
+async def test_complete_thread_outcome_requires_recorded_acceptance(outcome, expected):
+    from datamodel_workflow.steps.kinds.human import Decision, AcceptedRecord
+
+    service, _origin = await annotated_thread(status="complete")
+    checkpoint = (await service.checkpoints(service.thread))[0]
+    target = checkpoint.result.reference
+    value = (
+        AcceptedRecord(target=target, actor_id="owner", operation_id="accept-once")
+        if outcome == "recorded_acceptance"
+        else Decision(
+            target=target,
+            actor_id="owner",
+            decision=outcome,
+            reason="Reviewed exact result",
+        )
+    )
+    result = REGISTRY.codec(
+        "accepted" if outcome == "recorded_acceptance" else "decision"
+    ).encode("review", value, StageReport(valid=True))
+    checked = checkpoint.model_copy(update={"result": result})
+
+    async def latest(_thread):
+        return checked
+
+    service.latest_checkpoint = latest
+    response = client(service).get("/api/threads/thread")
+    assert response.status_code == 200 and response.json()["status"] == expected

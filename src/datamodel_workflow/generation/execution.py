@@ -26,6 +26,7 @@ from .provider import CompletionPort, ProviderRateLimited, ProviderSessionExpire
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
 from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
 from datamodel_workflow.core.limits import RunLimits
 from .token_accounting import (
@@ -179,6 +180,7 @@ class StageExecution[Output]:
     usage_by_call: tuple[Usage, ...] = ()
     sampling_by_call: tuple[SamplingSettings | None, ...] = ()
     calls: tuple[CallRecord, ...] = ()
+    check_evidence: CheckEvidence | None = None
 
 
 class StageInterrupted[Output](Exception):
@@ -191,7 +193,11 @@ class StageInterrupted[Output](Exception):
 
 def _incomplete(report: StageReport | None, code: str, message: str) -> StageReport:
     issue = Issue(code=code, location="request", message=message)
-    return StageReport(valid=False, issues=(*(report.issues if report else ()), issue))
+    return CheckOutcome(
+        valid=False,
+        issues=(*(report.issues if report else ()), issue),
+        check_evidence=getattr(report, "check_evidence", None),
+    )
 
 
 async def _execute_tool_call(call: ToolCall, tools: ToolRuntime) -> dict[str, object]:
@@ -282,7 +288,8 @@ class _StageProgress[Output]:
         assert self.report is not None
         return StageExecution(
             output=self.output,
-            report=self.report,
+            report=StageReport(valid=self.report.valid, issues=self.report.issues),
+            check_evidence=getattr(self.report, "check_evidence", None),
             turns=tuple(self.turns),
             transcript=self.messages,
             usage_by_call=tuple(self.usage_by_call),
@@ -510,7 +517,12 @@ async def _draft_round[Output](
     )
     progress.output, progress.report = await evaluate(raw)
     progress.turns[-1] = progress.turns[-1].model_copy(
-        update={"report": progress.report}
+        update={
+            "report": StageReport(
+                valid=progress.report.valid, issues=progress.report.issues
+            ),
+            "check_evidence": getattr(progress.report, "check_evidence", None),
+        }
     )
     if progress.report.valid:
         return False

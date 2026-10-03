@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..core.models import FrozenModel
 from ..core.reports import StageReport
+from datamodel_workflow.validation.check_outcome import CheckEvidence
 
 from typing import Literal, Self
 
@@ -82,3 +83,6 @@ class GenerationTurn(FrozenModel):
     assistant_message: Message | None = None
     usage: Usage
     report: StageReport
+    check_evidence: CheckEvidence | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )

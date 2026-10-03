@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Coroutine
+import json
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, Protocol
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
@@ -17,6 +20,8 @@ from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RunResult
 from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.steps.models import HumanInput
+from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
+from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.runner import RunPorts, run
 
 
@@ -58,6 +63,9 @@ class ContinuationContext(FrozenModel):
 
     intent: str
     input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
+    results: dict[str, ArtifactRef] = Field(default_factory=dict)
+    reports: dict[str, StageReport] = Field(default_factory=dict)
+    decisions: tuple[HumanInput, ...] = ()
 
 
 class ContinuedBody(FrozenModel):
@@ -91,6 +99,12 @@ class MessageBody(FrozenModel):
 class DocumentsBody(FrozenModel):
     type: Literal["documents"] = "documents"
     documents: tuple[DocumentRef, ...]
+
+
+class ThreadOperation(FrozenModel):
+    operation_id: str
+    request_sha256: str
+    state: dict[str, JsonValue]
 
 
 class CreatedBody(FrozenModel):
@@ -127,6 +141,29 @@ class PipelineItem(FrozenModel):
     created_at: str
     actor_id: str
     body: Body
+    operation: ThreadOperation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
+TerminalOutcome = Literal["completed", "accepted", "rejected", "changes_requested"]
+
+
+def completion_outcome(
+    checkpoint: Checkpoint | None, registry: StepRegistry
+) -> TerminalOutcome:
+    """Derive the terminal summary from the exact checked final result."""
+    if checkpoint is None or checkpoint.result is None or not checkpoint.report.valid:
+        return "completed"
+    value = registry.codec(checkpoint.result.reference.kind).decode(checkpoint.result)
+    if isinstance(value, AcceptedRecord):
+        return "accepted"
+    if isinstance(value, Decision):
+        if value.decision == "reject":
+            return "rejected"
+        if value.decision == "change":
+            return "changes_requested"
+    return "completed"
 
 
 class RecipeThread(ThreadScope):
@@ -154,6 +191,7 @@ class RecipeThread(ThreadScope):
     batch_id: str | None = None
     claim_token: str | None = None
     pending_step_id: str | None = None
+    terminal_outcome: TerminalOutcome | None = None
 
 
 def new_thread(
@@ -215,15 +253,26 @@ def linked_thread(
 
 
 def continuation_context(
-    thread: RecipeThread, prepared: PreparedRun | None, *, compact: bool
+    thread: RecipeThread,
+    prepared: PreparedRun | None,
+    *,
+    checkpoints: tuple[Checkpoint, ...] = (),
+    compact: bool,
 ) -> ContinuationContext:
     """Carry selected inputs and latest human instructions, never approval state."""
     references = {}
     corrections = {}
+    results = {}
+    reports = {}
     for item in thread.items:
         body = item.body
         if isinstance(body, ContinuedBody) and body.context is not None:
             references.update(body.context.input_references)
+            results.update(body.context.results)
+            reports.update(body.context.reports)
+            corrections.update(
+                {value.step_id: value for value in body.context.decisions}
+            )
         inputs = (
             (body.input,)
             if isinstance(body, HumanBody)
@@ -238,25 +287,83 @@ def continuation_context(
             {alias: result.reference for alias, result in prepared.bound_inputs.items()}
         )
     intent = thread.intent
-    if compact:
-        notes = [
-            f"{supplied.step_id} ({supplied.payload.get('decision', 'input')}): {supplied.reason}"
-            for supplied in corrections.values()
-            if supplied.reason.strip()
-        ]
-        intent = "\n\n".join(
-            dict.fromkeys(
-                part.strip()
-                for part in (*thread.intent.split("\n\n"), *notes)
-                if part.strip()
+    for checkpoint in checkpoints:
+        if checkpoint.result is not None:
+            results[checkpoint.step_id] = checkpoint.result.reference
+        if checkpoint.report.issues:
+            reports[checkpoint.step_id] = checkpoint.report
+        else:
+            reports.pop(checkpoint.step_id, None)
+    notes = [
+        f"{supplied.step_id} ({supplied.payload.get('decision', 'input')}): {supplied.reason}"
+        for supplied in corrections.values()
+        if supplied.reason.strip()
+    ]
+    intent = "\n\n".join(
+        dict.fromkeys(
+            part.strip() for part in (*intent.split("\n\n"), *notes) if part.strip()
+        )
+    )
+    return ContinuationContext(
+        intent=intent,
+        input_references=references,
+        results=results,
+        reports=reports,
+        decisions=tuple(corrections.values()),
+    )
+
+
+def replayed_operation(
+    thread: RecipeThread, operation_id: str, payload: dict[str, JsonValue]
+) -> RecipeThread | None:
+    for index, item in enumerate(thread.items):
+        if item.operation is None or item.operation.operation_id != operation_id:
+            continue
+        if item.operation.request_sha256 != json_sha256(payload):
+            raise PipelineConflict(
+                "Operation identity was used for another request",
+                code="thread.operation_conflict",
+            )
+        prefix = thread.items[: index + 1]
+        return RecipeThread.model_validate_json(
+            json.dumps(
+                {
+                    **item.operation.state,
+                    "intent": recorded_intent(prefix),
+                    "items": [value.model_dump(mode="json") for value in prefix],
+                }
             )
         )
-    return ContinuationContext(intent=intent, input_references=references)
+    return None
+
+
+def recorded_intent(items: tuple[PipelineItem, ...]) -> str:
+    intent = ""
+    for index, item in enumerate(items):
+        body = item.body
+        if isinstance(body, CreatedBody):
+            intent = body.intent
+        elif (
+            isinstance(body, ContinuedBody)
+            and body.context is not None
+            and (index == 0 or body.new_thread_id is None)
+        ):
+            intent = body.context.intent
+        elif isinstance(body, SentToDesignBody) and index == 0:
+            intent = body.reason
+        elif isinstance(body, MessageBody):
+            intent = "\n\n".join((intent, body.text)).strip()
+    return intent
 
 
 class PipelineConflict(InvalidRequest):
-    def __init__(self, message: str = "Thread revision changed") -> None:
-        super().__init__(message, code="thread.revision_conflict")
+    def __init__(
+        self,
+        message: str = "Thread revision changed",
+        *,
+        code: str = "thread.revision_conflict",
+    ) -> None:
+        super().__init__(message, code=code)
 
 
 class PipelineStore(Protocol):
@@ -265,7 +372,15 @@ class PipelineStore(Protocol):
 
     async def create(self, thread: RecipeThread) -> RecipeThread: ...
     async def list(
-        self, scope: ThreadScope, *, limit: int = 100
+        self,
+        scope: ThreadScope,
+        *,
+        limit: int = 100,
+        branch: str | None = None,
+        recipe_id: str | None = None,
+        document_id: str | None = None,
+        status: str | None = None,
+        before: str | None = None,
     ) -> tuple[RecipeThread, ...]: ...
     async def save_prepared(
         self, thread: RecipeThread, prepared: PreparedRun
@@ -287,6 +402,8 @@ class PipelineStore(Protocol):
         *,
         actor_id: str,
         changes: dict[str, Any] | None = None,
+        operation_id: str | None = None,
+        operation_payload: dict[str, JsonValue] | None = None,
     ) -> RecipeThread: ...
     async def claim(self) -> RecipeThread | None: ...
     async def checkpoints(self, thread: RecipeThread) -> tuple[Checkpoint, ...]: ...
@@ -377,6 +494,12 @@ class PipelineWorker:
                 "status": outcome.status,
                 "pending_step_id": outcome.pending_step_id,
                 "claim_token": None,
+                "terminal_outcome": completion_outcome(
+                    outcome.checkpoints[-1] if outcome.checkpoints else None,
+                    ports.registry,
+                )
+                if outcome.status == "complete"
+                else None,
             },
         )
         return outcome
@@ -496,22 +619,23 @@ class PipelineService:
     ) -> RecipeThread:
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
-        if thread.revision != expected_revision:
-            raise PipelineConflict()
         if not text.strip():
             raise InvalidRequest("Message cannot be empty", code="thread.message_empty")
-        if any(
-            isinstance(item.body, MessageBody) and item.body.message_id == message_id
-            for item in thread.items
-        ):
-            raise InvalidRequest(
-                "Message ID already exists", code="thread.message_exists"
-            )
+        body = MessageBody(message_id=message_id, text=text)
+        operation_id = f"message:{message_id}"
+        payload = body.model_dump(mode="json")
+        replay = replayed_operation(thread, operation_id, payload)
+        if replay is not None:
+            return replay
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
         return await self.store.append(
             thread,
-            MessageBody(message_id=message_id, text=text),
+            body,
             actor_id=scope.owner_id,
             changes={"intent": "\n\n".join((thread.intent, text)).strip()},
+            operation_id=operation_id,
+            operation_payload=payload,
         )
 
     async def continue_run(
@@ -537,7 +661,12 @@ class PipelineService:
             if thread.prepared is not None
             else None
         )
-        context = continuation_context(thread, prepared, compact=compact)
+        checkpoints = (
+            await self.store.checkpoints(thread) if prepared is not None else ()
+        )
+        context = continuation_context(
+            thread, prepared, checkpoints=checkpoints, compact=compact
+        )
         body = ContinuedBody(
             source_thread_id=thread_id,
             source_revision=thread.revision,

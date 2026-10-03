@@ -224,12 +224,26 @@ class PipelineResults:
             self.registry.codec(reference.kind).decode(loaded.result)
             await (check_sources or self.check_sources)(scope, loaded.documents)
             return loaded
+        return (
+            await self._authorized_recorded(
+                reference, scope, check_sources=check_sources, _path=_path
+            )
+        ).stored
+
+    async def _authorized_recorded(
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
+        _path: tuple[ArtifactRef, ...] = (),
+    ) -> RecordedResult:
+        """Internal result authority; grants never open public producer history."""
         try:
-            return (
-                await self.recorded(
-                    reference, scope, check_sources=check_sources, _path=_path
-                )
-            ).stored
+            return await self.recorded(
+                reference, scope, check_sources=check_sources, _path=_path
+            )
         except ResourceNotFound:
             if self.grants is None or not self.grants.enabled:
                 raise ResultGrantUnavailable(
@@ -244,7 +258,10 @@ class PipelineResults:
         )
         # Re-read after authority/source I/O; a revocation never becomes a frozen permission.
         await self.grants.require(reference, scope)
-        return replace(recorded.stored, authorized_consumer_scope=scope)
+        return replace(
+            recorded,
+            stored=replace(recorded.stored, authorized_consumer_scope=scope),
+        )
 
     def granted_source_check(
         self,
@@ -448,16 +465,23 @@ class PipelineResults:
             ),
         )
 
-    async def lookup_selector(
-        self, selector: ResultSelector, scope: ThreadScope
+    async def lookup_item(
+        self,
+        thread_id: str,
+        item_id: str,
+        scope: ThreadScope,
+        *,
+        expected_kind: str | None = None,
+        draft_revision: int | None = None,
     ) -> StepResult:
-        thread = await self.store.get(selector.thread_id, scope)
+        """Resolve one immutable item through the ordinary recorded-result authority."""
+        thread = await self.store.get(thread_id, scope)
         selected = next(
             (
                 item.body
                 for item in thread.items
                 if isinstance(item.body, CheckpointBody)
-                and item.body.item_id == selector.item_id
+                and item.body.item_id == item_id
             ),
             None,
         )
@@ -468,19 +492,39 @@ class PipelineResults:
             raise IntegrityViolation("Selected checkpoint bytes are missing")
         checkpoint = Checkpoint.model_validate_json(content)
         result = checkpoint.result
+        origin = result.reference.origin if result is not None else None
         if (
             result is None
             or checkpoint.run_id != selected.run_id
             or checkpoint.ordinal != selected.ordinal
-            or checkpoint.step_id != selector.stage_id
-            or result.reference.producer_id != selector.stage_id
-            or result.reference.sha256 != selector.sha256
+            or result.reference.producer_id != checkpoint.step_id
+            or origin is None
+            or origin.thread_id != thread_id
+            or origin.item_id != item_id
+            or origin.attempt_id != checkpoint.run_id
+            or origin.stage_id != checkpoint.step_id
+            or (expected_kind is not None and result.reference.kind != expected_kind)
+            or (draft_revision is not None and origin.draft_revision != draft_revision)
         ):
             raise InvalidRequest(
                 "Selected result differs from its recorded identity",
                 code="pipeline.result_selector",
             )
         return (await self.lookup(result.reference, scope)).result
+
+    async def lookup_selector(
+        self, selector: ResultSelector, scope: ThreadScope
+    ) -> StepResult:
+        result = await self.lookup_item(selector.thread_id, selector.item_id, scope)
+        if (
+            result.reference.producer_id != selector.stage_id
+            or result.reference.sha256 != selector.sha256
+        ):
+            raise InvalidRequest(
+                "Selected result differs from its recorded identity",
+                code="pipeline.result_selector",
+            )
+        return result
 
     async def resolve(
         self,
@@ -494,28 +538,9 @@ class PipelineResults:
     async def checking_frame(
         self, reference: ArtifactRef, scope: ThreadScope, services: StepServices
     ) -> StepFrame:
-        recorded = await self.recorded(reference, scope)
+        recorded = await self.checking_recorded(reference, scope)
         step = recorded.prepared.steps[recorded.checkpoints[-1].ordinal]
-        results = dict(recorded.prepared.bound_inputs)
-        results.update(
-            {
-                checkpoint.step_id: checkpoint.result
-                for checkpoint in recorded.checkpoints
-                if checkpoint.result is not None
-            }
-        )
-        try:
-            inputs = {port: results[producer] for port, producer in step.inputs.items()}
-        except KeyError as error:
-            raise IntegrityViolation(
-                "Saved checking context has no input producer"
-            ) from error
-        spec = self.registry.get(step.kind)
-        if spec.output_from is not None:
-            return await self.checking_frame(
-                inputs[spec.output_from].reference, scope, services
-            )
-        frame = StepFrame(inputs, step.context, services)
+        frame = StepFrame(self.checking_inputs(recorded), step.context, services)
         source_context = step.context.get("sources")
         if isinstance(source_context, dict):
             sources = SourcesContext.model_validate_json(json.dumps(source_context))
@@ -528,6 +553,38 @@ class PipelineResults:
             return replace(frame, context={**frame.context, "sources": updated})
         return frame
 
+    async def checking_recorded(
+        self, reference: ArtifactRef, scope: ThreadScope
+    ) -> RecordedResult:
+        """Resolve the actual producing checker through symbolic output projections."""
+        recorded = await self._authorized_recorded(reference, scope)
+        step = recorded.prepared.steps[recorded.checkpoints[-1].ordinal]
+        spec = self.registry.get(step.kind)
+        if spec.output_from is not None:
+            target = self.checking_inputs(recorded)[spec.output_from]
+            return await self.checking_recorded(
+                target.reference, recorded.prepared.scope
+            )
+        return recorded
+
+    @staticmethod
+    def checking_inputs(recorded: RecordedResult) -> dict[str, StepResult]:
+        step = recorded.prepared.steps[recorded.checkpoints[-1].ordinal]
+        results = dict(recorded.prepared.bound_inputs)
+        results.update(
+            {
+                checkpoint.step_id: checkpoint.result
+                for checkpoint in recorded.checkpoints
+                if checkpoint.result is not None
+            }
+        )
+        try:
+            return {port: results[producer] for port, producer in step.inputs.items()}
+        except KeyError as error:
+            raise IntegrityViolation(
+                "Saved checking context has no input producer"
+            ) from error
+
     def checker(
         self, scope: ThreadScope
     ) -> Callable[[StepResult, StepFrame], Awaitable[StageReport]]:
@@ -538,6 +595,8 @@ class PipelineResults:
             codec = self.registry.codec(result.reference.kind)
             if codec.check is None:
                 raise IntegrityViolation("Result type has no checker")
-            return await codec.check(codec.decode(result), original)
+            report = await codec.check(codec.decode(result), original)
+            await self.lookup(frame.inputs["target"].reference, scope)
+            return report
 
         return check

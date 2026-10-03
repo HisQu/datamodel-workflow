@@ -728,6 +728,7 @@
     "untitled": "Auftrag ohne Titel",
     "conflictPreserved": "Der Thread wurde anderweitig geändert. Ihr ungespeicherter Entwurf bleibt erhalten; vergleichen Sie ihn vor erneutem Speichern mit dem aktuellen Stand.",
     "status": {
+      "completed": "Abgeschlossen", "rejected": "Abgelehnt",
       "queued": "In Warteschlange", "running": "Läuft", "needs_review": "Prüfung nötig", "needs_input": "Eingabe nötig",
       "failed": "Fehlgeschlagen", "accepted": "Angenommen", "reviewed": "Geprüft", "discarded": "Verworfen", "cancelled": "Abgebrochen"
     },

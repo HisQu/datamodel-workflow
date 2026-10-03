@@ -30,21 +30,12 @@ export type DatamodelDraft = Wire["ModellingOutputView"];
 export type HumanModelEdit = Wire["HumanModelEdit"];
 
 export type CQQuestion = Wire["ProposedQuestion"];
-export type CQProposal = Wire["CQQuestionCollection"];
 export type SelectedCQBinding = Wire["SelectedCQs"];
 export type SelectedCQPreview = Wire["SelectedCQPreview"];
 export type SelectedAnnotationRef = Wire["SelectedAnnotationPreview"];
 export type SavedArtifactSelector = Wire["SavedArtifactSelector"];
 export type SavedArtifactCandidate = Wire["SavedArtifactCandidateView"];
 export type SelectedArtifactInput = Wire["SelectedArtifactPreview"];
-export type CQCatalogueQuestion = Wire["CompetencyQuestion"];
-export type CQSourceSelection = Wire["CQSourceSelection"];
-export type SavedCQDecisionRequest = Wire["CQDecisionRequest"];
-export type CQResolvedSource = Wire["ResolvedDraftCQSource"] | Wire["ResolvedArtifactCQSource"] |
-  Wire["ResolvedIntentCQSource"] | Wire["ResolvedCatalogueCQSource"] | Wire["ResolvedDecisionCQSource"] |
-  Wire["ResolvedThreadDecisionCQSource"];
-export type CQDecisionLink = Wire["CQDecisionLink"];
-export type CQDecisionBody = Wire["CQDecisionView"];
 
 export type DraftReport = Wire["StageReport"];
 

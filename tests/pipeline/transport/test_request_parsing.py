@@ -11,6 +11,7 @@ from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
 from datamodel_workflow.routes.thread_batches import BatchRequest, create_batch_router
 from datamodel_workflow.runtime.pipeline import PrepareCommand
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import SOURCE
 from tests.support.pipeline_transport import PipelineRouteService as Service
 
@@ -65,6 +66,19 @@ def run_body():
                 "report": {"valid": True, "issues": []},
             }
         },
+    }
+
+
+def test_mounted_step_catalogue_preserves_additional_typed_input_contract():
+    service = Service()
+    service.registry = REGISTRY
+    response = http(service).get("/api/steps")
+    assert response.status_code == 200, response.text
+    assert response.json() == list(REGISTRY.catalogue())
+    decision = next(step for step in response.json() if step["kind"] == "decide")
+    assert decision["additional_inputs"] == {
+        "types": ["cqs", "plan"],
+        "required": False,
     }
 
 

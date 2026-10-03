@@ -50,7 +50,8 @@ class ResultCodec:
         return StepResult(
             reference=artifact_ref(producer, self.name, payload),
             payload=payload,
-            report=report,
+            report=StageReport(valid=report.valid, issues=report.issues),
+            check_evidence=getattr(report, "check_evidence", None),
         )
 
 
@@ -85,6 +86,10 @@ class StepSpec:
     accepts_automatically: bool = False
     output_from: str | None = None
     project: Callable[[BaseModel, StepFrame], StepResult] | None = None
+    additional_inputs: InputPort | None = None
+
+    def input_port(self, name: str) -> InputPort | None:
+        return self.inputs.get(name, self.additional_inputs)
 
 
 @dataclass(frozen=True)
@@ -119,6 +124,16 @@ class StepRegistry:
                 },
                 "needs": list(spec.needs),
                 "output": spec.output.name,
+                **(
+                    {
+                        "additional_inputs": {
+                            "types": list(spec.additional_inputs.types),
+                            "required": False,
+                        }
+                    }
+                    if spec.additional_inputs is not None
+                    else {}
+                ),
             }
             for spec in self.specs.values()
         )

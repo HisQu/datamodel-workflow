@@ -15,8 +15,20 @@ from datamodel_workflow.threads.pipeline import (
     RecipeThread,
     CheckpointBody,
     MessageBody,
+    CreatedBody,
+    DocumentsBody,
+    HumanBody,
+    HumanInputsBody,
+    PreparedBody,
+    completion_outcome,
 )
 from .thread_responses import CurrentDraftView, PublicThreadView
+from datamodel_workflow.generation.modelling_output import AssistantSummary
+from datamodel_workflow.extraction.models import ExtractionProposal
+from datamodel_workflow.extraction.release import ExtractionRelease
+from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
+from datamodel_workflow.steps.registry import StepRegistry
+from datamodel_workflow.pipeline.recording import portable_checkpoint
 from .thread_item_responses import (
     AnnotationOutputView,
     ModellingOutputView,
@@ -37,12 +49,19 @@ def annotations(
             {
                 "draft": value.model_dump(mode="json"),
                 "report": checkpoint.report.model_dump(mode="json"),
+                "check_evidence": checkpoint.check_evidence.model_dump(mode="json")
+                if checkpoint.check_evidence
+                else None,
                 "section_spans": [
                     (segment.start, segment.end)
                     for source in prepared.documents
                     for segment in source.segments
                 ],
                 "status": "valid" if checkpoint.report.valid else "needs_review",
+                "turns": [
+                    turn.model_dump(mode="json")
+                    for turn in portable_checkpoint(checkpoint).turns
+                ],
             }
         )
     )
@@ -72,7 +91,13 @@ def modelling(
                     "proposal_kind": proposal_kind,
                     "proposal": value.model_dump(mode="json"),
                     "report": checkpoint.report.model_dump(mode="json"),
-                    "transcript": [],
+                    "check_evidence": checkpoint.check_evidence.model_dump(mode="json")
+                    if checkpoint.check_evidence
+                    else None,
+                    "transcript": [
+                        message.model_dump(mode="json")
+                        for message in portable_checkpoint(checkpoint).transcript
+                    ],
                     "usage_by_call": [
                         item.model_dump(mode="json")
                         for item in checkpoint.usage_by_call
@@ -81,7 +106,13 @@ def modelling(
                         item.model_dump(mode="json") if item is not None else None
                         for item in checkpoint.sampling_by_call
                     ],
-                    "rounds": [],
+                    "rounds": [
+                        {
+                            "response_index": index,
+                            "report": turn.report.model_dump(mode="json"),
+                        }
+                        for index, turn in enumerate(checkpoint.turns)
+                    ],
                     "candidate": None,
                 }
             )
@@ -93,12 +124,30 @@ def modelling(
             input_sha256=prepared.input_sha256,
             prompt_sha256=prepared.recipe_sha256,
             report=checkpoint.report,
+            check_evidence=checkpoint.check_evidence,
             stages=(stage,),
-            assistant_messages=(),
-            selected_model_stage_id=checkpoint.step_id,
-            selected_plan_stage_id=checkpoint.step_id,
-            selected_cq_stage_id=checkpoint.step_id,
-            selected_artifact_stage_id=checkpoint.step_id,
+            assistant_messages=tuple(
+                AssistantSummary(
+                    stage_id=checkpoint.step_id,
+                    source_id=None,
+                    provider=prepared.selection.provider,
+                    model=prepared.selection.model,
+                    text=message.content,
+                    text_origin="raw_response",
+                )
+                for message in portable_checkpoint(checkpoint).transcript
+                if prepared.selection is not None
+                and message.role == "assistant"
+                and message.content
+            ),
+            selected_model_stage_id=checkpoint.step_id
+            if wire_kind == "datamodel"
+            else None,
+            selected_plan_stage_id=checkpoint.step_id if wire_kind == "plan" else None,
+            selected_cq_stage_id=checkpoint.step_id if wire_kind == "cqs" else None,
+            selected_artifact_stage_id=checkpoint.step_id
+            if wire_kind in {"tbox", "abox", "shacl", "verification", "assessment"}
+            else None,
         )
 
     return view
@@ -113,17 +162,47 @@ def extraction(
                 "kind": "extraction",
                 "schema_version": 1,
                 "status": "proposed" if checkpoint.report.valid else "needs_review",
-                "candidate_sha256": prepared.recipe_sha256,
+                "candidate_sha256": _candidate_hash(checkpoint, prepared),
                 "run_input_sha256": prepared.input_sha256,
                 "proposal": value.model_dump(mode="json"),
                 "report": checkpoint.report.model_dump(mode="json"),
-                "checker_report": None,
-                "unassessed_cqs": [],
-                "interpretation_present": False,
-                "turns": [],
+                "check_evidence": checkpoint.check_evidence.model_dump(mode="json")
+                if checkpoint.check_evidence
+                else None,
+                "checker_report": checkpoint.check_evidence.model_dump(mode="json")[
+                    "dataset_report"
+                ]
+                if checkpoint.check_evidence
+                else None,
+                "unassessed_cqs": [
+                    cq.cq_id
+                    for cq in checkpoint.check_evidence.dataset_report.cqs
+                    if cq.comparison.status == "skipped"
+                    and cq.comparison.detail.startswith("unassessed:")
+                ]
+                if checkpoint.check_evidence
+                and checkpoint.check_evidence.dataset_report
+                else None,
+                "interpretation_present": any(
+                    claim.basis == "interpretation"
+                    for claim in ExtractionProposal.model_validate(value).evidence
+                ),
+                "turns": [
+                    turn.model_dump(mode="json")
+                    for turn in portable_checkpoint(checkpoint).turns
+                ],
             }
         )
     )
+
+
+def _candidate_hash(checkpoint: Checkpoint, prepared: PreparedRun) -> str | None:
+    alias = prepared.steps[checkpoint.ordinal].inputs.get("model")
+    bound = prepared.bound_inputs.get(alias) if alias is not None else None
+    if bound is None or bound.reference.kind != "release":
+        return None
+    release = ExtractionRelease.model_validate_json(json.dumps(bound.payload))
+    return release.candidate.candidate_sha256
 
 
 DISPLAYS: dict[str, Callable[[BaseModel, Checkpoint, PreparedRun], Display]] = {
@@ -141,8 +220,17 @@ DISPLAYS: dict[str, Callable[[BaseModel, Checkpoint, PreparedRun], Display]] = {
 async def displayed_items(
     service: PipelineRuntime, thread: RecipeThread
 ) -> list[PublicThreadItemView]:
-    prepared = await service.store.prepared_for(thread) if thread.prepared else None
-    checkpoints = await service.store.checkpoints(thread) if prepared else ()
+    prepared = None
+    checkpoints: tuple[Checkpoint, ...] = ()
+    if thread.prepared is not None and any(
+        isinstance(item.body, CheckpointBody)
+        and item.body.run_id == thread.prepared.run_id
+        for item in thread.items
+    ):
+        recorded = await service.recording(
+            thread.thread_id, thread, thread.prepared.run_id
+        )
+        prepared, checkpoints = recorded.prepared, recorded.checkpoints
     result = []
     for item in thread.items:
         body = item.body
@@ -166,49 +254,102 @@ async def displayed_items(
                     )
                 )
             )
-        if (
-            isinstance(body, CheckpointBody)
-            and prepared is not None
-            and body.run_id == prepared.run_id
+        if isinstance(
+            body,
+            (
+                CreatedBody,
+                DocumentsBody,
+                HumanBody,
+                HumanInputsBody,
+                ContinuedBody,
+                SentToDesignBody,
+                StatusBody,
+            ),
         ):
-            checkpoint = next(
-                (value for value in checkpoints if value.ordinal == body.ordinal), None
-            )
-            if (
-                checkpoint is not None
-                and checkpoint.result is not None
-                and checkpoint.result.reference.kind in DISPLAYS
-            ):
-                decoded = service.registry.codec(
-                    checkpoint.result.reference.kind
-                ).decode(checkpoint.result)
-                content = DISPLAYS[checkpoint.result.reference.kind](
-                    decoded, checkpoint, prepared
-                )
-                draft = DraftView(
-                    attempt_id=checkpoint.run_id,
-                    revision=checkpoint.ordinal + 1,
-                    content=content,
-                )
-                result.append(
-                    PublicThreadItemView.model_validate_json(
-                        json.dumps(
-                            {
-                                **envelope,
-                                "item_id": body.item_id,
-                                "type": "draft",
-                                "body": draft.model_dump(mode="json"),
-                            }
-                        )
+            result.append(
+                PublicThreadItemView.model_validate_json(
+                    json.dumps(
+                        {
+                            **envelope,
+                            "type": "recorded_event",
+                            "body": {
+                                "actor_id": item.actor_id,
+                                "event": body.model_dump(mode="json"),
+                            },
+                        }
                     )
                 )
+            )
+        if isinstance(body, PreparedBody):
+            result.append(_recording_reference(envelope, thread.thread_id, body))
+        if isinstance(body, CheckpointBody):
+            checkpoint = next(
+                (
+                    value
+                    for value in checkpoints
+                    if value.ordinal == body.ordinal and value.run_id == body.run_id
+                ),
+                None,
+            )
+            if (
+                prepared is None
+                or body.run_id != prepared.run_id
+                or checkpoint is None
+                or checkpoint.result is None
+                or checkpoint.result.reference.kind not in DISPLAYS
+            ):
+                result.append(_recording_reference(envelope, thread.thread_id, body))
+                continue
+            decoded = service.registry.codec(checkpoint.result.reference.kind).decode(
+                checkpoint.result
+            )
+            content = DISPLAYS[checkpoint.result.reference.kind](
+                decoded, checkpoint, prepared
+            )
+            draft = DraftView(
+                attempt_id=checkpoint.run_id,
+                revision=checkpoint.ordinal + 1,
+                content=content,
+            )
+            result.append(
+                PublicThreadItemView.model_validate_json(
+                    json.dumps(
+                        {
+                            **envelope,
+                            "item_id": body.item_id,
+                            "type": "draft",
+                            "body": draft.model_dump(mode="json"),
+                        }
+                    )
+                )
+            )
     return result
+
+
+def _recording_reference(
+    envelope: dict[str, object], thread_id: str, body: PreparedBody | CheckpointBody
+) -> PublicThreadItemView:
+    return PublicThreadItemView.model_validate_json(
+        json.dumps(
+            {
+                **envelope,
+                "type": "run_recording",
+                "body": {
+                    "run_id": body.run_id,
+                    "ordinal": body.ordinal
+                    if isinstance(body, CheckpointBody)
+                    else None,
+                    "recording_url": f"/api/runs/{thread_id}/recording?run_id={body.run_id}",
+                },
+            }
+        )
+    )
 
 
 _STATUS = {
     "draft": "needs_input",
     "paused": "needs_review",
-    "complete": "accepted",
+    "complete": "completed",
     "invalid": "needs_input",
 }
 
@@ -263,14 +404,42 @@ async def public_view(
     service: PipelineRuntime, thread: RecipeThread
 ) -> PublicThreadView:
     view = public_thread(thread)
-    items = await displayed_items(service, thread)
-    drafts = [item.root for item in items if item.root.type == "draft"]
+    latest = await service.store.latest_checkpoint(thread) if thread.prepared else None
     return view.model_copy(
         update={
-            "current_draft": CurrentDraftView(
-                item_id=drafts[-1].item_id, revision=drafts[-1].body.revision
-            )
-            if drafts
-            else None
+            "status": _completed_status(thread, latest, service.registry)
+            if thread.status == "complete"
+            else _STATUS.get(thread.status, thread.status),
+            "current_draft": _current_draft(latest, service.registry)
+            if latest
+            else None,
         }
+    )
+
+
+def _completed_status(
+    thread: RecipeThread, checkpoint: Checkpoint | None, registry: StepRegistry
+) -> str:
+    if thread.status != "complete":
+        return _STATUS.get(thread.status, thread.status)
+    outcome = thread.terminal_outcome or completion_outcome(checkpoint, registry)
+    return "needs_input" if outcome == "changes_requested" else outcome
+
+
+def _current_draft(
+    checkpoint: Checkpoint, registry: StepRegistry
+) -> CurrentDraftView | None:
+    if checkpoint.result is None:
+        return None
+    value = registry.codec(checkpoint.result.reference.kind).decode(checkpoint.result)
+    reference = (
+        value.target
+        if isinstance(value, (AcceptedRecord, Decision))
+        else checkpoint.result.reference
+    )
+    origin = reference.origin
+    if origin is None:
+        return None
+    return CurrentDraftView(
+        item_id=origin.item_id, revision=origin.draft_revision or checkpoint.ordinal + 1
     )

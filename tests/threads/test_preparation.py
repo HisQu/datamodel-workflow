@@ -3,6 +3,7 @@
 import pytest
 
 from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import document_reference
@@ -18,7 +19,10 @@ from datamodel_workflow.threads.pipeline import (
     linked_thread,
     new_thread,
 )
-from datamodel_workflow.threads.preparation import preparation_context
+from datamodel_workflow.threads.preparation import (
+    external_input_aliases,
+    preparation_context,
+)
 
 TIMESTAMP = "2026-10-02T10:00:00+00:00"
 
@@ -44,8 +48,8 @@ def draft() -> RecipeThread:
     )
 
 
-@pytest.fixture
-def history(draft):
+@pytest.fixture(params=("pick", "external.pick"))
+def history(draft, request):
     inherited = ArtifactRef(producer_id="model", kind="model", sha256="a" * 64)
     old = ContinuedBody(
         source_thread_id=draft.thread_id,
@@ -56,7 +60,7 @@ def history(draft):
         source_thread_id=draft.thread_id,
         source_revision=3,
         context=ContinuationContext(
-            intent="Latest", input_references={"pick": inherited}
+            intent="Latest", input_references={request.param: inherited}
         ),
     )
     bodies = (
@@ -73,25 +77,64 @@ def history(draft):
 
 
 @pytest.mark.parametrize("intent", [None, "", "Replacement"])
-def test_latest_continuation_and_explicit_input_precedence(history, intent):
+@pytest.mark.parametrize("bound_alias", ("pick", "external.pick"))
+@pytest.mark.parametrize("explicit_alias", ("pick", "external.pick"))
+def test_latest_continuation_and_explicit_input_precedence(
+    history, intent, bound_alias, explicit_alias
+):
     bound = ArtifactRef(producer_id="model", kind="model", sha256="b" * 64)
     explicit = ArtifactRef(producer_id="model", kind="model", sha256="c" * 64)
     result = StepResult(reference=bound, payload={}, report=StageReport(valid=True))
     original = history.model_dump_json()
     context = preparation_context(
-        history, {"pick": result}, {"pick": explicit}, intent=intent
+        history, {bound_alias: result}, {explicit_alias: explicit}, intent=intent
     )
     assert context.intent == (
         "Latest\n\nAfter latest continuation" if intent is None else intent
     )
     assert context.input_references == {"external.pick": explicit}
-    # Raw-key replacement retains its earlier position; normalization then lets
-    # the later already-prefixed alias win the final-key collision.
-    context = preparation_context(
-        history, {"external.pick": result}, {"pick": explicit}, intent=intent
-    )
+    context = preparation_context(history, {bound_alias: result}, {}, intent=intent)
     assert context.input_references == {"external.pick": bound}
     assert history.model_dump_json() == original
+
+
+@pytest.mark.parametrize("source", ("inherited", "bound", "explicit"))
+def test_duplicate_normalized_aliases_within_one_source_are_rejected(draft, source):
+    reference = ArtifactRef(producer_id="model", kind="model", sha256="a" * 64)
+    aliases = {"model": reference, "external.model": reference}
+    result = StepResult(reference=reference, payload={}, report=StageReport(valid=True))
+    if source == "inherited":
+        item = PipelineItem(
+            sequence=2,
+            created_at=TIMESTAMP,
+            actor_id="owner",
+            body=ContinuedBody(
+                source_thread_id=draft.thread_id,
+                source_revision=draft.revision,
+                context=ContinuationContext(
+                    intent="Continue", input_references=aliases
+                ),
+            ),
+        )
+        draft = draft.model_copy(update={"items": (*draft.items, item)})
+    with pytest.raises(InvalidRequest) as error:
+        preparation_context(
+            draft,
+            {key: result for key in aliases} if source == "bound" else {},
+            aliases if source == "explicit" else {},
+            intent=None,
+        )
+    assert error.value.code == "pipeline.external_input_alias_duplicate"
+
+
+def test_alias_normalization_preserves_generic_values_and_rejects_duplicates():
+    assert external_input_aliases({"model": 1, "external.cqs": 2}) == {
+        "external.model": 1,
+        "external.cqs": 2,
+    }
+    with pytest.raises(InvalidRequest) as error:
+        external_input_aliases({"model": 1, "external.model": 2})
+    assert error.value.code == "pipeline.external_input_alias_duplicate"
 
 
 def test_creation_timestamp_is_explicit_and_deterministic(draft):

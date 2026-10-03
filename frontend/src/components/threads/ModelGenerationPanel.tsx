@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { CQDecisionBody, SavedArtifactCandidate, SavedArtifactSelector, Thread, ThreadItem } from "../../threads/types";
+import { SavedArtifactCandidate, SavedArtifactSelector, Thread, ThreadItem } from "../../threads/types";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import { PersonalRecipeChoice, RecipeSet, savedInputAliases } from "../../threads/recipes";
 import { ModelSelection } from "../../types/modelCatalog";
@@ -27,7 +27,6 @@ interface Props {
 export default function ModelGenerationPanel({ api, ownerId = null, thread, items, ready, reasons, busy, onRun, workflow, contextOptions }: Props) {
   const { t } = useTranslation();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => thread.documents.map(document => document.document_id));
-  const [cqDecisionId, setCQDecisionId] = useState("");
   const [selectedArtifacts, setSelectedArtifacts] = useState<Record<string, SavedArtifactCandidate>>({});
   const activeRecipe = workflow.activeRecipe;
   const recipeIdentity = JSON.stringify([ownerId, thread.project_id, thread.branch, workflow.recipe,
@@ -48,13 +47,9 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
   const currentDraft = ordered.find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
   const runLabel = currentDraft ? t("threads.runRevisedWorkflow") : t("threads.runWorkflow");
   const latestAttempt = [...ordered].reverse().find(item => item.type === "attempt");
-  const decisions = [...ordered].reverse().filter(item => item.type === "cq_decision" &&
-    Array.isArray((item.body as unknown as CQDecisionBody).result?.questions));
-  const selectedDecision = decisions.find(item => item.item_id === cqDecisionId);
   const correctionAnchor = currentDraft ?? latestAttempt;
   const needsCorrection = Boolean(correctionAnchor &&
-    (!latestMessage || latestMessage.sequence <= correctionAnchor.sequence) &&
-    (!selectedDecision || selectedDecision.sequence <= correctionAnchor.sequence));
+    (!latestMessage || latestMessage.sequence <= correctionAnchor.sequence));
   const priorDraftId = currentDraft?.item_id;
   const toggle = (id: string) => setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
 
@@ -64,7 +59,6 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
     ...(workflow.recipe ? { personal_prompt: workflow.recipe } : {}),
     ...(choice ? { context_choice: choice } : {}),
     ...(hash ? { expected_prepared_sha256: hash } : {}),
-    ...(cqDecisionId ? { cq_decision_item_id: cqDecisionId } : {}),
     ...(requiredAliases.length ? { artifact_inputs: artifactInputs } : {}),
   });
 
@@ -74,25 +68,6 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
     {latestMessage && <p className="threads-effective-intent"><strong>{t(priorDraftId || latestAttempt ?
       "threads.effectiveCorrection" : "threads.effectiveMessage")}</strong> {latestMessage.body.text}</p>}
     {needsCorrection && <p className="threads-notice">{t("threads.saveCorrectionFirst")}</p>}
-    {decisions.length > 0 && <div className="threads-cq-generation-choice">
-      <label htmlFor="threads-run-cq-decision">{t("threads.cqRunSelection")}</label>
-      <select id="threads-run-cq-decision" className={FORM_CONTROL_CLASS} value={cqDecisionId}
-        disabled={busy} onChange={event => setCQDecisionId(event.target.value)}>
-        <option value="">{t("threads.cqRunNoSelection")}</option>
-        {decisions.map(item => {
-          if (item.type !== "cq_decision") return null;
-          const decision: CQDecisionBody = item.body;
-          const recordedDate = item.created_at ? new Date(item.created_at) : null;
-          const date = recordedDate && !Number.isNaN(recordedDate.getTime()) ?
-            recordedDate.toLocaleDateString() : null;
-          return <option key={item.item_id} value={item.item_id} disabled={!(decision.result.questions ?? []).length}>
-            {t(date ? "threads.cqRunOption" : "threads.cqRunOptionUndated", {
-              count: (decision.result.questions ?? []).length, date, reason: decision.request.reason })}
-          </option>;
-        })}
-      </select>
-      <p className="threads-hint">{t("threads.cqRunRecipeHint")}</p>
-    </div>}
     {!!requiredAliases.length && <div className="threads-cq-generation-choice">
       <h4>{t("threads.savedInputs")}</h4>
       {requiredAliases.map(([alias, kind]) => <SavedArtifactPicker key={`${thread._id}:${recipeIdentity}:${alias}`}
@@ -117,7 +92,7 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
         disabled={workflow.pending || needsCorrection || missingArtifact || !latestMessage || !selectedIds.length ||
           !activeRecipe}
         contextOptions={contextOptions} explicitExampleMax={workflow.explicitExampleMax}
-        requestKey={JSON.stringify([thread._id, thread.revision, priorDraftId, latestMessage?.item_id, selectedIds, cqDecisionId,
+        requestKey={JSON.stringify([thread._id, thread.revision, priorDraftId, latestMessage?.item_id, selectedIds,
           workflow.recipe, workflow.pending, workflow.explicitExampleMax, recipeIdentity, artifactInputs])}
         onPreview={(selection, choice) => createThreadApi(api).modelPreview(thread._id, buildRequest(selection, choice))}
         onRun={(selection, choice, hash) => onRun(buildRequest(selection, choice, hash))} />

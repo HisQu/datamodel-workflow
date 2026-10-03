@@ -20,6 +20,7 @@ from datamodel_workflow.ontology_design.verification import (
 from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.models import DatasetCheckReport, RdfInput
+from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import ontology
@@ -111,7 +112,8 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
         and verification.contract_report.shape_syntax.status == "passed"
         and verification.contract_report.shacl.status == "passed"
     )
-    return StageReport(
+    return CheckOutcome(
+        check_evidence=CheckEvidence(dataset_report=verification.contract_report),
         valid=passed,
         issues=()
         if passed

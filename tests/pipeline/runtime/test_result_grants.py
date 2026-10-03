@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
@@ -14,9 +15,12 @@ from datamodel_workflow.pipeline.models import Recipe, RecipeStep
 from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.routes.result_grants import create_result_grants_router
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+from datamodel_workflow.steps.models import HumanInput, StepServices
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import SOURCE, SCOPE, prepared, source_document
-from tests.support.pipeline_recording import checkpoint, stored_run
+from tests.support.pipeline_recording import checkpoint, execute_recorded, stored_run
+from tests.support.accepted_examples import annotations
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -79,32 +83,145 @@ async def shared_edit_fixture(results, grant):
         documents=(source_document("edit-source"),),
         bound_inputs={"external.shared": selected},
     )
-    produced = selected.model_copy(
-        update={
-            "reference": selected.reference.model_copy(
-                update={
-                    "producer_id": "edit",
-                    "origin": SavedArtifactOrigin(
-                        thread_id=consumer.run_id,
-                        attempt_id=consumer.run_id,
-                        item_id=f"{consumer.run_id}:edit",
-                        stage_id="edit",
-                        sha256=selected.reference.sha256,
-                    ),
-                }
-            )
-        }
-    )
-    await stored_run(
+    outcome, _runtime, _thread = await execute_recorded(
         consumer,
-        checkpoint=checkpoint(consumer, result=produced),
+        StepServices(run_bounded, result_check=results.checker(RECIPIENT)),
         database=results.store.database,
+        human_inputs={
+            "edit": HumanInput(
+                step_id="edit",
+                actor_id=RECIPIENT.owner_id,
+                reason="Keep the exact shared annotations",
+                payload=selected.model_dump(mode="json"),
+            )
+        },
     )
+    assert outcome.status == "complete"
+    produced = outcome.checkpoints[-1].result
     return ResultGrant(
         grant_id="derived",
         reference=produced.reference,
         producer=RECIPIENT,
         recipient=THIRD,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("offsets", "valid"),
+    [
+        ({}, True),
+        ({"start": 0, "end": 5}, True),
+        ({"start": -1, "end": 999}, False),
+        ({"start": 1, "end": 5}, False),
+        ({"start": 0}, False),
+    ],
+    ids=("inferred", "explicit", "out-of-range", "wrong-quote", "incomplete"),
+)
+async def test_shared_edit_uses_original_context_and_checks_supplied_spans(
+    offsets, valid
+):
+    from datamodel_workflow.pipeline.models import AutomationPolicy
+    from datamodel_workflow.steps.kinds.context import GuidelinesContext
+
+    results, _grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    await results.grant_result(grant, SCOPE)
+    selected = (await results.lookup(grant.reference, RECIPIENT)).result
+    annotation = (await prepared(REGISTRY, name="annotation")).recipe.steps[0]
+    recipe = Recipe(
+        id="edit-with-colliding-producer",
+        source=SOURCE,
+        external_inputs={"shared": "annotations"},
+        steps=(
+            annotation,
+            RecipeStep(id="review-local", kind="review", inputs={"target": "annotate"}),
+            RecipeStep(id="edit", kind="edit", inputs={"target": "external.shared"}),
+        ),
+    )
+    consumer = await prepared(
+        REGISTRY,
+        recipe=recipe,
+        scope=RECIPIENT,
+        documents=(source_document("consumer-source"),),
+        bound_inputs={"external.shared": selected},
+        automation=AutomationPolicy(human_steps=("annotate",)),
+        extra_context={
+            "guidelines": GuidelinesContext(
+                allowed_labels=("Organization",), text="Other labels"
+            )
+        },
+    )
+    payloads = {
+        "annotate": {"header": [], "subentries": []},
+        "review-local": {"decision": "accept"},
+        "edit": annotations("Alice").model_dump(mode="json"),
+    }
+    payloads["edit"]["payload"]["header"][0].update(offsets)
+    payloads["edit"]["reference"]["sha256"] = json_sha256(payloads["edit"]["payload"])
+    outcome, _runtime, _thread = await execute_recorded(
+        consumer,
+        StepServices(run_bounded, result_check=results.checker(RECIPIENT)),
+        database=results.store.database,
+        human_inputs={
+            step: HumanInput(
+                step_id=step,
+                actor_id=RECIPIENT.owner_id,
+                reason="Checked",
+                payload=payload,
+            )
+            for step, payload in payloads.items()
+        },
+    )
+    assert outcome.status == ("complete" if valid else "invalid")
+    assert outcome.checkpoints[-1].report.valid is valid
+    if not valid:
+        assert "missing_exact_span" in {
+            issue.code for issue in outcome.checkpoints[-1].report.issues
+        }
+    assert outcome.checkpoints[-1].result.payload["header"][0]["type"] == "Person"
+    assert outcome.checkpoints[-1].calls_used == 0
+    with pytest.raises(ResourceNotFound):
+        await results.history(
+            grant.reference, RECIPIENT, check_sources=results.readonly_sources
+        )
+
+
+@pytest.mark.asyncio
+async def test_revoking_a_grant_during_edit_checks_prevents_a_successful_checkpoint(
+    monkeypatch,
+):
+    from dataclasses import replace
+
+    results, grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    await results.grant_result(grant, SCOPE)
+    codec = REGISTRY.codec("annotations")
+
+    async def check_and_revoke(value, frame):
+        report = await codec.check(value, frame)
+        await grants.revoke(grant.grant_id, SCOPE)
+        return report
+
+    registry = replace(
+        REGISTRY,
+        specs={
+            **REGISTRY.specs,
+            "annotate": replace(
+                REGISTRY.get("annotate"), output=replace(codec, check=check_and_revoke)
+            ),
+        },
+    )
+    monkeypatch.setattr(results, "registry", registry)
+    with pytest.raises(ResourceNotFound) as failure:
+        await shared_edit_fixture(results, grant)
+    assert failure.value.code == "pipeline.grant_unavailable"
+    recipient_threads = [
+        row
+        for row in results.store.database["threads"].rows.values()
+        if row["owner_id"] == RECIPIENT.owner_id
+    ]
+    assert len(recipient_threads) == 1
+    assert all(
+        item["body"]["type"] != "checkpoint" for item in recipient_threads[0]["items"]
     )
 
 
@@ -130,6 +247,9 @@ async def test_derived_grant_and_read_recheck_recipient_access_to_ancestor_sourc
     loaded = await results.lookup(derived.reference, THIRD)
     assert loaded.result.reference == derived.reference
     assert loaded.scope == RECIPIENT and loaded.authorized_consumer_scope == THIRD
+    producing = await results.checking_recorded(derived.reference, THIRD)
+    assert producing.prepared.run_id == original.run_id
+    assert producing.stored.result.reference == grant.reference
     assert (THIRD, (original.documents[0].document,)) in seen
     with pytest.raises(ResourceNotFound):
         await results.recorded(derived.reference, THIRD)

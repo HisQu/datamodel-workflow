@@ -1,5 +1,7 @@
 """Production checks for CQ/SHACL, release extraction and computed mapping recipes."""
 
+import json
+
 import pytest
 
 from datamodel_workflow.core.reports import StageReport
@@ -137,6 +139,40 @@ async def test_extraction_under_release_checks_before_acceptance():
     assert [c.step_id for c in result.checkpoints] == ["extract", "verify", "accept"]
     assert result.checkpoints[1].result.payload["status"] == "passed"
     assert result.checkpoints[-1].calls_used == 1
+    from datamodel_workflow.routes.pipeline_views import extraction
+    from datamodel_workflow.extraction.models import ExtractionProposal
+
+    checkpoint = result.checkpoints[0]
+    assert checkpoint.check_evidence.dataset_report.shacl.status == "passed"
+    view = extraction(
+        ExtractionProposal.model_validate_json(json.dumps(proposal)), checkpoint, value
+    )
+    assert view.checker_report == checkpoint.check_evidence.dataset_report
+    assert view.candidate_sha256 == release.candidate.candidate_sha256
+    assert (
+        extraction(
+            ExtractionProposal.model_validate_json(json.dumps(proposal)),
+            checkpoint,
+            value.model_copy(update={"bound_inputs": {}}),
+        ).candidate_sha256
+        is None
+    )
+    assert view.interpretation_present is False and view.turns[-1].raw_response
+    interpreted = ExtractionProposal.model_validate_json(
+        json.dumps(
+            {
+                **proposal,
+                "evidence": [
+                    {
+                        **proposal["evidence"][0],
+                        "basis": "interpretation",
+                        "rationale": "Recorded interpretation",
+                    }
+                ],
+            }
+        )
+    )
+    assert extraction(interpreted, checkpoint, value).interpretation_present is True
 
 
 @pytest.mark.asyncio

@@ -25,6 +25,7 @@ from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.threads.cq.contracts import ThreadDecisionCQSource
 from datamodel_workflow.threads.pipeline import RecipeThread
+from datamodel_workflow.threads.preparation import external_input_aliases
 from .thread_contracts import RequestModel, thread_scope_dependency
 from .pipeline_preview import prepared_preview
 from .thread_responses import (
@@ -102,6 +103,26 @@ async def batch_command(
     owner: ThreadScope,
     expected_prepared_sha256: str | None = None,
 ) -> PrepareCommand:
+    if len(set(body.document_ids)) != len(body.document_ids):
+        raise InvalidRequest(
+            "Select distinct batch documents", code="pipeline.batch_documents_duplicate"
+        )
+    if set(body.member_inputs) - set(body.document_ids):
+        raise InvalidRequest(
+            "Member inputs name documents outside the batch",
+            code="pipeline.batch_member_unknown",
+        )
+    if body.model_draft is not None and (
+        body.candidate_sha256 is not None or body.release_sha256 is not None
+    ):
+        raise InvalidRequest(
+            "Select one model authority", code="pipeline.model_source_conflict"
+        )
+    if body.candidate_sha256 is not None and body.release_sha256 is None:
+        raise InvalidRequest(
+            "A candidate requires its selected release",
+            code="pipeline.model_source_required",
+        )
     bound_inputs = {}
     if body.release_sha256 is not None:
         release = await service.release.load_release(
@@ -115,6 +136,37 @@ async def batch_command(
         bound_inputs["model"] = service.registry.codec("release").encode(
             "released_model", release, StageReport(valid=True)
         )
+    elif body.model_draft is not None:
+        bound_inputs["model"] = await service.results.lookup_item(
+            body.model_draft.model_thread_id,
+            body.model_draft.draft_item_id,
+            owner,
+            expected_kind="model",
+            draft_revision=body.model_draft.draft_revision,
+        )
+    document_bound_inputs = {}
+    for document_id, member in body.member_inputs.items():
+        selectors = external_input_aliases(member.artifact_inputs)
+        if member.cq_decision is not None and "external.cqs" in selectors:
+            raise InvalidRequest(
+                "Select each member input once", code="pipeline.batch_input_conflict"
+            )
+        if "model" in bound_inputs and "external.model" in selectors:
+            raise InvalidRequest(
+                "Select one model authority", code="pipeline.model_source_conflict"
+            )
+        inputs = {
+            alias: await service.results.lookup_selector(selector, owner)
+            for alias, selector in selectors.items()
+        }
+        if member.cq_decision is not None:
+            inputs["external.cqs"] = await service.results.lookup_item(
+                member.cq_decision.thread_id,
+                member.cq_decision.item_id,
+                owner,
+                expected_kind="cqs",
+            )
+        document_bound_inputs[document_id] = inputs
     return PrepareCommand(
         recipe_id=body.recipe_id or BUILTIN_RECIPES[body.task],
         selection=body.selection,
@@ -127,6 +179,7 @@ async def batch_command(
         if body.personal_prompt
         else None,
         bound_inputs=bound_inputs,
+        document_bound_inputs=document_bound_inputs,
     )
 
 

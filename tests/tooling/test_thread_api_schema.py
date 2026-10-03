@@ -79,9 +79,10 @@ print(json.dumps(schema))
         "extraction_review": ("PublicExtractionReviewItem", "ExtractionReviewView"),
         "stage_checkpoint": ("PublicStageCheckpointItem", "CheckpointView"),
         "stage_review": ("PublicStageReviewItem", "StageReviewView"),
-        "cq_decision": ("PublicCQDecisionItem", "CQDecisionView"),
         "carry_forward": ("PublicCarryForwardItem", "CarryForwardView"),
         "compaction": ("PublicCompactionItem", "CompactionView"),
+        "recorded_event": ("PublicRecordedEventItem", "RecordedEventView"),
+        "run_recording": ("PublicRunRecordingItem", "RunRecordingReferenceView"),
     }
     item = models["PublicThreadItemView"]
     assert item["discriminator"] == {

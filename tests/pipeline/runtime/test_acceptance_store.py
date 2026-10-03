@@ -1,31 +1,17 @@
 """An annotation slot holds one current accepted revision per document, idempotently."""
 
-import json
 from types import SimpleNamespace
 
 import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.pipeline_acceptance import PipelineAcceptance
 from tests.pipeline.fixtures import prepared
 from tests.support.knowledge import frozen_guidelines
+from tests.support.accepted_examples import annotations
 
 pytest_plugins = ("tests.support.mongo",)
-
-
-def annotations(value, valid=True):
-    return REGISTRY.codec("annotations").encode(
-        "annotate",
-        AnnotationDraft.model_validate_json(
-            json.dumps(
-                {"header": [{"type": "Person", "value": value}], "subentries": []}
-            )
-        ),
-        StageReport(valid=valid),
-    )
 
 
 @pytest.mark.integration
@@ -55,14 +41,11 @@ async def test_repeated_and_competing_acceptance_keep_one_revision_per_operation
     assert [(row["revision"], row["receipt"]["operation_id"]) for row in rows] == [
         (2, "op-2")
     ]
-    assert rows[0]["guideline_revision_sha256"] == guidelines.revision_sha256
+    assert "guideline_revision_sha256" not in rows[0]
     operations = (
         await disposable_mongo["acceptance_operations"].find({}).to_list(length=10)
     )
-    assert all(
-        row["guideline_revision_sha256"] == guidelines.revision_sha256
-        for row in operations
-    )
+    assert all("guideline_revision_sha256" not in row for row in operations)
     assert len(operations) == 2
     with pytest.raises(InvalidRequest) as invalid:
         await accept(annotations("Bob", valid=False), "owner", "op-3")
@@ -139,65 +122,96 @@ async def test_annotation_head_replaces_source_and_snapshot_but_retains_receipts
 
 
 @pytest.mark.asyncio
-async def test_revision_comes_only_from_actual_producing_step_context():
-    from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+@pytest.mark.parametrize("source_change", ("document_id", "revision"))
+async def test_revision_comes_only_from_actual_producing_step_context(source_change):
+    from datamodel_workflow.core.errors import ResourceNotFound
+    from datamodel_workflow.pipeline.models import AutomationPolicy
+    from datamodel_workflow.runtime.pipeline_results import PipelineResults
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
+    from datamodel_workflow.steps.models import HumanInput, StepServices
+    from tests.support.pipeline_recording import execute_recorded
 
     guidelines = frozen_guidelines()
     run = await prepared(
-        REGISTRY, name="annotation", extra_context={"guidelines": guidelines}
+        REGISTRY,
+        name="annotation",
+        extra_context={"guidelines": guidelines},
+        automation=AutomationPolicy(human_steps=("annotate",)),
     )
-    from tests.pipeline.fixtures import Database
+    outcome, runtime, thread = await execute_recorded(
+        run,
+        StepServices(run_bounded),
+        human_inputs={
+            "annotate": HumanInput(
+                step_id="annotate",
+                actor_id="owner",
+                reason="Exact annotation",
+                payload=annotations("Alice").payload,
+            )
+        },
+    )
+    assert outcome.status == "paused"
+
+    async def access(scope, references):
+        assert scope == run.scope
+        assert run.documents[0].document in references
 
     accept = PipelineAcceptance(
-        Database(),
+        runtime.store.database,
         run,
         branch="main",
-        thread_id="thread",
+        thread_id=thread.thread_id,
         access=SimpleNamespace(settings=None),
     )
-    result = annotations("Alice")
-    assert accept.guideline_revision(result) == guidelines.revision_sha256
-    other = result.model_copy(
-        update={
-            "reference": result.reference.model_copy(update={"producer_id": "external"})
-        }
+    accept.results = PipelineResults(runtime.store, REGISTRY, access)
+    result = outcome.checkpoints[0].result
+    assert result.reference.origin.attempt_id == run.run_id
+    assert await accept.guideline_revision(result) == guidelines.revision_sha256
+    assert await accept.guideline_revision(annotations("Alice")) is None
+    current = await prepared(
+        REGISTRY,
+        name="annotation",
+        extra_context={"guidelines": frozen_guidelines(text="Different guidelines")},
     )
-    assert accept.guideline_revision(other) is None
-    saved = result.model_copy(
+    accept.prepared = current
+    assert await accept.guideline_revision(result) == guidelines.revision_sha256
+    forged = result.model_copy(
         update={
             "reference": result.reference.model_copy(
                 update={
-                    "origin": SavedArtifactOrigin(
-                        thread_id="old-thread",
-                        attempt_id="old-run",
-                        item_id="old-item",
-                        stage_id="annotate",
-                        sha256=result.reference.sha256,
+                    "origin": result.reference.origin.model_copy(
+                        update={"thread_id": "missing-thread"}
                     )
                 }
             )
         }
     )
-    assert accept.guideline_revision(saved) is None
-    unknown = run.model_copy(
+    with pytest.raises(ResourceNotFound):
+        await accept.guideline_revision(forged)
+    source = run.documents[0]
+    different_reference = source.document.model_copy(
+        update={source_change: "different"}
+    )
+    different_source = source.model_copy(
         update={
-            "steps": tuple(
-                step.model_copy(
-                    update={
-                        "context": {
-                            **step.context,
-                            "guidelines": {"text": "Current text without receipts"},
-                        }
-                    }
-                )
-                if step.id == "annotate"
-                else step
-                for step in run.steps
-            )
+            "document": different_reference,
+            "segments": tuple(
+                segment.model_copy(update={"document": different_reference})
+                for segment in source.segments
+            ),
         }
     )
-    accept.prepared = unknown
-    assert accept.guideline_revision(result) is None
+    accept.prepared = await prepared(
+        REGISTRY,
+        name="annotation",
+        documents=(different_source,),
+        extra_context={"guidelines": guidelines},
+    )
+    with pytest.raises(InvalidRequest) as mismatched_source:
+        await accept(result, "owner", "reused-annotation")
+    assert mismatched_source.value.code == "pipeline.accept_annotation_sources"
+    assert not accept.accepted.rows
+    assert not accept.operations.rows
 
 
 @pytest.mark.integration

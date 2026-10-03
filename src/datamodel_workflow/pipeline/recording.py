@@ -75,6 +75,7 @@ def verified_recorded_results(
             if (
                 result.reference.producer_id != checkpoint.step_id
                 or result.report != checkpoint.report
+                or result.check_evidence != checkpoint.check_evidence
                 or result.reference.kind != output_type
             ):
                 raise IntegrityViolation(

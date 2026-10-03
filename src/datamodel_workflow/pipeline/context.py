@@ -32,6 +32,7 @@ from datamodel_workflow.generation.prompts import (
     placeholders,
     replace_markers,
 )
+from datamodel_workflow.generation.request_tools import validate_frozen_tool_context
 
 from datamodel_workflow.validation.identity import report_identity
 from datamodel_workflow.validation.models import ValidationInput
@@ -257,6 +258,7 @@ async def prepare(
             context_schemas or CONTEXT_SCHEMAS,
         )
         _check_context(context, documents, scope, snapshot)
+        validate_frozen_tool_context(step.tools, context)
         _check_template_context(step, context, snapshot)
         static = _static_values(
             context,

@@ -18,6 +18,7 @@ from datamodel_workflow.ontology_design.proposals import parse_proposal
 from datamodel_workflow.ontology_design.checks import contract_issues
 from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
+from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import (
@@ -110,6 +111,7 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
                 message="this run permits only explicit source evidence",
             )
         )
+    report = None
     if not issues:
         checked = replace(
             base,
@@ -133,7 +135,16 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
                     message="extraction requires assessed shape syntax and SHACL checks",
                 )
             )
-    return StageReport(valid=not issues, issues=tuple(issues))
+    return CheckOutcome(
+        valid=not issues,
+        issues=tuple(issues),
+        check_evidence=CheckEvidence(
+            dataset_report=report,
+            interpretation_present=any(
+                item.basis == "interpretation" for item in proposal.evidence
+            ),
+        ),
+    )
 
 
 SPEC = StepSpec(

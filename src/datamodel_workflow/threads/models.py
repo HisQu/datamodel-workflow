@@ -12,6 +12,8 @@ Status = Literal[
     "needs_input",
     "failed",
     "accepted",
+    "completed",
+    "rejected",
     "discarded",
     "cancelled",
 ]

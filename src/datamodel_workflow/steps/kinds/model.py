@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from pydantic import BaseModel
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
 from datamodel_workflow.ontology_design.proposals import (
     ModelProposal,
     PlanProposal,
@@ -79,7 +80,7 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
                 ),
             )
     context = ontology(frame)
-    return check_candidate(
+    checked = check_candidate(
         frame.value("plan", PlanProposal),
         ModelProposal.model_validate(value),
         base=context.base,
@@ -90,7 +91,20 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
         evidence_requirements=policy(frame),
         bounded_executor=frame.services.bounded_executor,
         store_selection=frame.services.store_selection,
-    ).report
+    )
+    return CheckOutcome(
+        valid=checked.report.valid,
+        issues=checked.report.issues,
+        check_evidence=CheckEvidence(
+            dataset_report=checked.contracts,
+            evidence_coverage_assessed=checked.evidence_coverage_assessed,
+            interpretation_present=any(
+                item.basis == "interpretation"
+                for item in ModelProposal.model_validate(value).evidence
+            ),
+            warnings=checked.warnings,
+        ),
+    )
 
 
 SPEC = StepSpec(

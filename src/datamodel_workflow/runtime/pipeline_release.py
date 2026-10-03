@@ -35,8 +35,17 @@ from datamodel_workflow.extraction.acceptance import (
 )
 from datamodel_workflow.extraction.candidate import (
     ExtractionContract,
+    ExtractionExecutionPolicy,
     prepare_candidate,
 )
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from datamodel_workflow.corpus.mapping import MappingRecipe
+from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.pipeline.context import prepare
+from datamodel_workflow.pipeline.context_data import guidelines_context
+from datamodel_workflow.pipeline.recipes import load_recipe
+from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.extraction.release import (
     AcceptedExtraction,
     dataset_slot_key,
@@ -50,10 +59,10 @@ from datamodel_workflow.extraction.release import (
     verify_release,
     verify_publication_sources,
 )
-from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.pipeline.models import PreparedRun, AutomationPolicy
 from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.runtime.project_settings import require_project_permission
-from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.steps.models import StepResult, StepFrame
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.results import StoredResult
@@ -72,12 +81,13 @@ from datamodel_workflow.validation.datasets import (
     dataset_manifest_sha256,
 )
 from datamodel_workflow.validation.models import (
+    ValidationInput,
     CompetencyQuestion,
     ExpectedAnswer,
     applicable_cqs,
 )
 from datamodel_workflow.publishing.core import PublicationCandidate, check_candidate
-from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.identity import digest, tool_versions
 
 from .pipeline_results import PipelineResults
 from .snapshots import get_snapshot_source
@@ -227,13 +237,16 @@ class PipelineRelease:
             abox=RdfInput("@extraction/empty-abox.nt", b"", digest(b""), "nt"),
             current_sample_expectations={},
         )
-        recipe_source = (
-            await self._configured_source(config.prompt_source, "release recipe")
-            if config.prompt_source is not None
-            else None
+        recipe_source = await self._configured_source(
+            config.prompt_source or self.settings.workflow.prompt_source,
+            "release recipe",
         )
+        execution_policy = await self._execution_policy(contract)
         candidate = prepare_candidate(
-            contract, model_origin=model_origin, recipe_source=recipe_source
+            contract,
+            model_origin=model_origin,
+            recipe_source=recipe_source,
+            execution_policy=execution_policy,
         )
         verify_publication_sources(candidate, publication)
         policy = await self._configured_source(
@@ -244,6 +257,59 @@ class PipelineRelease:
         )
         return ReleasePreparation(
             candidate, publication, policy, mapping, recipe_source
+        )
+
+    async def _execution_policy(
+        self, contract: ValidationInput
+    ) -> ExtractionExecutionPolicy:
+        assert (
+            self.settings is not None and self.settings.workflow.extraction is not None
+        )
+        if contract.manifest_json is None:
+            raise IntegrityViolation("Release needs its pinned guideline manifest")
+        manifest = SnapshotManifest.model_validate_json(contract.manifest_json)
+        reader = get_snapshot_source()
+        guideline_texts = []
+        for module in manifest.modules:
+            for artifact in module.artifacts:
+                if artifact.role != "guidelines":
+                    continue
+                source = artifact.source
+                pinned = await asyncio.to_thread(
+                    reader.read_pinned_file,
+                    source.repository,
+                    source.commit_sha,
+                    source.path,
+                )
+                if digest(pinned.content) != source.sha256:
+                    raise IntegrityViolation(
+                        "Release guideline differs from its snapshot"
+                    )
+                guideline_texts.append(pinned.content.decode("utf-8"))
+        modelling = self.settings.workflow.modelling
+        config = self.settings.workflow.extraction
+        mapping_source = (
+            await self._configured_source(
+                config.mapping_recipe_source, "mapping recipe"
+            )
+            if config.mapping_recipe_source is not None
+            else None
+        )
+        return ExtractionExecutionPolicy(
+            evidence=EvidenceRequirements(
+                interpretation_allowed=modelling.interpretation_allowed
+                if modelling
+                else False
+            ),
+            guidelines=guidelines_context(manifest, "\n\n".join(guideline_texts)),
+            limits=self.settings.workflow.extraction.run_limits,
+            knowledge_config=self.settings.workflow.knowledge,
+            corpus_search_policy=modelling.corpus_search if modelling else None,
+            tool_context_budget=self.settings.workflow.context_token_budget,
+            mapping_recipe=MappingRecipe.model_validate_json(mapping_source.content)
+            if mapping_source
+            else None,
+            mapping_recipe_source=mapping_source,
         )
 
     async def load_result(
@@ -359,6 +425,13 @@ class PipelineRelease:
                 "Pilot model differs from the exact published candidate",
                 code="pipeline.pilot_candidate",
             )
+        producer_recorded = await self.results.checking_recorded(reference, scope)
+        await self._check_pilot_execution(
+            producer_recorded.prepared,
+            frame,
+            producer_recorded.stored.result.reference,
+            preparation,
+        )
         thread = await self.results.store.get(reference.origin.thread_id, scope)
         if thread.branch != branch:
             raise InvalidRequest(
@@ -409,6 +482,168 @@ class PipelineRelease:
             run_input_sha256=recorded.prepared.input_sha256,
             output_sha256=reference.sha256,
         )
+
+    async def _check_pilot_execution(
+        self,
+        recorded: PreparedRun,
+        frame: StepFrame,
+        reference: ArtifactRef,
+        preparation: ReleasePreparation,
+    ) -> None:
+        candidate = preparation.candidate
+        if candidate.model_origin is None:
+            raise InvalidRequest(
+                "Pilot approval requires frozen execution policy and recipe",
+                code="pipeline.pilot_execution_required",
+            )
+        if (
+            "model" in frame.inputs
+            and frame.inputs["model"].reference != candidate.model_origin
+        ):
+            raise InvalidRequest(
+                "Pilot did not consume the exact acknowledged model result",
+                code="pipeline.pilot_execution_changed",
+            )
+        await self._check_execution(recorded, frame, reference, candidate)
+
+    async def _check_execution(
+        self,
+        recorded: PreparedRun,
+        frame: StepFrame,
+        reference: ArtifactRef,
+        candidate: ExtractionContract,
+    ) -> None:
+        execution = candidate.execution_policy
+        source = candidate.recipe_source
+        if execution is None or source is None:
+            raise InvalidRequest(
+                "Extraction requires its frozen execution policy and recipe",
+                code="pipeline.pilot_execution_required",
+            )
+        context = frame.frozen("ontology", OntologyContext)
+        if ("mapping" in frame.context) != (execution.mapping_recipe is not None):
+            raise InvalidRequest(
+                "Pilot mapping context differs from the frozen execution policy",
+                code="pipeline.pilot_execution_changed",
+            )
+        if (
+            "mapping" in frame.context
+            and frame.frozen("mapping", MappingRecipe) != execution.mapping_recipe
+        ):
+            raise InvalidRequest(
+                "Pilot mapping changed; rerun and review it",
+                code="pipeline.pilot_execution_changed",
+            )
+        observed = ExtractionExecutionPolicy(
+            evidence=frame.frozen("policy", EvidenceRequirements),
+            guidelines=(
+                frame.frozen("guidelines", GuidelinesContext)
+                if "guidelines" in frame.context
+                else execution.guidelines
+            ),
+            limits=recorded.limits,
+            knowledge_config=context.knowledge_config,
+            corpus_search_policy=context.corpus_search_policy,
+            knowledge_mode=context.knowledge_mode,
+            tool_context_budget=context.tool_context_budget,
+            temperature=recorded.temperature,
+            mapping_recipe=(
+                frame.frozen("mapping", MappingRecipe)
+                if "mapping" in frame.context
+                else None
+            ),
+            mapping_recipe_source=execution.mapping_recipe_source,
+        )
+        contract = model_contract(frame) if "model" in frame.inputs else context.base
+        normalized = replace(
+            contract,
+            abox=candidate.contract.abox,
+            current_sample_expectations=candidate.contract.current_sample_expectations,
+        )
+        if (
+            observed != execution
+            or candidate.tool_versions != tool_versions()
+            or prepare_candidate(normalized).contract_sha256
+            != candidate.contract_sha256
+        ):
+            raise InvalidRequest(
+                "Pilot execution or validation policy changed; rerun and review it",
+                code="pipeline.pilot_execution_changed",
+            )
+        recipe = load_recipe(
+            source.content.decode("utf-8"),
+            PromptSource(
+                repository=source.repository,
+                commit_sha=source.commit_sha,
+                path=source.path,
+                scope="default",
+            ),
+        )
+        expected_steps = tuple(
+            step
+            for step in recipe.steps
+            if self.results.registry.get(step.kind).output.schema is ExtractionProposal
+        )
+        if len(expected_steps) != 1:
+            raise InvalidRequest(
+                "Release needs one extraction producer", code="pipeline.release_recipe"
+            )
+        origin = reference.origin
+        assert origin is not None
+        actual = next(step for step in recorded.steps if step.id == origin.stage_id)
+        # Reuse preparation's context and template freezing; human tails do not
+        # participate in the extraction configuration. The terminal consumer is
+        # retained from the release recipe so ordinary recipe resolution applies.
+        producer = expected_steps[0]
+        if producer.tools != actual.tools:
+            raise InvalidRequest(
+                "Pilot extraction tools changed; rerun and review it",
+                code="pipeline.pilot_recipe_changed",
+            )
+        consumers = tuple(step for step in recipe.steps if step.id != producer.id)
+        expected_recipe = recipe.model_copy(update={"steps": (producer, *consumers)})
+        inputs = {
+            binding: frame.inputs[port]
+            for port, binding in producer.inputs.items()
+            if binding.startswith("external.")
+        }
+        providers = {}
+        for key, value in frame.context.items():
+
+            async def context_provider(request: Any, frozen: Any = value) -> Any:
+                return frozen
+
+            providers[key] = context_provider
+        expected = await prepare(
+            expected_recipe,
+            recorded.documents,
+            inputs,
+            AutomationPolicy(),
+            recorded.scope,
+            recorded.snapshot,
+            recorded.selection,
+            recorded.limits,
+            providers,
+            registry=self.results.registry,
+            temperature=recorded.temperature,
+        )
+        frozen = next(step for step in expected.steps if step.id == producer.id)
+        fields = (
+            "kind",
+            "messages",
+            "feedback",
+            "finish",
+            "tools",
+            "example_slots",
+            "ontology_parts",
+        )
+        if recipe.materials != recorded.recipe.materials or any(
+            getattr(frozen, key) != getattr(actual, key) for key in fields
+        ):
+            raise InvalidRequest(
+                "Pilot extraction recipe changed; rerun and review it",
+                code="pipeline.pilot_recipe_changed",
+            )
 
     async def approve_release(
         self,
@@ -624,6 +859,15 @@ class PipelineRelease:
                 "Bound release differs from its immutable stored authority"
             )
         require_current_provenance_mapping(release)
+        producer = await self.results.checking_recorded(
+            result.reference, prepared.scope
+        )
+        await self._check_execution(
+            producer.prepared,
+            frame,
+            producer.stored.result.reference,
+            release.candidate,
+        )
         return release
 
     async def prepare_acceptance(

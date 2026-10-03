@@ -24,6 +24,7 @@ from datamodel_workflow.core.text_references import validate_text_span
 from datamodel_workflow.validation.models import RdfInput, RdfTerm, comparable_rdf_term
 from datamodel_workflow.core.reports import Issue
 from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.ontology_design.cq_lineage import CQConsolidation
 
 _MAX_JSON_BYTES = 256_000
 _MAX_RDF_TRIPLES = 100_000
@@ -58,14 +59,36 @@ class CQProposal(FrozenModel):
     """Independent proposed CQ artifact, with no executable or reviewed authority."""
 
     questions: tuple[ProposedQuestion, ...] = Field(
-        min_length=1,
         max_length=MAX_PROPOSED_QUESTIONS,
     )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
+    consolidation: CQConsolidation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def valid_questions(self) -> Self:
         _validate_questions(self.questions, self.unresolved)
+        if not self.questions and (
+            self.consolidation is None
+            or self.consolidation.action not in {"defer", "retire"}
+        ):
+            raise ValueError(
+                "empty questions require an explicit defer or retire decision"
+            )
+        if self.consolidation is not None:
+            ids = {question.id for question in self.questions}
+            links = self.consolidation.links
+            if len(set(links)) != len(links) or any(
+                link.source_index >= len(self.consolidation.sources)
+                or link.result_question_id not in ids
+                for link in links
+            ):
+                raise ValueError(
+                    "CQ consolidation lineage must name exact result questions"
+                )
+            if {link.result_question_id for link in links} != ids:
+                raise ValueError("every consolidated question requires source lineage")
         return self
 
 
@@ -243,7 +266,16 @@ def parse_plan(raw: str) -> tuple[PlanProposal | None, tuple[Issue, ...]]:
 
 def parse_cqs(raw: str) -> tuple[CQProposal | None, tuple[Issue, ...]]:
     """Parse proposed natural-language questions without assigning review authority."""
-    return parse_proposal(raw, "cq", CQProposal)
+    value, issues = parse_proposal(raw, "cq", CQProposal)
+    if value is not None and (not value.questions or value.consolidation is not None):
+        return None, (
+            Issue(
+                code="cq.proposed_questions",
+                location="questions",
+                message="AI proposals require questions and cannot assign human decisions",
+            ),
+        )
+    return value, issues
 
 
 def parse_model(raw: str) -> tuple[ModelProposal | None, tuple[Issue, ...]]:

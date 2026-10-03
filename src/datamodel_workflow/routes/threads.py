@@ -192,20 +192,27 @@ def create_thread_router(
         branch: str | None = None,
         task: str | None = None,
         document_id: str | None = None,
+        recipe_id: str | None = None,
+        status: str | None = None,
+        before: str | None = None,
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadView]:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            rows = await service.store.list(owner, limit=limit)
-            recipe = BUILTIN_RECIPES.get(task) if task else None
-            return [
-                await public_view(service, row)
-                for row in rows
-                if (branch is None or row.branch == branch)
-                and (recipe is None or row.recipe_id == recipe)
-                and (document_id is None or document_id in row.document_ids)
-            ]
+            recipe = recipe_id or (BUILTIN_RECIPES.get(task) if task else None)
+            if task is not None and task not in BUILTIN_RECIPES:
+                raise InvalidRequest("Unknown task", code="thread.unknown_task")
+            rows = await service.store.list(
+                owner,
+                limit=limit,
+                branch=branch,
+                recipe_id=recipe,
+                document_id=document_id,
+                status=status,
+                before=before,
+            )
+            return [await public_view(service, row) for row in rows]
 
     async def prepare(
         thread_id: str, body: RunAnnotation | RunModel, owner: ThreadScope
@@ -438,7 +445,12 @@ def create_thread_router(
             return await public_view(
                 service,
                 await service.replace_documents(
-                    thread_id, owner, body.expected_revision, tuple(body.document_ids)
+                    thread_id,
+                    owner,
+                    body.expected_revision,
+                    tuple(body.document_ids),
+                    refresh_document_ids=tuple(body.refresh_document_ids),
+                    operation_id=body.operation_id,
                 ),
             )
 
@@ -482,13 +494,8 @@ def create_thread_router(
     ) -> ShareExampleView:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            thread = await service.store.get(thread_id, owner)
-            view = await public_view(service, thread)
-            return ShareExampleView(
-                eligible=view.current_draft is not None,
-                shared=thread.status == "complete",
-                accepted_revision=thread.revision if thread.status == "complete" else 0,
-            )
+            state = await service.share_example_state(thread_id, owner)
+            return ShareExampleView(**state.model_dump())
 
     @router.post("/{thread_id}/continue", response_model=PublicThreadView)
     async def continue_thread(
@@ -614,12 +621,10 @@ def create_thread_router(
     ) -> list[PublicThreadItemView]:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            thread = await service.store.get(thread_id, owner)
-            return [
-                item
-                for item in await displayed_items(service, thread)
-                if item.root.sequence > after_sequence
-            ][:limit]
+            thread = await service.store.history(
+                thread_id, owner, after_sequence=after_sequence, limit=limit
+            )
+            return await displayed_items(service, thread)
 
     @router.get("/{thread_id}/events", response_model=ThreadEventsView)
     async def events(
@@ -630,12 +635,10 @@ def create_thread_router(
     ) -> ThreadEventsView:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            thread = await service.store.get(thread_id, owner)
-            selected = [
-                item
-                for item in await displayed_items(service, thread)
-                if item.root.sequence > after_sequence
-            ][:limit]
+            thread = await service.store.history(
+                thread_id, owner, after_sequence=after_sequence, limit=limit
+            )
+            selected = await displayed_items(service, thread)
             return ThreadEventsView(
                 thread=await public_view(service, thread),
                 items=selected,

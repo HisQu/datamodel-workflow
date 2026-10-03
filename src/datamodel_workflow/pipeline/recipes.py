@@ -10,6 +10,7 @@ import yaml
 from pydantic import ValidationError
 
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.generation.request_tools import validate_recipe_tools
 from datamodel_workflow.knowledge.examples import EXAMPLE_TASKS
 from datamodel_workflow.generation.prompts import (
     MAX_PROMPT_BYTES,
@@ -111,7 +112,9 @@ def _check_bindings(
     prior: Mapping[str, str],
     external_types: Mapping[str, str],
 ) -> None:
-    if set(step.inputs) - spec.inputs.keys():
+    if len(step.inputs) > 100:
+        raise InvalidRequest("Too many bound inputs", code="recipe.input_limit")
+    if any(spec.input_port(name) is None for name in step.inputs):
         raise InvalidRequest("Unknown input port", code="recipe.input_port_unknown")
     if any(
         port.required and name not in step.inputs for name, port in spec.inputs.items()
@@ -130,7 +133,9 @@ def _check_bindings(
                 "Input producer must precede consumer",
                 code="recipe.input_producer_unknown",
             )
-        if produced != "*" and not spec.inputs[name].accepts(produced):
+        port = spec.input_port(name)
+        assert port is not None
+        if produced != "*" and not port.accepts(produced):
             raise InvalidRequest(
                 "Input result type mismatch", code="recipe.input_kind_mismatch"
             )
@@ -164,6 +169,7 @@ def _is_examples(marker: str) -> bool:
 
 
 def _check_messages(step: RecipeStep, spec: StepSpec) -> None:
+    validate_recipe_tools(step.tools, spec.needs)
     if spec.mode == "ai" and not step.messages:
         raise InvalidRequest(
             "AI step requires messages", code="recipe.messages_required"

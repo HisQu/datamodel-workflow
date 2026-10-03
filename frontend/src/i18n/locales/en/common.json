@@ -728,6 +728,7 @@
     "untitled": "Untitled request",
     "conflictPreserved": "The thread changed elsewhere. Your unsaved draft remains here; compare it with the refreshed state before saving again.",
     "status": {
+      "completed": "Completed", "rejected": "Rejected",
       "queued": "Queued", "running": "Running", "needs_review": "Needs review", "needs_input": "Needs input",
       "failed": "Failed", "accepted": "Accepted", "reviewed": "Reviewed", "discarded": "Rejected", "cancelled": "Cancelled"
     },

@@ -82,6 +82,112 @@ def test_recipe_resolves_shared_text_and_typed_order(source, registry):
     assert resolve(recipe, registry)[0].messages[0].template == "Exact instructions"
 
 
+@pytest.mark.parametrize(
+    "tools,code",
+    [
+        (("unknown_tool",), "recipe.tool_unknown"),
+        (("term_search", "term_search"), "recipe.tool_unknown"),
+        (("term_search",), "recipe.tool_context"),
+    ],
+)
+def test_later_stage_tool_rejected_before_any_execution(source, tools, code):
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+
+    recipe = bundled_recipe("ner_opa", source)
+    steps = list(recipe.steps)
+    steps[1] = steps[1].model_copy(update={"tools": tools})
+    value = recipe.model_copy(update={"steps": tuple(steps)})
+    registry = REGISTRY
+    if code == "recipe.tool_context":
+        from dataclasses import replace
+
+        registry = StepRegistry(
+            {
+                item["kind"]: replace(REGISTRY.get(item["kind"]), needs=())
+                if item["kind"] == steps[1].kind
+                else REGISTRY.get(item["kind"])
+                for item in REGISTRY.catalogue()
+            }
+        )
+    with pytest.raises(InvalidRequest) as failure:
+        resolve(value, registry)
+    assert failure.value.code == code
+
+
+@pytest.mark.asyncio
+async def test_later_stage_unknown_tool_rejected_on_prepare_and_personal_save():
+    from httpx import ASGITransport, AsyncClient
+    from unittest.mock import Mock
+    from tests.pipeline.fixtures import SOURCE, prepared
+    from tests.support.prompt_routes import app_with_git
+    from datamodel_workflow.runtime.prompt_repository import BranchPrompt
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+
+    recipe = bundled_recipe("ner_opa", SOURCE)
+    steps = list(recipe.steps)
+    steps[1] = steps[1].model_copy(update={"tools": ("unknown_tool",)})
+    recipe = recipe.model_copy(update={"steps": tuple(steps)})
+    with pytest.raises(InvalidRequest) as failure:
+        await prepared(REGISTRY, "ner_opa", recipe=recipe)
+    assert failure.value.code == "recipe.tool_unknown"
+    writer = Mock()
+    app = app_with_git(lambda *_: BranchPrompt("a" * 40, None, None), writer)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.put(
+            "/api/prompt-sets/personal/ner_opa",
+            json={"content": recipe.model_dump_json(exclude={"source"})},
+        )
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "recipe.tool_unknown"
+    writer.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "tool,code",
+    [
+        ("term_search", "pipeline.tool_knowledge"),
+        ("corpus_search", "pipeline.tool_search_scope"),
+    ],
+)
+async def test_later_stage_unavailable_tool_context_rejected_on_prepare(tool, code):
+    from tests.pipeline.fixtures import SOURCE, ontology_context, prepared, EX
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+    from datamodel_workflow.knowledge.config import KnowledgeConfig
+
+    recipe = bundled_recipe("ner_opa", SOURCE)
+    steps = list(recipe.steps)
+    steps[1] = steps[1].model_copy(update={"tools": (tool,)})
+    context = ontology_context()
+    if tool == "corpus_search":
+        context = context.model_copy(
+            update={
+                "knowledge_config": KnowledgeConfig(
+                    modules=(
+                        {
+                            "module_id": "core",
+                            "ontology_iri": EX + "ontology",
+                            "repository": "owner/model",
+                            "path": "core.ttl",
+                            "owned_namespaces": (EX,),
+                        },
+                    )
+                ),
+                "tool_context_budget": 100_000,
+            }
+        )
+    with pytest.raises(InvalidRequest) as failure:
+        await prepared(
+            REGISTRY,
+            "ner_opa",
+            recipe=recipe.model_copy(update={"steps": tuple(steps)}),
+            context=context,
+        )
+    assert failure.value.code == code
+
+
 @pytest.mark.parametrize("producer", ["later", "external.unknown"])
 def test_unknown_or_later_producer_is_rejected(source, registry, producer):
     recipe = Recipe(

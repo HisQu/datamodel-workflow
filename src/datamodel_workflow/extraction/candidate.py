@@ -5,8 +5,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
+from typing import Annotated, Literal
+from pydantic import Field, model_validator
 
 from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.limits import (
+    RunLimits,
+    OutputChoice,
+    resolve_output_choice,
+)
+from datamodel_workflow.corpus.mapping import MappingRecipe
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.knowledge.config import KnowledgeConfig
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
@@ -23,6 +36,71 @@ from datamodel_workflow.validation.identity import (
 from datamodel_workflow.validation.models import ValidationInput
 
 
+class ExtractionExecutionPolicy(FrozenModel):
+    """Reviewed generation and context policy, independent of each source's text."""
+
+    evidence: EvidenceRequirements
+    guidelines: GuidelinesContext
+    limits: RunLimits
+    knowledge_config: KnowledgeConfig | None = None
+    corpus_search_policy: CorpusSearchPolicy | None = None
+    knowledge_mode: Literal["full", "ranked"] = "full"
+    tool_context_budget: int | None = Field(default=None, strict=True, ge=1)
+    temperature: float | None = Field(default=None, allow_inf_nan=False)
+    mapping_recipe: MappingRecipe | None = None
+    mapping_recipe_source: PinnedSource | None = None
+
+    @model_validator(mode="after")
+    def exact_mapping(self) -> ExtractionExecutionPolicy:
+        if (self.mapping_recipe is None) != (self.mapping_recipe_source is None):
+            raise ValueError(
+                "Frozen mapping requires its exact source and parsed recipe"
+            )
+        if (
+            self.mapping_recipe_source is not None
+            and MappingRecipe.model_validate_json(self.mapping_recipe_source.content)
+            != self.mapping_recipe
+        ):
+            raise ValueError("Frozen mapping differs from its pinned source")
+        return self
+
+
+def require_mapping_recipe(policy: ExtractionExecutionPolicy) -> MappingRecipe:
+    """A released mapping may only use the recipe included in its authority."""
+    if policy.mapping_recipe is None:
+        raise InvalidRequest(
+            "The reviewed release has no frozen mapping recipe",
+            code="pipeline.release_mapping",
+        )
+    return policy.mapping_recipe
+
+
+def require_generation_choices(
+    policy: ExtractionExecutionPolicy,
+    output_choice: OutputChoice | None,
+    temperature: float | None,
+) -> tuple[RunLimits, float | None]:
+    limits = policy.limits
+    output = resolve_output_choice(
+        output_choice,
+        max_output_tokens=limits.max_output_tokens,
+        estimated_output_tokens=limits.estimated_output_tokens,
+    )
+    expected = resolve_output_choice(
+        None,
+        max_output_tokens=limits.max_output_tokens,
+        estimated_output_tokens=limits.estimated_output_tokens,
+    )
+    if output != expected or (
+        temperature is not None and temperature != policy.temperature
+    ):
+        raise InvalidRequest(
+            "Generation choices differ from the reviewed release policy",
+            code="pipeline.release_policy",
+        )
+    return limits, policy.temperature
+
+
 @dataclass(frozen=True)
 class ExtractionCandidate:
     contract: ValidationInput
@@ -32,6 +110,9 @@ class ExtractionCandidate:
     model_origin: ArtifactRef | None = None
     recipe_source: PinnedSource | None = None
     recipe_sha256: str | None = None
+    execution_policy: Annotated[
+        ExtractionExecutionPolicy | None, Field(exclude_if=lambda value: value is None)
+    ] = None
 
 
 ExtractionContract = ExtractionCandidate
@@ -49,6 +130,11 @@ def candidate_identity(candidate: ExtractionCandidate) -> str:
             if candidate.recipe_source
             else None,
             "recipe_sha256": candidate.recipe_sha256,
+            **(
+                {"execution_policy": candidate.execution_policy.model_dump(mode="json")}
+                if candidate.execution_policy is not None
+                else {}
+            ),
         }
     )
 
@@ -58,6 +144,7 @@ def prepare_candidate(
     *,
     model_origin: ArtifactRef | None = None,
     recipe_source: PinnedSource | None = None,
+    execution_policy: ExtractionExecutionPolicy | None = None,
 ) -> ExtractionCandidate:
     frozen = deepcopy(contract)
     _validate_contract(frozen)
@@ -70,6 +157,7 @@ def prepare_candidate(
         model_origin,
         recipe_source,
         digest(recipe_source.content) if recipe_source else None,
+        execution_policy,
     )
     from dataclasses import replace
 

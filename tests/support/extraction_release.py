@@ -5,13 +5,22 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import UTC, datetime
+from importlib import resources
 
 from datamodel_workflow.datamodel_snapshots.models import (
     PinnedSource,
     SnapshotManifest,
     git_blob_sha,
 )
-from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.candidate import (
+    prepare_candidate,
+    ExtractionExecutionPolicy,
+)
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from datamodel_workflow.core.limits import RunLimits
+from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.ontology_design.proposals import AssertionRef
+from datamodel_workflow.validation.models import RdfTerm
 from datamodel_workflow.extraction.release import (
     ExtractionRelease,
     PilotMemberEvidence,
@@ -83,7 +92,30 @@ def release_fixture(*, reviewed: bool = False) -> ExtractionRelease:
             shapes_origin="reviewed-pipeline-result",
             shapes_review_revision="shapes-review-1",
         )
-    candidate = prepare_candidate(contract)
+    candidate = prepare_candidate(
+        contract,
+        recipe_source=pinned_release_source(
+            "recipe.yaml",
+            resources.files("datamodel_workflow.generation")
+            .joinpath("prompt_sets/extraction_recipe.yaml")
+            .read_bytes(),
+        ),
+        execution_policy=ExtractionExecutionPolicy(
+            evidence=EvidenceRequirements(
+                required_assertions=(
+                    AssertionRef(
+                        subject_iri=EX + "alice",
+                        predicate_iri=EX + "name",
+                        object=RdfTerm("literal", "Alice"),
+                    ),
+                )
+            ),
+            guidelines=GuidelinesContext(
+                allowed_labels=("Person",), text="#### Label: Person"
+            ),
+            limits=RunLimits(feedback_limit=0, request_token_budget=100_000),
+        ),
+    )
     files = {
         item.path: item.sha256
         for item in (*base.modules, base.shapes, *base.cq_catalogues.values())
@@ -107,6 +139,7 @@ def release_fixture(*, reviewed: bool = False) -> ExtractionRelease:
         owner_id="alice",
         branch="main",
         candidate=candidate,
+        recipe_source=candidate.recipe_source,
         publication=PublicationRelease(
             operation_id="published",
             repository="HisQu/test",
