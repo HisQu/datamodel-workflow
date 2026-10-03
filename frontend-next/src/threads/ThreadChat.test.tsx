@@ -1,0 +1,222 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import ThreadChat from "./ThreadChat";
+import PendingHumanInput from "./PendingHumanInput";
+import ThreadRunControls from "./ThreadRunControls";
+import ThreadContinuation from "./ThreadContinuation";
+import ThreadIntentForm from "./ThreadIntentForm";
+import ResultView from "./ResultView";
+import { continuation, events, nodes, pendingNode, prepared, publicThread, recording, reviewStep, starters, target, thread } from "./threadFixtures.testSupport";
+
+vi.hoisted(() => vi.stubEnv("VITE_API_BASE", "http://localhost"));
+vi.mock("../auth", async () => { const { account } = await import("./threadFixtures.testSupport"); return { useAuth: () => ({ account }) }; });
+
+function mount(view: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{view}</QueryClientProvider>);
+}
+function mockHttp(handler: (request: Request) => Response | Promise<Response>) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => handler(new Request(input, init)));
+}
+function json(payload: unknown, status = 200) { return Response.json(payload, { status }); }
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("ThreadChat recorded state and canonical commands", () => {
+  it("shows actual authors and model recording, without calling a draft accepted", async () => {
+    mockHttp(request => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/runs/thread") return json(thread);
+      if (path.endsWith("/events")) return json(events);
+      if (path.endsWith("/nodes")) return json(nodes);
+      if (path.endsWith("/recording")) return json(recording);
+      if (path === "/api/steps") return json([reviewStep]);
+      throw new Error(`Unexpected request ${request.url}`);
+    });
+    const open = vi.fn();
+    const pipeline = vi.fn();
+    mount(<ThreadChat threadId="thread" onOpenReference={open} onOpenPipeline={pipeline} />);
+    expect(await screen.findByText("A model draft")).toBeInTheDocument();
+    expect(screen.getByText(/recorded-model \(software\)/)).toBeInTheDocument();
+    expect(screen.getByText("owner", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.queryByText("Accepted result")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Recorded conversation (1 messages)"));
+    expect(screen.getByText("Recorded model response")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Open exact version"));
+    expect(open).toHaveBeenCalledWith(target.reference);
+    fireEvent.click(screen.getByText("Open pipeline"));
+    expect(pipeline).toHaveBeenCalledWith("thread");
+  });
+
+  it("posts an explicit review decision with actor and observed revision", async () => {
+    const saved = vi.fn(async () => {});
+    const bodies: unknown[] = [];
+    mockHttp(async request => { expect(new URL(request.url).pathname).toBe("/api/runs/thread/human-input"); bodies.push(await request.json()); return json({ ...thread, revision: 8 }); });
+    mount(<PendingHumanInput thread={thread} node={pendingNode} step={reviewStep} accountId="owner" target={target} onSaved={saved} onRefresh={vi.fn(async () => {})} />);
+    expect(screen.getByRole("button", { name: "Mark reviewed" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Checked the exact draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mark reviewed" }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(bodies).toEqual([{ expected_revision: 7, input: { actor_id: "owner", step_id: "review-model", reason: "Checked the exact draft", payload: { decision: "accept" } } }]);
+    expect(screen.queryByRole("button", { name: "Accept result" })).not.toBeInTheDocument();
+  });
+
+  it("refreshes after CAS conflict and does not advance the reviewer", async () => {
+    const saved = vi.fn(async () => {});
+    const refresh = vi.fn(async () => {});
+    mockHttp(() => json({ detail: { message: "Thread revision changed", code: "revision_conflict" } }, 409));
+    mount(<PendingHumanInput thread={thread} node={pendingNode} step={reviewStep} accountId="owner" onSaved={saved} onRefresh={refresh} />);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Requested correction" } });
+    fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Thread revision changed");
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("does not submit on behalf of another assigned actor", () => {
+    const fetch = mockHttp(() => { throw new Error("No write is authorized"); });
+    mount(<PendingHumanInput thread={thread} node={{ ...pendingNode, awaiting_actor_id: "another-owner" }} step={reviewStep} accountId="owner" onSaved={vi.fn(async () => {})} onRefresh={vi.fn(async () => {})} />);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "A reason" } });
+    expect(screen.getByRole("button", { name: "Mark reviewed" })).toBeDisabled();
+    expect(screen.getByText("This step is waiting for its assigned reviewer.")).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("accepts only through the acceptance node with an operation identity", async () => {
+    const saved = vi.fn(async () => {});
+    let body: unknown;
+    mockHttp(async request => { body = await request.json(); return json({ ...thread, revision: 8 }); });
+    mount(<PendingHumanInput thread={thread} node={{ ...pendingNode, id: "accept-model", kind: "accept", output_type: "accepted" }} step={{ ...reviewStep, kind: "accept", output: "accepted" }} accountId="owner" onSaved={saved} onRefresh={vi.fn(async () => {})} />);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Accept this checked version" } });
+    fireEvent.click(screen.getByRole("button", { name: "Accept result" }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(body).toEqual({ expected_revision: 7, input: { actor_id: "owner", step_id: "accept-model", reason: "Accept this checked version", payload: { operation_id: expect.any(String) } } });
+  });
+
+  it("loads subsequent event history using the server sequence cursor", async () => {
+    const cursors: string[] = [];
+    mockHttp(request => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/runs/thread") return json({ ...thread, status: "draft", prepared: null });
+      if (url.pathname === "/api/steps") return json([reviewStep]);
+      if (url.pathname.endsWith("/events")) {
+        cursors.push(url.searchParams.get("after_sequence") ?? "");
+        return json(url.searchParams.get("after_sequence") === "0" ? { ...events, next_sequence: 1 } : { ...events, items: [{ _id: "note", item_id: "note", sequence: 7, thread_id: "thread", type: "user_message", body: { text: "Later recorded note" } }], next_sequence: 7 });
+      }
+      throw new Error(`Unexpected request ${request.url}`);
+    });
+    mount(<ThreadChat threadId="thread" onOpenReference={vi.fn()} onOpenPipeline={vi.fn()} />);
+    fireEvent.click(await screen.findByText("Load more recorded events"));
+    expect(await screen.findByText("Later recorded note")).toBeInTheDocument();
+    expect(cursors).toEqual(["0", "1"]);
+    expect(screen.queryByText("Load more recorded events")).not.toBeInTheDocument();
+  });
+
+  it("submits plain authored edit payload for server encoding, without generated provenance", async () => {
+    const saved = vi.fn(async () => {});
+    let body: unknown;
+    mockHttp(async request => { body = await request.json(); return json({ ...thread, revision: 8 }); });
+    mount(<PendingHumanInput thread={thread} node={{ ...pendingNode, id: "edit-model", kind: "edit", output_type: "edit" }} step={{ ...reviewStep, kind: "edit", output: "edit" }} accountId="owner" target={target} onSaved={saved} onRefresh={vi.fn(async () => {})} />);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Corrected the model" } });
+    fireEvent.change(screen.getByLabelText("Authored result"), { target: { value: JSON.stringify({ ...target.payload, summary: "Corrected draft" }) } });
+    fireEvent.click(screen.getByText("Submit edit for checking"));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(body).toEqual({ expected_revision: 7, input: { actor_id: "owner", step_id: "edit-model", reason: "Corrected the model", payload: { ...target.payload, summary: "Corrected draft" } } });
+  });
+
+  it("runs only the previewed command with its frozen input hash", async () => {
+    const saved = vi.fn(async () => {});
+    const requests: { path: string; body: unknown }[] = [];
+    mockHttp(async request => { const path = new URL(request.url).pathname; requests.push({ path, body: await request.json() }); return json(path === "/api/runs/preview" ? prepared : { ...thread, status: "queued", revision: 8 }); });
+    mount(<ThreadRunControls thread={{ ...thread, status: "draft" }} onSaved={saved} />);
+    expect(screen.getByText("Run previewed pipeline")).toBeDisabled();
+    fireEvent.click(screen.getByText("Preview run"));
+    await waitFor(() => expect(screen.getByText("Run previewed pipeline")).toBeEnabled());
+    fireEvent.click(screen.getByText("Run previewed pipeline"));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(requests).toEqual([
+      { path: "/api/runs/preview", body: { thread_id: "thread", expected_revision: 7, recipe_id: "model-review", document_ids: ["doc"] } },
+      { path: "/api/runs", body: { thread_id: "thread", expected_revision: 7, recipe_id: "model-review", document_ids: ["doc"], expected_prepared_sha256: "input" } },
+    ]);
+  });
+
+  it("saves a note with operation identity and never starts a model run", async () => {
+    const saved = vi.fn(async () => {});
+    const requests: { path: string; body: unknown }[] = [];
+    mockHttp(async request => { requests.push({ path: new URL(request.url).pathname, body: await request.json() }); return json(publicThread); });
+    mount(<ThreadContinuation thread={thread} accountId="owner" onSaved={saved} onOpenReference={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Note for this thread"), { target: { value: "Carry this correction" } });
+    fireEvent.click(screen.getByText("Save note"));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(requests).toEqual([{ path: "/api/threads/thread/messages", body: { expected_revision: 7, message_id: expect.any(String), text: "Carry this correction" } }]);
+  });
+
+  it("retries an unchanged note with the same operation identity", async () => {
+    const saved = vi.fn(async () => {});
+    const bodies: unknown[] = [];
+    mockHttp(async request => { bodies.push(await request.json()); return bodies.length === 1 ? json({ detail: "Transient save failure" }, 503) : json(publicThread); });
+    mount(<ThreadContinuation thread={thread} accountId="owner" onSaved={saved} onOpenReference={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Note for this thread"), { target: { value: "Retain this note" } });
+    fireEvent.click(screen.getByText("Save note"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Transient save failure");
+    fireEvent.click(screen.getByText("Save note"));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]).toEqual(bodies[0]);
+  });
+
+  it("creates an explicit recipe intent without task aliases", async () => {
+    let body: unknown;
+    mockHttp(async request => { expect(new URL(request.url).pathname).toBe("/api/threads"); body = await request.json(); return json(publicThread); });
+    const created = vi.fn();
+    mount(<ThreadIntentForm recipeId="model-review" branch="work" documentIds={["doc"]} onCreated={created} />);
+    fireEvent.change(screen.getByLabelText("Intent"), { target: { value: "Review this source" } });
+    fireEvent.click(screen.getByText("Create thread"));
+    await waitFor(() => expect(created).toHaveBeenCalledWith("thread"));
+    expect(body).toEqual({ thread_id: expect.any(String), recipe_id: "model-review", branch: "work", document_ids: ["doc"], intent: "Review this source" });
+  });
+
+  it("selects a real starter when no recipe was supplied", async () => {
+    const created = vi.fn();
+    let body: unknown;
+    mockHttp(async request => {
+      if (request.method === "GET") { expect(new URL(request.url).pathname).toBe("/api/pipelines/starters"); return json(starters); }
+      body = await request.json(); return json(publicThread);
+    });
+    mount(<ThreadIntentForm branch="main" documentIds={[]} onCreated={created} />);
+    await screen.findByRole("option", { name: "Model review" });
+    fireEvent.change(screen.getByLabelText("Pipeline"), { target: { value: "model-review" } });
+    fireEvent.change(screen.getByLabelText("Intent"), { target: { value: "Investigate a model" } });
+    fireEvent.click(screen.getByText("Create thread"));
+    await waitFor(() => expect(created).toHaveBeenCalledWith("thread"));
+    expect(body).toMatchObject({ recipe_id: "model-review", intent: "Investigate a model", document_ids: [] });
+  });
+
+  it("continues in a new thread using the observed revision without posting approvals", async () => {
+    const saved = vi.fn(async () => {});
+    const open = vi.fn();
+    const requests: { path: string; body: unknown }[] = [];
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (request.method === "GET") return json(continuation);
+      requests.push({ path, body: await request.json() }); return json({ ...publicThread, _id: "new-thread" });
+    });
+    mount(<ThreadContinuation thread={{ ...thread, status: "complete" }} accountId="owner" onSaved={saved} onOpenReference={vi.fn()} onOpenThread={open} />);
+    fireEvent.click(screen.getByText("Continue with recorded state"));
+    expect(await screen.findByText("Carry the correction")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Continue in a new thread"));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(requests).toEqual([{ path: "/api/threads/thread/continue-in-new-thread", body: { expected_revision: 7, new_thread_id: expect.any(String) } }]);
+    fireEvent.click(screen.getByText("Open continuation thread"));
+    expect(open).toHaveBeenCalledWith("new-thread");
+  });
+
+  it("renders nested annotation groups and keeps reviewed distinct from acceptance", () => {
+    const { rerender } = render(<ResultView result={{ ...target, reference: { ...target.reference, kind: "annotations" }, payload: { header: [{ type: "Person", value: "Ada" }], subentries: [[{ type: "Place", value: "Berlin" }]] } }} onOpenReference={vi.fn()} />);
+    expect(screen.getByText("Ada")).toBeInTheDocument();
+    expect(screen.getByText("Berlin")).toBeInTheDocument();
+    rerender(<ResultView result={{ ...target, reference: { ...target.reference, kind: "decision" }, payload: { decision: "accept", reason: "Reviewed only", target: target.reference } }} onOpenReference={vi.fn()} />);
+    expect(screen.getByText("Reviewed")).toBeInTheDocument();
+    expect(screen.queryByText("Accepted result")).not.toBeInTheDocument();
+  });
+});

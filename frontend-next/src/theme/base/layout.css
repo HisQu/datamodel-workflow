@@ -1,0 +1,157 @@
+.app-topbar {
+  background: var(--app-topbar-bg);
+  color: var(--app-text-inverse);
+}
+
+.app-topbar-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--app-topbar-control-height);
+  border-radius: var(--app-radius-md);
+  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
+  color: var(--app-text-inverse);
+  transition: background var(--app-transition);
+}
+
+.app-topbar-action:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 22%, transparent);
+}
+
+.app-topbar-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  padding: calc(var(--app-space-1) - 1px) var(--app-space-2);
+  font-size: var(--app-font-size-sm);
+  line-height: 1;
+}
+
+.app-topbar-nav-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app-topbar-nav-button:disabled:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
+}
+
+.app-topbar-nav-button-active {
+  background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+  box-shadow: inset 0 0 0 var(--app-border-width) color-mix(in srgb, var(--app-text-inverse) 26%, transparent);
+}
+
+.app-topbar-nav-button-active:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
+}
+
+.app-topbar-view-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--app-topbar-control-height);
+  overflow: hidden;
+  border-radius: var(--app-radius-md);
+  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
+  padding: 2px;
+}
+
+.app-topbar-view-button {
+  min-height: calc(var(--app-topbar-control-height) - 4px);
+  border-radius: calc(var(--app-radius-md) - 2px);
+  background: transparent;
+  color: var(--app-text-inverse);
+  transition: background var(--app-transition);
+}
+
+.app-topbar-view-button:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
+}
+
+.app-topbar-view-button.app-topbar-nav-button-active {
+  background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+}
+
+.app-topbar-view-button.app-topbar-nav-button-active:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
+}
+
+.app-topbar-select {
+  min-height: var(--app-topbar-control-height);
+  border: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 35%, transparent);
+  background: color-mix(in srgb, var(--app-surface-elevated) 30%, transparent);
+  color: var(--app-text-inverse);
+  padding: calc(var(--app-space-1) - 1px) var(--app-space-2);
+  line-height: 1;
+  font-size: var(--app-font-size-sm);
+  border-radius: var(--app-radius-sm);
+}
+
+.app-topbar-select option {
+  color: var(--app-text);
+  background: var(--app-surface);
+}
+
+.app-topbar-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.app-topbar-control .app-topbar-select {
+  min-width: 5.5rem;
+}
+
+.app-sidebar {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.app-main {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+.app-link {
+  color: var(--app-accent);
+}
+
+.app-link:hover {
+  color: var(--app-accent-hover);
+}
+
+.app-page-container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.app-auth-shell {
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.app-auth-panel-width {
+  width: 100%;
+  max-width: 26.1875rem;
+}
+
+.app-auth-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  margin-inline: auto;
+  margin-bottom: 1rem;
+}
+
+.app-auth-panel-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}

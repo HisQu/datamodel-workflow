@@ -1,0 +1,15 @@
+.thread-chat { display: grid; gap: 1rem; padding: 1rem; min-width: 0; }
+.thread-chat-heading, .thread-history-item header, .thread-checkpoint header { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.thread-chat h2 { margin: 0; font-size: 1.2rem; }
+.thread-history-item, .thread-checkpoint, .thread-human-input, .thread-run-controls, .thread-continuation { padding: .85rem; border: 1px solid var(--border-color, #ccc); border-radius: .4rem; margin-block: .5rem; }
+.thread-chat label { display: grid; gap: .4rem; margin-block: .75rem; }
+.thread-chat textarea { min-height: 5rem; padding: .6rem; width: 100%; box-sizing: border-box; color: inherit; background: var(--surface-color, transparent); border: 1px solid var(--border-color, #aaa); border-radius: .3rem; }
+.thread-chat pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30rem; overflow: auto; }
+.thread-chat time { font-size: .85rem; }
+.thread-message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.thread-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .7rem; }
+.thread-result-editor { font-family: monospace; min-height: 12rem !important; }
+.thread-reference { display: inline-block; margin: .3rem; overflow-wrap: anywhere; }
+.thread-run-strip ol { display: flex; gap: 1rem; list-style: none; padding: 0; flex-wrap: wrap; }
+.thread-run-strip li { border-left: 3px solid var(--border-color, #aaa); padding-left: .6rem; }
+.thread-chat summary { cursor: pointer; }

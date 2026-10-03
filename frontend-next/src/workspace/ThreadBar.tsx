@@ -1,0 +1,106 @@
+import { Suspense, lazy, useDeferredValue, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, requireData } from "../api/client";
+import { useAuth } from "../auth";
+import { moveThread } from "./navigation";
+import { usePreferences } from "./usePreferences";
+import type { components } from "../api/schema.generated";
+
+const ThreadChat = lazy(() => import("../threads/ThreadChat"));
+type Schema = components["schemas"];
+type Thread = Schema["PublicThreadView"];
+export type OpenReference = Schema["DocumentRef"] | Schema["ArtifactRef"];
+
+function badge(thread: Thread): { symbol: string; className: string } {
+  switch (thread.status) {
+    case "accepted": return { symbol: "✓", className: "success" };
+    case "queued": case "running": return { symbol: "●", className: "working" };
+    case "needs_review": case "needs_input": return { symbol: "●", className: "attention" };
+    case "failed": return { symbol: "!", className: "error" };
+    default: return { symbol: "✓", className: "muted" };
+  }
+}
+
+export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew }: {
+  projectId: string; branch: string; active?: string;
+  onSelect: (id?: string) => void; onOpenReference: (reference: OpenReference) => void;
+  onOpenPipeline: (id: string) => void; onNew: () => void;
+}) {
+  const { account } = useAuth();
+  const { current, save } = usePreferences(projectId);
+  const [search, setSearch] = useState("");
+  const [recipe, setRecipe] = useState("");
+  const deferred = useDeferredValue(search);
+  const preferences = current.data?.preferences;
+  const sort = preferences?.thread_sort ?? "date";
+  const threads = useQuery({
+    queryKey: ["threads", account?.id, projectId, branch, deferred, recipe, sort],
+    queryFn: async ({ signal }) => requireData(await api.GET("/api/threads", {
+      params: { query: { branch, search: deferred || undefined, recipe_id: recipe || undefined, sort, limit: 200 } }, signal,
+    })), refetchInterval: 5000,
+  });
+  const starters = useQuery({ queryKey: ["pipeline-starters", branch],
+    queryFn: async () => requireData(await api.GET("/api/pipelines/starters")) });
+  const items = threads.data ?? [];
+  function select(thread: Thread) {
+    onSelect(thread._id);
+    if (preferences && !save.isPending) save.mutate({ ...preferences,
+      read_revisions: { ...preferences.read_revisions, [thread._id]: thread.revision } });
+  }
+  function next() {
+    const pending = items.filter(thread => thread.status === "needs_review" || thread.status === "needs_input");
+    const position = pending.findIndex(thread => thread._id === active);
+    const following = pending[position + 1] ?? pending[0];
+    if (following) select(following);
+  }
+  function keyboard(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.target instanceof HTMLElement && (event.target.matches("input,textarea,select") || event.target.isContentEditable)) return;
+    if (event.key !== "j" && event.key !== "k") return;
+    event.preventDefault();
+    const index = items.findIndex(thread => thread._id === active);
+    const item = items[Math.max(0, Math.min(items.length - 1, index + (event.key === "j" ? 1 : -1)))];
+    if (item) select(item);
+  }
+  return <aside className={`thread-bar ${active ? "thread-open" : ""}`} aria-label="Threads" onKeyDown={keyboard}>
+    <header><h2>Threads</h2><button onClick={onNew}>+</button>{active && <button aria-label="Back to thread list" onClick={() => onSelect()}>×</button>}</header>
+    {active ? <div className="thread-conversation">
+      <nav className="thread-rail" aria-label="Other threads">{items.map(thread => {
+        const status = badge(thread);
+        return <button key={thread._id} title={`${thread.name ?? thread.intent_preview ?? thread._id} · ${thread.status}`}
+          aria-label={`Open ${thread.name ?? thread._id}`} aria-current={thread._id === active ? "true" : undefined}
+          className={`status-${status.className}`} onClick={() => select(thread)}>{status.symbol}</button>;
+      })}</nav>
+      <Suspense fallback={<p>Loading thread…</p>}><ThreadChat threadId={active} onOpenReference={onOpenReference}
+        onOpenPipeline={onOpenPipeline} onDecision={next} /></Suspense>
+    </div> : <>
+      <input className="app-input" aria-label="Search threads" placeholder="Search threads" value={search} onChange={event => setSearch(event.target.value)} />
+      <div className="thread-filters">
+        <select className="app-input" aria-label="Thread order" value={sort} disabled={!preferences || save.isPending}
+          onChange={event => { if (preferences) save.mutate({ ...preferences, thread_sort: event.target.value as NonNullable<typeof preferences.thread_sort> }); }}>
+          <option value="date">Recent</option><option value="name">Name</option><option value="manual">My order</option>
+        </select>
+        <select className="app-input" aria-label="Filter by pipeline" value={recipe} onChange={event => setRecipe(event.target.value)}>
+          <option value="">All pipelines</option>{starters.data?.items.map(item => <option key={item.recipe_id} value={item.recipe_id}>{item.name}</option>)}
+        </select>
+      </div>
+      {threads.error && <p role="alert">{threads.error.message}</p>}
+      {save.error && <p role="alert">{save.error.message}</p>}
+      {items.map(thread => {
+        const status = badge(thread);
+        return <button key={thread._id} className="thread-row" draggable={sort === "manual" && !save.isPending}
+          onDragStart={event => event.dataTransfer.setData("text/plain", thread._id)}
+          onDragOver={event => { if (sort === "manual") event.preventDefault(); }}
+          onDrop={event => {
+            event.preventDefault(); const id = event.dataTransfer.getData("text/plain");
+            if (!preferences || save.isPending || !items.some(item => item._id === id)) return;
+            const order = [...new Set([...(preferences.thread_order ?? []), ...items.map(item => item._id)])];
+            save.mutate({ ...preferences, thread_order: moveThread(order, id, thread._id) });
+          }} onClick={() => select(thread)}>
+          <span className={`status-symbol status-${status.className}`} title={thread.status}>{status.symbol}</span>
+          <span><strong>{thread.name ?? thread.intent_preview ?? thread._id}</strong><small>{thread.recipe_id ?? "Pipeline"}</small></span>
+          {thread.unread && <span className="unread" aria-label="Unread">●</span>}
+        </button>;
+      })}
+    </>}
+  </aside>;
+}
