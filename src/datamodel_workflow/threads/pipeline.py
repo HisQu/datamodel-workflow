@@ -24,6 +24,7 @@ from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.generation.context import WorkflowContextChoice
 
 
 class PreparationBlobs(Protocol):
@@ -64,6 +65,9 @@ class ContinuationContext(FrozenModel):
     """Frozen instructions and explicitly bound results; history stays untouched."""
 
     intent: str
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
     results: dict[str, ArtifactRef] = Field(default_factory=dict)
     reports: dict[str, StageReport] = Field(default_factory=dict)
@@ -115,6 +119,9 @@ class ThreadOperation(FrozenModel):
 class CreatedBody(FrozenModel):
     type: Literal["created"] = "created"
     recipe_id: str
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     recipe_source: PromptSource | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -178,6 +185,9 @@ class RecipeThread(ThreadScope):
     thread_id: str
     branch: str
     recipe_id: str
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     recipe_source: PromptSource | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -220,6 +230,7 @@ def new_thread(
         branch=body.branch,
         recipe_id=body.recipe_id,
         recipe_source=body.recipe_source,
+        context_choice=body.context_choice,
         revision=1,
         status="draft",
         documents=body.documents,
@@ -250,6 +261,9 @@ def linked_thread(
         thread_id=body.new_thread_id,
         branch=parent.branch,
         recipe_id=recipe_id,
+        context_choice=body.context.context_choice
+        if isinstance(body, ContinuedBody) and body.context is not None
+        else parent.context_choice,
         recipe_source=body.recipe_source
         if isinstance(body, SentToDesignBody)
         else parent.recipe_source,
@@ -322,6 +336,9 @@ def continuation_context(
     )
     return ContinuationContext(
         intent=intent,
+        context_choice=prepared.context_choice
+        if prepared is not None and prepared.context_choice is not None
+        else thread.context_choice,
         input_references=references,
         results=results,
         reports=reports,
@@ -572,6 +589,7 @@ class PipelineService:
         document_ids: tuple[str, ...],
         intent: str,
         recipe_source: PromptSource | None = None,
+        context_choice: WorkflowContextChoice | None = None,
     ) -> RecipeThread:
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = new_thread(
@@ -580,6 +598,7 @@ class PipelineService:
             CreatedBody(
                 recipe_id=recipe_id,
                 recipe_source=recipe_source,
+                context_choice=context_choice,
                 branch=branch,
                 documents=(),
                 intent=intent,

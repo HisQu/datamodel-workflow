@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
+from datamodel_workflow.extraction.release import AUTHORITY_KINDS, decode_authority
 from datamodel_workflow.datamodel.design.candidate import candidate_artifacts
 from datamodel_workflow.datamodel.design.model_checks import (
     CandidateSourceTree,
@@ -38,10 +38,8 @@ def parse(raw: str, frame: StepFrame) -> tuple[BaseModel | None, tuple[Issue, ..
 
 def model_contract(frame: StepFrame, port: str = "model") -> ValidationInput:
     """Use the bound authority's exact bytes, never an unrelated context model."""
-    if frame.inputs[port].reference.kind == "release":
-        release = frame.value(port, ExtractionRelease)
-        verify_release(release)
-        return release.candidate.contract
+    if frame.inputs[port].reference.kind in AUTHORITY_KINDS:
+        return decode_authority(frame.inputs[port].payload).candidate.contract
     context = ontology(frame)
     base = context.base
     artifacts = frame.services.bounded_executor(
@@ -153,7 +151,7 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
 SPEC = StepSpec(
     "extract",
     "ai",
-    {"model": InputPort(("model", "release"), True)},
+    {"model": InputPort(("model", *AUTHORITY_KINDS), True)},
     ("sources", "ontology", "policy", "instruction", "examples", "guidelines"),
     ResultCodec("extraction", ExtractionProposal, "urn:dmw:Extraction"),
     check,

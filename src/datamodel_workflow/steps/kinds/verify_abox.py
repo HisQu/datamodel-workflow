@@ -18,6 +18,7 @@ from datamodel_workflow.datamodel.design.verification import (
     VerificationBindings,
 )
 from datamodel_workflow.extraction.models import ExtractionProposal
+from datamodel_workflow.extraction.release import AUTHORITY_KINDS
 from datamodel_workflow.datamodel.validation.checker import run_check
 from datamodel_workflow.datamodel.validation.models import DatasetCheckReport, RdfInput
 from datamodel_workflow.datamodel.validation.check_outcome import (
@@ -43,7 +44,10 @@ async def produce(frame: StepFrame) -> BaseModel:
     if abox_result.reference.kind == "extraction":
         if frame.inputs["tbox"].reference != frame.inputs[
             "shacl"
-        ].reference or frame.inputs["tbox"].reference.kind not in ("release", "model"):
+        ].reference or frame.inputs["tbox"].reference.kind not in (
+            "model",
+            *AUTHORITY_KINDS,
+        ):
             raise InvalidRequest(
                 "extraction verification needs the same exact model for TBox and shapes",
                 code="pipeline.verification_model",
@@ -134,9 +138,9 @@ SPEC = StepSpec(
     "verify_abox",
     "computed",
     {
-        "tbox": InputPort(("tbox", "release", "model"), True),
+        "tbox": InputPort(("tbox", "model", *AUTHORITY_KINDS), True),
         "abox": InputPort(("abox", "extraction"), True),
-        "shacl": InputPort(("shacl", "release", "model"), True),
+        "shacl": InputPort(("shacl", "model", *AUTHORITY_KINDS), True),
     },
     ("ontology",),
     ResultCodec("verification", VerificationResult, "urn:dmw:Verification"),

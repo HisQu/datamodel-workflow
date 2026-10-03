@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from dataclasses import dataclass, replace
 from gta.completion import Message, estimate_tokens
 from collections.abc import Mapping
@@ -22,7 +21,11 @@ from datamodel_workflow.datamodel.snapshots.models import (
 )
 from datamodel_workflow.runtime.snapshots import snapshot_resolver
 from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
-from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
+from datamodel_workflow.extraction.release import (
+    ExtractionAuthority,
+    AUTHORITY_KINDS,
+    decode_authority,
+)
 from datamodel_workflow.extraction.candidate import (
     ExtractionExecutionPolicy,
     require_mapping_recipe,
@@ -42,7 +45,6 @@ from datamodel_workflow.pipeline.context import ContextProvider, ContextRequest
 from datamodel_workflow.pipeline.context_data import (
     guidelines_context,
     resolve_ontology_part,
-    sources_context,
 )
 from datamodel_workflow.steps.kinds.context import (
     InstructionContext,
@@ -57,6 +59,7 @@ from datamodel_workflow.datamodel.validation.models import (
 from datamodel_workflow.datamodel.validation.identity import report_identity
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from .bounded_execution import run_bounded
+from .pipeline_materials import FrozenMaterialContext
 
 
 Base = tuple[ValidationInput, SnapshotManifest, tuple[RdfInput, ...], str]
@@ -98,24 +101,23 @@ class _OntologyProvider:
         return ontology.model_copy(update={"parts": parts}).model_dump(mode="json")
 
 
-def selected_release(
+def selected_authority(
     scope: ThreadScope, bound_inputs: Mapping[str, StepResult]
-) -> ExtractionRelease | None:
-    """A bound release fixes the frozen model; the result type, not the name, decides."""
-    releases = [
-        ExtractionRelease.model_validate_json(json.dumps(result.payload))
+) -> ExtractionAuthority | None:
+    """A bound authority fixes the frozen model independently of its recipe alias."""
+    authorities = [
+        decode_authority(result.payload)
         for result in bound_inputs.values()
-        if result.reference.kind == "release"
+        if result.reference.kind in AUTHORITY_KINDS
     ]
-    if not releases:
+    if not authorities:
         return None
-    if len({release.release_sha256 for release in releases}) != 1:
+    if any(value != authorities[0] for value in authorities[1:]):
         raise InvalidRequest(
             "Inputs name different extraction releases",
             code="pipeline.release_conflict",
         )
-    release = releases[0]
-    verify_release(release)
+    release = authorities[0]
     if release.project_id != scope.project_id or release.owner_id != scope.owner_id:
         raise InvalidRequest(
             "Release is outside the run scope", code="pipeline.release_scope"
@@ -123,7 +125,7 @@ def selected_release(
     return release
 
 
-def _released_base(release: ExtractionRelease) -> Base:
+def _authority_base(release: ExtractionAuthority) -> Base:
     base = release.candidate.contract
     if base.manifest_json is None:
         raise InvalidRequest(
@@ -301,7 +303,7 @@ async def build_context(
     bound_inputs: Mapping[str, StepResult] | None = None,
     branch: str = "main",
     instruction: InstructionContext | None = None,
-    release: ExtractionRelease | None = None,
+    release: ExtractionAuthority | None = None,
     validation_policy: ValidationPolicy | None = None,
 ) -> tuple[DatamodelSnapshotRef, Mapping[str, ContextProvider]]:
     """Resolve one snapshot, then provide only explicitly requested context slices."""
@@ -310,7 +312,7 @@ async def build_context(
             "Sources are outside the configured project", code="pipeline.source_scope"
         )
     resolver = snapshot_resolver(get_snapshot_source())
-    release = release or selected_release(scope, bound_inputs or {})
+    release = release or selected_authority(scope, bound_inputs or {})
     execution_policy = release.candidate.execution_policy if release else None
     if release is not None:
         if execution_policy is None:
@@ -318,7 +320,7 @@ async def build_context(
                 "Release has no reviewed execution policy",
                 code="pipeline.release_policy",
             )
-        base, manifest, shape_modules, guidelines = _released_base(release)
+        base, manifest, shape_modules, guidelines = _authority_base(release)
     else:
         base, manifest, shape_modules, guidelines = await _catalog_base(
             settings, resolver
@@ -352,13 +354,9 @@ async def build_context(
     )
     frozen_instruction = instruction or InstructionContext(intent=intent)
 
-    async def sources(request: ContextRequest) -> JsonValue:
-        from .inputs import load_reference_materials
-
-        materials = await load_reference_materials(
-            request.materials, request.documents, request.scope, settings
-        )
-        return sources_context(request.documents, materials).model_dump(mode="json")
+    materials = FrozenMaterialContext(
+        settings, scope, documents, context_choice.materials if context_choice else None
+    )
 
     async def guidelines_provider(request: ContextRequest) -> JsonValue:
         return guideline_context.model_dump(mode="json")
@@ -368,18 +366,6 @@ async def build_context(
 
     async def policy_provider(request: ContextRequest) -> JsonValue:
         return policy.model_dump(mode="json")
-
-    async def materials_provider(request: ContextRequest) -> JsonValue:
-        from .inputs import load_reference_materials
-
-        material_documents = await load_reference_materials(
-            request.materials, request.documents, request.scope, settings
-        )
-        return {
-            "documents": [
-                document.model_dump(mode="json") for document in material_documents
-            ]
-        }
 
     async def mapping_provider(request: ContextRequest) -> JsonValue:
         if execution_policy is not None:
@@ -418,12 +404,12 @@ async def build_context(
         commit_sha=target.tbox.commit_sha, closure_sha256=base.closure_sha256
     )
     return snapshot, {
-        "sources": sources,
+        "sources": materials.sources,
         "ontology": _OntologyProvider(ontology, manifest),
         "guidelines": guidelines_provider,
         "instruction": instruction_provider,
         "policy": policy_provider,
-        "materials": materials_provider,
+        "materials": materials.materials,
         "mapping": mapping_provider,
         "examples": examples_provider,
     }

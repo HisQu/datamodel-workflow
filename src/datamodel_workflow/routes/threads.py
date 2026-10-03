@@ -187,6 +187,7 @@ def create_thread_router(
                     branch=body.branch,
                     recipe_id=body.recipe_id or BUILTIN_RECIPES[body.task],
                     recipe_source=body.recipe_source,
+                    context_choice=body.context_choice,
                     document_ids=tuple(body.document_ids),
                     intent=body.intent,
                 ),

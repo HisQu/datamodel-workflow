@@ -6,6 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from datamodel_workflow.knowledge.examples import ExampleSlot
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.generation.context import WorkflowContextChoice
+from datamodel_workflow.generation.prompts import PromptMessage
+from datamodel_workflow.pipeline.context import ContextRequest
 from datamodel_workflow.pipeline.models import RecipeStep
 from datamodel_workflow.runtime import pipeline_examples
 from datamodel_workflow.runtime.bounded_execution import run_bounded
@@ -16,6 +20,8 @@ from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import StepServices
 from tests.pipeline.fixtures import Database, prepared, scripted_service
 from tests.support.accepted_examples import (
+    SETTINGS,
+    SNAPSHOT,
     SCOPE,
     Selection,
     accepted,
@@ -25,6 +31,73 @@ from tests.support.accepted_examples import (
 from tests.support.knowledge import frozen_guidelines
 from tests.support.pipeline_access import Access
 from tests.support.pipeline_recording import execute_recorded
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("named", [False, True])
+async def test_zero_examples_freeze_disabled_groups_without_database_or_index(
+    monkeypatch, named
+):
+    from MongoDBAPI import database_connector
+
+    database = AsyncMock(side_effect=AssertionError("zero examples need no database"))
+    ranker = AsyncMock(side_effect=AssertionError("zero examples need no index"))
+    monkeypatch.setattr(database_connector, "get_db", database)
+    monkeypatch.setattr(pipeline_examples, "_ranker", ranker)
+    alias = "disabled" if named else "annotations"
+    request = ContextRequest(
+        RecipeStep(
+            id="annotate",
+            kind="annotate",
+            messages=(PromptMessage(role="user", template=f"{{examples.{alias}}}"),),
+            example_slots={alias: ExampleSlot(result_type="annotations", max_count=0)}
+            if named
+            else {},
+        ),
+        (source_document(reference("query"), ("Alice",)),),
+        SCOPE,
+        SNAPSHOT,
+        {},
+    )
+    guidelines = frozen_guidelines()
+    value = await pipeline_examples.load_example_context(
+        SETTINGS,
+        request,
+        branch="main",
+        context_choice=WorkflowContextChoice(example_count=0),
+        guidelines=guidelines,
+    )
+    group = value["groups"][0]
+    assert group["result_type"] == "annotations"
+    assert group["requested_count"] == 0
+    assert group["examples"] == []
+    assert group["selection_reason"] == "examples_disabled"
+    assert group["selection_warnings"] == []
+    if named:
+        assert group["slot_id"] == alias
+        assert group["ontology_revision_sha256"] == SNAPSHOT.closure_sha256
+        assert group["guideline_revision_sha256"] == guidelines.revision_sha256
+        changed = request.step.model_copy(
+            update={
+                "example_slots": {
+                    alias: ExampleSlot(
+                        result_type="annotations",
+                        max_count=0,
+                        guideline_revision="a" * 64,
+                    )
+                }
+            }
+        )
+        with pytest.raises(InvalidRequest) as rejected:
+            await pipeline_examples.load_example_context(
+                SETTINGS,
+                ContextRequest(changed, request.documents, SCOPE, SNAPSHOT, {}),
+                branch="main",
+                guidelines=guidelines,
+            )
+        assert rejected.value.code == "pipeline.example_guideline_revision"
+    database.assert_not_awaited()
+    ranker.assert_not_awaited()
 
 
 @pytest.mark.asyncio

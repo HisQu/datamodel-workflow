@@ -1803,6 +1803,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/results/model-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review */
+        post: operations["review_api_results_model_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/results/read": {
         parameters: {
             query?: never;
@@ -4266,6 +4283,7 @@ export interface components {
          * @description Frozen instructions and explicitly bound results; history stays untouched.
          */
         ContinuationContext: {
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
             /**
              * Decisions
              * @default []
@@ -4816,6 +4834,7 @@ export interface components {
         CreatedBody: {
             /** Branch */
             branch: string;
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
             /** Documents */
             documents: components["schemas"]["DocumentRef"][];
             /** Intent */
@@ -6630,6 +6649,24 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** Message */
+        Message: {
+            /** Content */
+            content?: string | null;
+            provider_state?: components["schemas"]["SessionState"] | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "system" | "developer" | "user" | "assistant" | "tool";
+            /** Tool Call Id */
+            tool_call_id?: string | null;
+            /**
+             * Tool Calls
+             * @default []
+             */
+            tool_calls?: components["schemas"]["ToolCall"][];
+        };
         /** MessageBody */
         MessageBody: {
             /** Message Id */
@@ -6803,6 +6840,118 @@ export interface components {
             error?: string | null;
             /** Status */
             status: string;
+        };
+        /** ModelReviewComparison */
+        ModelReviewComparison: {
+            acceptance: components["schemas"]["AcceptedRecord"] | null;
+            /**
+             * Authority
+             * @enum {string}
+             */
+            authority: "accepted_result" | "draft_comparison";
+            proposal: components["schemas"]["ModelProposal"];
+            reference: components["schemas"]["ArtifactRef"];
+        };
+        /** ModelReviewFile */
+        ModelReviewFile: {
+            /** After Content */
+            after_content: string;
+            /** After Sha256 */
+            after_sha256: string;
+            /** Before Content */
+            before_content: string | null;
+            /** Before Sha256 */
+            before_sha256: string | null;
+            /** Editable */
+            editable: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tbox" | "shapes";
+            /** Path */
+            path: string;
+        };
+        /** ModelReviewGraph */
+        ModelReviewGraph: {
+            /** Content */
+            content: string;
+            entities: components["schemas"]["OntologyViewerEntities"];
+            /** Sha256 */
+            sha256: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ModelReviewPlan */
+        ModelReviewPlan: {
+            proposal: components["schemas"]["PlanProposal"];
+            reference: components["schemas"]["ArtifactRef"];
+        };
+        /** ModelReviewReady */
+        ModelReviewReady: {
+            /** Base Cqs */
+            base_cqs: components["schemas"]["CompetencyQuestion"][];
+            check_evidence: components["schemas"]["CheckEvidence"] | null;
+            comparison: components["schemas"]["ModelReviewComparison"] | null;
+            /** Files */
+            files: components["schemas"]["ModelReviewFile"][];
+            graph: components["schemas"]["ModelReviewGraph"];
+            /** Owned Namespaces */
+            owned_namespaces: string[];
+            plan: components["schemas"]["ModelReviewPlan"] | null;
+            /**
+             * Plan Availability
+             * @enum {string}
+             */
+            plan_availability: "available" | "unavailable";
+            proposal: components["schemas"]["ModelProposal"];
+            reference: components["schemas"]["ArtifactRef"];
+            report: components["schemas"]["StageReport"];
+            /** Rows */
+            rows: components["schemas"]["MergeReviewRow"][];
+            /** Shape Additions Nt */
+            shape_additions_nt: string;
+            /** Shape Removals Nt */
+            shape_removals_nt: string;
+            snapshot: components["schemas"]["DatamodelSnapshotRef"];
+            snippet: components["schemas"]["ModelReviewGraph"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "ready";
+            /** Target Module Id */
+            target_module_id: string;
+            /** Target Module Path */
+            target_module_path: string;
+            /** Tbox Additions Nt */
+            tbox_additions_nt: string;
+            /** Tbox Removals Nt */
+            tbox_removals_nt: string;
+        };
+        /** ModelReviewRequest */
+        ModelReviewRequest: {
+            comparison?: components["schemas"]["ArtifactRef"] | null;
+            reference: components["schemas"]["ArtifactRef"];
+        };
+        ModelReviewResponse: components["schemas"]["ModelReviewReady"] | components["schemas"]["ModelReviewUnavailable"];
+        /** ModelReviewUnavailable */
+        ModelReviewUnavailable: {
+            check_evidence: components["schemas"]["CheckEvidence"] | null;
+            comparison: components["schemas"]["ModelReviewComparison"] | null;
+            proposal: components["schemas"]["ModelProposal"];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "private_context" | "missing_context" | "invalid_candidate";
+            reference: components["schemas"]["ArtifactRef"];
+            report: components["schemas"]["StageReport"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "unavailable";
         };
         /** ModelReviewView */
         ModelReviewView: {
@@ -7876,6 +8025,7 @@ export interface components {
             bound_inputs?: {
                 [key: string]: components["schemas"]["StepResult"];
             };
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
             /** Documents */
             documents: components["schemas"]["SourceDocument"][];
             /** Input Sha256 */
@@ -9040,6 +9190,7 @@ export interface components {
             branch: string;
             /** Claim Token */
             claim_token?: string | null;
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
             /** Created At */
             created_at?: string;
             /**
@@ -9330,6 +9481,7 @@ export interface components {
              * @constant
              */
             release_authorized: false;
+            result_reference: components["schemas"]["ArtifactRef"];
             /** Snapshot Sha256 */
             snapshot_sha256: string;
         };
@@ -9859,6 +10011,38 @@ export interface components {
             /** Status */
             status: ("queued" | "running" | "paused" | "complete" | "invalid" | "failed" | "cancelled" | "draft") | null;
         };
+        /**
+         * RunPreview
+         * @description HTTP projection only; rendered messages are not another stored preparation.
+         */
+        RunPreview: {
+            automation: components["schemas"]["AutomationPolicy"];
+            /** Bound Inputs */
+            bound_inputs?: {
+                [key: string]: components["schemas"]["StepResult"];
+            };
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
+            /** Documents */
+            documents: components["schemas"]["SourceDocument"][];
+            /** Input Sha256 */
+            input_sha256: string;
+            limits: components["schemas"]["RunLimits"];
+            /** Preview Steps */
+            preview_steps: components["schemas"]["StepPreview"][];
+            project_configuration?: components["schemas"]["ProjectConfigurationRef"] | null;
+            recipe: components["schemas"]["Recipe"];
+            /** Recipe Sha256 */
+            recipe_sha256: string;
+            /** Run Id */
+            run_id: string;
+            scope: components["schemas"]["ThreadScope"];
+            selection: components["schemas"]["CompletionSelection"] | null;
+            snapshot: components["schemas"]["DatamodelSnapshotRef"];
+            /** Steps */
+            steps: components["schemas"]["PreparedStep"][];
+            /** Temperature */
+            temperature?: number | null;
+        };
         /** RunRecipe */
         RunRecipe: {
             automation?: components["schemas"]["AutomationPolicy"] | null;
@@ -10242,6 +10426,30 @@ export interface components {
              * @enum {string}
              */
             type: "sent_to_design";
+        };
+        /**
+         * SessionState
+         * @description Versioned provider state, bound to one provider/model/mode identity.
+         *
+         *     On a Message, this preserves native response fragments needed for replay.
+         *     CompletionRequest.session instead carries an optional resume cursor.
+         */
+        SessionState: {
+            /**
+             * Connection Mode
+             * @enum {string}
+             */
+            connection_mode: "api" | "local" | "mock";
+            /** Data */
+            data: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Version */
+            version: number;
         };
         /** SettingsMutation */
         SettingsMutation: {
@@ -10664,6 +10872,7 @@ export interface components {
              * @default main
              */
             branch?: string;
+            context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
             /** Document Ids */
             document_ids?: string[];
             /** Intent */
@@ -10707,6 +10916,33 @@ export interface components {
              * @enum {string}
              */
             to: "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "completed" | "rejected" | "discarded" | "cancelled";
+        };
+        /** StepPreview */
+        StepPreview: {
+            /**
+             * Awaiting Inputs
+             * @default []
+             */
+            awaiting_inputs?: string[];
+            /** Kind */
+            kind: string;
+            /**
+             * Messages
+             * @default []
+             */
+            messages?: components["schemas"]["Message"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ai" | "computed" | "human";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "awaiting_output" | "no_model_call";
+            /** Step Id */
+            step_id: string;
         };
         /** StepResult */
         StepResult: {
@@ -11286,6 +11522,10 @@ export interface components {
              * @enum {string}
              */
             knowledge_mode?: "full" | "ranked";
+            /** Materials */
+            materials?: {
+                [key: string]: components["schemas"]["DocumentRef"];
+            } | null;
             /** Schema Term Mode */
             schema_term_mode?: ("extend_owned" | "existing_only") | null;
         };
@@ -11329,7 +11569,7 @@ export interface components {
              * Task
              * @enum {string}
              */
-            task: "annotation" | "datamodel";
+            task: "annotation" | "datamodel" | "extraction";
         };
         /** WorkspacePane */
         WorkspacePane: {
@@ -15142,6 +15382,41 @@ export interface operations {
             };
         };
     };
+    review_api_results_model_review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelReviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_api_results_read_post: {
         parameters: {
             query?: never;
@@ -15609,7 +15884,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreparedRun"];
+                    "application/json": components["schemas"]["RunPreview"];
                 };
             };
             /** @description Validation Error */

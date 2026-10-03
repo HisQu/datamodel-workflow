@@ -56,6 +56,7 @@ class ReleasePreparationView(PublicReference):
     authority: Literal["draft"]
     release_authorized: Literal[False]
     candidate_sha256: TextSha256
+    result_reference: ArtifactRef
     snapshot_sha256: TextSha256
     publication: PublicationRelease
     policy_sha256: TextSha256
@@ -79,11 +80,14 @@ class ExtractionReleaseView(PublicReference):
     cqs: list[CQReviewQuestion] | None = None
 
 
-def preparation_view(prepared: ReleasePreparation) -> ReleasePreparationView:
+def preparation_view(
+    prepared: ReleasePreparation, result_reference: ArtifactRef
+) -> ReleasePreparationView:
     return ReleasePreparationView(
         authority="draft",
         release_authorized=False,
         candidate_sha256=prepared.candidate.candidate_sha256,
+        result_reference=result_reference,
         snapshot_sha256=prepared.candidate.contract.closure_sha256,
         publication=prepared.publication,
         policy_sha256=digest(prepared.policy_source.content),
@@ -114,11 +118,11 @@ def create_extraction_release_router(
         with domain_errors(map_pipeline_error):
             await check_branch(body.branch)
             service = await service_factory()
-            return preparation_view(
-                await service.prepare_release(
-                    owner, body.publication_operation_id, body.branch
-                )
+            prepared = await service.prepare_release(
+                owner, body.publication_operation_id, body.branch
             )
+            reference = await service.freeze_candidate(owner, body.branch, prepared)
+            return preparation_view(prepared, reference)
 
     @router.post("/pilots", status_code=201, response_model=RegisterPilot)
     async def register(

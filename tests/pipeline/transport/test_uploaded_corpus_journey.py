@@ -13,9 +13,8 @@ from MongoDBAPI import database_connector
 from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel.snapshots.models import PinnedSource
 from datamodel_workflow.http_transport import auth_routes
-from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.routes.corpus import create_corpus_router
-from datamodel_workflow.routes.pipeline import create_pipeline_router
+from datamodel_workflow.routes.pipeline import RunPreview, create_pipeline_router
 from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.runtime import (
@@ -240,7 +239,7 @@ async def test_login_generic_upload_activation_recipe_review_accept_and_provenan
         }
         response = await client.post("/api/runs/preview", json=body)
         assert response.status_code == 200, response.text
-        frozen = PreparedRun.model_validate_json(response.content)
+        frozen = RunPreview.model_validate_json(response.content)
         initial = await runtime.store.get("generic-workflow", frozen.scope)
         assert initial.intent == initial.items[0].body.intent == ""
         assert (

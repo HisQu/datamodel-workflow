@@ -3,7 +3,7 @@
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -243,7 +243,7 @@ def create_publishing_router(
                     path: candidate.source_files[path].decode("utf-8")
                     for path in candidate.validation.candidate_owned_paths
                 },
-                report=ValidationReportView.model_validate(asdict(evidence.report)),
+                report=ValidationReportView.from_report(evidence.report),
             )
 
     @router.post("/{thread_id}/publish", response_model=PublicationReceipt)

@@ -62,6 +62,7 @@ from .routes.recipe_editor import create_recipe_editor_router
 from .routes.researchspace import create_researchspace_router
 from .routes.cq_capture import create_cq_capture_router
 from .routes.result_grants import create_result_grants_router
+from .routes.model_review import create_model_review_router
 from .routes.thread_contracts import thread_scope_dependency
 from .routes.thread_batches import create_batch_router
 from .routes.prompts import create_prompt_router
@@ -294,6 +295,16 @@ app.include_router(
     )
 )
 configured_modelling = application_settings.workflow.modelling
+from .runtime.demo import demo_root, REPOSITORY as DEMO_REPOSITORY
+from .runtime.demo_sources.personal import LocalGitPersonalPrompts
+from .runtime.prompt_repository import read_personal_branch, write_personal_branch
+
+_demo_source_root = demo_root()
+_local_personal_prompts = (
+    LocalGitPersonalPrompts(_demo_source_root, DEMO_REPOSITORY)
+    if _demo_source_root is not None
+    else None
+)
 app.include_router(
     create_prompt_router(
         default_source=application_settings.workflow.prompt_source,
@@ -305,6 +316,12 @@ app.include_router(
         if configured_modelling
         else None,
         installed_sources=application_settings.workflow.recipe_sources,
+        reader=_local_personal_prompts.read
+        if _local_personal_prompts
+        else read_personal_branch,
+        writer=_local_personal_prompts.write
+        if _local_personal_prompts
+        else write_personal_branch,
     )
 )
 
@@ -339,7 +356,8 @@ async def _pipeline_runtime() -> PipelineRuntime:
 
 async def _documents() -> Documents:
     runtime = await _pipeline_runtime()
-    return Documents(await _corpus_service(), current_corpus_access, runtime.results)
+    access = CurrentCorpusAccess(application_settings, runtime.store.database)
+    return Documents(await _corpus_service(), access, runtime.results)
 
 
 async def _user_preferences() -> UserPreferencesService:
@@ -400,11 +418,11 @@ def _publication_target() -> PublicationTarget | None:
     if repository is None:
         return None
     from .runtime.publication_operations import MongoPublicationOperations
-    from .runtime.github_publisher import GitHubPublisher
+    from .runtime.github_publisher import get_git_publisher
 
     return PublicationTarget(
         repository=repository,
-        git=GitHubPublisher(repository),
+        git=get_git_publisher(repository),
         operations_factory=lambda service: MongoPublicationOperations(
             service.store.database,
             registry_collection=branch_storage.BRANCH_REGISTRY_COLLECTION,
@@ -451,6 +469,15 @@ app.include_router(
 )
 app.include_router(
     create_result_grants_router(
+        service_factory=_pipeline_runtime,
+        scope=thread_scope_dependency(
+            project_id=application_settings.project.project_id,
+            corpus_policy=current_corpus_access.allows_read,
+        ),
+    )
+)
+app.include_router(
+    create_model_review_router(
         service_factory=_pipeline_runtime,
         scope=thread_scope_dependency(
             project_id=application_settings.project.project_id,

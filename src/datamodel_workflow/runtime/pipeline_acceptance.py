@@ -64,11 +64,16 @@ def build_result_resolver(
     async def load_release(reference: ArtifactRef, scope: ThreadScope) -> StoredResult:
         return await release.load_result(reference, scope)
 
+    async def load_candidate(
+        reference: ArtifactRef, scope: ThreadScope
+    ) -> StoredResult:
+        return await release.load_candidate(reference, scope)
+
     results = PipelineResults(
         store,
         registry,
         check_sources,
-        external_loaders={"release": load_release},
+        external_loaders={"release": load_release, "candidate": load_candidate},
         grants=ResultGrants(store.database, is_enabled=sharing_enabled),
         readonly_sources=readonly_sources,
     )

@@ -363,22 +363,56 @@ async def _groups(
     groups: list[JsonValue] = []
     for alias, count in counts.items():
         base = selected[selectors[alias]]
-        updates: dict[str, Any] = {
-            "examples": base.examples[:count],
-            "requested_count": count,
-        }
-        if count == 0:
-            updates["selection_reason"] = "examples_disabled"
-            updates["selection_warnings"] = ()
-        rule = selection.request.step.example_slots.get(alias)
-        if rule is not None:
-            updates.update(
-                slot_id=alias,
-                rule=rule,
-                ontology_revision_sha256=selection.request.snapshot.closure_sha256,
-                guideline_revision_sha256=pins[alias],
+        groups.append(_group_view(selection.request, alias, count, pins, base))
+    return groups
+
+
+def _group_view(
+    request: ContextRequest,
+    alias: str,
+    count: int,
+    pins: Mapping[str, str],
+    base: AcceptedExampleGroup,
+) -> JsonValue:
+    """Freeze the same selector metadata for enabled and disabled example groups."""
+    updates: dict[str, Any] = {
+        "examples": base.examples[:count],
+        "requested_count": count,
+    }
+    if count == 0:
+        updates["selection_reason"] = "examples_disabled"
+        updates["selection_warnings"] = ()
+    rule = request.step.example_slots.get(alias)
+    if rule is not None:
+        updates.update(
+            slot_id=alias,
+            rule=rule,
+            ontology_revision_sha256=request.snapshot.closure_sha256,
+            guideline_revision_sha256=pins[alias],
+        )
+    return base.model_copy(update=updates).model_dump(mode="json")
+
+
+def _disabled_groups(
+    request: ContextRequest, counts: Mapping[str, int], pins: Mapping[str, str]
+) -> list[JsonValue]:
+    groups = []
+    for alias in counts:
+        rule = request.step.example_slots.get(alias)
+        result_type = rule.result_type if rule is not None else alias
+        if result_type not in EXAMPLE_TYPES:
+            raise InvalidRequest(
+                "Unknown example result type", code="pipeline.example_type"
             )
-        groups.append(base.model_copy(update=updates).model_dump(mode="json"))
+        base = AcceptedExampleGroup.model_validate(
+            {
+                "result_type": result_type,
+                "examples": (),
+                "requested_count": 0,
+                "selection_reason": "examples_disabled",
+            }
+        )
+        groups.append(_group_view(request, alias, 0, pins, base))
     return groups
 
 
@@ -396,6 +430,8 @@ async def load_example_context(
         pins["annotations"] = _require_guideline_revision(guidelines)
     if not counts:
         return {"groups": []}
+    if not any(counts.values()):
+        return {"groups": _disabled_groups(request, counts, pins)}
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(load_database_settings().name)

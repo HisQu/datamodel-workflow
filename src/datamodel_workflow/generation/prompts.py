@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from collections.abc import Callable, Sequence
 from typing import Literal, Self
 
@@ -17,6 +18,25 @@ _PART = re.compile(r"\{\{|\}\}|\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 MAX_PROMPT_BYTES = 128_000
+
+
+@dataclass(frozen=True)
+class BranchPrompt:
+    commit_sha: str
+    content: str | None
+    blob_sha: str | None
+
+
+@dataclass(frozen=True)
+class PersonalPromptPage:
+    items: tuple[tuple[str, BranchPrompt], ...]
+    next_cursor: str | None
+
+
+@dataclass(frozen=True)
+class PromptWriteReceipt:
+    commit_sha: str
+    blob_sha: str
 
 
 class PromptSource(BaseModel):

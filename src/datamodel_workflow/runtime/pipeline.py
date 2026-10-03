@@ -121,7 +121,11 @@ from .pipeline_acceptance import (
 )
 from .pipeline_results import frozen_source_references
 from .store_check import configured_store_selection
-from datamodel_workflow.extraction.release import ExtractionRelease
+from datamodel_workflow.extraction.release import (
+    ExtractionAuthority,
+    ExtractionRelease,
+    PublishedCandidate,
+)
 from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.extraction.candidate import require_generation_choices
 
@@ -146,7 +150,7 @@ class PrepareCommand(FrozenModel):
 
 
 def generation_choices(
-    command: PrepareCommand, defaults: RunLimits, release: ExtractionRelease | None
+    command: PrepareCommand, defaults: RunLimits, release: ExtractionAuthority | None
 ) -> tuple[RunLimits, float | None]:
     """Resolve caller choices, preserving a release's reviewed generation envelope."""
     policy = release.candidate.execution_policy if release is not None else None
@@ -361,11 +365,13 @@ class PipelineRuntime(PipelineService):
         document_ids: tuple[str, ...],
         intent: str,
         recipe_source: PromptSource | None = None,
+        context_choice: WorkflowContextChoice | None = None,
     ) -> RecipeThread:
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         created = CreatedBody(
             recipe_id=recipe_id,
             recipe_source=recipe_source,
+            context_choice=context_choice,
             branch=branch,
             documents=(),
             intent=intent,
@@ -603,7 +609,7 @@ class PipelineRuntime(PipelineService):
         command: PrepareCommand,
         documents: tuple[SourceDocument, ...] | None = None,
     ) -> PreparedRun:
-        from .pipeline_context import build_context, selected_release
+        from .pipeline_context import build_context, selected_authority
 
         await resolve_branch_context(thread.branch)
         await self._require(thread.owner_id, Permission.WORKFLOW_RUN)
@@ -637,7 +643,12 @@ class PipelineRuntime(PipelineService):
             for alias, reference in context.input_references.items()
         }
         inputs = {alias: stored.result for alias, stored in recorded.items()}
-        release = selected_release(scope, inputs)
+        release = selected_authority(scope, inputs)
+        if release is not None and release.branch != thread.branch:
+            raise InvalidRequest(
+                "Model authority belongs to another branch",
+                code="pipeline.release_scope",
+            )
         recipe = await self._pinned_recipe(thread, command, settings, release=release)
         automation = (
             recipe.automation if command.automation is None else command.automation
@@ -677,13 +688,18 @@ class PipelineRuntime(PipelineService):
             previous_reports=context.reports,
             previous_decisions=context.decisions,
         )
+        context_choice = (
+            command.context_choice
+            if command.context_choice is not None
+            else thread.context_choice
+        )
         execution = self._execution_configuration(settings, recipe)
         snapshot, providers = await build_context(
             settings,
             scope,
             documents,
             intent=context.intent,
-            context_choice=command.context_choice,
+            context_choice=context_choice,
             bound_inputs=inputs,
             branch=thread.branch,
             instruction=instruction,
@@ -720,7 +736,10 @@ class PipelineRuntime(PipelineService):
             registry=self.registry,
             temperature=temperature,
             project_configuration=configuration,
+            context_choice=context_choice,
         )
+        if isinstance(release, PublishedCandidate):
+            await self.release.check_candidate_preparation(prepared, release)
         if (
             command.expected_prepared_sha256 is not None
             and command.expected_prepared_sha256 != prepared.input_sha256
@@ -774,10 +793,12 @@ class PipelineRuntime(PipelineService):
         command: PrepareCommand,
         settings: ApplicationSettings,
         *,
-        release: ExtractionRelease | None = None,
+        release: ExtractionAuthority | None = None,
     ) -> Recipe:
         source: PromptSource | None = command.recipe_source or thread.recipe_source
-        if release is not None:
+        if release is not None and (
+            isinstance(release, ExtractionRelease) or source is None
+        ):
             pinned = release.recipe_source
             if pinned is None:
                 raise InvalidRequest(

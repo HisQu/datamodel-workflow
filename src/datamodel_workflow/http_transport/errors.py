@@ -13,6 +13,7 @@ from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
+    StateConflict,
 )
 from ..core.diagnostics import exception_diagnostic
 from ..corpus.models import CorpusReadAccessDenied, SourceConflict, CorpusUnavailable
@@ -155,6 +156,10 @@ def map_domain_error(error: Exception) -> HTTPException | None:
         return HTTPException(
             403 if isinstance(error, ProjectAccessDenied) else 409,
             detail={"code": error.code, "message": str(error)},
+        )
+    if isinstance(error, StateConflict):
+        return HTTPException(
+            409, detail={"code": error.code, "message": error.public_message}
         )
     if isinstance(error, InvalidRequest):
         return invalid_request(error)

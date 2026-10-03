@@ -25,7 +25,7 @@ from datamodel_workflow.threads.pipeline import (
 from .thread_responses import CurrentDraftView, PublicThreadView
 from datamodel_workflow.generation.modelling_output import AssistantSummary
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.extraction.release import ExtractionRelease
+from datamodel_workflow.extraction.release import AUTHORITY_KINDS, decode_authority
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.recording import portable_checkpoint
@@ -199,10 +199,9 @@ def extraction(
 def _candidate_hash(checkpoint: Checkpoint, prepared: PreparedRun) -> str | None:
     alias = prepared.steps[checkpoint.ordinal].inputs.get("model")
     bound = prepared.bound_inputs.get(alias) if alias is not None else None
-    if bound is None or bound.reference.kind != "release":
+    if bound is None or bound.reference.kind not in AUTHORITY_KINDS:
         return None
-    release = ExtractionRelease.model_validate_json(json.dumps(bound.payload))
-    return release.candidate.candidate_sha256
+    return decode_authority(bound.payload).candidate.candidate_sha256
 
 
 DISPLAYS: dict[str, Callable[[BaseModel, Checkpoint, PreparedRun], Display]] = {

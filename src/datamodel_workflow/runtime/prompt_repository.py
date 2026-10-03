@@ -3,34 +3,17 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 
 from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..generation.prompts import (
+    BranchPrompt,
+    PersonalPromptPage,
+    PromptWriteReceipt,
     PromptSource,
     personal_prompt_path,
     require_personal_prompt_path,
 )
-
-
-@dataclass(frozen=True)
-class BranchPrompt:
-    commit_sha: str
-    content: str | None
-    blob_sha: str | None
-
-
-@dataclass(frozen=True)
-class PersonalPromptPage:
-    items: tuple[tuple[str, BranchPrompt], ...]
-    next_cursor: str | None
-
-
-@dataclass(frozen=True)
-class PromptWriteReceipt:
-    commit_sha: str
-    blob_sha: str
 
 
 def _personal_prompt_cursor(cursor: str, owner_id: str) -> tuple[str, str]:

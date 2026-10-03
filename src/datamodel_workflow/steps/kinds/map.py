@@ -22,7 +22,7 @@ async def produce(frame: StepFrame) -> BaseModel:
 SPEC = StepSpec(
     "map",
     "computed",
-    {"model": InputPort(("model", "release"))},
+    {"model": InputPort(EXTRACTION.inputs["model"].types)},
     ("sources", "ontology", "policy", "mapping"),
     EXTRACTION.output,
     check,

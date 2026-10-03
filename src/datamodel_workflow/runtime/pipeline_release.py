@@ -51,6 +51,8 @@ from datamodel_workflow.extraction.release import (
     dataset_slot_key,
     AcceptedExtractionRef,
     ExtractionRelease,
+    PublishedCandidate,
+    verify_published_candidate,
     PilotMemberEvidence,
     PublicationRelease,
     ScientificReview,
@@ -323,6 +325,69 @@ class PipelineRelease:
             .reference
         )
 
+    async def freeze_candidate(
+        self, scope: ThreadScope, branch: str, preparation: ReleasePreparation
+    ) -> ArtifactRef:
+        """Publish one reusable immutable preparation through the existing authority port."""
+        candidate = PublishedCandidate(
+            **scope.model_dump(),
+            branch=branch,
+            candidate=preparation.candidate,
+            publication=preparation.publication,
+            policy_source=preparation.policy_source,
+            mapping_source=preparation.mapping_source,
+            recipe_source=preparation.recipe_source,
+        )
+        result = self.results.registry.codec("candidate").encode(
+            "published_candidate", candidate, StageReport(valid=True)
+        )
+        row = {
+            "_id": result.reference.sha256,
+            **scope.model_dump(),
+            "branch": branch,
+            "envelope": candidate.model_dump_json(),
+        }
+        collection = self.database["extraction_candidates"]
+        try:
+            await collection.insert_one(row)
+        except DuplicateKeyError:
+            if await collection.find_one({"_id": row["_id"]}) != row:
+                raise IntegrityViolation(
+                    "Published candidate identity has different bytes"
+                ) from None
+        return result.reference
+
+    async def load_candidate(
+        self, reference: ArtifactRef, scope: ThreadScope
+    ) -> StoredResult:
+        row = await self.database["extraction_candidates"].find_one(
+            {"_id": reference.sha256, **scope.model_dump()}
+        )
+        if row is None:
+            raise ResourceNotFound("Published candidate does not exist in this scope")
+        candidate = PublishedCandidate.model_validate_json(row["envelope"])
+        verify_published_candidate(candidate)
+        if (
+            candidate.project_id != scope.project_id
+            or candidate.owner_id != scope.owner_id
+            or candidate.branch != row["branch"]
+        ):
+            raise IntegrityViolation(
+                "Published candidate differs from its stored scope"
+            )
+        result = self.results.registry.codec("candidate").encode(
+            "published_candidate", candidate, StageReport(valid=True)
+        )
+        if result.reference != reference:
+            raise IntegrityViolation(
+                "Published candidate differs from its selected hash"
+            )
+        assert candidate.candidate.model_origin is not None
+        origin = await self.results.lookup(candidate.candidate.model_origin, scope)
+        return StoredResult(
+            result, scope, candidate.candidate.contract.closure_sha256, origin.documents
+        )
+
     async def load_result(
         self, reference: ArtifactRef, scope: ThreadScope
     ) -> StoredResult:
@@ -509,19 +574,69 @@ class PipelineRelease:
             )
         if (
             "model" in frame.inputs
+            and frame.inputs["model"].reference.kind != "candidate"
             and frame.inputs["model"].reference != candidate.model_origin
         ):
             raise InvalidRequest(
                 "Pilot did not consume the exact acknowledged model result",
                 code="pipeline.pilot_execution_changed",
             )
-        await self._check_execution(recorded, frame, reference, candidate)
+        if (
+            "model" in frame.inputs
+            and frame.inputs["model"].reference.kind == "candidate"
+        ):
+            selected = frame.value("model", PublishedCandidate)
+            verify_published_candidate(selected)
+            if (
+                selected.candidate != candidate
+                or selected.publication != preparation.publication
+                or selected.policy_source != preparation.policy_source
+                or selected.mapping_source != preparation.mapping_source
+                or selected.recipe_source != preparation.recipe_source
+            ):
+                raise InvalidRequest(
+                    "Pilot consumed another published candidate",
+                    code="pipeline.pilot_candidate",
+                )
+        await self._check_execution(recorded, frame, reference.producer_id, candidate)
+
+    async def check_candidate_preparation(
+        self, prepared: PreparedRun, authority: PublishedCandidate
+    ) -> None:
+        """Reject changed production before dispatch while allowing owning human tails."""
+        producers = tuple(
+            step
+            for step in prepared.steps
+            if self.results.registry.get(step.kind).output.schema is ExtractionProposal
+        )
+        if len(producers) != 1:
+            raise InvalidRequest(
+                "Candidate needs one extraction producer",
+                code="pipeline.release_recipe",
+            )
+        producer = producers[0]
+        if any(
+            binding not in prepared.bound_inputs for binding in producer.inputs.values()
+        ):
+            raise InvalidRequest(
+                "Candidate producer needs frozen external bindings",
+                code="pipeline.candidate_binding",
+            )
+        frame = StepFrame(
+            {
+                port: prepared.bound_inputs[binding]
+                for port, binding in producer.inputs.items()
+            },
+            producer.context,
+            StepServices(self.bounded_executor),
+        )
+        await self._check_execution(prepared, frame, producer.id, authority.candidate)
 
     async def _check_execution(
         self,
         recorded: PreparedRun,
         frame: StepFrame,
-        reference: ArtifactRef,
+        producer_id: str,
         candidate: ExtractionContract,
     ) -> None:
         execution = candidate.execution_policy
@@ -599,9 +714,7 @@ class PipelineRelease:
             raise InvalidRequest(
                 "Release needs one extraction producer", code="pipeline.release_recipe"
             )
-        origin = reference.origin
-        assert origin is not None
-        actual = next(step for step in recorded.steps if step.id == origin.stage_id)
+        actual = next(step for step in recorded.steps if step.id == producer_id)
         # Reuse preparation's context and template freezing; human tails do not
         # participate in the extraction configuration. The terminal consumer is
         # retained from the release recipe so ordinary recipe resolution applies.
@@ -876,7 +989,7 @@ class PipelineRelease:
         await self._check_execution(
             producer.prepared,
             frame,
-            producer.stored.result.reference,
+            producer.stored.result.reference.producer_id,
             release.candidate,
         )
         return release

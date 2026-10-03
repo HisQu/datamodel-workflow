@@ -138,13 +138,45 @@ def build_merge_review(
         branch=branch,
         version=f"review:{regest_id}:{version}",
     )
+    matched = match_ontology_snippet(snippet_document, target_context, top_k=top_k)
+
+    prompts = generated_data.get("prompts")
+    if not isinstance(prompts, dict):
+        prompts = {}
+
+    return {
+        "regest_id": regest_id,
+        "version": version,
+        "target_ontology_version": target_context.version,
+        "target_documents": _target_documents_to_json(target_context),
+        "explanation": str(generated_data.get("explanation") or ""),
+        "prompts": {
+            "system": str(prompts.get("system") or ""),
+            "user": str(prompts.get("user") or ""),
+        },
+        "promptTokenReport": generated_data.get("promptTokenReport")
+        if isinstance(generated_data.get("promptTokenReport"), dict)
+        else generated_data.get("prompt_token_report")
+        if isinstance(generated_data.get("prompt_token_report"), dict)
+        else {},
+        "snippet_viewer_model": snippet_viewer_model,
+        "tbox": snippet_ttl,
+        "abox": str(generated_data.get("abox") or ""),
+        **matched,
+    }
+
+
+def match_ontology_snippet(
+    snippet_document: OntologyDocument,
+    target_context: TargetOntologyContext,
+    *,
+    top_k: int = 5,
+) -> dict[str, Any]:
+    """Package matcher rows over exact documents, independent of legacy row IDs."""
+    snippet_graph = snippet_document.combined_graph
     broad_snippet_entities = extract_document_entities(
         snippet_document,
         operation_scope=target_context.operation_scope,
-    )
-    broad_snippet_entities = OntologyEntitySet(
-        source_path=f"regest:{regest_id}:v{version}",
-        entities=broad_snippet_entities.entities,
     )
     review_entities = reviewable_ontology_entities(
         snippet_graph,
@@ -214,28 +246,7 @@ def build_merge_review(
             }
         )
 
-    prompts = generated_data.get("prompts")
-    if not isinstance(prompts, dict):
-        prompts = {}
-
     return {
-        "regest_id": regest_id,
-        "version": version,
-        "target_ontology_version": target_context.version,
-        "target_documents": _target_documents_to_json(target_context),
-        "explanation": str(generated_data.get("explanation") or ""),
-        "prompts": {
-            "system": str(prompts.get("system") or ""),
-            "user": str(prompts.get("user") or ""),
-        },
-        "promptTokenReport": generated_data.get("promptTokenReport")
-        if isinstance(generated_data.get("promptTokenReport"), dict)
-        else generated_data.get("prompt_token_report")
-        if isinstance(generated_data.get("prompt_token_report"), dict)
-        else {},
-        "snippet_viewer_model": snippet_viewer_model,
-        "tbox": snippet_ttl,
-        "abox": str(generated_data.get("abox") or ""),
         "rows": rows,
         "review_entity_count": len(rows),
         "broad_snippet_entity_count": len(broad_snippet_entities.entities),

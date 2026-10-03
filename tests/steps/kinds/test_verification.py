@@ -34,18 +34,26 @@ async def test_verification_status_must_pass(status):
 
 
 def test_release_contract_uses_verified_bound_authority(monkeypatch):
-    from types import SimpleNamespace
     from datamodel_workflow.steps.kinds import extract
+    from datamodel_workflow.extraction import release as authority
+    from datamodel_workflow.core.reports import StageReport
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+    from tests.support.extraction_release import release_fixture
 
-    authority = object()
-    release = SimpleNamespace(candidate=SimpleNamespace(contract=authority))
-    checked = []
-    monkeypatch.setattr(extract, "verify_release", checked.append)
-    frame = SimpleNamespace(
-        inputs={"model": SimpleNamespace(reference=SimpleNamespace(kind="release"))},
-        value=lambda port, schema: release,
+    release = release_fixture()
+    result = REGISTRY.codec("release").encode(
+        "released_model", release, StageReport(valid=True)
     )
-    assert extract.model_contract(frame) is authority
+    checked = []
+    verify = authority.verify_release
+
+    def observe(value):
+        verify(value)
+        checked.append(value)
+
+    monkeypatch.setattr(authority, "verify_release", observe)
+    frame = StepFrame({"model": result}, {}, StepServices(lambda *args, **kwargs: None))
+    assert extract.model_contract(frame) == release.candidate.contract
     assert checked == [release]
 
 

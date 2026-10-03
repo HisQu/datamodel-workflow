@@ -91,6 +91,7 @@ class RequestModel(BaseModel):
 
 
 class StartIntent(RequestModel):
+    context_choice: WorkflowContextChoice | None = None
     recipe_id: str | None = Field(default=None, min_length=1, max_length=120)
     recipe_source: PromptSource | None = None
     thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")

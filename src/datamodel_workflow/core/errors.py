@@ -17,6 +17,10 @@ class InvalidRequest(RuntimeError):
         self.issues = issues
 
 
+class StateConflict(InvalidRequest):
+    """The command's expected state no longer matches the authoritative state."""
+
+
 class ResourceNotFound(RuntimeError):
     """The requested resource does not exist in the authorized scope."""
 

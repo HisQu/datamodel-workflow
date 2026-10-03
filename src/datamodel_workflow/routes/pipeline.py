@@ -14,6 +14,7 @@ from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.models import PreparedRun, SoftwareRevision
 from datamodel_workflow.pipeline.run_projection import RunNodes, project_run_nodes
+from datamodel_workflow.pipeline.preview import StepPreview, rendered_steps
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
@@ -34,6 +35,12 @@ from .thread_item_responses import (
 class RunRecipe(PrepareCommand, RequestModel):
     thread_id: str = Field(min_length=1, max_length=120)
     expected_revision: int = Field(ge=1, strict=True)
+
+
+class RunPreview(PreparedRun):
+    """HTTP projection only; rendered messages are not another stored preparation."""
+
+    preview_steps: tuple[StepPreview, ...]
 
 
 class HumanStepInput(FrozenModel, RequestModel):
@@ -119,13 +126,19 @@ def create_pipeline_router(
                 body.thread_id, owner, body.expected_revision, prepared
             )
 
-    @router.post("/runs/preview", response_model=PreparedRun)
+    @router.post("/runs/preview", response_model=RunPreview)
     async def preview(
         body: RunRecipe, owner: ThreadScope = Depends(scope)
-    ) -> PreparedRun:
+    ) -> RunPreview:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            return await service.prepare(body.thread_id, owner, body)
+            prepared = await service.prepare(body.thread_id, owner, body)
+            return RunPreview.model_validate(
+                {
+                    **prepared.model_dump(),
+                    "preview_steps": rendered_steps(prepared, service.registry),
+                }
+            )
 
     @router.get("/runs/{thread_id}", response_model=RecipeThread)
     async def status(

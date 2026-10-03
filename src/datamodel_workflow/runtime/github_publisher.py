@@ -11,6 +11,20 @@ from . import github as github_io
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..github_errors import GitHubPublicationConflictError
 from datamodel_workflow.datamodel.publish.core import PublicationCandidate
+from datamodel_workflow.datamodel.publish.core import GitPublisher
+
+
+def get_git_publisher(repository: str) -> GitPublisher:
+    """Select local Git only for an explicitly installed fictional demo."""
+    from .demo import demo_root, REPOSITORY
+    from .demo_sources.git import LocalGitPublisher
+
+    root = demo_root()
+    return (
+        LocalGitPublisher(root, REPOSITORY)
+        if root is not None
+        else GitHubPublisher(repository)
+    )
 
 
 class GitHubPublisher:

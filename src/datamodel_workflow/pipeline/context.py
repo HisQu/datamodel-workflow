@@ -17,7 +17,10 @@ from datamodel_workflow.core.reports import Issue
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef, require_document_text
-from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.context import (
+    CompletionSelection,
+    WorkflowContextChoice,
+)
 from datamodel_workflow.generation.context import Message
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.corpus.applicability import require_applicable_sources
@@ -59,6 +62,57 @@ class ContextRequest:
 
 
 ContextProvider = Callable[[ContextRequest], Awaitable[JsonValue]]
+
+
+def resolve_material_references(
+    request: ContextRequest,
+    scope: ThreadScope,
+    documents: tuple[SourceDocument, ...],
+    selection: Mapping[str, DocumentRef],
+    source_limit: int,
+) -> dict[str, DocumentRef]:
+    """Merge named material choices within the selected run's source envelope."""
+    if request.scope != scope or request.documents != documents:
+        raise InvalidRequest(
+            "Material context differs from its run", code="pipeline.material_context"
+        )
+    references = dict(request.materials)
+    if len(selection) > source_limit:
+        raise InvalidRequest(
+            "Too many material aliases for installed source policy",
+            code="pipeline.material_limit",
+        )
+    for alias, reference in selection.items():
+        if alias in references and references[alias] != reference:
+            raise InvalidRequest(
+                "Material alias names different revisions",
+                code="pipeline.material_alias",
+            )
+        references[alias] = reference
+        if any(
+            (
+                source.document.project_id,
+                source.document.corpus_id,
+                source.document.document_id,
+            )
+            == (reference.project_id, reference.corpus_id, reference.document_id)
+            and source.document != reference
+            for source in documents
+        ):
+            raise InvalidRequest(
+                "A supporting revision cannot replace its primary source",
+                code="pipeline.material_primary_revision",
+            )
+    if (
+        selection
+        and len(set(references.values()) | {source.document for source in documents})
+        > source_limit
+    ):
+        raise InvalidRequest(
+            "Too many material sources for installed source policy",
+            code="pipeline.material_limit",
+        )
+    return references
 
 
 def _text(value: JsonValue) -> str:
@@ -236,6 +290,7 @@ async def prepare(
     run_id: str | None = None,
     temperature: float | None = None,
     project_configuration: ProjectConfigurationRef | None = None,
+    context_choice: WorkflowContextChoice | None = None,
 ) -> PreparedRun:
     """Prepare the identical immutable plan consumed by preview and execution."""
     automation = recipe.automation if automation is None else automation
@@ -288,6 +343,7 @@ async def prepare(
         steps.append(PreparedStep(**frozen.model_dump(), context=context))
     recipe_sha256 = json_sha256(recipe.model_dump(mode="json"))
     prepared = PreparedRun(
+        context_choice=context_choice,
         project_configuration=project_configuration,
         run_id=run_id or str(uuid4()),
         scope=scope,
@@ -494,6 +550,11 @@ def _input_facts(prepared: PreparedRun) -> dict[str, Any]:
     )
     return (
         configuration
+        | (
+            {"context_choice": prepared.context_choice.model_dump(mode="json")}
+            if prepared.context_choice is not None
+            else {}
+        )
         | {
             name: getattr(prepared, name).model_dump(mode="json")
             for name in ("scope", "snapshot", "limits", "automation")

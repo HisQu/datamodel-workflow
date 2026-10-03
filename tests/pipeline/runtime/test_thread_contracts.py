@@ -12,6 +12,7 @@ from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.pipeline.models import Checkpoint
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
@@ -34,6 +35,50 @@ from tests.pipeline.fixtures import Collection, Database, prepared, source_docum
 
 SCOPE = ThreadScope(project_id="project", owner_id="owner")
 pytest_plugins = ("tests.support.mongo",)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("compact", (False, True))
+async def test_same_thread_continue_keeps_frozen_override_instead_of_initial_choice(
+    compact,
+):
+    store = PipelineStore(Database())
+    service = PipelineService(store)
+    initial = WorkflowContextChoice(materials={"initial": source_document().document})
+    thread = await service.create(
+        "thread",
+        SCOPE,
+        branch="main",
+        recipe_id="recipe",
+        document_ids=(),
+        intent="",
+        context_choice=initial,
+    )
+    frozen = await prepared(REGISTRY)
+    override = WorkflowContextChoice(materials={})
+    context = continuation_context(
+        thread, frozen.model_copy(update={"context_choice": override}), compact=compact
+    )
+    from datamodel_workflow.threads.pipeline import ContinuedBody, linked_thread
+
+    body = ContinuedBody(
+        source_thread_id=thread.thread_id,
+        source_revision=thread.revision,
+        context=context,
+        compact=compact,
+    )
+    child = linked_thread(
+        thread,
+        body.model_copy(update={"new_thread_id": "child"}),
+        thread.recipe_id,
+        context.intent,
+        "2026-10-03T00:00:00Z",
+    )
+    assert child.context_choice == override
+    continued = await store.continue_thread(thread, body, None)
+    assert continued.context_choice == override
+    assert (await store.get(thread.thread_id, SCOPE)).context_choice == override
+    assert context.context_choice != initial
 
 
 @pytest.mark.asyncio

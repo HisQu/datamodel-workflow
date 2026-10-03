@@ -147,7 +147,7 @@ def test_canonical_personal_save_load_validate_and_layout_use_selected_repositor
     )
     from datamodel_workflow.extraction.config import ExtractionConfig
     from datamodel_workflow.runtime.pipeline import PipelineRuntime
-    from datamodel_workflow.runtime.prompt_repository import (
+    from datamodel_workflow.generation.prompts import (
         BranchPrompt,
         PromptWriteReceipt,
     )

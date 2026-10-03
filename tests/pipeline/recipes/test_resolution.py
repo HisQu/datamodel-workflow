@@ -149,7 +149,7 @@ async def test_later_stage_unknown_tool_rejected_on_prepare_and_personal_save():
     from unittest.mock import Mock
     from tests.pipeline.fixtures import SOURCE, prepared
     from tests.support.prompt_routes import app_with_git
-    from datamodel_workflow.runtime.prompt_repository import BranchPrompt
+    from datamodel_workflow.generation.prompts import BranchPrompt
     from datamodel_workflow.steps.kinds.installed import REGISTRY
 
     recipe = bundled_recipe("ner_opa", SOURCE)

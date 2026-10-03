@@ -554,16 +554,23 @@ class PipelineResults:
         return frame
 
     async def checking_recorded(
-        self, reference: ArtifactRef, scope: ThreadScope
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+        | None = None,
     ) -> RecordedResult:
         """Resolve the actual producing checker through symbolic output projections."""
-        recorded = await self._authorized_recorded(reference, scope)
+        recorded = await self._authorized_recorded(
+            reference, scope, check_sources=check_sources
+        )
         step = recorded.prepared.steps[recorded.checkpoints[-1].ordinal]
         spec = self.registry.get(step.kind)
         if spec.output_from is not None:
             target = self.checking_inputs(recorded)[spec.output_from]
             return await self.checking_recorded(
-                target.reference, recorded.prepared.scope
+                target.reference, recorded.prepared.scope, check_sources=check_sources
             )
         return recorded
 

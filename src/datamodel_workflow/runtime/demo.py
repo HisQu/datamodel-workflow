@@ -6,7 +6,6 @@ production implementations. Fictional fixtures confer no historical approval.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,18 +16,15 @@ import yaml
 from bson import ObjectId
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
-from datamodel_workflow.core.context import RefType
-from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
-from datamodel_workflow.datamodel.snapshots.ports import ResolvedRef
+from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.pipeline.context import ContextRequest
 from datamodel_workflow.steps.kinds.context import OntologyContext
-from .snapshot_source import SnapshotSource
 
 DEMO_LOGIN = "demo"
 DEMO_PASSWORD = "fictional-demo-password"
 DEMO_USER_ID = ObjectId("00000000000000000000de01")
-REPOSITORY = "demo/fictional"
+REPOSITORY = "HisQu/fictional-demo"
 NAMESPACE = "https://example.test/fictional/"
 
 
@@ -38,83 +34,49 @@ def demo_root() -> Path | None:
     return Path(value).resolve() if value else None
 
 
-def _commit(root: Path) -> str:
-    files = {
-        path.name: path.read_text(encoding="utf-8")
-        for path in sorted(root.iterdir())
-        if path.is_file()
-    }
-    return hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()
-
-
-class DemoSnapshotSource(SnapshotSource):
-    """Read only the explicitly installed fictional source directory."""
-
-    def __init__(self, cache: Any, root: Path) -> None:
-        self.cache = cache
-        self.root = root.resolve()
-        self.commit = _commit(root)
-
-    def resolve_ref(
-        self,
-        repository: str,
-        ref_type: RefType,
-        ref_name: str,
-        *,
-        allow_stale: bool = False,
-    ) -> ResolvedRef:
-        if repository != REPOSITORY or ref_type != "commit" or ref_name != self.commit:
-            raise ValueError("Demo sources require the exact fictional source revision")
-        return ResolvedRef(repository, ref_type, ref_name, self.commit, "verified")
-
-    def read_pinned_file(
-        self, repository: str, commit_sha: str, path: str
-    ) -> PinnedSource:
-        self.resolve_ref(repository, "commit", commit_sha)
-        if _commit(self.root) != self.commit:
-            raise ValueError("Installed fictional source bytes changed after pinning")
-        selected = (self.root / path).resolve()
-        if selected.parent != self.root:
-            raise ValueError("Demo source path is outside its fixture directory")
-        raw = selected.read_bytes()
-        source = PinnedSource(
-            repository=repository,
-            commit_sha=commit_sha,
-            path=path,
-            content=raw,
-            expected_blob_sha=git_blob_sha(raw),
-        )
-        self.cache.put_source(source)
-        return source
-
-    def last_pinned_file_change(
-        self, repository: str, commit_sha: str, path: str
-    ) -> str | None:
-        self.read_pinned_file(repository, commit_sha, path)
-        return None
-
-
 def prepare_demo_sources(root: Path) -> dict[str, Any]:
     """Install fictional bytes and return ordinary application configuration."""
     from importlib import resources
+    from rdflib.namespace import OWL, RDF, RDFS
+    from datamodel_workflow.provenance.recorded_events import (
+        PROVENANCE_SERIALIZER_SHA256,
+        PROVENANCE_SERIALIZER_VERSION,
+        PROVENANCE_TERM_ROLES,
+    )
+    from .demo_sources.git import initialize_demo_repository
 
     root.mkdir(parents=True, exist_ok=True)
-    files = {
-        "fictional.ttl": f"@prefix ex: <{NAMESPACE}> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ex:ontology a owl:Ontology . ex:Person a owl:Class . ex:name a owl:DatatypeProperty .",
-        "guidelines.md": "# Fictional demo guidelines\n### Kategorie: Actor\n#### Label: Person\nExact names in the fictional source only.\n",
-        "cqs.json": json.dumps(
-            {"schema_version": 1, "module_id": "fictional", "cqs": []}
-        ),
-    }
-    for name in ("annotation", "ner_opa"):
+    files = json.loads(Path(__file__).with_name("demo_replies.json").read_text())[
+        "source_files"
+    ]
+    files["provenance.ttl"] = (
+        f"<{NAMESPACE}provenance> a <{OWL.Ontology}> .\n"
+        + "\n".join(
+            f"<{iri}> a <{RDFS.Datatype if role.startswith('xsd:') else OWL.Class if role.split(':')[1][0].isupper() else RDF.Property}> ."
+            for role, iri in sorted(PROVENANCE_TERM_ROLES.items())
+        )
+        + "\n"
+    )
+    files["provenance-mapping.json"] = json.dumps(
+        {
+            "version": 1,
+            "revision": "fictional-symbolic-mapping-v1",
+            "serializer": PROVENANCE_SERIALIZER_VERSION,
+            "serializer_sha256": PROVENANCE_SERIALIZER_SHA256,
+            "term_roles": PROVENANCE_TERM_ROLES,
+        }
+    )
+    for name in ("annotation", "ner_opa", "extraction"):
         files[f"{name}.yaml"] = (
             resources.files("datamodel_workflow.generation")
             .joinpath(f"prompt_sets/{name}_recipe.yaml")
             .read_text(encoding="utf-8")
         )
-    for name, text in files.items():
-        (root / name).write_text(text, encoding="utf-8")
-    commit = _commit(root)
+    commit = initialize_demo_repository(
+        root,
+        {name: text.encode("utf-8") for name, text in files.items()},
+        repository=REPOSITORY,
+    )
 
     def source(path: str) -> dict[str, str]:
         return {
@@ -151,6 +113,8 @@ def prepare_demo_sources(root: Path) -> dict[str, Any]:
         },
         "workflow": {
             "prompt_source": source("annotation.yaml"),
+            "prompt_write_branch": "main",
+            "publication_repository": REPOSITORY,
             "knowledge": {
                 "modules": [
                     {
@@ -164,7 +128,14 @@ def prepare_demo_sources(root: Path) -> dict[str, Any]:
             },
             "modelling": {
                 "target_module_id": "fictional",
+                "target_shapes_path": "shapes.ttl",
+                "target_cqs_path": "cqs.json",
                 "prompt_source": source("ner_opa.yaml"),
+            },
+            "extraction": {
+                "prompt_source": source("extraction.yaml"),
+                "acceptance_policy_source": source("acceptance-policy.json"),
+                "provenance_mapping_source": source("provenance-mapping.json"),
             },
             "feedback_limit": 0,
             "request_token_budget": 100000,
@@ -178,9 +149,16 @@ def prepare_demo_sources(root: Path) -> dict[str, Any]:
                     "tbox": source("fictional.ttl"),
                     "artifacts": [
                         {"role": "guidelines", "source": source("guidelines.md")},
+                        {"role": "labels", "source": source("labels.txt")},
+                        {"role": "shapes", "source": source("shapes.ttl")},
                         {"role": "cqs", "source": source("cqs.json")},
                     ],
-                }
+                },
+                {
+                    "module_id": "provenance",
+                    "ontology_iri": NAMESPACE + "provenance",
+                    "tbox": source("provenance.ttl"),
+                },
             ],
         },
     }
@@ -238,27 +216,37 @@ async def bootstrap_demo_user(database: Any) -> str:
     return str(DEMO_USER_ID)
 
 
-def _render_demo_replies(recipe_id: str, document: Any) -> list[str]:
+def _render_demo_replies(kinds: tuple[str, ...], document: SourceDocument) -> list[str]:
     from string import Template
 
-    root = demo_root()
-    if root is None:
+    if demo_root() is None:
         raise ValueError("Scripted demo adapter is not installed")
+    fixtures = json.loads(
+        Path(__file__).with_name("demo_replies.json").read_text(encoding="utf-8")
+    )
     name = document.text.split()[0]
     values = {
-        "name": "Absent invented name"
+        "annotation_name": "Absent invented name"
         if "invalid" in document.document.document_id
         else name,
+        "name": name,
         "source_id": document.source_id,
         "segment_id": document.segments[0].segment_id,
         "end": str(len(name)),
-        "tbox": (root / "fictional.ttl").read_text(encoding="utf-8"),
+        "source_end": str(len(document.text)),
+        "source_quote": document.text,
+        "tbox": fixtures["source_files"]["fictional.ttl"],
+        "shapes": fixtures["source_files"]["shapes.ttl"],
+        "unsupported_assertion": (
+            f"<{NAMESPACE}people/{document.source_id}> "
+            f'<{NAMESPACE}unsupported> "Unsupported assertion" .'
+            if "invalid" in document.document.document_id
+            else ""
+        ),
     }
-    scripts = json.loads(
-        Path(__file__).with_name("demo_replies.json").read_text(encoding="utf-8")
-    )["scripts"]
     replies = []
-    for script in scripts[recipe_id]:
+    for kind in kinds:
+        script = fixtures["scripts"][kind]
         try:
             payload = json.loads(script)
         except json.JSONDecodeError:
@@ -272,8 +260,8 @@ def _render_demo_replies(recipe_id: str, document: Any) -> list[str]:
                 return [render(item) for item in value]
             if isinstance(value, str):
                 return (
-                    int(values["end"])
-                    if value == "${end}"
+                    int(values[value[2:-1]])
+                    if value in {"${end}", "${source_end}"}
                     else Template(value).substitute(values)
                 )
             return value
@@ -286,7 +274,12 @@ def scripted_completion(
     prepared: PreparedRun, completed_calls: int = 0
 ) -> CompletionService:
     """Render an installed canned transcript; ordinary checks decide validity."""
-    replies = _render_demo_replies(prepared.recipe.id, prepared.documents[0])
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+
+    kinds = tuple(
+        step.kind for step in prepared.steps if REGISTRY.get(step.kind).mode == "ai"
+    )
+    replies = _render_demo_replies(kinds, prepared.documents[0])
     return CompletionService(
         MockAdapter(
             [
@@ -316,7 +309,7 @@ def freeze_demo_expectations(
     )["expectations"].get(request.step.id)
     if fixture is None:
         return context
-    replies = _render_demo_replies(fixture["recipe"], request.documents[0])
+    replies = _render_demo_replies(tuple(fixture["reply_kinds"]), request.documents[0])
     plan = PlanProposal.model_validate_json(replies[fixture["plan_reply"]])
     model = ModelProposal.model_validate_json(replies[fixture["model_reply"]])
     revision = proposal_revision(plan, model)

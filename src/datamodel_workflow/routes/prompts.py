@@ -36,15 +36,15 @@ from ..pipeline.models import Recipe
 from ..pipeline.recipes import load_recipe, resolve, resolve_output_type
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from ..generation.prompts import (
+    BranchPrompt,
+    PersonalPromptPage,
+    PromptWriteReceipt,
     PromptSource,
     configured_default_prompt_source,
     personal_prompt_path,
     selected_prompt_source,
 )
 from ..runtime.prompt_repository import (
-    BranchPrompt,
-    PersonalPromptPage,
-    PromptWriteReceipt,
     list_personal_branch,
     read_personal_branch,
     read_pinned_prompt,

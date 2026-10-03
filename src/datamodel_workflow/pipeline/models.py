@@ -21,6 +21,7 @@ from datamodel_workflow.generation.context import (
     GenerationTurn,
     Message,
     Usage,
+    WorkflowContextChoice,
 )
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.corpus.applicability import RecipeApplicability
@@ -79,6 +80,9 @@ class ProjectConfigurationRef(FrozenModel):
 
 
 class PreparedRun(FrozenModel):
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     project_configuration: ProjectConfigurationRef | None = Field(
         default=None, exclude_if=lambda value: value is None
     )

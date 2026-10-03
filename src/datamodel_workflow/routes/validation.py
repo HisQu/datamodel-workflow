@@ -5,7 +5,6 @@ from __future__ import annotations
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
 import asyncio
-from dataclasses import asdict
 from collections.abc import Callable
 from typing import Literal
 
@@ -29,7 +28,11 @@ from datamodel_workflow.datamodel.validation.datasets import (
     member_fingerprint,
 )
 from datamodel_workflow.datamodel.validation.identity import digest, report_identity
-from .validation_responses import DraftIntegrationResponse, DraftValidationResponse
+from .validation_responses import (
+    DraftIntegrationResponse,
+    DraftValidationResponse,
+    ValidationReportView,
+)
 from datamodel_workflow.http_transport.errors import domain_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
@@ -219,7 +222,7 @@ def create_validation_router() -> APIRouter:
                 "kind": "draft_validation",
                 "source_trust": "client_supplied_unverified",
                 "release_eligible": False,
-                "report": {**asdict(report), "blocking": report.blocking},
+                "report": ValidationReportView.from_report(report),
             }
         )
 
@@ -292,10 +295,7 @@ def create_validation_router() -> APIRouter:
                     ],
                 },
                 "check_sha256": checked.check_sha256,
-                "report": {
-                    **asdict(checked.report),
-                    "blocking": checked.report.blocking,
-                },
+                "report": ValidationReportView.from_report(checked.report),
             }
         )
 

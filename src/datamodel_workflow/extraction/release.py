@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.content_hash import json_sha256
@@ -88,7 +88,9 @@ class PublicationRelease(ReleaseModel):
     receipt: PinnedSource
 
 
-class ExtractionRelease(ReleaseModel):
+class ExtractionAuthority(ReleaseModel):
+    """Exact published model and execution inputs, before any release decision."""
+
     version: Literal[1] = 1
     project_id: ReferenceId
     owner_id: ReferenceId
@@ -100,11 +102,6 @@ class ExtractionRelease(ReleaseModel):
     recipe_source: PinnedSource | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    pilot_id: ReferenceId
-    pilot_members: tuple[PilotMemberEvidence, ...] = Field(min_length=1)
-    review: ScientificReview
-    approved_at: datetime
-    release_sha256: TextSha256
 
     @property
     def policy(self) -> AcceptancePolicy:
@@ -113,6 +110,46 @@ class ExtractionRelease(ReleaseModel):
     @property
     def mapping(self) -> ProvenanceMapping:
         return ProvenanceMapping.model_validate_json(self.mapping_source.content)
+
+
+class PublishedCandidate(ExtractionAuthority):
+    """Reusable published authority that cannot authorize dataset acceptance."""
+
+
+def verify_published_candidate(candidate: PublishedCandidate) -> None:
+    verify_authority(candidate)
+    if (
+        candidate.candidate.model_origin is None
+        or candidate.candidate.execution_policy is None
+        or candidate.recipe_source is None
+    ):
+        raise InvalidRequest(
+            "Published candidate needs its exact model, recipe and execution policy",
+            code="pipeline.candidate_authority",
+        )
+
+
+class ExtractionRelease(ExtractionAuthority):
+    pilot_id: ReferenceId
+    pilot_members: tuple[PilotMemberEvidence, ...] = Field(min_length=1)
+    review: ScientificReview
+    approved_at: datetime
+    release_sha256: TextSha256
+
+
+AUTHORITY_KINDS = ("release", "candidate")
+
+
+def decode_authority(payload: object) -> ExtractionAuthority:
+    """Decode and verify either recorded authority through one pure boundary."""
+    value: ExtractionRelease | PublishedCandidate = TypeAdapter(
+        ExtractionRelease | PublishedCandidate
+    ).validate_json(json.dumps(payload))
+    if isinstance(value, ExtractionRelease):
+        verify_release(value)
+    else:
+        verify_published_candidate(value)
+    return value
 
 
 def release_identity(release: ExtractionRelease) -> str:
@@ -150,7 +187,7 @@ class UnsupportedProvenanceMapping(InvalidRequest):
     """A different mapping cannot authorize execution with the installed serializer."""
 
 
-def require_current_provenance_mapping(release: ExtractionRelease) -> None:
+def require_current_provenance_mapping(release: ExtractionAuthority) -> None:
     """Fresh execution/acceptance requires the current symbolic authority."""
     with stored_data_errors():
         serializer_sha256 = release.mapping.serializer_sha256
@@ -163,7 +200,7 @@ def require_current_provenance_mapping(release: ExtractionRelease) -> None:
 
 def verify_release(release: ExtractionRelease) -> None:
     """Verify recorded facts without consulting current settings or mutable Git refs."""
-    verify_candidate(release.candidate)
+    verify_authority(release)
     if release.release_sha256 != release_identity(release):
         raise IntegrityViolation(
             "Extraction release differs from its immutable identity."
@@ -178,6 +215,26 @@ def verify_release(release: ExtractionRelease) -> None:
             "Extraction release approval needs a recorded timezone.",
             code="extraction.release.review_timezone_required",
         )
+    if len({member.source for member in release.pilot_members}) != len(
+        release.pilot_members
+    ):
+        raise InvalidRequest(
+            "Extraction release pilot has duplicate sources.",
+            code="extraction.release.pilot_sources_duplicate",
+        )
+    if any(
+        member.source.project_id != release.project_id
+        for member in release.pilot_members
+    ):
+        raise InvalidRequest(
+            "Extraction release pilot belongs to another project.",
+            code="extraction.release.pilot_project_mismatch",
+        )
+
+
+def verify_authority(release: ExtractionAuthority) -> None:
+    """Verify the same pinned publication, policy and recipe for either authority."""
+    verify_candidate(release.candidate)
     with stored_data_errors():
         policy, mapping = release.policy, release.mapping
     if not policy.review_revision.strip() or not mapping.revision.strip():
@@ -210,23 +267,8 @@ def verify_release(release: ExtractionRelease) -> None:
             "Provenance mapping references terms absent from the pinned closure.",
             code="extraction.release.provenance_terms_unpinned",
         )
-    if len({member.source for member in release.pilot_members}) != len(
-        release.pilot_members
-    ):
-        raise InvalidRequest(
-            "Extraction release pilot has duplicate sources.",
-            code="extraction.release.pilot_sources_duplicate",
-        )
-    if any(
-        member.source.project_id != release.project_id
-        for member in release.pilot_members
-    ):
-        raise InvalidRequest(
-            "Extraction release pilot belongs to another project.",
-            code="extraction.release.pilot_project_mismatch",
-        )
     verify_publication_sources(release.candidate, release.publication)
-    _verify_recipe(release, terms)
+    _verify_recipe(release)
     for source in (
         release.policy_source,
         release.mapping_source,
@@ -242,7 +284,7 @@ def verify_release(release: ExtractionRelease) -> None:
             )
 
 
-def _verify_recipe(release: ExtractionRelease, terms: set[str]) -> None:
+def _verify_recipe(release: ExtractionAuthority) -> None:
     source = release.recipe_source
     candidate = release.candidate
     if (

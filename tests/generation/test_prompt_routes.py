@@ -8,7 +8,7 @@ from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from datamodel_workflow.runtime.prompt_repository import (
+from datamodel_workflow.generation.prompts import (
     BranchPrompt,
     PersonalPromptPage,
     PromptWriteReceipt,

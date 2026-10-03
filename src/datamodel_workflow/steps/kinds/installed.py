@@ -2,7 +2,12 @@
 
 from dataclasses import replace
 from datamodel_workflow.steps.registry import ResultCodec, StepRegistry
-from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
+from datamodel_workflow.extraction.release import (
+    ExtractionRelease,
+    PublishedCandidate,
+    verify_release,
+    verify_published_candidate,
+)
 from datamodel_workflow.steps.kinds import (
     annotate,
     cq,
@@ -44,6 +49,14 @@ SPECS = tuple(
 REGISTRY = StepRegistry(
     {spec.kind: spec for spec in SPECS},
     external_codecs={
+        "candidate": ResultCodec(
+            "candidate",
+            PublishedCandidate,
+            "urn:dmw:PublishedCandidate",
+            verify=lambda value: verify_published_candidate(
+                PublishedCandidate.model_validate(value)
+            ),
+        ),
         "release": ResultCodec(
             "release",
             ExtractionRelease,
@@ -51,6 +64,6 @@ REGISTRY = StepRegistry(
             verify=lambda value: verify_release(
                 ExtractionRelease.model_validate(value)
             ),
-        )
+        ),
     },
 )

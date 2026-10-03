@@ -75,11 +75,12 @@ def get_snapshot_source() -> SnapshotSource:
                 blobs=database["dmw_snapshot_blobs"],
                 manifests=database["dmw_snapshot_manifests"],
             )
-            from .demo import DemoSnapshotSource, demo_root
+            from .demo import REPOSITORY, demo_root
+            from .demo_sources.git import LocalGitSnapshotSource
 
             root = demo_root()
             _source = (
-                DemoSnapshotSource(cache, root)
+                LocalGitSnapshotSource(cache, root, REPOSITORY)
                 if root is not None
                 else SnapshotSource(cache, _github_request)
             )

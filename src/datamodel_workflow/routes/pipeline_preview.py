@@ -2,8 +2,9 @@
 
 from datamodel_workflow.runtime.provider import estimated_request_tokens
 from datamodel_workflow.pipeline.catalogue import LEGACY_TASKS
-from datamodel_workflow.pipeline.context import render
+from datamodel_workflow.pipeline.preview import rendered_steps
 from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.threads.run_preview import (
     PreviewContext,
     PreviewMessage,
@@ -15,17 +16,11 @@ from datamodel_workflow.threads.run_preview import (
 
 def prepared_preview(prepared: PreparedRun) -> WorkflowPreview:
     stages = []
-    for step in prepared.steps:
-        ready = all(binding.startswith("external.") for binding in step.inputs.values())
-        inputs = (
-            {
-                port: prepared.bound_inputs[binding]
-                for port, binding in step.inputs.items()
-            }
-            if ready
-            else {}
-        )
-        messages = render(step, inputs) if ready else ()
+    for step, preview in zip(
+        prepared.steps, rendered_steps(prepared, REGISTRY), strict=True
+    ):
+        ready = preview.status != "awaiting_output"
+        messages = preview.messages
         stages.append(
             PreviewStage(
                 stage_id=step.id,

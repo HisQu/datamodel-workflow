@@ -54,6 +54,7 @@ def preload_offline_tools(extra_module: str | None = None) -> None:
         "datamodel_workflow.datamodel.validation.datasets",
         "datamodel_workflow.datamodel.design.candidate",
         "datamodel_workflow.datamodel.design.proposals",
+        "datamodel_workflow.datamodel.design.review",
         "datamodel_workflow.datamodel.snapshots.linked_data",
         "datamodel_workflow.extraction.precheck",
         "datamodel_workflow.export.projection",

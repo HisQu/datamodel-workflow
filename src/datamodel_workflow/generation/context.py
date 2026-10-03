@@ -6,7 +6,7 @@ from ..core.models import FrozenModel
 from ..core.reports import StageReport
 from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from datamodel_workflow.core.completion import Message as Message, Usage as Usage
 
@@ -26,6 +26,9 @@ class WorkflowContextChoice(FrozenModel):
     """Per-attempt choices bounded by installed project and workflow policy."""
 
     knowledge_mode: Literal["full", "ranked"] = "full"
+    materials: (
+        dict[Annotated[str, Field(min_length=1, max_length=120)], DocumentRef] | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     example_count: int | None = Field(
         default=None, ge=0, le=MAX_ACCEPTED_EXAMPLES, strict=True
     )

@@ -657,7 +657,14 @@ class PipelineStore:
     ) -> RecipeThread:
         if child is None:
             changes = (
-                {"intent": body.context.intent}
+                {
+                    "intent": body.context.intent,
+                    "context_choice": body.context.context_choice.model_dump(
+                        mode="json"
+                    )
+                    if body.context.context_choice is not None
+                    else None,
+                }
                 if isinstance(body, ContinuedBody) and body.context is not None
                 else None
             )

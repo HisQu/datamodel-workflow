@@ -102,7 +102,7 @@ async def test_guideline_provider_records_only_consumed_sources(monkeypatch, con
     monkeypatch.setattr(pipeline_context, "_catalog_base", catalog)
     monkeypatch.setattr(
         pipeline_context,
-        "_released_base",
+        "_authority_base",
         lambda *_args: None if consumed else resolved,
     )
     settings = ApplicationSettings(

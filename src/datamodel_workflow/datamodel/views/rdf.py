@@ -397,6 +397,23 @@ def build_ontology_viewer_model_from_graph(
     prefix repair using target ontology context.
     """
     resolved_ttl_hash = ttl_hash or utf8_sha256(ttl_content or "")
+    entities, warnings = ontology_viewer_entities(graph)
+    return {
+        "source": {
+            "branch": branch,
+            "version": version,
+            "ttlSha256": resolved_ttl_hash,
+            "classification": CLASSIFICATION_EXPLICIT_NORMALIZED,
+            "warnings": warnings,
+        },
+        "entitiesByType": entities,
+    }
+
+
+def ontology_viewer_entities(
+    graph: Graph,
+) -> tuple[dict[OntologyEntityType, list[dict[str, Any]]], list[str]]:
+    """Shared structural presentation without historical branch/version labels."""
     warnings: list[str] = []
     # Populate entity buckets with the declarations and relations used by the viewer.
     # keyed by IRI
@@ -417,20 +434,13 @@ def build_ontology_viewer_model_from_graph(
     _extract_annotations(graph, entities)
     _normalize_roots(entities)
 
-    model = {
-        "source": {
-            "branch": branch,
-            "version": version,
-            "ttlSha256": resolved_ttl_hash,
-            "classification": CLASSIFICATION_EXPLICIT_NORMALIZED,
-            "warnings": warnings,
-        },
-        "entitiesByType": {
+    return (
+        {
             entity_type: _sorted_entities(bucket)
             for entity_type, bucket in entities.items()
         },
-    }
-    return model
+        warnings,
+    )
 
 
 class CorePreviewError(IntegrityViolation):

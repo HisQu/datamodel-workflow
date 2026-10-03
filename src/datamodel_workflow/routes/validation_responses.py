@@ -1,12 +1,14 @@
 """Public draft validation reports and prospective composition identities."""
 
-from typing import Literal
+from dataclasses import asdict
+from typing import Literal, Self
 
 from pydantic import BaseModel
 
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.datamodel.validation.models import (
     CQResult,
+    DatasetCheckReport,
     RegressionResult,
     SectionResult,
     ShapeSuggestion,
@@ -28,6 +30,11 @@ class ValidationReportView(BaseModel):
     shape_suggestions: tuple[ShapeSuggestion, ...]
     unsupported_derivations: tuple[str, ...]
     blocking: bool
+
+    @classmethod
+    def from_report(cls, report: DatasetCheckReport) -> Self:
+        """Include the derived blocking decision in every public check report."""
+        return cls.model_validate({**asdict(report), "blocking": report.blocking})
 
 
 class DraftValidationResponse(BaseModel):

@@ -108,7 +108,7 @@ class PreviewSearchPolicy(PreviewModel):
 
 
 class WorkflowPreview(PreviewModel):
-    task: Literal["annotation", "datamodel"]
+    task: Literal["annotation", "datamodel", "extraction"]
     prepared_input_sha256: str
     applicability: RecipeApplicability | None = None
     prompt: PreviewPrompt
