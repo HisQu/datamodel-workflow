@@ -14,7 +14,7 @@ from ..ontology_file_manifest import ontology_file_manifest
 from ..ontology.ontology_source_reads import SourceFileReader
 from ..github_errors import MovedReleaseTagError
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
-from ..ontology.ontology_versions import build_scoped_tag_name
+from .ontology_identity import coalesce_ontology_version_identity
 from ..ontology.ontology_source_reads import (
     OntologyModuleFiles,
     read_ontology_files,
@@ -40,11 +40,12 @@ def legacy_ontology_publication_allowed(settings: ApplicationSettings) -> bool:
 def release_modules(
     version: str, *, branch_slug: str, include_raw: bool = False
 ) -> tuple[OntologyModuleFiles, ...]:
+    identity = coalesce_ontology_version_identity(
+        ontology_version=version, branch=branch_slug
+    )
     return read_manifest_modules(
         repository=ONTOLOGY_REPO_NAME,
-        selector=DatamodelSelector(
-            ref_type="tag", ref_name=build_scoped_tag_name(branch_slug, version)
-        ),
+        selector=DatamodelSelector(ref_type="tag", ref_name=identity.tag_name),
         fetch_file=read_github_file_at_ref,
         include_raw=include_raw,
     )

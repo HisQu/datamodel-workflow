@@ -66,21 +66,6 @@ class OntologyRef(BaseModel):
         return normalized or None
 
 
-class OntologyIdentity(BaseModel):
-    version_identity: OntologyVersionIdentity
-    github_branch: str
-    ttl_content: str
-    ref: OntologyRef
-
-    @property
-    def branch_slug(self) -> str:
-        return self.version_identity.branch
-
-    @property
-    def version(self) -> str:
-        return self.version_identity.version
-
-
 def build_ontology_ref(
     *,
     ref_type: Literal["branch", "tag", "commit"],

@@ -247,3 +247,63 @@ def test_resolver_uses_independent_structural_ports_without_source_cache():
     assert calls == [external]
     assert result.build.manifest.linked_data is not None
     assert resolver.load(result.closure_sha256).manifest == result.build.manifest
+
+
+@pytest.mark.parametrize("warm", [False, True], ids=["cold", "warm"])
+def test_same_version_different_bytes_keep_distinct_content_closures(warm):
+    """One exact release selector cannot alias different cached closure bytes."""
+    from tests.support.snapshots import cache
+    from tests.support.snapshot_http import FakeGet, ref, file, Response
+
+    store = cache()
+    transport = FakeGet()
+    bodies = [
+        TTL + b" <https://example.org/First> a <http://www.w3.org/2002/07/owl#Class> .",
+        TTL
+        + b" <https://example.org/Second> a <http://www.w3.org/2002/07/owl#Class> .",
+    ]
+    module = ModuleRequest("a", IRI, SourceRequest(REPO, "tag", "main_v1.0.0", "a.ttl"))
+    if warm:
+        # Populate the actual persistent byte store before recreating the reader.
+        for commit, body in zip((A, B), bodies, strict=True):
+            store.put_source(
+                PinnedSource(
+                    repository=REPO, commit_sha=commit, path="a.ttl", content=body
+                )
+            )
+    resolver = SnapshotResolver(
+        SnapshotSource(store, transport),
+        content_store=store,
+        linked_data_reader=no_linked_data,
+        bounded_executor=run_bounded,
+    )
+    snapshots = []
+    for commit, body in zip((A, B), bodies, strict=True):
+        transport.answers.append(ref(commit, etag=f'"{commit}"'))
+        if not warm:
+            transport.answers.append(file(body))
+        snapshot = resolver.resolve(root_module_ids=("a",), modules=(module,))
+        snapshots.append(snapshot)
+        # Recreate the reader to prove warm hits survive process-local state loss.
+        resolver = SnapshotResolver(
+            SnapshotSource(store, transport),
+            content_store=store,
+            linked_data_reader=no_linked_data,
+            bounded_executor=run_bounded,
+        )
+        transport.answers.append(Response(304))
+        replay = resolver.resolve(root_module_ids=("a",), modules=(module,))
+        assert replay.closure_sha256 == snapshot.closure_sha256
+    assert snapshots[0].closure_sha256 != snapshots[1].closure_sha256
+    assert snapshots[1].refs[0].ref_moved is True
+    assert len(transport.calls) == (4 if warm else 6)
+    ref_calls = [
+        (url, headers) for url, headers in transport.calls if "/git/ref/" in url
+    ]
+    assert len({url for url, _ in ref_calls}) == 1
+    assert ref_calls[2][1]["If-None-Match"] == f'"{A}"'
+    for snapshot, body, commit in zip(snapshots, bodies, (A, B), strict=True):
+        restored = resolver.load(snapshot.closure_sha256)
+        assert restored.manifest == snapshot.build.manifest
+        assert store.get_source(REPO, commit, "a.ttl").content == body
+    assert transport.answers == []

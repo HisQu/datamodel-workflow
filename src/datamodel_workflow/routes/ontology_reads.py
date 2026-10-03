@@ -17,7 +17,7 @@ from ..http_transport.errors import domain_errors, request_data_errors
 from ..i18n import tr as _tr
 from ..ontology_file_manifest import ontology_manifest_payload
 from ..ontology.ontology_references import build_ontology_ref
-from ..ontology.ontology_versions import build_scoped_tag_name
+from ..runtime.ontology_identity import coalesce_ontology_version_identity
 from ..runtime.github import ONTOLOGY_REPO_NAME, list_github_release_tags
 from ..runtime.io_failures import SOURCE_FAILURES
 from ..runtime.ontology_source import (
@@ -61,11 +61,14 @@ def _viewer_module_payload(
 
 async def _build_ontology_viewer_response(*, tag: str, branch: str) -> dict[str, Any]:
     branch_context = await branch_storage.resolve_branch_context(branch)
-    scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+    identity = coalesce_ontology_version_identity(
+        ontology_version=tag, branch_context=branch_context
+    )
+    scoped_tag = identity.tag_name
     modules = await asyncio.to_thread(
         release_modules,
-        tag,
-        branch_slug=branch_context.branch_slug,
+        identity.version,
+        branch_slug=identity.branch,
         include_raw=True,
     )
     files = [
