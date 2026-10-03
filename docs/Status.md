@@ -16,11 +16,12 @@
   The new React shell and ported viewers compile and pass their tests, but exact-link
   integration and designer journeys J1/J2 are still being checked in the fictional
   demo. This is not evidence of a completed frontend MVP or real-model quality.
-  Current local verification: 2,310 offline tests, 191 disposable-Mongo tests,
-  132 Connect tests, 385 existing-frontend tests and 163 new-frontend tests pass.
+  Current local verification: 2,334 offline tests, 195 disposable-Mongo tests,
+  132 Connect tests, 385 existing-frontend tests and 203 new-frontend tests pass.
   Strict types, lint, formatting, architecture/complexity guards, generated API
   checks and builds pass. The sandbox lease test passes locally after replacing a
-  scheduler-sensitive burst with paired contention waves; cloud re-check remains.
+  scheduler-sensitive burst with paired contention waves. The phase-end cloud run
+  on `991d898c` passes Windows, Linux, Mongo and both frontend jobs.
 - **Workspace and ownership follow-up: ready for independent re-check.**
   The datamodel capability now groups snapshots, source reads, views, validation,
   design, merge and publication. Pure publication construction belongs to pipeline;
@@ -39,6 +40,21 @@
   and released batches. J1/J2 browser proof remains open, including exact class links,
   corrective reruns, retained review state and advancing through the complete queue.
   Legacy aliases remain while the existing harness still calls them.
+- **Recorded workspace follow-up: ready for independent re-check.** Explicit
+  guideline class bindings resolve only against the frozen declared classes; no
+  label-based guessing supplies a link. Candidate panes and inline model review
+  share one exact-reference query and Patrick's viewer. Private ontology pins
+  retain their producer references. Tab changes, opening the other pane and pinning
+  preserve unsubmitted forms; following views reset on a thread change. Publication
+  labels use instance-local DOM identities while scientific question IDs stay exact.
+  Needs-you paging filters before pagination and advances only during that session.
+  Batch continuation retains its original recipe, intent and context through normal
+  created/prepared events. Run preview preserves typed validation evidence, and
+  unknown GTA tool capabilities remain unknown rather than causing a catalogue 500.
+  The fictional HTTP journey also completes its Send-to-design child. A separate
+  checked human repair records a new result and Person provenance without changing
+  the original failed result or making another model call. These are software
+  fixtures; arbitrary human edits do not acquire a fixture oracle or scientific approval.
 - **Fictional source ports: ready for independent re-check.** Real local Git objects,
   atomic reference updates and the existing snapshot cache replace synthetic commit
   hashes and the fake snapshot reader. Personal recipe writes and publication use the
@@ -55,7 +71,7 @@
 - **Editor/store contracts.** Typed graph reads reuse the recipe resolver. Layout has independent owner/project CAS revisions. Exact result history/lineage use recorded authorities and current source access. Store declarations and complete, identity-bound mock replies use the shared checker/comparator; no store or reasoner was added.
 - **Optional store-check wiring: ready for independent re-check.** `project.store_check` selects one runtime adapter per worker execution for model, extraction and both ABox verification paths, including ontology-design checks and edited results. No setting keeps the offline checker. NRESE implements `dmw-store-check/1` at `/api/v1/draft-check` on OWL-RS `feature/dmw-draft-check`; its compiled/well-formed flag is distinct from the bounded local SHACL-SHACL check. Tokens are resolved by environment name only. Shared results, checkpoints and recorded provenance retain rich `DatasetCheckReport` evidence, including store identity. Native conditional export promotion has an identity-bound, expected-revision/replay contract tested with mocks; the real-store adapter and execution evidence remain pending.
 - **Collaboration/Connect contracts.** CQ capture is disabled by default and requires explicit project-shared visibility; captured ratings/examples confer no approval. Separate disabled-by-default grants share exact recorded results within a project, preserve producer identity and deny private history. Revocation rechecks before each call and retains completed checkpoints. Pairing-code exchange creates a pending device; owner confirmation is required before connection or dispatch. These backend contracts await independent re-check. Connect guidance reports observations and recovery actions; native UI, signing and actual download/restart evidence remain waiting.
-- **Verification.** Full local/cloud results and current measurements are in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183). Local gates and Linux/Mongo/frontend cloud jobs pass; the Windows sandbox lease-deadline failure remains open (WorkOrder §9). Recorded comparison, frozen lookup tools, versioned examples/prompt selections, neutral document IDs and acceptance/release checks remain ready for independent re-check. Real-model/domain quality, real stores/accounts and delivered frontend are not shown by software fixtures.
+- **Verification.** Full local/cloud results and current measurements are in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183). Local gates pass; the cloud run on `991d898c` passes Windows, Linux, Mongo and both frontends. Sandbox operation/error assertions use the existing warm-pool fixture; separate startup/recycling tests retain cold-start coverage and production deadlines are unchanged. Recorded comparison, frozen lookup tools, versioned examples/prompt selections, neutral document IDs and acceptance/release checks remain ready for independent re-check. Real-model/domain quality, real stores/accounts and delivered frontend are not shown by software fixtures.
 - **October 3 criterion follow-up: ready for independent re-check.** CQ/plan revision
   diffs retain exact prior/current references, question changes and recorded reasons;
   draft/catalogue views expose identity and review status. Targeted software tests
