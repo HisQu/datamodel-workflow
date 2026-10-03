@@ -85,6 +85,7 @@ class RoleView(BaseModel):
 class PermissionsView(BaseModel):
     permissions: tuple[Permission, ...]
     roles: tuple[RoleView, ...]
+    granted_permissions: tuple[Permission, ...]
 
 
 def revision_view(revision: ProjectRevision) -> RevisionView:
@@ -223,9 +224,10 @@ def create_project_settings_router(
     async def permissions(project_id: str, user: User) -> PermissionsView:
         with domain_errors():
             service = await service_factory()
-            await service.read(project_id, actor_id(user))
+            grants = await service.granted_permissions(project_id, actor_id(user))
             return PermissionsView(
                 permissions=tuple(Permission),
+                granted_permissions=grants,
                 roles=tuple(
                     RoleView(
                         role=role,

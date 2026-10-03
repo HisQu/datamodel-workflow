@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from datamodel_workflow.routes.project_settings import create_project_settings_router
+from datamodel_workflow.projects.permissions import Permission
 from tests.support.project_settings import service
 
 
@@ -25,6 +26,14 @@ def test_settings_member_enum_history_candidates():
     with TestClient(app) as client:
         defaults = client.get("/api/projects/rg/settings").json()
         assert defaults["revision"] == 0
+        permissions = client.get("/api/projects/rg/permissions").json()
+        assert permissions["permissions"] == list(Permission)
+        assert permissions["granted_permissions"] == list(Permission)
+        actor["_id"] = "inactive"
+        assert client.get("/api/projects/rg/permissions").json()[
+            "granted_permissions"
+        ] == ["corpus.read"]
+        actor["_id"] = "root"
         response = client.put(
             "/api/projects/rg/settings",
             json={
@@ -52,7 +61,9 @@ def test_settings_member_enum_history_candidates():
         assert "state" not in history[0] and "request_sha256" not in history[0]
         candidates = client.get("/api/projects/rg/members/candidates").json()
         assert set(candidates[0]) == {"id", "username", "activated"}
-        assert client.get("/api/projects/rg/permissions").status_code == 200
+        permissions = client.get("/api/projects/rg/permissions").json()
+        assert permissions["granted_permissions"] == list(Permission)
+        assert len(permissions["roles"]) == 5
         assert backend.accounts.levels["alice"] == 1
         assert client.get("/api/projects/other/settings").status_code == 404
         invalid = client.put(
@@ -124,3 +135,41 @@ def test_settings_member_enum_history_candidates():
         assert client.get("/api/projects/rg/settings").status_code == 200
         assert client.get("/api/projects/rg/settings/history").status_code == 403
         assert client.get("/api/projects/rg/members/candidates").status_code == 403
+        actor["_id"] = "root"
+        custom = client.put(
+            "/api/projects/rg/members/bob",
+            json={
+                "expected_revision": 3,
+                "operation_id": "custom-bob",
+                "reason": "Restrict to review",
+                "member": {
+                    "user_id": "bob",
+                    "role": "curator",
+                    "permissions": ["corpus.read", "result.review"],
+                },
+            },
+        )
+        assert custom.status_code == 200, custom.text
+        actor["_id"] = "bob"
+        assert client.get("/api/projects/rg/permissions").json()[
+            "granted_permissions"
+        ] == ["corpus.read", "result.review"]
+        backend.accounts.levels["bob"] = 0
+        assert client.get("/api/projects/rg/permissions").json()[
+            "granted_permissions"
+        ] == ["corpus.read"]
+        actor["_id"] = "root"
+        removed = client.request(
+            "DELETE",
+            "/api/projects/rg/members/bob",
+            json={
+                "expected_revision": 4,
+                "operation_id": "remove-bob",
+                "reason": "Revoke membership",
+            },
+        )
+        assert removed.status_code == 200, removed.text
+        actor["_id"] = "bob"
+        denied = client.get("/api/projects/rg/permissions")
+        assert denied.status_code == 403
+        assert denied.json()["detail"]["code"] == "project.access_denied"

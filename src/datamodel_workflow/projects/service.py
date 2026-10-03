@@ -15,6 +15,7 @@ from .administration import (
     ProjectState,
     remove_member,
     require_permission,
+    granted_permissions,
     revision_sha256,
     seed_project_state,
     update_configuration,
@@ -80,6 +81,17 @@ class ProjectService:
     ) -> tuple[ProjectRevision, ...]:
         await self.read(project_id, actor_id, Permission.PROJECT_MANAGE)
         return await self.store.history(project_id, after, limit)
+
+    async def granted_permissions(
+        self, project_id: str, actor_id: str
+    ) -> tuple[Permission, ...]:
+        installed = self.check_project(project_id)
+        actor = await self.accounts.actor(actor_id)
+        current = await self.store.current(project_id)
+        state = current.state if current else None
+        require_permission(state, installed, actor, Permission.CORPUS_READ)
+        grants = granted_permissions(state, installed, actor)
+        return tuple(permission for permission in Permission if permission in grants)
 
     async def candidates(
         self,

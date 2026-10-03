@@ -11,6 +11,7 @@ from datamodel_workflow.projects.administration import (
     ProjectMember,
     ProjectRevision,
     require_permission,
+    granted_permissions,
     revision_sha256,
     seed_project_state,
     state_with_members,
@@ -21,6 +22,74 @@ from datamodel_workflow.projects.permissions import (
     ProjectRole,
     effective_permissions,
 )
+
+
+@pytest.mark.parametrize(
+    "level,managed,member_permissions,expected",
+    [
+        (2, False, None, tuple(Permission)),
+        (2, True, (), tuple(Permission)),
+        (0, False, None, (Permission.CORPUS_READ,)),
+        (
+            0,
+            True,
+            tuple(
+                permission
+                for permission in Permission
+                if permission != Permission.PROJECT_MANAGE
+            ),
+            (Permission.CORPUS_READ,),
+        ),
+        (
+            1,
+            False,
+            None,
+            (
+                Permission.CORPUS_READ,
+                Permission.WORKFLOW_RUN,
+                Permission.RESULT_REVIEW,
+                Permission.RESULT_ACCEPT,
+                Permission.ONTOLOGY_PUBLISH,
+            ),
+        ),
+        (
+            1,
+            True,
+            (Permission.CORPUS_READ, Permission.RESULT_REVIEW),
+            (Permission.CORPUS_READ, Permission.RESULT_REVIEW),
+        ),
+        (1, True, (), ()),
+        (1, True, None, ()),
+    ],
+)
+def test_actor_grants_match_each_enforced_permission_and_denial_message(
+    level, managed, member_permissions, expected
+):
+    installed = ProjectConfig(
+        corpus_policy=CorpusPolicy(read_user_ids=("u",), edit_user_ids=())
+    )
+    members = (ProjectMember(user_id="root", role=ProjectRole.ADMIN),)
+    if member_permissions is not None:
+        members += (
+            ProjectMember(
+                user_id="u", role=ProjectRole.CURATOR, permissions=member_permissions
+            ),
+        )
+    state = state_with_members(installed, members) if managed else None
+    actor = ProjectActor(user_id="u", permission_level=level)
+    assert granted_permissions(state, installed, actor) == frozenset(expected)
+    for permission in Permission:
+        if permission in expected:
+            require_permission(state, installed, actor, permission)
+        else:
+            with pytest.raises(ProjectAccessDenied) as denied:
+                require_permission(state, installed, actor, permission)
+            assert denied.value.code == "project.access_denied"
+            assert str(denied.value) == (
+                "Site activation is required for project tasks"
+                if level < 1 and permission != Permission.CORPUS_READ
+                else "Project permission is required"
+            )
 
 
 @pytest.mark.parametrize(

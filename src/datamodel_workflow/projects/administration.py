@@ -134,39 +134,48 @@ def state_with_members(
     )
 
 
+def granted_permissions(
+    state: ProjectState | None,
+    installed: ProjectConfig,
+    actor: ProjectActor,
+) -> frozenset[Permission]:
+    """Resolve this actor's current project grants, including site activation."""
+    if actor.permission_level >= 2:
+        return frozenset(Permission)
+    if state is not None:
+        member = next(
+            (item for item in state.members if item.user_id == actor.user_id), None
+        )
+        grants = effective_permissions(member) if member is not None else frozenset()
+    else:
+        policy = installed.corpus_policy
+        selected = set()
+        if policy.allows_read(actor.user_id):
+            selected.update(
+                {
+                    Permission.CORPUS_READ,
+                    Permission.WORKFLOW_RUN,
+                    Permission.RESULT_REVIEW,
+                    Permission.RESULT_ACCEPT,
+                    Permission.ONTOLOGY_PUBLISH,
+                }
+            )
+        if policy.allows_edit(actor.user_id):
+            selected.add(Permission.CORPUS_EDIT)
+        grants = frozenset(selected)
+    return grants if actor.permission_level >= 1 else grants & {Permission.CORPUS_READ}
+
+
 def require_permission(
     state: ProjectState | None,
     installed: ProjectConfig,
     actor: ProjectActor,
     permission: Permission,
 ) -> None:
-    if actor.permission_level >= 2:
+    if permission in granted_permissions(state, installed, actor):
         return
     if actor.permission_level < 1 and permission != Permission.CORPUS_READ:
         raise ProjectAccessDenied("Site activation is required for project tasks")
-    if state is not None:
-        member = next(
-            (item for item in state.members if item.user_id == actor.user_id), None
-        )
-        if member is not None and permission in effective_permissions(member):
-            return
-    else:
-        policy = installed.corpus_policy
-        if permission == Permission.CORPUS_READ and policy.allows_read(actor.user_id):
-            return
-        if (
-            permission == Permission.CORPUS_EDIT
-            and actor.permission_level >= 1
-            and policy.allows_edit(actor.user_id)
-        ):
-            return
-        if permission in {
-            Permission.WORKFLOW_RUN,
-            Permission.RESULT_REVIEW,
-            Permission.RESULT_ACCEPT,
-            Permission.ONTOLOGY_PUBLISH,
-        } and policy.allows_read(actor.user_id):
-            return
     raise ProjectAccessDenied("Project permission is required")
 
 
