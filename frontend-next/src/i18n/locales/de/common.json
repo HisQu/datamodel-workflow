@@ -314,5 +314,24 @@
     "previewBatch": "Stapel vorbereiten",
     "batchPreview": "Vorbereitete Aufträge",
     "startBatch": "Vorbereiteten Stapel starten"
+  },
+  "modelMerge": {
+    "title": "Modellzusammenführung als Entwurf vorbereiten",
+    "originalReport": "Prüfungen des ursprünglichen gespeicherten Ergebnisses",
+    "originalSnippet": "Ursprünglicher gespeicherter Ausschnitt",
+    "decisions": "Entscheidungen zur Modellzusammenführung",
+    "preview": "Entscheidungen vorschauen",
+    "previewing": "Vorschau wird vorbereitet...",
+    "unchecked": "Zuordnungen und Zusammenführungsvorschauen sind ungeprüfte Entwürfe. Erst der normale Bearbeitungsschritt prüft den verfassten Vorschlag.",
+    "stale": "Bearbeitungsziel oder Entscheidungen wurden geändert. Erstellen Sie eine Vorschau der aktuellen Entscheidungen.",
+    "previewResult": "Vorschau des Zusammenführungsentwurfs",
+    "draftReady": "Entwurf zur Bearbeitung vorbereitet; er wurde weder geprüft noch angenommen.",
+    "conflicts": "Lösen Sie die Konflikte, bevor Sie einen Vorschlag verwenden.",
+    "decisionPatch": "Entscheidungsänderungen",
+    "aboxChanges": "Die ABox-Transformation entfernte {{triples}} Tripel und {{subjects}} Subjekte.",
+    "aboxSkipped": "Die ABox-Transformation wurde übersprungen. Prüfen Sie den verfassten Entwurf und die Ergebnisse seiner normalen Prüfung.",
+    "authoredProposal": "Ungeprüfter verfasster Vorschlag",
+    "useHint": "Vorschlag verwenden ersetzt das lokale verfasste Ergebnis unten. Begründen Sie die Bearbeitung und reichen Sie sie zur Prüfung ein.",
+    "useProposal": "Vorschlag verwenden"
   }
 }

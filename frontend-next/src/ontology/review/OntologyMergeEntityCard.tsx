@@ -297,6 +297,7 @@ export default function OntologyMergeEntityCard({
                         {compactIri(field.predicate_iri, namespaceByIri)}
                       </button>
                       <select
+                        aria-label={`${t("ontologyReview.merge.fieldChoices")}: ${compactIri(field.predicate_iri, namespaceByIri)}`}
                         value={decision.fields[field.predicate_iri] || "add"}
                         onClick={(event) => event.stopPropagation()}
                         onChange={(event) => {

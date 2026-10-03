@@ -314,5 +314,24 @@
     "previewBatch": "Preview batch",
     "batchPreview": "Prepared member requests",
     "startBatch": "Start previewed batch"
+  },
+  "modelMerge": {
+    "title": "Prepare a model merge draft",
+    "originalReport": "Original saved result checks",
+    "originalSnippet": "Original saved snippet",
+    "decisions": "Model merge decisions",
+    "preview": "Preview decisions",
+    "previewing": "Preparing preview...",
+    "unchecked": "Matching and merge previews are unchecked drafts. Only the ordinary edit step checks the authored proposal.",
+    "stale": "The edit target or decisions changed. Preview the current decisions.",
+    "previewResult": "Merge draft preview",
+    "draftReady": "Draft prepared for editing; it has not been checked or accepted.",
+    "conflicts": "Resolve the conflicts before using a proposal.",
+    "decisionPatch": "Decision patch",
+    "aboxChanges": "ABox transformation removed {{triples}} triples and {{subjects}} subjects.",
+    "aboxSkipped": "ABox transformation was skipped. Inspect the authored draft and its ordinary check results.",
+    "authoredProposal": "Unchecked authored proposal",
+    "useHint": "Use proposal replaces the local authored result below. Add your reason and submit the edit for checking.",
+    "useProposal": "Use proposal"
   }
 }

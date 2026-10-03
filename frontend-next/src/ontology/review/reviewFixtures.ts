@@ -1,4 +1,4 @@
-import type { OntologyMergeReviewData, OntologyMergeReviewRow } from "./types";
+import type { OntologyMergeReviewRow } from "./types";
 
 export function reviewRow(iri = "https://example.test/source"): OntologyMergeReviewRow {
   return {
@@ -24,18 +24,5 @@ export function reviewRow(iri = "https://example.test/source"): OntologyMergeRev
       confidence: { total: 0.7, lexical: 0.7, synonym: 0, structural: null, explanation: "Recorded fixture match" },
       same_fields: ["same"], different_fields: ["different"],
     }],
-  };
-}
-
-export function reviewData(): OntologyMergeReviewData {
-  return {
-    regest_id: "fixture", version: "1", target_ontology_version: "1",
-    target_documents: [{ id: "model", label: "Datamodel", filename: "model.ttl" }],
-    explanation: "# Comparison\nRecorded explanation", prompts: {}, promptTokenReport: {},
-    snippet_viewer_model: {
-      source: { branch: "fixture", version: "1", ttlSha256: "fixture", classification: "explicit_normalized", warnings: [] },
-      entitiesByType: { classes: [], objectProperties: [], dataProperties: [], annotationProperties: [] },
-    },
-    tbox: "", abox: "", rows: [reviewRow()], review_entity_count: 1, broad_snippet_entity_count: 1,
   };
 }

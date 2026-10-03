@@ -162,7 +162,10 @@ describe("ThreadChat recorded state and canonical commands", () => {
   it("submits plain authored edit payload for server encoding, without generated provenance", async () => {
     const saved = vi.fn(async () => {});
     let body: unknown;
-    mockHttp(async request => { body = await request.json(); return json({ ...thread, revision: 8 }); });
+    mockHttp(async request => {
+      if (new URL(request.url).pathname === "/api/results/model-review") return json(projection(target.reference));
+      body = await request.json(); return json({ ...thread, revision: 8 });
+    });
     mount(<PendingHumanInput thread={thread} node={{ ...pendingNode, id: "edit-model", kind: "edit", output_type: "edit" }} step={{ ...reviewStep, kind: "edit", output: "edit" }} accountId="owner" target={target} onSaved={saved} onRefresh={vi.fn(async () => {})} />);
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Corrected the model" } });
     fireEvent.change(screen.getByLabelText("Authored result"), { target: { value: JSON.stringify({ ...target.payload, summary: "Corrected draft" }) } });

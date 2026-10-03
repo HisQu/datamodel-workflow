@@ -18,6 +18,7 @@ export function projection(ref = reference): Ready {
     report: { valid: true, issues: [] }, check_evidence: null,
     proposal: { summary: "Exact frozen model", tbox: "Recorded snippet", abox: "Recorded instances", shapes: "Recorded shapes", queries: [{ question_id: "q1", query: "ASK { ?s ?p ?o }" }] },
     snapshot: { kind: "snapshot", commit_sha: "b".repeat(40), closure_sha256: "b".repeat(64) },
+    review_sha256: "1".repeat(64), target_documents: [{ id: "core.ttl", label: "Core", filename: "core.ttl" }],
     target_module_id: "core", target_module_path: "core.ttl", owned_namespaces: ["urn:owned:"],
     plan_availability: "available", plan: {
       reference: { producer_id: "plan", kind: "plan", sha256: "d".repeat(64) },

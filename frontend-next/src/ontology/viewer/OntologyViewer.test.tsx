@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { ThemeProvider } from "../../theme/ThemeContext";
-import type { ReviewSnippetData } from "../review/types";
+import { projection } from "../modelReview.testSupport";
 import OntologyReviewSnippetViewer from "../review/OntologyReviewSnippetViewer";
 import OntologyViewer from "./OntologyViewer";
 import type { OntologyViewerModel } from "./types";
@@ -53,50 +53,21 @@ function clickButton(label: string) {
   act(() => button!.click());
 }
 
-test.each([true, false])("TBox draft freezes during save and can resume after a failed save (structured model: %s)", async (withModel) => {
-  const change = vi.fn();
-  const save = vi.fn();
-  const data: ReviewSnippetData = {
-    regest_id: "10300001", version: "1.0.0", target_ontology_version: "1.0.0",
-    tbox: "Stored TBox",
-    rows: [], review_entity_count: 0,
-    snippet_viewer_model: withModel ? model : undefined,
-  };
-  const render = async (editing: boolean, saving: boolean) => await act(async () => { root.render(
-    <ThemeProvider>
-      <OntologyReviewSnippetViewer
-        data={data} decisions={{}} editingTbox={editing} savingTbox={saving}
-        tboxDraft="Draft being saved" tboxEditError={null} disabled={false} t={translate}
-        onStartTboxEdit={() => {}} onTboxDraftChange={change} onCancelTboxEdit={() => {}}
-        onSaveTbox={save}
-      />
-    </ThemeProvider>
+test("the original review snippet stays read-only and has no saved-result editing controls", async () => {
+  const data = projection();
+  data.snippet.content = "Original saved TBox";
+  await act(async () => { root.render(
+    <ThemeProvider><OntologyReviewSnippetViewer data={data} decisions={{}} t={translate} /></ThemeProvider>
   ); await vi.dynamicImportSettled(); });
-
-  await render(false, false);
-  clickButton("common.edit");
-  await render(true, false);
-  expect(container.querySelector("textarea")!.readOnly).toBe(false);
+  clickButton("ontologyViewer.raw");
+  await act(async () => { await vi.dynamicImportSettled(); });
+  expect(container.querySelector("textarea")!.readOnly).toBe(true);
+  expect(container.querySelector("textarea")!.value).toBe("Original saved TBox");
   clickButton("Editor change");
-  expect(change).toHaveBeenCalledWith("Changed draft");
-  clickButton("ontologyReview.merge.saveTbox");
-  expect(save).toHaveBeenCalledTimes(1);
-
-  await render(true, true);
-  const editor = container.querySelector("textarea")!;
-  expect(editor.readOnly).toBe(true);
-  expect(editor.value).toBe("Draft being saved");
-  const saveControls = Array.from(container.querySelectorAll("button"))
-    .filter((button) => ["common.cancel", "ontologyReview.merge.savingTbox"].includes(button.textContent || ""));
-  expect(saveControls).toHaveLength(2);
-  expect(saveControls.every((button) => button.disabled)).toBe(true);
-  clickButton("Editor change");
-  expect(change).toHaveBeenCalledTimes(1);
-
-  await render(true, false);
-  expect(container.querySelector("textarea")!.readOnly).toBe(false);
-  clickButton("Editor change");
-  expect(change).toHaveBeenCalledTimes(2);
+  expect(container.querySelector("textarea")!.value).toBe("Original saved TBox");
+  expect(Array.from(container.querySelectorAll("button")).some(button =>
+    ["common.edit", "ontologyReview.merge.saveTbox"].includes(button.textContent ?? "")
+    || button.getAttribute("aria-label") === "common.edit")).toBe(false);
 });
 
 test("relations keep the unresolved-review warning visible when the entity is selected", () => {
