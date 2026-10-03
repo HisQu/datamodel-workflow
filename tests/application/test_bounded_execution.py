@@ -29,7 +29,6 @@ from datamodel_workflow.core.errors import (
 )
 from datamodel_workflow.core.diagnostics import exception_diagnostic
 from datamodel_workflow.extraction.release import UnsupportedProvenanceMapping
-from datamodel_workflow.http_transport.errors import server_failure
 
 
 def _sum(left: int, right: int) -> int:
@@ -234,6 +233,8 @@ def test_bounded_failure_preserves_domain_contract_and_internal_faults(
 def test_worker_fault_http_log_retains_original_frames_without_private_values(
     caplog, ready_contract_pool
 ):
+    from datamodel_workflow.http_transport.errors import server_failure
+
     with pytest.raises(SandboxFailure) as failure:
         run_bounded(_chained_worker_fault, (), seconds=5, label="checker")
     response = server_failure(failure.value)

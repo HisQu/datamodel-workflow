@@ -41,6 +41,7 @@ _SYSTEM_VARIABLES = frozenset(
         "PROGRAMDATA",
         "PROGRAMFILES",
         "PROGRAMFILES(X86)",
+        "PROCESSOR_ARCHITECTURE",
         "HOME",
         "LANG",
         "LC_ALL",

@@ -18,11 +18,13 @@ def test_windows_children_retain_the_system_drive_without_inheriting_secrets(
     monkeypatch, tmp_path, name
 ):
     monkeypatch.setenv(name, "Z:")
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "AMD64")
     monkeypatch.setenv("PRIVATE_TEST_TOKEN", "private")
     environment = local_wp2.runtime_environment(tmp_path)
     assert {key.upper(): value for key, value in environment.items()}[
         "SYSTEMDRIVE"
     ] == "Z:"
+    assert environment["PROCESSOR_ARCHITECTURE"] == "AMD64"
     assert "PRIVATE_TEST_TOKEN" not in environment
 
 

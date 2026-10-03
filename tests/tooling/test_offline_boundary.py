@@ -2,6 +2,8 @@
 
 import os
 import socket
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -14,6 +16,35 @@ import requests
 from dotenv import load_dotenv
 from MongoDBAPI import database_connector
 from pytest_socket import SocketBlockedError, SocketConnectBlockedError
+
+
+def test_environment_preserves_os_architecture_without_private_configuration():
+    conftest = Path(__file__).resolve().parents[1] / "conftest.py"
+    script = """
+import os, runpy, sys
+from types import SimpleNamespace
+boundary = runpy.run_path(sys.argv[1])
+boundary['pytest_configure'](SimpleNamespace())
+try:
+    assert os.environ['PROCESSOR_ARCHITECTURE'] == 'fixture-architecture'
+    assert 'DMW_TEST_FORBIDDEN_SECRET' not in os.environ
+    assert os.environ['PYTHON_DOTENV_DISABLED'] == '1'
+finally:
+    boundary['pytest_unconfigure'](SimpleNamespace())
+"""
+    environment = {
+        **os.environ,
+        "PROCESSOR_ARCHITECTURE": "fixture-architecture",
+        "DMW_TEST_FORBIDDEN_SECRET": "not-a-real-key",
+    }
+    completed = subprocess.run(
+        [sys.executable, "-c", script, str(conftest)],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
 
 
 def test_dotenv_cannot_load_credentials(tmp_path):

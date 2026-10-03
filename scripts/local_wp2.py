@@ -85,6 +85,7 @@ SYSTEM_VARIABLES = {
     "TMPDIR",
     "PATHEXT",
     "SYSTEMDRIVE",
+    "PROCESSOR_ARCHITECTURE",
     "LANG",
     "LC_ALL",
 }

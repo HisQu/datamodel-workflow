@@ -49,6 +49,7 @@ def test_isolated_environment_keeps_os_paths_without_credentials(system_name):
             system_name: "Z:",
             "SystemRoot": "Z:/Windows",
             "windir": "Z:/Windows",
+            "Processor_Architecture": "AMD64",
             "JWT_SECRET_KEY": "private",
             "MONGO_URI": "mongodb://private",
             "DMW_STORE_CHECK_TOKEN": "private",
@@ -59,6 +60,7 @@ def test_isolated_environment_keeps_os_paths_without_credentials(system_name):
         system_name: "Z:",
         "SystemRoot": "Z:/Windows",
         "windir": "Z:/Windows",
+        "Processor_Architecture": "AMD64",
         "PYTHON_DOTENV_DISABLED": "1",
     }
 

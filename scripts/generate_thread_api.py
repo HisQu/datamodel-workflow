@@ -33,7 +33,8 @@ def isolated_environment(environ: Mapping[str, str]) -> dict[str, str]:
         **{
             key: value
             for key, value in environ.items()
-            if key.upper() in {"SYSTEMDRIVE", "SYSTEMROOT", "WINDIR"}
+            if key.upper()
+            in {"SYSTEMDRIVE", "SYSTEMROOT", "WINDIR", "PROCESSOR_ARCHITECTURE"}
         },
         "PYTHON_DOTENV_DISABLED": "1",
     }
