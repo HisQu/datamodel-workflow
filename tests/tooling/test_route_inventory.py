@@ -4,11 +4,75 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+
+import pytest
 
 from scripts import generate_thread_api as generator
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("D:/repo/src/routes.py", "src/routes.py"),
+        (
+            "C:/Users/runner/python/fastapi/applications.py",
+            "<external:fastapi.applications>",
+        ),
+        (
+            "D:/Users/runner/python/fastapi/applications.py",
+            "<external:fastapi.applications>",
+        ),
+        ("D:/repo/../private/routes.py", "<external:fastapi.applications>"),
+        (
+            "D:/repo/.venv/Lib/site-packages/fastapi/applications.py",
+            "<external:fastapi.applications>",
+        ),
+    ],
+)
+def test_owner_source_handles_windows_drives_without_external_paths(source, expected):
+    assert (
+        generator.owner_source(
+            PureWindowsPath(source), PureWindowsPath("D:/repo"), "fastapi.applications"
+        )
+        == expected
+    )
+
+
+@pytest.mark.parametrize("system_name", ["SystemDrive", "SYSTEMDRIVE", "systemdrive"])
+def test_isolated_environment_keeps_os_paths_without_credentials(system_name):
+    environment = generator.isolated_environment(
+        {
+            system_name: "Z:",
+            "SystemRoot": "Z:/Windows",
+            "windir": "Z:/Windows",
+            "JWT_SECRET_KEY": "private",
+            "MONGO_URI": "mongodb://private",
+            "DMW_STORE_CHECK_TOKEN": "private",
+            "PYTHON_DOTENV_DISABLED": "0",
+        }
+    )
+    assert environment == {
+        system_name: "Z:",
+        "SystemRoot": "Z:/Windows",
+        "windir": "Z:/Windows",
+        "PYTHON_DOTENV_DISABLED": "1",
+    }
+
+
+def test_inventory_failure_includes_child_stderr(monkeypatch):
+    monkeypatch.setattr(
+        generator.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            [], 1, "", "ValueError: different mounts"
+        ),
+    )
+    with pytest.raises(RuntimeError, match="ValueError: different mounts"):
+        generator.mounted_endpoints()
 
 
 def write(root: Path, name: str, content: str) -> None:
@@ -151,3 +215,7 @@ def test_actual_mounts_are_isolated_and_include_websocket(monkeypatch):
     assert socket["owner"]["line"] > 0
     assert socket["disposition"] == "retained"
     assert keyed["GET", "/openapi.json"]["disposition"] == "infrastructure"
+    assert (
+        keyed["GET", "/openapi.json"]["owner"]["file"]
+        == "<external:fastapi.applications>"
+    )

@@ -11,7 +11,8 @@ import shutil
 import subprocess
 import sys
 
-from pathlib import Path
+from collections.abc import Mapping
+from pathlib import Path, PurePath
 from tempfile import TemporaryDirectory
 from typing import Never, cast
 from unittest.mock import patch
@@ -26,11 +27,39 @@ METHODS = frozenset(
 )
 
 
+def isolated_environment(environ: Mapping[str, str]) -> dict[str, str]:
+    """Keep Windows OS paths during imports, without application credentials."""
+    return {
+        **{
+            key: value
+            for key, value in environ.items()
+            if key.upper() in {"SYSTEMDRIVE", "SYSTEMROOT", "WINDIR"}
+        },
+        "PYTHON_DOTENV_DISABLED": "1",
+    }
+
+
+def owner_source(source: PurePath | None, root: PurePath, module: str) -> str:
+    """Keep repository paths relative; identify external owners without home paths."""
+    if (
+        source is not None
+        and ".." not in source.parts
+        and "site-packages" not in {part.casefold() for part in source.parts}
+    ):
+        try:
+            return source.relative_to(root).as_posix()
+        except ValueError:
+            pass
+    return f"<external:{module}>"
+
+
 def mounted_endpoints() -> list[dict[str, object]]:
     """Inspect the actual application mounts in an isolated, unstarted process."""
     code = """
 import inspect, json, os, sys
+from pathlib import Path
 from unittest.mock import patch
+from scripts.generate_thread_api import isolated_environment, owner_source
 sys.path.insert(0, sys.argv[1] + '/src')
 def deny_io(event, args):
     if event == 'socket.connect':
@@ -38,7 +67,7 @@ def deny_io(event, args):
     if event == 'open' and str(args[0]).lower().endswith(('.env', 'env.shared')):
         raise AssertionError('Inventory attempted private configuration loading')
 sys.addaudithook(deny_io)
-with patch.dict(os.environ, {'PYTHON_DOTENV_DISABLED': '1'}, clear=True):
+with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
     from datamodel_workflow.runtime.settings.application import ApplicationSettings
     with patch('datamodel_workflow.runtime.settings.bootstrap.load_application_runtime', return_value=ApplicationSettings()):
         from datamodel_workflow.app import app
@@ -52,7 +81,7 @@ with patch.dict(os.environ, {'PYTHON_DOTENV_DISABLED': '1'}, clear=True):
             reference = {'file': '<framework>', 'line': None, 'function': type(route).__name__}
         else:
             source = inspect.getsourcefile(owner)
-            reference = {'file': os.path.relpath(source, sys.argv[1]).replace('\\\\', '/') if source else '<framework>', 'line': inspect.getsourcelines(owner)[1], 'function': owner.__qualname__}
+            reference = {'file': owner_source(Path(source).resolve() if source else None, Path(sys.argv[1]).resolve(), owner.__module__), 'line': inspect.getsourcelines(owner)[1], 'function': owner.__qualname__}
         for method in context.methods or ('WEBSOCKET',):
             rows.append({'method': method, 'path': context.path or getattr(route, 'path', ''), 'owner': reference, 'disposition': 'infrastructure' if infrastructure else 'retained'})
     print(json.dumps(sorted(rows, key=lambda row: (row['path'], row['method']))))
@@ -62,9 +91,14 @@ with patch.dict(os.environ, {'PYTHON_DOTENV_DISABLED': '1'}, clear=True):
         cwd=ROOT,
         capture_output=True,
         text=True,
-        check=True,
-        env={**os.environ, "PYTHON_DOTENV_DISABLED": "1"},
+        check=False,
+        env=isolated_environment(os.environ),
     )
+    if result.returncode:
+        raise RuntimeError(
+            f"Mounted-route inventory child failed (exit {result.returncode}):\n"
+            f"{result.stderr.strip()}"
+        )
     return cast(list[dict[str, object]], json.loads(result.stdout))
 
 
@@ -439,7 +473,7 @@ class UnavailableGit:
 def thread_schema() -> dict[str, object]:
     # Vendor imports otherwise discover .env files. Schema defaults and metadata
     # must not depend on local application settings or credentials.
-    with patch.dict(os.environ, {"PYTHON_DOTENV_DISABLED": "1"}, clear=True):
+    with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
         sys.path.insert(0, str(ROOT / "src"))
         from fastapi import FastAPI, Response
         from fastapi.routing import APIRoute
