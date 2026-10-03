@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Protocol, cast
 
-from .client import DeviceIdentity, server_origin
+from .client import DeviceIdentity, PendingPairing, server_origin
 
 SERVICE = "dmw-connect/v1"
 
@@ -39,6 +39,8 @@ def require_store() -> None:
 
 
 def save(origin: str, identity: DeviceIdentity) -> None:
+    if isinstance(identity, PendingPairing):
+        raise ValueError("Owner confirmation is required before storing a paired device")
     _keyring().set_password(
         SERVICE,
         server_origin(origin),

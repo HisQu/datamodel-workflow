@@ -12,6 +12,7 @@ class RunnerPolicy(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     pairing_ttl_seconds: int = Field(default=300, gt=0)
+    max_confirmed_devices: int = Field(default=32, gt=0, le=100)
     heartbeat_interval_seconds: int = Field(default=10, gt=0)
     auth_timeout_seconds: int = Field(default=5, gt=0)
     revocation_check_seconds: int = Field(default=2, gt=0)

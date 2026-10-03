@@ -9,7 +9,8 @@ import math
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -37,7 +38,13 @@ def _connect_version() -> str | None:
 @dataclass(frozen=True)
 class DeviceIdentity:
     device_id: str
-    credential: str
+    credential: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class PendingPairing(DeviceIdentity):
+    confirmation_challenge: str = field(repr=False)
+    confirmation_expires_at: datetime
 
 
 @dataclass(frozen=True)
@@ -145,7 +152,7 @@ def reconnect_delay(failures: int, *, maximum: float = 30) -> float:
     return min(maximum, float(2 ** min(max(failures - 1, 0), 5)))
 
 
-async def exchange_code(origin: str, code: str, label: str) -> DeviceIdentity:
+async def exchange_code(origin: str, code: str, label: str) -> PendingPairing:
     base = server_origin(origin)
     if not code or not label or len(label) > 120:
         raise ValueError("A pairing code and device label are required")
@@ -164,9 +171,43 @@ async def exchange_code(origin: str, code: str, label: str) -> DeviceIdentity:
         or not isinstance(payload.get("device_id"), str)
         or not isinstance(payload.get("credential"), str)
         or len(payload["credential"]) < 30
+        or payload.get("status") != "pending_confirmation"
+        or not isinstance(payload.get("confirmation_challenge"), str)
+        or len(payload["confirmation_challenge"]) < 30
+        or not isinstance(payload.get("confirmation_expires_at"), str)
     ):
         raise ValueError("Gateway returned an invalid pairing response")
-    return DeviceIdentity(payload["device_id"], payload["credential"])
+    try:
+        expires_at = datetime.fromisoformat(payload["confirmation_expires_at"])
+    except ValueError:
+        raise ValueError("Gateway returned an invalid pairing response") from None
+    if expires_at.tzinfo is None or expires_at <= datetime.now(UTC):
+        raise ValueError("Pairing confirmation expired; create a new code on the website")
+    return PendingPairing(payload["device_id"], payload["credential"],
+                          payload["confirmation_challenge"], expires_at)
+
+
+async def await_confirmation(origin: str, pending: PendingPairing) -> DeviceIdentity:
+    """Observe only this credential until its owner authorizes the exact device."""
+    base = server_origin(origin)
+    async with httpx.AsyncClient(follow_redirects=False, trust_env=False, timeout=10) as client:
+        while datetime.now(UTC) < pending.confirmation_expires_at:
+            response = await client.post(base + "/api/runners/pairings/status", json={
+                "device_id": pending.device_id, "credential": pending.credential,
+            })
+            if response.status_code != 200:
+                raise ValueError("Pairing confirmation unavailable; renew pairing on the website")
+            payload = response.json()
+            if not isinstance(payload, dict) or payload.get("device_id") != pending.device_id:
+                raise ValueError("Gateway returned an invalid pairing status")
+            if payload.get("status") == "active":
+                return DeviceIdentity(pending.device_id, pending.credential)
+            if payload.get("status") == "revoked":
+                raise RevokedError("Pairing cancelled or expired; renew pairing on the website")
+            if payload.get("status") != "pending_confirmation":
+                raise ValueError("Gateway returned an invalid pairing status")
+            await asyncio.sleep(min(1, max(0, (pending.confirmation_expires_at - datetime.now(UTC)).total_seconds())))
+    raise ValueError("Pairing confirmation expired; create a new code on the website")
 
 
 async def connect_once(
@@ -177,6 +218,8 @@ async def connect_once(
     executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] | None = None,
 ) -> None:
     """Authenticate, report only verified capabilities, and wait for revocation."""
+    if isinstance(identity, PendingPairing):
+        raise ValueError("Owner confirmation is required before connecting")
     options = options or ConnectionOptions()
     executor = executor or partial(run_dispatch, **options.provider_options())
     reporter = ProviderReporter(partial(probe_observations, **options.provider_options()))

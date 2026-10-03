@@ -12,13 +12,16 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+import httpx
 import uvicorn
 from dmw_connect.client import (
     ConnectionOptions,
     DeviceIdentity,
+    PendingPairing,
     IncompatibleGatewayError,
     RevokedError,
     connect_once,
+    await_confirmation,
     exchange_code,
     reconnect_delay,
     serve,
@@ -43,6 +46,48 @@ def test_connect_distribution_version_is_observed_or_absent(monkeypatch: pytest.
 
     monkeypatch.setattr("dmw_connect.client.version", missing)
     assert _connect_version() is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("terminal", ["active", "revoked", "unexpected"])
+async def test_pending_pairing_waits_for_exact_owner_activation_without_provider_work(monkeypatch, terminal):
+    pending = PendingPairing("d" * 32, "private-credential" * 3, "private-proof" * 3,
+                             datetime.now(UTC) + timedelta(minutes=5))
+    statuses = iter(["pending_confirmation", terminal])
+    requests = []
+
+    def status_reply(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json={"device_id": pending.device_id, "status": next(statuses)})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr("dmw_connect.client.httpx.AsyncClient", lambda **kwargs: real_client(
+        transport=httpx.MockTransport(status_reply), **kwargs))
+
+    async def no_wait(_seconds):
+        pass
+
+    monkeypatch.setattr("dmw_connect.client.asyncio.sleep", no_wait)
+    with pytest.raises(ValueError, match="Owner confirmation"):
+        await connect_once("https://example.org", pending)
+    if terminal == "active":
+        confirmed = await await_confirmation("https://example.org", pending)
+        assert type(confirmed) is DeviceIdentity
+        assert confirmed == DeviceIdentity(pending.device_id, pending.credential)
+    else:
+        with pytest.raises((RevokedError, ValueError)):
+            await await_confirmation("https://example.org", pending)
+    assert requests == [{"device_id": pending.device_id, "credential": pending.credential}] * 2
+    assert pending.confirmation_challenge not in repr(requests)
+    assert pending.credential not in repr(pending)
+    assert pending.confirmation_challenge not in repr(pending)
+
+
+@pytest.mark.asyncio
+async def test_expired_pending_pairing_never_polls_or_connects(monkeypatch):
+    pending = PendingPairing("d" * 32, "c" * 40, "p" * 32, datetime.now(UTC) - timedelta(seconds=1))
+    with pytest.raises(ValueError, match="expired"):
+        await await_confirmation("https://example.org", pending)
 
 
 @pytest.fixture(autouse=True)
@@ -180,16 +225,20 @@ async def test_connection_uses_one_explicit_profile_for_probe_and_dispatch(
 async def test_pairing_exchanges_code_in_body_without_following_redirect() -> None:
     app = FastAPI()
     leaked: list[str] = []
+    expires_at = datetime.now(UTC) + timedelta(minutes=5)
 
     @app.post("/api/runners/pairings/exchange", status_code=status.HTTP_201_CREATED)
     async def exchange(body: dict[str, str]) -> dict[str, str]:
         assert body == {"code": "one-time-code", "label": "Laptop"}
-        return {"device_id": "device-one", "credential": "a" * 40}
+        return {"device_id": "device-one", "credential": "a" * 40,
+                "status": "pending_confirmation", "confirmation_challenge": "p" * 32,
+                "confirmation_expires_at": expires_at.isoformat()}
 
     async with gateway(app) as origin:
-        assert await exchange_code(origin, "one-time-code", "Laptop") == DeviceIdentity(
+        assert await exchange_code(origin, "one-time-code", "Laptop") == PendingPairing(
             "device-one",
             "a" * 40,
+            "p" * 32, expires_at,
         )
 
     redirect_app = FastAPI()

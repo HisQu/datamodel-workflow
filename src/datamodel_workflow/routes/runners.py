@@ -18,9 +18,16 @@ from fastapi import (
 )
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from .provider_responses import RunnerCredential, RunnerPage, RunnerPairing
+from .provider_responses import (
+    RunnerCredential,
+    RunnerPage,
+    RunnerPairing,
+    RunnerPairingStatus,
+)
 
 from ..http_transport.auth_dependencies import get_authorized_user
+from ..http_transport.errors import invalid_request
+from ..core.errors import InvalidRequest
 from datamodel_workflow.runtime.runner_dispatch import RunnerSessionBusy
 from datamodel_workflow.runtime.runner_service import RunnerService
 
@@ -44,6 +51,17 @@ class RunnerAuth(BaseModel):
     version: Literal[1]
     type: Literal["authenticate"]
     credential: str = Field(min_length=30, max_length=128)
+
+
+class PairingStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    device_id: str = Field(min_length=32, max_length=32)
+    credential: str = Field(min_length=30, max_length=128)
+
+
+class PairingConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    challenge: str = Field(min_length=30, max_length=128)
 
 
 class ModelObservation(BaseModel):
@@ -231,6 +249,32 @@ def create_runners_router(
         if result is None:
             raise HTTPException(400, "Pairing code invalid or expired")
         return RunnerCredential.model_validate(result)
+
+    @router.post("/pairings/status", response_model=RunnerPairingStatus)
+    async def pairing_status(
+        body: PairingStatusRequest,
+        runners: RunnerService = Depends(service_factory),
+    ) -> RunnerPairingStatus:
+        result = await runners.pairing_status(body.credential)
+        if result is None or result["device_id"] != body.device_id:
+            result = {"device_id": body.device_id, "status": "revoked"}
+        return RunnerPairingStatus.model_validate(result)
+
+    @router.post("/pairings/{device_id}/confirm", response_model=RunnerPairingStatus)
+    async def confirm_pairing(
+        device_id: str,
+        body: PairingConfirmation,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        runners: RunnerService = Depends(service_factory),
+    ) -> RunnerPairingStatus:
+        if not await runners.confirm(str(user["_id"]), device_id, body.challenge):
+            raise invalid_request(
+                InvalidRequest(
+                    "Pairing confirmation invalid or expired",
+                    code="runner.pairing.confirmation_invalid",
+                )
+            )
+        return RunnerPairingStatus(device_id=device_id, status="active")
 
     @router.get("", response_model=RunnerPage, response_model_exclude_unset=True)
     async def list_runners(

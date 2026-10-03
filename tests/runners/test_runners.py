@@ -120,6 +120,9 @@ async def _paired(service: RunnerService) -> dict[str, str]:
     pairing = await service.create_pairing("alice")
     issued = await service.exchange(pairing["code"], "Laptop")
     assert issued is not None
+    assert await service.confirm(
+        "alice", issued["device_id"], issued["confirmation_challenge"]
+    )
     return issued
 
 
@@ -171,6 +174,47 @@ async def test_pairing_is_atomic_owner_bound_hashed_and_revocable(
         assert issued["credential"] not in repr(
             await disposable_mongo.dmw_runner_devices.find_one({})
         )
+        assert (
+            await service.claim_session(issued["credential"], "stolen-unused-code")
+            is None
+        )
+        pending = (await client.get("/api/runners")).json()["items"][0]
+        assert pending["status"] == "pending_confirmation"
+        assert not pending["ready"] and not pending["online"]
+        assert issued["confirmation_challenge"] not in repr(pending)
+        rejected = await client.post(
+            f"/api/runners/pairings/{issued['device_id']}/confirm",
+            json={"challenge": "private-wrong-challenge" * 2},
+        )
+        assert rejected.status_code == 422
+        assert (
+            rejected.json()["detail"]["code"] == "runner.pairing.confirmation_invalid"
+        )
+        assert "private-wrong-challenge" not in rejected.text
+        app.dependency_overrides[get_authorized_user] = lambda: {"_id": "bob"}
+        wrong_owner = await client.post(
+            f"/api/runners/pairings/{issued['device_id']}/confirm",
+            json={"challenge": issued["confirmation_challenge"]},
+        )
+        assert wrong_owner.status_code == 422
+        assert issued["confirmation_challenge"] not in wrong_owner.text
+        app.dependency_overrides[get_authorized_user] = lambda: {"_id": "alice"}
+        scoped = await client.post(
+            "/api/runners/pairings/status",
+            json={
+                "device_id": "f" * 32,
+                "credential": issued["credential"],
+            },
+        )
+        assert scoped.json() == {"device_id": "f" * 32, "status": "revoked"}
+        confirmed = await client.post(
+            f"/api/runners/pairings/{issued['device_id']}/confirm",
+            json={"challenge": issued["confirmation_challenge"]},
+        )
+        assert confirmed.json() == {
+            "device_id": issued["device_id"],
+            "status": "active",
+        }
         assert (await service.claim_session(issued["credential"], "test-session"))[
             "owner_id"
         ] == "alice"
@@ -241,6 +285,152 @@ async def test_expired_pairing_fails(disposable_mongo: Any) -> None:
         },
     )
     assert await service.exchange(pairing["code"], "Laptop") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_confirmation_is_owner_proof_bound_one_use_expiring_and_renewable(
+    disposable_mongo: Any,
+) -> None:
+    service = RunnerService(
+        disposable_mongo, policy=TEST_POLICY, claim_is_current=_current
+    )
+    pairing = await service.create_pairing("alice")
+    attacker = await service.exchange(pairing["code"], "Attacker")
+    assert attacker is not None
+    assert await service.exchange(pairing["code"], "Actual device") is None
+    device_id, proof = attacker["device_id"], attacker["confirmation_challenge"]
+    assert not await service.confirm("bob", device_id, proof)
+    assert not await service.confirm("alice", device_id, "wrong" * 8)
+    assert await service.claim_session(attacker["credential"], "stolen-code") is None
+    renewed = await service.create_pairing("alice")
+    assert not await service.confirm("alice", device_id, proof)
+    assert (await service.catalogue("alice", device_id))["status"] == "revoked"
+    real = await service.exchange(renewed["code"], "Actual device")
+    assert real is not None
+    assert not await service.confirm("alice", real["device_id"], proof)
+    assert await service.confirm(
+        "alice", real["device_id"], real["confirmation_challenge"]
+    )
+    assert await service.confirm(
+        "alice", real["device_id"], real["confirmation_challenge"]
+    )
+    assert await service.claim_session(real["credential"], "confirmed")
+    await service.revoke("alice", real["device_id"])
+    assert not await service.confirm(
+        "alice", real["device_id"], real["confirmation_challenge"]
+    )
+    assert await service.claim_session(real["credential"], "replay") is None
+    expired = await service.create_pairing("alice")
+    pending = await service.exchange(expired["code"], "Expired")
+    assert pending is not None
+    await service.pairings.update_one(
+        {"_id": "alice"}, {"$set": {"expires_at": datetime(2000, 1, 1, tzinfo=UTC)}}
+    )
+    assert not await service.confirm(
+        "alice", pending["device_id"], pending["confirmation_challenge"]
+    )
+    assert (await service.pairing_status(pending["credential"]))["status"] == "revoked"
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_renewal_during_exchange_cannot_authorize_late_old_device(
+    disposable_mongo: Any,
+) -> None:
+    from types import SimpleNamespace
+
+    service = RunnerService(
+        disposable_mongo, policy=TEST_POLICY, claim_is_current=_current
+    )
+    pairing = await service.create_pairing("alice")
+    devices = service.devices
+    inserting, proceed = asyncio.Event(), asyncio.Event()
+
+    async def delayed_insert(row):
+        inserting.set()
+        await proceed.wait()
+        await devices.insert_one(row)
+
+    service.devices = SimpleNamespace(
+        insert_one=delayed_insert,
+        update_one=devices.update_one,
+        find_one=devices.find_one,
+    )
+    exchange = asyncio.create_task(service.exchange(pairing["code"], "Old device"))
+    await inserting.wait()
+    await service.create_pairing("alice")
+    proceed.set()
+    old = await exchange
+    assert old is not None
+    assert not await service.confirm(
+        "alice", old["device_id"], old["confirmation_challenge"]
+    )
+    assert await service.claim_session(old["credential"], "late") is None
+    assert (await service.pairing_status(old["credential"]))["status"] == "revoked"
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_revoke_during_confirmation_projection_cannot_revive_authority(
+    disposable_mongo: Any,
+) -> None:
+    from types import SimpleNamespace
+
+    service = RunnerService(
+        disposable_mongo, policy=TEST_POLICY, claim_is_current=_current
+    )
+    pairing = await service.create_pairing("alice")
+    pending = await service.exchange(pairing["code"], "Device")
+    assert pending is not None
+    devices = service.devices
+    activating, proceed = asyncio.Event(), asyncio.Event()
+
+    async def delayed_activate(query, update):
+        if update.get("$set", {}).get("status") == "active":
+            activating.set()
+            await proceed.wait()
+        return await devices.update_one(query, update)
+
+    service.devices = SimpleNamespace(
+        update_one=delayed_activate, find_one=devices.find_one
+    )
+    confirmation = asyncio.create_task(
+        service.confirm(
+            "alice", pending["device_id"], pending["confirmation_challenge"]
+        )
+    )
+    await activating.wait()
+    await service.revoke("alice", pending["device_id"])
+    proceed.set()
+    assert not await confirmation
+    assert await service.claim_session(pending["credential"], "revived") is None
+    assert not await service.confirm(
+        "alice", pending["device_id"], pending["confirmation_challenge"]
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_confirmed_device_limit_is_atomic_and_revocation_frees_grant(
+    disposable_mongo: Any,
+) -> None:
+    policy = RunnerPolicy(max_confirmed_devices=1)
+    service = RunnerService(disposable_mongo, policy=policy, claim_is_current=_current)
+    first = await _paired(service)
+    pairing = await service.create_pairing("alice")
+    second = await service.exchange(pairing["code"], "Second")
+    assert second is not None
+    assert not await service.confirm(
+        "alice", second["device_id"], second["confirmation_challenge"]
+    )
+    assert await service.confirm(
+        "alice", first["device_id"], first["confirmation_challenge"]
+    )
+    await service.revoke("alice", first["device_id"])
+    assert await service.confirm(
+        "alice", second["device_id"], second["confirmation_challenge"]
+    )
 
 
 @pytest.mark.integration
@@ -612,6 +802,9 @@ async def test_expired_session_revoke_failure_and_stale_claim(
     pairing = await service.create_pairing("alice")
     issued = await service.exchange(pairing["code"], "Laptop")
     assert issued is not None
+    assert await service.confirm(
+        "alice", issued["device_id"], issued["confirmation_challenge"]
+    )
     device_id = issued["device_id"]
     assert await service.claim_session(issued["credential"], "old")
     assert await service.dispatch.touch_session(

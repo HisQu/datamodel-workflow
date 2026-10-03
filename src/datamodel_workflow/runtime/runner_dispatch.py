@@ -99,9 +99,17 @@ class DispatchStore:
         self, database: Any, *, policy: RunnerPolicy, claim_is_current: ClaimIsCurrent
     ) -> None:
         self.devices = database["dmw_runner_devices"]
+        self.pairings = database["dmw_runner_pairings"]
         self.dispatches = database["dmw_runner_dispatches"]
         self.policy = policy
         self.claim_is_current = claim_is_current
+
+    async def device_confirmed(self, owner_id: str, device_id: str) -> bool:
+        return bool(
+            await self.pairings.find_one(
+                {"_id": owner_id, f"confirmed_devices.{device_id}": {"$exists": True}}
+            )
+        )
 
     async def ensure_indexes(self) -> None:
         await self.dispatches.create_index(
@@ -125,12 +133,16 @@ class DispatchStore:
                 "status": "active",
             }
         )
-        if device is None or not provider_ready(
-            device,
-            request.provider,
-            request.model,
-            policy=self.policy,
-            now=_now(),
+        if (
+            device is None
+            or not await self.device_confirmed(context.owner_id, device_id)
+            or not provider_ready(
+                device,
+                request.provider,
+                request.model,
+                policy=self.policy,
+                now=_now(),
+            )
         ):
             raise RunnerNotReady("runner_not_ready")
         wire = request.to_dict()
@@ -177,6 +189,13 @@ class DispatchStore:
         self, credential_hash: str, session_id: str
     ) -> dict[str, Any] | None:
         now = _now()
+        candidate = await self.devices.find_one(
+            {"credential_hash": credential_hash, "status": "active"}
+        )
+        if candidate is None or not await self.device_confirmed(
+            candidate["owner_id"], candidate["_id"]
+        ):
+            return None
         previous = cast(
             dict[str, Any] | None,
             await self.devices.find_one_and_update(
@@ -226,6 +245,8 @@ class DispatchStore:
                     "$unset": {"request": ""},
                 },
             )
+        if not await self.device_confirmed(previous["owner_id"], previous["_id"]):
+            return None
         return {**previous, "session_id": session_id}
 
     async def touch_session(
@@ -237,6 +258,8 @@ class DispatchStore:
         *,
         connect_version: str | None = None,
     ) -> bool:
+        if not await self.device_confirmed(owner_id, device_id):
+            return False
         now = _now()
         result = await self.devices.update_one(
             {
@@ -260,6 +283,8 @@ class DispatchStore:
     async def session_active(
         self, owner_id: str, device_id: str, session_id: str
     ) -> bool:
+        if not await self.device_confirmed(owner_id, device_id):
+            return False
         count = await self.devices.count_documents(
             {
                 "_id": device_id,

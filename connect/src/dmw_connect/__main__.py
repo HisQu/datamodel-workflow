@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from .client import ConnectionOptions, RevokedError, exchange_code, serve, server_origin
+from .client import ConnectionOptions, RevokedError, await_confirmation, exchange_code, serve, server_origin
 from .config import LocalConfiguration, default_config_path, load_configuration, save_configuration
 from .credentials import forget, load, require_store, save
 from .lifecycle import RunnerLease, StartupPlan, disable_startup, enable_startup, startup_status
@@ -133,7 +133,10 @@ def main() -> int:
         require_store()
         if args.command == "pair":
             code = getpass.getpass("Pairing code from the website: ")
-            identity = asyncio.run(exchange_code(origin, code, args.label))
+            pending = asyncio.run(exchange_code(origin, code, args.label))
+            print(f"Pairing pending owner confirmation for device {pending.device_id}.")
+            print(f"Confirm this device on the authenticated website with challenge: {pending.confirmation_challenge}")
+            identity = asyncio.run(await_confirmation(origin, pending))
             save(origin, identity)
             print("Paired. Run 'dmw-connect --server <origin> run' to connect.")
         elif args.command == "run":

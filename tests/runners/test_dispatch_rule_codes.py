@@ -45,7 +45,13 @@ def transport():
         return True
 
     store = DispatchStore(
-        {"dmw_runner_devices": devices, "dmw_runner_dispatches": dispatches},
+        {
+            "dmw_runner_devices": devices,
+            "dmw_runner_dispatches": dispatches,
+            "dmw_runner_pairings": Collection(
+                {"confirmed_devices": {"device": "proof"}}
+            ),
+        },
         policy=RunnerPolicy(
             enabled_completion_providers=frozenset({"openai"}),
             max_completion_frame_bytes=1000,

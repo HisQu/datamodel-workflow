@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 import pytest
+from datetime import UTC, datetime, timedelta
+from dmw_connect.client import DeviceIdentity, PendingPairing, RevokedError
 from dmw_connect import __main__ as cli
 from dmw_connect.lifecycle import RunnerLease
 
@@ -33,6 +35,36 @@ def test_pairing_still_requires_explicit_server(monkeypatch) -> None:
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_pairing_reports_pending_and_saves_only_after_owner_confirmation(monkeypatch, capsys, confirmed):
+    pending = PendingPairing("d" * 32, "private-credential" * 3, "p" * 32,
+                             datetime.now(UTC) + timedelta(minutes=5))
+    saved = []
+
+    async def exchange(*args):
+        return pending
+
+    async def wait(*args):
+        assert saved == []
+        if not confirmed:
+            raise RevokedError("private diagnostic")
+        return DeviceIdentity(pending.device_id, pending.credential)
+
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "--server", "https://example.org", "pair", "--label", "Device"])
+    monkeypatch.setattr(cli, "require_store", lambda: None)
+    monkeypatch.setattr(cli.getpass, "getpass", lambda prompt: "code")
+    monkeypatch.setattr(cli, "exchange_code", exchange)
+    monkeypatch.setattr(cli, "await_confirmation", wait)
+    monkeypatch.setattr(cli, "save", lambda origin, identity: saved.append(identity))
+    assert cli.main() == (0 if confirmed else 1)
+    output = capsys.readouterr()
+    assert "pending owner confirmation" in output.out
+    assert ("Paired." in output.out) is confirmed
+    assert len(saved) == int(confirmed)
+    assert pending.credential not in output.out + output.err
+    assert "private diagnostic" not in output.out + output.err
 
 
 def test_hung_status_has_bounded_sanitized_failure_and_cleans_task(monkeypatch, capsys) -> None:

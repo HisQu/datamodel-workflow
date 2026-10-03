@@ -32,6 +32,14 @@ class RunnerPairing(BaseModel):
 class RunnerCredential(BaseModel):
     device_id: str
     credential: str
+    status: Literal["pending_confirmation"]
+    confirmation_challenge: str
+    confirmation_expires_at: ResponseTimestamp
+
+
+class RunnerPairingStatus(BaseModel):
+    device_id: str
+    status: Literal["pending_confirmation", "active", "revoked"]
 
 
 class RunnerModel(BaseModel):
@@ -54,12 +62,13 @@ class RunnerProvider(BaseModel):
 class RunnerView(BaseModel):
     id: str
     label: str
-    status: str
+    status: Literal["pending_confirmation", "active", "revoked"]
     online: bool
     ready: bool
     created_at: ResponseTimestamp
     last_seen_at: ResponseTimestamp | None
     revoked_at: ResponseTimestamp | None
+    confirmation_expires_at: ResponseTimestamp | None = None
     reported_providers: list[RunnerProvider]
 
 
