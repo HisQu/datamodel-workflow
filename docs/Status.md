@@ -8,20 +8,30 @@
 - **Designer baseline.** The isolated fictional demo, activated login and seven API/worker states are ready for independent re-check. GTA is pinned to `c7667e1`; its factory owns API transport and shared limiting, with DMW metering/access wrappers.
 - **Maintainability remains open.** Johannes reauthorized Part C continuation. The broader size, root-module and under-9,000 runtime targets remain unmet; current measurements and per-commit deletions are in the PR. Shared strict JSON decoding and immutable-byte reads replace duplicate implementations; no coverage was cut to manufacture savings.
 - **Provenance integration.** The review agent's branch is merged with `--no-ff`. Recorded DMW/model/Connect identities, activity-specific delegation and assertion evidence are ready for independent re-check. Replacement receipts name the exact earlier acceptance without changing it. Accepted exports preserve both the producing workflow and later acceptance when a result is reused across threads; evidence parsing uses the existing sandbox with frozen limits.
-- **Contract re-check.** Opaque provider state is excluded from provenance; manual AI steps need no provider; shared-result reads recheck ancestor source permissions; capture retries return the original revision; interrupted stages retain received responses; annotation examples use the consumed guideline revision. These fixes await independent re-check. Actual-attempt call caps remain open pending the GTA hook in WorkOrder section 9.
+- **Contract re-check.** Opaque provider state is excluded from provenance; manual AI steps need no provider; shared-result reads recheck ancestor source permissions; capture retries return the original revision; interrupted stages retain received responses. Production accepted annotations retain the consumed guideline revision, and missing-vector example selection preserves document-specific warnings. These fixes await independent re-check. Actual-attempt call caps and a real expired-session signal remain upstream GTA work (WorkOrder §9).
 - **Editor/store contracts.** Typed graph reads reuse the recipe resolver. Layout has independent owner/project CAS revisions. Exact result history/lineage use recorded authorities and current source access. Store declarations and complete, identity-bound mock replies use the shared checker/comparator; no store or reasoner was added.
-- **Optional store-check wiring: ready for independent re-check.** `project.store_check` selects one runtime adapter per worker execution for model, extraction and both ABox verification paths, including ontology-design checks and edited results. No setting keeps the offline checker. NRESE implements `dmw-store-check/1` at `/api/v1/draft-check` on OWL-RS `feature/dmw-draft-check`; its compiled/well-formed flag is distinct from the bounded local SHACL-SHACL check. Tokens are resolved by environment name only. Verification results retain store evidence; full check-report recording for model/extraction is proposed in WorkOrder §9. Real-store execution remains unverified here.
-- **Collaboration/Connect contracts.** CQ capture is disabled by default and requires explicit project-shared visibility; captured ratings/examples confer no approval. Separate disabled-by-default grants share exact recorded results within a project, preserve producer identity and deny private history. Revocation rechecks before each call and retains completed checkpoints. Release/publishing authority is unchanged. Connect guidance reports observations and recovery actions; native UI, signing and actual download/restart evidence remain waiting.
+- **Optional store-check wiring: ready for independent re-check.** `project.store_check` selects one runtime adapter per worker execution for model, extraction and both ABox verification paths, including ontology-design checks and edited results. No setting keeps the offline checker. NRESE implements `dmw-store-check/1` at `/api/v1/draft-check` on OWL-RS `feature/dmw-draft-check`; its compiled/well-formed flag is distinct from the bounded local SHACL-SHACL check. Tokens are resolved by environment name only. Shared results, checkpoints and recorded provenance retain rich `DatasetCheckReport` evidence, including store identity. Native conditional export promotion has an identity-bound, expected-revision/replay contract tested with mocks; the real-store adapter and execution evidence remain pending.
+- **Collaboration/Connect contracts.** CQ capture is disabled by default and requires explicit project-shared visibility; captured ratings/examples confer no approval. Separate disabled-by-default grants share exact recorded results within a project, preserve producer identity and deny private history. Revocation rechecks before each call and retains completed checkpoints. Pairing-code exchange creates a pending device; owner confirmation is required before connection or dispatch. These backend contracts await independent re-check. Connect guidance reports observations and recovery actions; native UI, signing and actual download/restart evidence remain waiting.
 - **Verification.** Full local/cloud results and current measurements are in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183). Recorded comparison, frozen lookup tools, versioned examples/prompt selections, neutral document IDs and acceptance/release checks remain ready for independent re-check. Real-model/domain quality, real stores/accounts and delivered frontend are not shown by software fixtures.
 - **October 3 criterion follow-up: ready for independent re-check.** CQ/plan revision
   diffs retain exact prior/current references, question changes and recorded reasons;
-  draft/catalogue views expose identity and review status. Targeted tests cover the
-  thirteen partly evidenced software criteria, including persistence interruptions,
+  draft/catalogue views expose identity and review status. Targeted software tests
+  cover persistence interruptions,
   moved-tag cache identity, stale reviews, mapping reuse and CLI/worker agreement.
   Project settings now have a validated save API and administrator-managed task roles.
-  One revisioned aggregate supplies current policy; managed runs pin configuration
-  and recheck current permissions. Backend evidence is ready for independent re-check;
-  the settings/user-management panel remains frontend design work (Contracts §8).
+  One revisioned aggregate supplies current policy; every new preparation pins exact
+  configuration bytes, including the installed revision-0 baseline, and sensitive
+  work rechecks current permissions. Continuation carries selected results, reports
+  and decisions after source access checks; batches bind selected inputs per document.
+  The shared `decide` step records multi-source CQ consolidation and exact lineage.
+  Retained direct saved-result mutation endpoints return HTTP 409 with
+  `result.recorded_action_required`; recorded pipeline human actions replace them.
+  Release preparation, pilot approval and acceptance check frozen recipes and policies.
+  The existing API generator's `--inventory` prints mounted owners, concrete
+  frontend/tool/Connect requests and named test/schema references, with explicit
+  dynamic and coverage gaps; static references do not certify behavior or retire aliases.
+  This backend slice is ready for independent re-check; external and evidence gaps
+  remain. The settings/user-management panel remains frontend design work (Contracts §8).
   Expired-session replay works through the injected provider
   port; real-provider expiry detection waits for GTA's typed signal (WorkOrder §9).
 
@@ -41,7 +51,7 @@
 
 | WP | Ready for independent re-check | Waiting (who) | Later |
 |---|---|---|---|
-| [1](Workpackage1.md) | AC1 | AC2 which harness aliases survive (Johannes, Patrick); AC3 gold expectations (Johannes) | |
+| [1](Workpackage1.md) | AC1; AC2 mounted-route inventory with named consumer/test scan gaps | AC2 gap review and which harness aliases survive (Johannes, Patrick); AC3 gold expectations (Johannes) | |
 | [2](Workpackage2.md) | AC1–AC6 | | |
 | [3](Workpackage3.md) | AC1–AC3; AC4 with mocks | AC4 live-provider evidence (Johannes) | |
 | [4](Workpackage4.md) | AC1–AC5 | | |
@@ -50,20 +60,20 @@
 | [7](Workpackage7.md) | AC1–AC3 | AC4 cutoff approval after the benchmark (Johannes) | |
 | [8](Workpackage8.md) | AC1–AC4 | | |
 | [9](Workpackage9.md) | AC1–AC3, AC5 | AC4 frontend transitions (Johannes, Patrick) | |
-| [9a](Workpackage9a.md) | | Inbox and history walkthrough (Johannes, Patrick) | |
+| [9a](Workpackage9a.md) | Backend event/status projections, scoped filters and history cursors, replay-safe notes/links and worker fairness | Inbox and history walkthrough (Johannes, Patrick) | |
 | [10](Workpackage10.md) | AC1–AC5, AC7, AC8; AC6 without ROBOT | | AC6 ROBOT part (WP25) |
 | [11](Workpackage11.md) | AC1–AC4, AC6–AC8 | AC5 held-out comparison (Johannes); AC9 in the real interface (Johannes, Patrick) | |
 | [12](Workpackage12.md) | AC1–AC6 | A real reviewed publication (Johannes) | |
 | [13](Workpackage13.md) | | AC1–AC6 delivered frontend (Johannes, Patrick) | |
-| [14](Workpackage14.md) | AC1–AC2; AC3 bounded replay and provider/connection/stage isolation through the provider port; continuation retains explicit `ArtifactRef`s without approval | AC3 real-provider expiry signal (GTA); AC4 measured session savings (Johannes) | |
+| [14](Workpackage14.md) | AC1–AC2; AC3 bounded replay and provider/connection/stage isolation through the provider port; continuation retains selected exact results, reports and decisions after source access checks, without approval | AC3 real-provider expiry signal (GTA); AC4 measured session savings (Johannes) | |
 | [15](Workpackage15.md) | AC1, AC2, AC4 | AC3 staging approval (Johannes, historians); AC5 rollback rehearsal (Johannes, Phase 5); AC6 interface scenario (Johannes, Patrick) | |
-| [16](Workpackage16.md) | AC2 validated configuration saves; AC3–AC4; AC5 backend roles, permission enforcement and audit history; AC1 with a non-RG fixture project | AC1 a real second project (Johannes); settings/user-management panel (Johannes, Patrick) | |
+| [16](Workpackage16.md) | AC2 validated configuration saves and exact preparation pinning, including baseline revision 0; AC3–AC4; AC5 backend roles, permission enforcement and audit history; AC1 with a non-RG fixture project | AC1 a real second project (Johannes); settings/user-management panel (Johannes, Patrick) | |
 | [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |
 | [18](Workpackage18.md) | AC1–AC5 | Native profile and disconnect review (Johannes) | |
-| [19](Workpackage19.md) | AC4-AC6 backend guidance/reconnect parts | AC3 native frontend; real setup/recovery and signing evidence (Johannes, Patrick) | Signed channel and actual download/restart verification |
+| [19](Workpackage19.md) | AC4-AC6 backend guidance/reconnect parts; pending-device owner confirmation | AC3 native frontend; real setup/recovery and signing evidence (Johannes, Patrick) | Signed channel and actual download/restart verification |
 | [20](Workpackage20.md) | AC1–AC5 | Release policy (Johannes); FCO mapping before any public export (Lotta) | |
 | [21](Workpackage21.md) | AC1, AC3–AC6, AC8; AC7 mechanics (send an exact result back to a design thread, source unchanged) | AC2 semantic threshold; AC7 historian revision under the rubric (Johannes) | |
-| [22](Workpackage22.md) | AC1–AC4, AC6 | AC5, AC7 evidence on real Fuseki/QLever stores (Johannes) | |
+| [22](Workpackage22.md) | AC1–AC4, AC6; native conditional promotion contract with mocks | AC5, AC7 evidence on real Fuseki/QLever stores and a native promotion adapter (Johannes/store owner) | |
 | [23](Workpackage23.md) | AC1–AC4: neutral recipe parity, retry-safe source capture and shared preparation | | |
 | [24](Workpackage24.md) | AC2-AC3 with scoped fixture store | AC1 real second project/store; AC4 identity-provider deployment (Johannes) | |
 | [25](Workpackage25.md) | Backend-agnostic capability/mock-reply contract and optional HTTP adapter at the shared checker | Reviewed pilot expectations and real-store execution (Johannes) | ROBOT/ODK pilot and remaining AC1-AC6 release evidence |
@@ -72,7 +82,7 @@
 | [28](Workpackage28.md) | AC1–AC5 (cleaning runs as `map` steps) | AC6 comparison in the real interface (Johannes, Patrick) | |
 | [29](Workpackage29.md) | AC3, AC6, AC8–AC12 | AC1, AC5, AC7 interface (Johannes, Patrick); AC4 real NER/OPA run (Johannes); AC13 historian walkthrough (Johannes) | AC2 graph authoring (WP30) |
 | [30](Workpackage30.md) | Typed graph/port reads, no-run recipe validation, separate layout CAS, exact result lineage/history; AC3 frozen example/ontology selections | Interface design and graph interaction criteria (Johannes, Patrick) | |
-| [31](Workpackage31.md) | AC3; AC4 switched project-shared capture and revocable same-project recorded-result grants | AC1-AC2 HYP-001 review; real CQ-Manager installation/project binding (Johannes) | |
+| [31](Workpackage31.md) | AC1-AC2 backend multi-input consolidation and lineage; AC3; AC4 switched project-shared capture and revocable same-project recorded-result grants | AC1-AC2 HYP-001 domain review; real CQ-Manager installation/project binding (Johannes) | |
 
 ## What others supply
 

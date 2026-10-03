@@ -181,6 +181,11 @@ Each capability is a set of pure functions. The lines below give the main contra
   - only accepted, released results are exported
   - a repeated export gives identical results
   - an interrupted export can be resumed
+- **Conditional live promotion:** requires a backend-declared native atomic
+  expected-revision and operation-replay port. DMW checks the complete prospective
+  dataset and verifies the identity-bound promotion receipt; it never emulates the
+  store transaction. The port is tested with mocks; a real-store adapter and evidence
+  remain pending.
 
 ### 4.9 Publication (`publishing/`)
 
@@ -202,6 +207,8 @@ Each capability is a set of pure functions. The lines below give the main contra
   - usage is reserved before every call and settled after; limits apply per connection,
     project, thread and batch
   - the Connect runner is paired per user; requests are routed to that user's PC
+  - exchanging a pairing code creates a pending device; the authenticated owner must
+    confirm its challenge before it can connect or receive work
 - **Must hold:**
   - a run stores which connection to use, never a key
   - unknown cost or quota stays unknown, never 0
@@ -247,7 +254,7 @@ StepSpec
 | `map` | computed | mapping recipe, document | Extraction | as `extract` |
 | `review` | human | any result | Decision (accept / change / reject + reason) | – |
 | `edit` | human | any editable result | a new revision of that result | the result type's own check |
-| `decide` | human | CQs, plans | CQ decision (keep, reword, merge, split, defer) | – |
+| `decide` | human | selected CQs/plans and frozen catalogue CQs | CQ decision (keep, reword, merge, split, defer) with exact source lineage | source identities and lineage match the selection |
 | `accept` | human or automatic | a reviewed or fully valid result | accepted record | the result type's acceptance policy (section 7) |
 
 **Must hold:**
@@ -267,6 +274,9 @@ StepSpec
   annotation, used or omitted with a reason. OPA did this; it is not enforced yet.
 - **Feedback:** a bounded correction loop with the issues sent back to the model.
 - **Examples:** from **accepted** results only, same snapshot, ranked by similarity.
+  Annotation examples retain their producing guideline revision. Missing query or
+  candidate vectors remain explicit selection warnings, including when another
+  document has usable ranked examples.
 
 ---
 
@@ -346,6 +356,8 @@ StepSpec
   - every change is a compare-and-set on the thread revision
   - threads are private per owner
   - history is never rewritten
+  - continuation carries selected exact results, reports and decisions into the next
+    preparation only after source access is rechecked; reuse confers no approval
 
 ### 7.2 Queue and worker
 
@@ -358,7 +370,8 @@ StepSpec
 ### 7.3 Batches
 
 - **Contract:** `start_batch(recipe, documents, automation policy)` creates one ordinary
-  run per document, all at once.
+  run per document, all at once. Saved-result and CQ-decision selections can be bound
+  per document; preview and start use the same resolved member inputs.
 - **Must hold:** a batch has no task type, and no code differs between running one
   document and running many.
 
@@ -370,7 +383,9 @@ StepSpec
   - **CQs:** shared decision
   - **extraction:** dataset check, then accepted record
 - **Extraction release:** an immutable bundle of published model + acceptance policy +
-  provenance mapping + reviewed pilot results.
+  provenance mapping + reviewed pilot results. Preparation, pilot approval and
+  acceptance verify its frozen recipe and execution policies against the exact
+  recorded extraction; a matching model alone is insufficient.
 - **Must hold:**
   - repeatable by operation id
   - recoverable
@@ -390,6 +405,9 @@ StepSpec
     releases, exports, connections
   - one endpoint prepares and runs a recipe; one starts a batch
   - old endpoints stay only while a current frontend caller uses them
+  - retained direct saved-result mutation endpoints reject with HTTP 409 and
+    `result.recorded_action_required`; edits, review and acceptance use recorded
+    pipeline human actions
 - **Frontend:**
   - the current contract is Patrick's merged work: ontology viewer, merge review,
     branches, Turtle editing, source view
@@ -431,6 +449,12 @@ the stored run/batch has no task family. `/api/batches` and `/api/thread-batches
 share one batch service. Publication, release and export are capabilities, not
 alternate workflow engines. Authentication uses `/auth/login` and `/auth/me`.
 
+`python scripts/generate_thread_api.py --inventory` prints the actual mounted
+method/path owners, located frontend/tool/Connect requests, named request-test
+references, schema references and explicit scan/coverage gaps. It uses default
+offline settings without starting services. Static references and generated schema
+types do not certify behavior or decide which harness aliases should survive.
+
 ### Project settings and task permissions
 
 The installed project has a read/save contract, not just a YAML file. Saves reuse
@@ -455,10 +479,11 @@ retain their prior rights as curators, including installed edit restrictions, un
 an admin deliberately narrows them. Inactive accounts cannot gain task privileges
 through a project role. Membership does not expose other users' private threads.
 
-API factories resolve saved policy per request. Managed runs pin the exact project
-configuration bytes by reference in the existing content store and bind that reference
-to their input hash. Resumes retain those settings, while access/task permissions
-are checked against current membership before sensitive work. Fresh installation
+API factories resolve saved policy per request. Every new preparation pins the exact
+project configuration bytes by reference in the existing content store, including
+the installed baseline at revision 0, and binds that reference to its input hash.
+Resumes retain those settings, while access/task permissions are checked against
+current membership before sensitive work. Fresh installation
 ceilings can block a retired endpoint or unsafe policy; they never silently rewrite
 a run. The administration read API remains available to authorized admins to repair
 configuration that no longer fits installation policy. Without saved project policy,
@@ -547,11 +572,12 @@ Runtime builds one selection when the worker starts or resumes a run and passes 
 through `StepServices` to model, extraction and ABox verification, including the
 ontology-design full checks and checks after human edits. Checks within that
 execution share the declared build, semantics and profile; returned check reports
-bind exact input identity and effective limits. Verification results persist these
-reports; model/extraction steps currently retain their validity and issues only
-(the shared recording extension is proposed in WorkOrder §9).
-A resume rediscovers the declaration; completed
-steps are retained, and their recorded evidence is not replaced. Requests respect
+bind exact input identity and effective limits. Shared step results and checkpoints
+retain rich `DatasetCheckReport` evidence for model, extraction, verification and
+checks after edits. Recorded provenance preserves that evidence and its store
+identity; it is not reduced to validity and issues alone.
+A resume rediscovers the declaration; completed steps are retained, and their
+recorded evidence is not replaced. Requests respect
 both DMW's limits and the store's declared maximum duration. Without this setting,
 validation remains entirely offline. Publication and accepted-dataset rechecks
 retain their existing local checker; accepted writes still use `ExportDestination`.
