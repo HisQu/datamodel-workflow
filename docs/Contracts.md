@@ -270,8 +270,8 @@ StepSpec
   source; complete header and subentry output.
 - **Plan and model:** existing-terms-only versus extend-own-namespace policy; the
   interpretation policy; regeneration from historian corrections.
-- **Gap to close:** when annotations are supplied, the plan must account for each
-  annotation, used or omitted with a reason. OPA did this; it is not enforced yet.
+- **Annotation accounting:** when annotations are supplied, the plan checker requires
+  each annotation exactly once, used or omitted with a reason.
 - **Feedback:** a bounded correction loop with the issues sent back to the model.
 - **Examples:** from **accepted** results only, same snapshot, ranked by similarity.
   Annotation examples retain their producing guideline revision. Missing query or
