@@ -17,6 +17,7 @@ import { usePaneViews } from "./usePaneViews";
 import { setUiLanguage } from "../i18n";
 import type { ArtifactRef, ExtractionRelease, ReleasePreparation } from "../publication/types";
 import type { OntologyPin } from "../threads/threadTypes";
+import ProjectBranchPicker from "../branches/ProjectBranchPicker";
 
 const DocumentPane = lazy(() => import("../documents/DocumentPane"));
 const OntologyPane = lazy(() => import("./OntologyPane"));
@@ -181,7 +182,8 @@ export default function Workspace() {
   return <main className="workspace app-shell">
     <header className="global-bar"><strong>Datamodel Workflow</strong>
       <button onClick={() => right ? change("right", null) : change("right", { view: "ontology" })}>{right ? "One side" : "Two sides"}</button>
-      <label>Branch<input className="app-input" value={branch} onChange={event => update({ ...search, branch: event.target.value })} /></label>
+      {account && <ProjectBranchPicker projectId={projectId} accountId={account.id}
+        selectedBranch={branch} onSelect={value => update({ ...search, branch: value })} />}
       <select aria-label="Language" className="app-input" value={language} onChange={event => update({ ...search, language: event.target.value })}>
         <option value="en">EN</option><option value="de">DE</option>
       </select>

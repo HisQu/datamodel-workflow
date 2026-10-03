@@ -36,6 +36,7 @@ vi.mock("../auth", async () => {
 });
 vi.mock("../theme/useTheme", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("../i18n", () => ({ setUiLanguage: vi.fn(async () => {}) }));
+vi.mock("../branches/ProjectBranchPicker", () => ({ default: () => <p>Project branches</p> }));
 vi.mock("./usePreferences", () => ({ usePreferences: () => ({
   current: { data: { preferences: { left_fraction: 0.5, thread_bar_fraction: 0.25 } } },
   save: { mutate: preferences.save, isPending: false },
