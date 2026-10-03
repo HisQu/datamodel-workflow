@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, cast
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -11,8 +11,11 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
     field_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from ..ontology.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
@@ -61,6 +64,18 @@ class DatamodelSourceConfig(BaseModel):
     default_ref: str = "main"
     owned_namespaces: tuple[str, ...] = ()
 
+    @field_validator("raw_path", "processed_path", "guidelines_path", mode="wrap")
+    @classmethod
+    def safe_source_path(
+        cls, value: object, handler: ValidatorFunctionWrapHandler
+    ) -> str:
+        try:
+            return cast(str, handler(value))
+        except ValidationError:
+            raise PydanticCustomError(
+                "project.config.path_invalid", "must be a repository-relative file path"
+            ) from None
+
     @field_validator("default_ref")
     @classmethod
     def nonempty_ref(cls, value: str) -> str:
@@ -81,11 +96,14 @@ class DatamodelSourceConfig(BaseModel):
                 or any(character.isspace() for character in value)
                 or not value.endswith(("/", "#"))
             ):
-                raise ValueError(
-                    "each namespace must be an absolute HTTP(S) IRI ending in / or #"
+                raise PydanticCustomError(
+                    "project.config.namespace_invalid",
+                    "each namespace must be an absolute HTTP(S) IRI ending in / or #",
                 )
         if len(set(values)) != len(values):
-            raise ValueError("owned namespaces must be unique")
+            raise PydanticCustomError(
+                "project.config.namespace_invalid", "owned namespaces must be unique"
+            )
         return values
 
 
@@ -147,5 +165,9 @@ class ProjectConfig(BaseModel):
     def installed_adapter(cls, value: str) -> str:
         if value not in INSTALLED_CORPUS_ADAPTERS:
             installed = ", ".join(sorted(INSTALLED_CORPUS_ADAPTERS))
-            raise ValueError(f"unknown corpus adapter; installed adapters: {installed}")
+            raise PydanticCustomError(
+                "project.config.adapter_invalid",
+                "unknown corpus adapter; installed adapters: {installed}",
+                {"installed": installed},
+            )
         return value

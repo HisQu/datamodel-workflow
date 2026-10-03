@@ -6,7 +6,7 @@ from importlib import resources
 
 import pytest
 
-from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
 from datamodel_workflow.generation.prompts import (
     PromptSource,
@@ -113,6 +113,25 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
     assert calls[-1][0][2] == content
     assert calls[-1][1] == {"branch": "prompt-edits", "sha": None}
     assert unverified["content"]["sha"] != git_blob_sha(content.encode("utf-8"))
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "prompts/default.yaml",
+        "prompts/personal/alice/../default.yaml",
+        "prompts/personal/alice/default.yaml/extra",
+    ],
+)
+def test_personal_writer_rejects_default_and_alias_paths_before_git(monkeypatch, path):
+    def forbidden_write(*args, **kwargs):
+        pytest.fail("Rejected personal path must never reach the Git writer")
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.github.put_github_file", forbidden_write
+    )
+    with pytest.raises(InvalidRequest):
+        write_personal_branch("HisQu/Prompts", "main", path, RECIPE, "b" * 40)
 
 
 def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):

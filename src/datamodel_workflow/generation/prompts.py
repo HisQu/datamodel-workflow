@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from ..datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.core.content_hash import utf8_sha256
@@ -49,6 +50,31 @@ def personal_prompt_path(owner_id: str, set_id: str) -> str:
             code="prompt.personal_identity_invalid",
         )
     return f"prompts/personal/{owner_id}/{set_id}.yaml"
+
+
+def require_personal_prompt_path(path: str) -> None:
+    """Protect personal-save writers with the same owner/set path builder."""
+    parts = path.split("/")
+    if (
+        len(parts) != 4
+        or parts[:2] != ["prompts", "personal"]
+        or not parts[3].endswith(".yaml")
+        or personal_prompt_path(parts[2], parts[3].removesuffix(".yaml")) != path
+    ):
+        raise InvalidRequest(
+            "personal saves require an owner-scoped personal path",
+            code="prompt.personal_path_invalid",
+        )
+
+
+def configured_default_prompt_source(source: SourceRequest) -> SourceRequest:
+    """Default and personal files occupy disjoint namespaces in every config owner."""
+    if source.path.startswith("prompts/personal/"):
+        raise PydanticCustomError(
+            "project.config.default_prompt_path_invalid",
+            "configured default prompt cannot use the personal namespace",
+        )
+    return source
 
 
 class PersonalPromptChoice(BaseModel):

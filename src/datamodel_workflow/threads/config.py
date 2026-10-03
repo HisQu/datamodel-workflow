@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from ..generation.prompts import configured_default_prompt_source
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
@@ -21,6 +22,11 @@ from datamodel_workflow.core.limits import (
 from ..knowledge.config import KnowledgeConfig
 from datamodel_workflow.core.context import SourcePath, StableId
 from datamodel_workflow.core.models import FrozenModel
+
+
+DefaultPromptSource = Annotated[
+    SourceRequest, AfterValidator(configured_default_prompt_source)
+]
 
 
 class WorkerPolicy(FrozenModel):
@@ -41,7 +47,7 @@ class ModellingConfig(BaseModel):
     target_module_id: StableId
     target_shapes_path: SourcePath | None = None
     target_cqs_path: SourcePath | None = None
-    prompt_source: SourceRequest
+    prompt_source: DefaultPromptSource
     interpretation_allowed: bool = False
     corpus_search: CorpusSearchPolicy | None = Field(
         default=None,
@@ -60,7 +66,7 @@ class ModellingConfig(BaseModel):
 class WorkflowConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    prompt_source: SourceRequest | None = None
+    prompt_source: DefaultPromptSource | None = None
     prompt_write_branch: str | None = Field(default=None, min_length=1)
     worker: WorkerPolicy = Field(default_factory=WorkerPolicy)
     max_batch_documents: int = Field(default=20, ge=1, le=200)

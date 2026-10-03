@@ -37,6 +37,7 @@ from ..pipeline.recipes import load_recipe, resolve
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from ..generation.prompts import (
     PromptSource,
+    configured_default_prompt_source,
     personal_prompt_path,
     selected_prompt_source,
 )
@@ -101,13 +102,9 @@ def create_prompt_router(
     date_reader: PromptDateReader = prompt_last_changed_at,
 ) -> APIRouter:
     """Keep Git I/O injected; authenticated route chooses all paths and refs."""
-    if any(
-        source and source.path.startswith("prompts/personal/")
-        for source in (default_source, modelling_source)
-    ):
-        raise IntegrityViolation(
-            "configured default prompt cannot use the personal namespace"
-        )
+    for source in (default_source, modelling_source):
+        if source is not None:
+            configured_default_prompt_source(source)
     router = APIRouter(prefix="/api/prompt-sets", tags=["prompt sets"])
 
     def configured(task: PromptTask) -> SourceRequest:

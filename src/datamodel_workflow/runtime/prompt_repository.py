@@ -10,6 +10,7 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..generation.prompts import (
     PromptSource,
     personal_prompt_path,
+    require_personal_prompt_path,
 )
 
 
@@ -140,6 +141,7 @@ def write_personal_branch(
     repository: str, branch: str, path: str, content: str, expected_blob_sha: str | None
 ) -> PromptWriteReceipt:
     """Use the existing GitHub App writer with explicit branch and blob CAS."""
+    require_personal_prompt_path(path)
     from .github import REPO_OWNER, put_github_file
 
     owner, separator, repo_name = repository.partition("/")

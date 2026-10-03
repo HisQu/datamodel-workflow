@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
+import yaml
 
 from datamodel_workflow.runtime.settings.application import (
     ApplicationSettings,
@@ -16,6 +18,86 @@ from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
+
+
+@pytest.mark.parametrize(
+    ("project", "code"),
+    [
+        ({"corpus_adapter": "import.arbitrary.Adapter"}, "adapter_invalid"),
+        ({"corpus_policy": {"read_user_ids": [" "]}}, "grant_invalid"),
+        ({"corpus_policy": {"read_user_ids": [7]}}, "grant_invalid"),
+        ({"corpus_policy": {"read_user_ids": ["alice", "alice"]}}, "grant_invalid"),
+        (
+            {"corpus_policy": {"read_user_ids": ["alice"], "edit_user_ids": ["bob"]}},
+            "grant_invalid",
+        ),
+        (
+            {"datamodel_source": {"owned_namespaces": ["relative/"]}},
+            "namespace_invalid",
+        ),
+        (
+            {"datamodel_source": {"owned_namespaces": ["https://example.test"]}},
+            "namespace_invalid",
+        ),
+        ({"datamodel_source": {"raw_path": "../outside.ttl"}}, "path_invalid"),
+        ({"datamodel_source": {"processed_path": "/absolute.ttl"}}, "path_invalid"),
+        ({"datamodel_source": {"guidelines_path": "C:\\outside.txt"}}, "path_invalid"),
+    ],
+)
+def test_selected_project_file_rejects_invalid_configuration_before_use(
+    tmp_path, project, code
+):
+    """Installed YAML is the config boundary; there is no project-save HTTP API."""
+    path = tmp_path / "project.yml"
+    path.write_text("project: {}\n", encoding="utf-8")
+    previous = load_application_settings(environ={}, config_files=[path])
+    # Exercise the same owner for initial loading and a saved file's next reload.
+    path.write_text(yaml.safe_dump({"project": project}), encoding="utf-8")
+    for resolve in (
+        lambda: load_application_settings(environ={}, config_files=[path]),
+        previous.current,
+    ):
+        with pytest.raises(ValidationError) as rejected:
+            resolve()
+        assert {item["type"] for item in rejected.value.errors()} == {
+            f"project.config.{code}"
+        }
+    assert previous.project == ProjectConfig()
+
+
+@pytest.mark.parametrize("modelling", [False, True])
+def test_default_prompt_cannot_alias_personal_namespace_at_config_load(
+    tmp_path, modelling
+):
+    source = {
+        "repository": "HisQu/Prompts",
+        "ref_type": "commit",
+        "ref_name": "a" * 40,
+        "path": "prompts/personal/alice/default.yaml",
+    }
+    workflow = (
+        {"modelling": {"target_module_id": "core", "prompt_source": source}}
+        if modelling
+        else {"prompt_source": source}
+    )
+    path = tmp_path / "project.yml"
+    path.write_text(yaml.safe_dump({"workflow": workflow}), encoding="utf-8")
+    with pytest.raises(ValidationError) as rejected:
+        load_application_settings(environ={}, config_files=[path])
+    assert {item["type"] for item in rejected.value.errors()} == {
+        "project.config.default_prompt_path_invalid"
+    }
+
+
+def test_grant_owner_preserves_none_and_empty_deny_semantics():
+    assert CorpusPolicy(read_user_ids=None, edit_user_ids=("bob",)).allows_edit("bob")
+    assert CorpusPolicy(read_user_ids=("alice",), edit_user_ids=None).allows_edit(
+        "alice"
+    )
+    assert not CorpusPolicy(read_user_ids=(), edit_user_ids=()).allows_edit("alice")
+    with pytest.raises(ValidationError) as rejected:
+        CorpusPolicy(read_user_ids=("alice",), edit_user_ids=("bob",))
+    assert rejected.value.errors()[0]["type"] == "project.config.grant_invalid"
 
 
 def test_current_preserves_explicit_grant_instead_of_broader_defaults(monkeypatch):

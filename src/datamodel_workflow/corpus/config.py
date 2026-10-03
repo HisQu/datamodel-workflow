@@ -5,9 +5,17 @@ from __future__ import annotations
 from datamodel_workflow.core.errors import InvalidRequest
 
 import re
-from typing import Self
+from typing import Self, cast
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from datamodel_workflow.core.text_references import ReferenceId
 
@@ -21,6 +29,35 @@ class CorpusPolicy(BaseModel):
     edit_user_ids: tuple[ReferenceId, ...] | None = None
     max_characters: int = Field(default=200_000, ge=1, le=200_000)
     max_sections: int = Field(default=1000, ge=1, le=1000)
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def valid_grants(cls, value: object, handler: ValidatorFunctionWrapHandler) -> Self:
+        try:
+            policy = cast(Self, handler(value))
+        except ValidationError as error:
+            if any(
+                item["loc"] and item["loc"][0] in {"read_user_ids", "edit_user_ids"}
+                for item in error.errors()
+            ):
+                raise PydanticCustomError(
+                    "project.config.grant_invalid", "grants require nonempty user IDs"
+                ) from None
+            raise
+        for grants in (policy.read_user_ids, policy.edit_user_ids):
+            if grants is not None and len(set(grants)) != len(grants):
+                raise PydanticCustomError(
+                    "project.config.grant_invalid", "granted user IDs must be unique"
+                )
+        if (
+            policy.read_user_ids is not None
+            and policy.edit_user_ids is not None
+            and not set(policy.edit_user_ids).issubset(policy.read_user_ids)
+        ):
+            raise PydanticCustomError(
+                "project.config.grant_invalid", "edit grants require a read grant"
+            )
+        return policy
 
     def allows_read(self, user_id: str) -> bool:
         return bool(user_id) and (

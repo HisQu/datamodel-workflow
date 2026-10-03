@@ -62,6 +62,55 @@ async def test_personal_save_uses_owner_path_and_compare_and_set():
 
 
 @pytest.mark.asyncio
+async def test_personal_save_with_default_id_cannot_overwrite_default(monkeypatch):
+    default = RECIPE.replace("id: custom", "id: default")
+    replacement = default.replace("id: review", "id: revised")
+    files = {"prompts/default.yaml": default}
+
+    def writer(repo, branch, path, content, expected):
+        assert repo == "HisQu/Prompts" and branch == "main"
+        assert path == "prompts/personal/alice/default.yaml"
+        assert expected is None
+        files[path] = content
+        return PromptWriteReceipt("b" * 40, git_blob_sha(content.encode()))
+
+    monkeypatch.setattr(
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
+        lambda source: files[source.path],
+    )
+    app = app_with_git(lambda *_: BranchPrompt("a" * 40, None, None), writer)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        saved = await client.put(
+            "/api/prompt-sets/personal/default", json={"content": replacement}
+        )
+        selected = await client.get("/api/prompt-sets/default")
+    assert saved.status_code == selected.status_code == 200
+    assert files["prompts/default.yaml"] == default
+    assert selected.json()["content"] == default
+    assert saved.json()["source"]["path"] == "prompts/personal/alice/default.yaml"
+
+
+def test_configured_default_cannot_alias_personal_save_path():
+    from pydantic_core import PydanticCustomError
+    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.routes.prompts import create_prompt_router
+
+    with pytest.raises(PydanticCustomError):
+        create_prompt_router(
+            default_source=SourceRequest(
+                "HisQu/Prompts",
+                "commit",
+                "a" * 40,
+                "prompts/personal/alice/default.yaml",
+            ),
+            modelling_source=None,
+            write_branch="main",
+        )
+
+
+@pytest.mark.asyncio
 async def test_personal_catalogue_filters_invalid_recipes_and_pins_actual_source():
     page = PersonalPromptPage(
         (
