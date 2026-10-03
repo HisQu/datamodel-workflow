@@ -2,20 +2,23 @@
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
+from copy import deepcopy
+
 import hashlib
 import json
 from dataclasses import replace
 from io import BytesIO
 from zipfile import ZipFile
-from types import MethodType
+from types import MethodType, SimpleNamespace
 from uuid import uuid4
 from urllib.parse import urlsplit
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
 import requests
+from pymongo.errors import DuplicateKeyError
 from rdflib import BNode, Dataset, Graph, Literal, URIRef
 from rdflib.compare import isomorphic
 
@@ -573,3 +576,86 @@ def test_export_rejects_broken_frozen_source_as_integrity_failure(violation):
     with pytest.raises(IntegrityViolation) as failure:
         accepted_export_package(changed)
     assert failure.value.code == "integrity_violation"
+
+
+@pytest.mark.asyncio
+async def test_midway_export_failure_resumes_only_unwritten_graphs(monkeypatch):
+    # Exercise the production journal; only its Mongo collection port is mocked.
+    rows = {}
+    collection = MagicMock()
+
+    async def insert(row):
+        if row["_id"] in rows:
+            raise DuplicateKeyError("duplicate operation")
+        rows[row["_id"]] = deepcopy(row)
+
+    async def find(selector):
+        row = rows.get(selector["_id"])
+        if row is None or any(row.get(key) != value for key, value in selector.items()):
+            return None
+        return deepcopy(row)
+
+    async def update(selector, change):
+        row = rows.get(selector["_id"])
+        if row is None:
+            return SimpleNamespace(matched_count=0)
+        for key, value in selector.items():
+            if key == "progress.completed_graphs":
+                if len(row["progress"]["completed_graphs"]) != value["$size"]:
+                    return SimpleNamespace(matched_count=0)
+            elif row.get(key) != value:
+                return SimpleNamespace(matched_count=0)
+        for key, value in change.get("$addToSet", {}).items():
+            target = row["progress"][key.removeprefix("progress.")]
+            if value not in target:
+                target.append(value)
+        for key, value in change.get("$set", {}).items():
+            if key.startswith("progress."):
+                row["progress"][key.removeprefix("progress.")] = value
+            else:
+                row[key] = value
+        return SimpleNamespace(matched_count=1)
+
+    collection.insert_one = AsyncMock(side_effect=insert)
+    collection.find_one = AsyncMock(side_effect=find)
+    collection.update_one = AsyncMock(side_effect=update)
+    repository = ExportRepository({"export_operations": collection})
+    record, sink = accepted(), Sink()
+    package = accepted_export_package(record)
+    names = [graph.descriptor.graph_iri for graph in package.graphs]
+    midway = len(names) // 2
+    replace_graph = sink.replace
+
+    async def fail_before_write(graph):
+        if graph.descriptor.graph_iri == names[midway]:
+            raise TimeoutError("destination unavailable before graph write")
+        await replace_graph(graph)
+
+    monkeypatch.setattr(sink, "replace", fail_before_write)
+
+    def service():
+        return ExportService(
+            repository,
+            load_accepted=Loader(record),
+            destination=lambda _id, _scope: sink,
+            bounded_executor=run_bounded,
+        )
+
+    cmd = command(record)
+    with pytest.raises(TimeoutError):
+        await service().export(cmd)
+    pending = await repository.progress(cmd.operation_id, cmd)
+    assert pending.state == "pending"
+    assert set(pending.completed_graphs) == set(names[:midway])
+    assert set(sink.graphs) == set(names[:midway])
+    assert not set(names[midway:]) & set(pending.completed_graphs)
+    assert pending.cq_results == ()
+    monkeypatch.setattr(sink, "replace", replace_graph)
+    # A fresh service reconnects through the same persisted operation command.
+    complete = await service().retry(cmd.operation_id, cmd)
+    assert complete.state == "complete"
+    assert set(complete.completed_graphs) == set(names)
+    assert sink.writes == names
+    assert set(sink.graphs) == set(names)
+    assert await service().retry(cmd.operation_id, cmd) == complete
+    assert sink.writes == names

@@ -84,9 +84,27 @@ async def test_unknown_or_ambiguous_member_authority_stays_absent(rows):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("reviewed", [True, False])
+@pytest.mark.parametrize(
+    "reviewed,boundary",
+    [
+        (False, None),
+        (True, None),
+        *[
+            (True, step)
+            for step in (
+                "blob",
+                "dataset",
+                "accepted",
+                "receipt",
+                "commit",
+                "checkpoint",
+                "status",
+            )
+        ],
+    ],
+)
 async def test_released_extraction_accepts_into_the_dataset_and_loads_for_export(
-    disposable_mongo, reviewed, monkeypatch
+    disposable_mongo, reviewed, boundary, monkeypatch
 ):
     release = release_fixture(reviewed=reviewed)
     await disposable_mongo["extraction_releases"].insert_one(
@@ -222,6 +240,88 @@ async def test_released_extraction_accepts_into_the_dataset_and_loads_for_export
         assert await disposable_mongo["acceptance_operations"].count_documents({}) == 0
         assert await disposable_mongo["accepted_results"].count_documents({}) == 0
         return
+    if boundary in {"blob", "dataset", "accepted", "receipt", "commit"}:
+        # W5-AC3: fail after every write, including a lost commit response. Real
+        # Mongo transactions must roll back both linked heads and their receipt.
+        from pymongo.asynchronous.client_session import AsyncClientSession
+
+        accept = PipelineAcceptance(
+            disposable_mongo,
+            run,
+            branch="main",
+            thread_id=thread.thread_id,
+            access=access,
+        )
+        target = paused.checkpoints[0].result
+        owner, method = {
+            "blob": (accept.blobs, "put_blob"),
+            "dataset": (accept.accepted, "update_one"),
+            "accepted": (accept.accepted, "replace_one"),
+            "receipt": (accept.operations, "insert_one"),
+            "commit": (AsyncClientSession, "commit_transaction"),
+        }[boundary]
+        original = getattr(owner, method)
+
+        async def interrupted(*args, **kwargs):
+            await original(*args, **kwargs)
+            raise RuntimeError("injected acceptance persistence interruption")
+
+        with monkeypatch.context() as fault:
+            fault.setattr(owner, method, interrupted)
+            with pytest.raises(RuntimeError, match="injected acceptance"):
+                await accept(target, "alice", "extract-accept")
+        committed = boundary == "commit"
+        assert await disposable_mongo["acceptance_operations"].count_documents(
+            {}
+        ) == int(committed)
+        assert await disposable_mongo["accepted_results"].count_documents(
+            {}
+        ) == 2 * int(committed)
+        before_retry = await PipelineStore(disposable_mongo).get(
+            thread.thread_id, SCOPE
+        )
+        assert before_retry.status != "complete"
+        assert all(
+            checkpoint.result.reference.kind != "accepted"
+            for checkpoint in await store.checkpoints(before_retry)
+        )
+        # Fresh adapters model reconnect; replay only acceptance, never generation.
+        reconnect = PipelineAcceptance(
+            disposable_mongo,
+            run,
+            branch="main",
+            thread_id=thread.thread_id,
+            access=Access(disposable_mongo),
+        )
+        recovered = await reconnect(target, "alice", "extract-accept")
+        assert await reconnect(target, "alice", "extract-accept") == recovered
+        assert await disposable_mongo["acceptance_operations"].count_documents({}) == 1
+        assert await disposable_mongo["accepted_results"].count_documents({}) == 2
+    if boundary in {"checkpoint", "status"}:
+        from datamodel_workflow.threads.pipeline import CheckpointBody, StatusBody
+
+        append = store.append
+
+        async def interrupted_append(current, body, **kwargs):
+            if (boundary == "checkpoint" and isinstance(body, CheckpointBody)) or (
+                boundary == "status"
+                and isinstance(body, StatusBody)
+                and body.status == "complete"
+            ):
+                raise RuntimeError("injected worker persistence interruption")
+            return await append(current, body, **kwargs)
+
+        with monkeypatch.context() as fault:
+            fault.setattr(store, "append", interrupted_append)
+            with pytest.raises(RuntimeError, match="injected worker"):
+                await worker.execute(await store.claim())
+        store = PipelineStore(disposable_mongo)
+        await store.recover_interrupted()
+        failed = await store.get(thread.thread_id, SCOPE)
+        assert failed.status == "failed"
+        assert await disposable_mongo["acceptance_operations"].count_documents({}) == 1
+        await PipelineService(store).retry(failed.thread_id, SCOPE, failed.revision)
+        worker = PipelineWorker(store, ports)
     done = await worker.execute(await store.claim())
     assert done.status == "complete"
     assert done.checkpoints[-1].calls_used == 1
@@ -439,6 +539,51 @@ async def test_released_extraction_accepts_into_the_dataset_and_loads_for_export
     assert replacement_graph.value(superseded, PROV.wasGeneratedBy) == activity(
         Graph(), "test", "accept", (replacement_run.run_id, 1, "accept")
     )
+    # W21-AC4: a later release must leave historical release artifacts readable.
+    from datamodel_workflow.extraction.release import release_identity
+
+    newer = release.model_copy(
+        update={
+            "review": release.review.model_copy(
+                update={"review_revision": "new-review"}
+            ),
+            "publication": release.publication.model_copy(
+                update={"tag": "1.0.1", "operation_id": "published-new-version"}
+            ),
+        }
+    )
+    newer = newer.model_copy(update={"release_sha256": release_identity(newer)})
+    await disposable_mongo["extraction_releases"].insert_one(
+        {
+            "_id": newer.release_sha256,
+            "release_sha256": newer.release_sha256,
+            "result_sha256": json_sha256(newer.model_dump(mode="json")),
+            "project_id": newer.project_id,
+            "owner_id": newer.owner_id,
+            "branch": newer.branch,
+            "envelope": newer.model_dump_json(),
+        }
+    )
+    _, releases = build_result_resolver(
+        PipelineStore(disposable_mongo), REGISTRY, Access(disposable_mongo)
+    )
+    new_release_result = await releases.load_result(
+        REGISTRY.codec("release")
+        .encode("release", newer, StageReport(valid=True))
+        .reference,
+        SCOPE,
+    )
+    assert (
+        REGISTRY.codec("release").decode(new_release_result.result).publication.tag
+        == "1.0.1"
+    )
+    historical_release = await releases.load_result(
+        REGISTRY.codec("release")
+        .encode("release", release, StageReport(valid=True))
+        .reference,
+        SCOPE,
+    )
+    assert REGISTRY.codec("release").decode(historical_release.result) == release
     original_accepted = await releases.load_accepted(
         SCOPE,
         AcceptedExtractionRef(

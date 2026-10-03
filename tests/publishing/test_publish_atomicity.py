@@ -701,3 +701,67 @@ def test_publication_layout_guards_identify_rule_before_checker(
         check_candidate(invalid, bounded_executor=run_bounded)
     assert failure.value.code == code
     assert invalid == before
+
+
+@pytest.mark.asyncio
+async def test_edit_after_validation_invalidates_review_acknowledgement() -> None:
+    original = candidate()
+    reviewed = check_candidate(original, bounded_executor=run_bounded)
+    files = dict(original.source_files)
+    files["module.ttl"] += (
+        b"\n<https://ex/NewClass> a <http://www.w3.org/2002/07/owl#Class> .\n"
+    )
+    manifest_data = json.loads(original.validation.manifest_json)
+    pinned = manifest_data["modules"][0]["tbox"]
+    pinned["sha256"] = digest(files["module.ttl"])
+    pinned["blob_sha"] = git_blob_sha(files["module.ttl"])
+    manifest = SnapshotManifest.model_validate_json(json.dumps(manifest_data))
+    source_hashes = {path: digest(content) for path, content in files.items()}
+    edited = replace(
+        original,
+        draft_revision=original.draft_revision + 1,
+        source_files=files,
+        validation=replace(
+            original.validation,
+            closure_sha256=manifest.closure_sha256,
+            modules=(
+                RdfInput(
+                    "module.ttl", files["module.ttl"], source_hashes["module.ttl"]
+                ),
+            ),
+            candidate_tree_sha256=identity(source_hashes),
+            manifest_json=manifest.model_dump_json().encode(),
+            candidate_source_hashes=source_hashes,
+        ),
+    )
+    current = check_candidate(edited, bounded_executor=run_bounded)
+    assert not current.report.blocking
+    assert current.acknowledgement_sha256 != reviewed.acknowledgement_sha256
+    git, operations = FakeGit(), FakeOperations()
+    with pytest.raises(InvalidRequest) as failure:
+        await publish(
+            edited,
+            reviewed.acknowledgement_sha256,
+            operation_id="edited",
+            tag="main_v1.0.0",
+            version="1.0.0",
+            git=git,
+            operations=operations,
+            bounded_executor=run_bounded,
+        )
+    assert failure.value.code == "publication.acknowledgement.stale"
+    assert operations.row is None
+    assert git.commits == git.advances == 0 and git.tags == {}
+    assert (
+        await publish(
+            edited,
+            current.acknowledgement_sha256,
+            operation_id="edited",
+            tag="main_v1.0.0",
+            version="1.0.0",
+            git=git,
+            operations=operations,
+            bounded_executor=run_bounded,
+        )
+        == "c" * 40
+    )

@@ -198,3 +198,152 @@ async def test_revision_comes_only_from_actual_producing_step_context():
     )
     accept.prepared = unknown
     assert accept.guideline_revision(result) is None
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_batch_acceptance_retry_and_reconnect_keep_one_record_per_member(
+    disposable_mongo,
+):
+    """W21-AC4: reconnect reads recorded state; interrupted acceptance retries once."""
+    from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
+    from datamodel_workflow.pipeline.models import AutomationPolicy, Recipe, RecipeStep
+    from datamodel_workflow.pipeline.runner import RunPorts
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
+    from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+    from datamodel_workflow.runtime.provider import build_provider_execution
+    from datamodel_workflow.steps.models import HumanInput, StepServices
+    from datamodel_workflow.threads.pipeline import PipelineService, PipelineWorker
+    from tests.pipeline.fixtures import SOURCE, scripted_service, source_document
+
+    store = PipelineStore(disposable_mongo)
+    recipe = Recipe(
+        id="batch-reviewed-annotations",
+        source=SOURCE,
+        external_inputs={"annotations": "annotations"},
+        steps=(
+            RecipeStep(
+                id="review", kind="review", inputs={"target": "external.annotations"}
+            ),
+            RecipeStep(
+                id="accept",
+                kind="accept",
+                inputs={
+                    "target": "external.annotations",
+                    "review": "review",
+                },
+            ),
+        ),
+    )
+    target = annotations("Alice")
+
+    async def prepare(recipe_value, documents, automation):
+        return await prepared(
+            REGISTRY,
+            name="annotation",
+            recipe=recipe_value,
+            documents=documents,
+            automation=automation,
+            bound_inputs={"external.annotations": target},
+        )
+
+    async def start(run):
+        return await store.enqueue(run, branch="main", batch_id="reviewed-batch")
+
+    members = await BatchService(BatchPorts(prepare, start)).start_batch(
+        recipe,
+        tuple(source_document(f"doc-{i}") for i in range(3)),
+        AutomationPolicy(),
+    )
+    lose_response = True
+
+    async def ports(preparation, current, save):
+        accept = PipelineAcceptance(
+            disposable_mongo,
+            preparation,
+            branch="main",
+            thread_id=current.thread_id,
+            access=SimpleNamespace(settings=None),
+        )
+
+        async def acceptance(result, actor, operation):
+            nonlocal lose_response
+            receipt = await accept(result, actor, operation)
+            if current.thread_id == members[1].thread_id and lose_response:
+                lose_response = False
+                raise RuntimeError("lost acceptance response")
+            return receipt
+
+        return RunPorts(
+            REGISTRY,
+            build_provider_execution(scripted_service([])),
+            StepServices(run_bounded, accept=acceptance),
+            save,
+        )
+
+    # Recreate the read/service adapters between every human action, as reconnect does.
+    for step in ("review", "accept"):
+        for _ in members:
+            claimed = await store.claim()
+            worker = PipelineWorker(store, ports)
+            paused = await worker.execute(claimed)
+            assert paused.pending_step_id == step
+        for member in members:
+            current = await PipelineStore(disposable_mongo).get(
+                member.thread_id, member
+            )
+            await PipelineService(PipelineStore(disposable_mongo)).human(
+                current.thread_id,
+                member,
+                current.revision,
+                HumanInput(
+                    step_id=step,
+                    actor_id="owner",
+                    reason="Reviewed exact source",
+                    payload={"decision": "accept"}
+                    if step == "review"
+                    else {
+                        "operation_id": f"accept-{member.thread_id}",
+                    },
+                ),
+            )
+    for _ in members:
+        claimed = await store.claim()
+        worker = PipelineWorker(store, ports)
+        if claimed.thread_id == members[1].thread_id:
+            with pytest.raises(RuntimeError, match="lost acceptance response"):
+                await worker.execute(claimed)
+        else:
+            assert (await worker.execute(claimed)).status == "complete"
+    store = PipelineStore(disposable_mongo)
+    await store.recover_interrupted()
+    failed = await store.get(members[1].thread_id, members[1])
+    assert failed.status == "failed"
+    await PipelineService(store).retry(failed.thread_id, failed, failed.revision)
+    done = await PipelineWorker(store, ports).execute(await store.claim())
+    assert done.status == "complete"
+    for member in members:
+        reconnected = await PipelineStore(disposable_mongo).get(
+            member.thread_id, member
+        )
+        assert reconnected.status == "complete"
+        checkpoints = await store.checkpoints(reconnected)
+        assert all(checkpoint.calls_used == 0 for checkpoint in checkpoints)
+        run = await store.prepared_for(reconnected)
+        reconnect_accept = PipelineAcceptance(
+            disposable_mongo,
+            run,
+            branch="main",
+            thread_id=member.thread_id,
+            access=SimpleNamespace(settings=None),
+        )
+        assert await reconnect_accept(
+            target, "owner", f"accept-{member.thread_id}"
+        ) == REGISTRY.codec("accepted").decode(checkpoints[-1].result)
+    rows = await disposable_mongo["accepted_results"].find({}).to_list(length=10)
+    assert len(rows) == 3
+    assert {row["documents"][0]["document_id"] for row in rows} == {
+        f"doc-{i}" for i in range(3)
+    }
+    assert all(row["revision"] == 1 for row in rows)
+    assert await disposable_mongo["acceptance_operations"].count_documents({}) == 3
