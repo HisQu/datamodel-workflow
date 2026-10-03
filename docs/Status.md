@@ -16,11 +16,22 @@
   The new React shell and ported viewers compile and pass their tests, but exact-link
   integration and designer journeys J1/J2 are still being checked in the fictional
   demo. This is not evidence of a completed frontend MVP or real-model quality.
-  Current local verification: 2,216 offline tests, 185 disposable-Mongo tests,
-  132 Connect tests, 385 existing-frontend tests and 91 new-frontend tests pass.
+  Current local verification: 2,262 offline tests, 190 disposable-Mongo tests,
+  132 Connect tests, 385 existing-frontend tests and 127 new-frontend tests pass.
   Strict types, lint, formatting, architecture/complexity guards, generated API
   checks and builds pass. The sandbox lease test passes locally after replacing a
   scheduler-sensitive burst with paired contention waves; cloud re-check remains.
+- **Workspace and ownership follow-up: ready for independent re-check.**
+  The datamodel capability now groups snapshots, source reads, views, validation,
+  design, merge and publication. Pure publication construction belongs to pipeline;
+  merge debug writes and local validation file reads belong to runtime. Eight import
+  contracts enforce this order without sibling cycles. Exact document/result/run
+  links and pins retain their recorded identities; late preparation callbacks cannot
+  replace a newly selected pane. One canonical pipeline surface prepares runs.
+  The existing demo launcher serves the new workspace using Node 24.
+  J1/J2 remain open: canonical model diff, reviewed publication/pilot/release and
+  released extraction still need their complete fictional API/browser journey.
+  Legacy aliases remain while the existing harness still calls them.
 - **One pipeline (M1-M3).** Recipes share preparation, execution, checkpoints, human steps, acceptance and symbolic provenance. Scripted tests cover NER & OPA on one document and a batch of three, review/resume without repeating calls, and released extraction. The old workflow-family middle is deleted.
 - **Designer baseline.** The isolated fictional demo, activated login and seven API/worker states are ready for independent re-check. GTA is pinned to `c7667e1`; its factory owns API transport and shared limiting, with DMW metering/access wrappers.
 - **Maintainability remains open.** Johannes reauthorized Part C continuation. The broader size, root-module and under-9,000 runtime targets remain unmet; current measurements and per-commit deletions are in the PR. Shared strict JSON decoding and immutable-byte reads replace duplicate implementations; no coverage was cut to manufacture savings.
