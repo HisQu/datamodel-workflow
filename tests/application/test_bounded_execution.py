@@ -163,8 +163,8 @@ def ready_contract_pool(isolated_pool):
     return children
 
 
-def test_bounded_call_returns_value_and_remote_error():
-    children = multiprocessing.active_children()
+def test_bounded_call_returns_value_and_remote_error(ready_contract_pool):
+    children = ready_contract_pool
     assert run_bounded(_sum, (2, 3), seconds=5, label="arithmetic") == 5
     with pytest.raises(ValueError) as remote_failure:
         run_bounded(_fail, (), seconds=5, label="failure")
@@ -172,9 +172,9 @@ def test_bounded_call_returns_value_and_remote_error():
     _assert_children_reaped(children)
 
 
-def test_bounded_call_denies_network_and_stops_on_timeout():
+def test_bounded_call_denies_network_and_stops_on_timeout(ready_contract_pool):
     socket_factory = socket.socket
-    children = multiprocessing.active_children()
+    children = ready_contract_pool
     with pytest.raises(SandboxFailure) as network_failure:
         run_bounded(_open_socket, (), seconds=5, label="socket")
     assert network_failure.value.diagnostic.exceptions[0]["type"] == "RuntimeError"
