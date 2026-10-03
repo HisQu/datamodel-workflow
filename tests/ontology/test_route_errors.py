@@ -6,7 +6,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.http_transport.auth_dependencies import (
-    get_authorized_root_user,
     get_authorized_user,
     get_current_user,
 )
@@ -15,7 +14,6 @@ from datamodel_workflow.routes import (
     ontology_merge,
     ontology_publication,
     ontology_reads,
-    ontology_review,
 )
 
 
@@ -136,22 +134,3 @@ def test_branch_creation_preserves_502_only_for_upstream_failure(
         )
     assert response.status_code == (502 if upstream else 500)
     assert "private GitHub response" not in response.text + caplog.text
-
-
-@pytest.mark.parametrize("action", ["reject", "delete"])
-def test_ontology_review_commands_have_safe_fault_boundary(monkeypatch, caplog, action):
-    async def broken(*_args):
-        raise RuntimeError("private review driver response")
-
-    monkeypatch.setattr(ontology_review, "remove_ontology", broken)
-    app = FastAPI()
-    app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}
-    app.dependency_overrides[get_authorized_root_user] = lambda: {"_id": "editor"}
-    app.include_router(ontology_review.create_ontology_review_router())
-    body = {"regest_id": "r1", "version": "1.0.0"}
-    with TestClient(app) as client:
-        response = client.post("/api/ontology/" + action, json=body)
-    assert response.status_code == 500
-    assert response.json()["detail"]["code"] == "internal_error"
-    assert response.json()["detail"]["error_id"] in caplog.text
-    assert "private review driver response" not in response.text + caplog.text

@@ -1,84 +1,10 @@
-"""Historical ontology record mutations, including their annotation links."""
+"""Immutable historical publication copies and their annotation links."""
 
 from __future__ import annotations
-import logging
-from typing import Any, Literal
-from MongoDBAPI.annotated import get_collection
+from typing import Any
 from MongoDBAPI.ontologies import OntologyCreate
 from datamodel_workflow.runtime import ontology_branches as branch_storage
-from ..core.errors import InvalidRequest
 from ..generation_placeholders import clear_generation_placeholder_fields
-
-logger = logging.getLogger(__name__)
-
-
-async def remove_ontology(
-    *, branch: str, regest_id: str, version: str, delete_linked_annotations: bool
-) -> Literal["missing", "failed", "deleted"]:
-    context = await branch_storage.resolve_branch_context(branch)
-    ontology = await branch_storage.get_ontology_by_id_and_version(
-        context, regest_id, version
-    )
-    if not ontology:
-        return "missing"
-    collection = await get_collection(
-        branch_storage.DB_NAME, context.annotation_collection
-    )
-    linked = await collection.find(
-        {"ontology.ontology_collection_id": str(ontology.mongo_id)}
-    ).to_list(length=None)
-    for annotation in linked:
-        if delete_linked_annotations:
-            await branch_storage.delete_annotated_regest_by_mongo_id(
-                context, str(annotation["_id"])
-            )
-        else:
-            await collection.update_one(
-                {"_id": annotation["_id"]}, {"$unset": {"ontology": ""}}
-            )
-    return (
-        "deleted"
-        if await branch_storage.delete_ontology(context, ontology.mongo_id)
-        else "failed"
-    )
-
-
-async def persist_ontology_updates(
-    *,
-    branch_context: branch_storage.BranchContext,
-    regest_id: str,
-    lookup_version: str,
-    updates: dict[str, Any],
-) -> Any | None:
-    """Persist ontology updates and verify the expected field values."""
-    if "version" in updates:
-        raise InvalidRequest(
-            "Ontology versions are immutable; insert a new ontology document instead.",
-            code="ontology.version.immutable",
-        )
-    persisted_updates = dict(updates)
-    updated = await branch_storage.update_ontology(
-        branch_context,
-        regest_id,
-        lookup_version,
-        persisted_updates,
-    )
-    if not updated:
-        return None
-
-    verification_version = lookup_version
-    persisted = await branch_storage.get_ontology_by_id_and_version(
-        branch_context, regest_id, verification_version
-    )
-    if not persisted:
-        logger.error(
-            "Ontology persistence verification failed for %s v%s.",
-            regest_id,
-            verification_version,
-        )
-        return None
-
-    return persisted
 
 
 def _build_published_ontology_create(

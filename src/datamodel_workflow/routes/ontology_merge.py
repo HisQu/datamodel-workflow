@@ -9,12 +9,15 @@ from .ontology_responses import (
     OntologyMergeConflictsResponse,
     OntologyMergeAppliedResponse,
 )
-from datamodel_workflow.http_transport.errors import domain_errors, server_failure
+from datamodel_workflow.http_transport.errors import (
+    domain_errors,
+    server_failure,
+    reject_legacy_result_mutation,
+)
 
 import asyncio
 import logging
-from collections.abc import Callable
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from ..http_transport.project_access import (
@@ -38,14 +41,11 @@ from ..ontology_merge_review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
-    validate_generated_abox,
-    validate_generated_tbox,
 )
 from ..i18n import tr as _tr
 
 
 from ..ontology.generated_data import build_generated_data_from_entry
-from ..runtime.ontology_records import persist_ontology_updates
 
 logger = logging.getLogger(__name__)
 
@@ -104,61 +104,13 @@ async def review_ontology_merge(
             raise server_failure(exc) from None
 
 
-async def _update_merge_review_artifact(
-    request: OntologyMergeTboxUpdateRequest | OntologyMergeAboxUpdateRequest,
-    http_request: Request,
-    kind: Literal["tbox", "abox"],
-    content: str,
-    validate: Callable[[str], None],
-) -> SuccessResponse:
-    with domain_errors():
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
-        ontology_entry = await branch_storage.get_ontology_by_id_and_version(
-            branch_context,
-            request.regest_id,
-            request.version,
-        )
-        if not ontology_entry:
-            raise HTTPException(
-                status_code=404,
-                detail=_tr(
-                    http_request,
-                    "ontology.not_found_for_version",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            )
-
-        await asyncio.to_thread(validate, content)
-        persisted = await persist_ontology_updates(
-            branch_context=branch_context,
-            regest_id=request.regest_id,
-            lookup_version=request.version,
-            updates={kind: content},
-        )
-        if not persisted:
-            raise HTTPException(
-                status_code=400,
-                detail=_tr(
-                    http_request,
-                    "ontology.failed_update_for_version",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            )
-
-        return SuccessResponse.model_validate({"success": True})
-
-
 async def update_ontology_merge_review_tbox(
     request: OntologyMergeTboxUpdateRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
 ) -> SuccessResponse:
-    """Validate and persist only the generated TBox used by merge review."""
-    return await _update_merge_review_artifact(
-        request, http_request, "tbox", request.tbox, validate_generated_tbox
-    )
+    """Require an immutable, checked edit of the recorded model result."""
+    reject_legacy_result_mutation()
 
 
 async def update_ontology_merge_review_abox(
@@ -166,10 +118,8 @@ async def update_ontology_merge_review_abox(
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
 ) -> SuccessResponse:
-    """Validate and persist only the generated ABox used by merge review."""
-    return await _update_merge_review_artifact(
-        request, http_request, "abox", request.abox, validate_generated_abox
-    )
+    """Require an immutable, checked edit of the recorded model result."""
+    reject_legacy_result_mutation()
 
 
 async def prepare_ontology_merge(

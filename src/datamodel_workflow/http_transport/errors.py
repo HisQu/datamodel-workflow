@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from uuid import uuid4
+from typing import NoReturn
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -22,6 +23,24 @@ from ..threads.pipeline import PipelineConflict
 from fastapi.encoders import jsonable_encoder
 
 logger = logging.getLogger(__name__)
+
+
+def reject_legacy_result_mutation() -> NoReturn:
+    """Old document/version selectors cannot authorize recorded human actions."""
+    raise HTTPException(
+        409,
+        detail={
+            "code": "result.recorded_action_required",
+            "message": (
+                "Record edits, reviews and acceptance through "
+                "/api/runs/{thread_id}/human-input with expected_revision and "
+                "input (step_id, actor_id, reason, payload). The pending recipe step "
+                "binds the exact result. Reuse a recorded result through "
+                "/api/runs bound_inputs with its ArtifactRef; reuse does not accept "
+                "it. Rejection preserves evidence; historical deletion is unavailable."
+            ),
+        },
+    )
 
 
 def server_failure(
