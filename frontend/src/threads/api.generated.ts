@@ -2661,6 +2661,7 @@ export interface components {
             manifest_sha256: string;
             /** Operation Id */
             operation_id: string;
+            promotion?: components["schemas"]["PromotionReceipt"] | null;
             /**
              * State
              * @enum {string}
@@ -3754,6 +3755,41 @@ export interface components {
             revision: number;
             /** Sha256 */
             sha256: string | null;
+        };
+        /** PromotionIdentity */
+        PromotionIdentity: {
+            /** Accepted Manifest Sha256 */
+            accepted_manifest_sha256: string;
+            /** Destination Sha256 */
+            destination_sha256: string;
+            /** Expected Revision */
+            expected_revision: string;
+            /** Operation Id */
+            operation_id: string;
+            /** Owner Id */
+            owner_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Store Build Id */
+            store_build_id: string;
+        };
+        /** PromotionReceipt */
+        PromotionReceipt: {
+            /** Check Sha256 */
+            check_sha256: string;
+            /** Complete */
+            complete: boolean;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
+            /** Export Manifest Sha256 */
+            export_manifest_sha256: string;
+            identity: components["schemas"]["PromotionIdentity"];
+            /** Promoted Revision */
+            promoted_revision: string;
+            /** Request Sha256 */
+            request_sha256: string;
+            /** Target Manifest Sha256 */
+            target_manifest_sha256: string;
         };
         /** PromptMessage */
         PromptMessage: {

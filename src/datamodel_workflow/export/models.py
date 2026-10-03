@@ -16,6 +16,9 @@ class ExportCommand(ThreadScope):
     selection: AcceptedExtractionRef
     destination_id: ReferenceId
     mode: Literal["immutable_graphs", "live_promotion"] = "immutable_graphs"
+    expected_target_revision: ReferenceId | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def same_project(self) -> "ExportCommand":
@@ -49,6 +52,27 @@ class ExportPackage:
     nquads_sha256: str
 
 
+class PromotionIdentity(FrozenModel):
+    operation_id: ReferenceId
+    project_id: ReferenceId
+    owner_id: ReferenceId
+    expected_revision: ReferenceId
+    accepted_manifest_sha256: TextSha256
+    destination_sha256: TextSha256
+    store_build_id: ReferenceId
+
+
+class PromotionReceipt(FrozenModel):
+    identity: PromotionIdentity
+    request_sha256: TextSha256
+    target_manifest_sha256: TextSha256
+    dataset_sha256: TextSha256
+    check_sha256: TextSha256
+    export_manifest_sha256: TextSha256
+    promoted_revision: ReferenceId
+    complete: bool
+
+
 class ExportProgress(FrozenModel):
     operation_id: ReferenceId
     destination_id: ReferenceId
@@ -58,3 +82,6 @@ class ExportProgress(FrozenModel):
     completed_graphs: tuple[str, ...]
     graph_count: int = Field(strict=True, ge=1)
     cq_results: tuple[dict[str, object], ...] = ()
+    promotion: PromotionReceipt | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )

@@ -2,23 +2,43 @@
 
 Current source authorization is checked by the accepted-record loader on every
 download and retry. A failed store write never rolls back internal acceptance.
-No endpoint offered here promotes a mutable live dataset: Graph Store PUT does
-not implement compare-and-swap and cannot enforce a checked target revision.
+Live promotion requires a native atomic capability enforcing a checked target
+revision. Ordinary Graph Store PUT destinations cannot provide that capability.
 """
 
 from datamodel_workflow.core.execution import BoundedExecutor
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Protocol
+from typing import Protocol, cast
+from pydantic import TypeAdapter
 
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from datamodel_workflow.core.scopes import ThreadScope
-from ..validation.models import CQResult, CompetencyQuestion, ValidationPolicy
+from ..validation.models import (
+    CQResult,
+    CompetencyQuestion,
+    ValidationPolicy,
+    DatasetCheckReport,
+)
 from .cq_results import cq_result_facts
-from .models import ExportCommand, ExportGraph, ExportPackage, ExportProgress
+from .models import (
+    ExportCommand,
+    ExportGraph,
+    ExportPackage,
+    ExportProgress,
+    PromotionReceipt,
+)
+from .promotion import (
+    NativePromotionPort,
+    promotion_identity,
+    check_promotion,
+    checked_export_record,
+    promotion_request,
+    verify_promotion,
+)
 from .projection import accepted_export_package, export_questions
 
 
@@ -58,6 +78,14 @@ class ExportOperationJournal(Protocol):
         graph_count: int,
         cq_results: tuple[dict[str, object], ...],
     ) -> ExportProgress: ...
+
+    async def record_promotion(
+        self,
+        operation_id: str,
+        scope: ThreadScope,
+        receipt: PromotionReceipt,
+        report_json: str,
+    ) -> None: ...
 
 
 class AcceptedLoader(Protocol):
@@ -162,11 +190,8 @@ class ExportService:
     async def _export_to(
         self, command: ExportCommand, sink: ExportDestination
     ) -> ExportProgress:
-        if command.mode != "immutable_graphs":
-            raise InvalidRequest(
-                "live dataset promotion is unavailable without atomic target revision enforcement",
-                code="export.mode.live_promotion_unavailable",
-            )
+        if command.mode == "live_promotion":
+            return await self._promote(command, sink)
         accepted = await self._accepted(command, command.selection)
         questions = export_questions(accepted)
         package = await self._package(accepted)
@@ -209,6 +234,52 @@ class ExportService:
             command,
             graph_count=len(package.graphs),
             cq_results=result_facts,
+        )
+
+    async def _promote(
+        self, command: ExportCommand, sink: ExportDestination
+    ) -> ExportProgress:
+        port = cast(NativePromotionPort | None, getattr(sink, "promotion", None))
+        if port is None:
+            raise InvalidRequest(
+                "Destination has no native conditional promotion capability",
+                code="export.mode.live_promotion_unavailable",
+            )
+        accepted = await self._accepted(command, command.selection)
+        original = await self._package(accepted)
+        identity = promotion_identity(
+            command, original, sink.configuration_sha256, port
+        )
+        snapshot = await port.prepare(identity)
+        checked = await asyncio.to_thread(
+            check_promotion, accepted, identity, snapshot, self.bounded_executor
+        )
+        package = await self._package(checked_export_record(accepted, checked))
+        request = promotion_request(identity, snapshot.snapshot, checked, package)
+        progress = await self.repository.prepare(
+            command, package, destination_sha256=sink.configuration_sha256
+        )
+        if progress.state == "complete":
+            return progress
+        await self._require_write(command)
+        await self._accepted(command, command.selection)
+        reply = await port.promote(request)
+        verify_promotion(request, reply)
+        await self.repository.record_promotion(
+            command.operation_id,
+            command,
+            reply,
+            TypeAdapter(DatasetCheckReport).dump_json(checked.report).decode(),
+        )
+        for graph in package.graphs:
+            await self.repository.graph_completed(
+                command.operation_id, command, graph.descriptor.graph_iri
+            )
+        return await self.repository.complete(
+            command.operation_id,
+            command,
+            graph_count=len(package.graphs),
+            cq_results=tuple(cq_result_facts(cq) for cq in checked.report.cqs),
         )
 
     async def _check_cq(

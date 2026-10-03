@@ -14,7 +14,12 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 from datamodel_workflow.core.scopes import ThreadScope
-from ..export.models import ExportCommand, ExportPackage, ExportProgress
+from ..export.models import (
+    ExportCommand,
+    ExportPackage,
+    ExportProgress,
+    PromotionReceipt,
+)
 
 
 class ExportRepository:
@@ -137,6 +142,25 @@ class ExportRepository:
         result = await self.attempts.update_one(
             self._scope(operation_id, scope),
             {"$set": {"progress.cq_results": list(results)}},
+        )
+        if result.matched_count != 1:
+            raise ResourceNotFound("export operation not found in owner/project scope")
+
+    async def record_promotion(
+        self,
+        operation_id: str,
+        scope: ThreadScope,
+        receipt: PromotionReceipt,
+        report_json: str,
+    ) -> None:
+        result = await self.attempts.update_one(
+            self._scope(operation_id, scope),
+            {
+                "$set": {
+                    "progress.promotion": receipt.model_dump(mode="json"),
+                    "promotion_check_report": json.loads(report_json),
+                }
+            },
         )
         if result.matched_count != 1:
             raise ResourceNotFound("export operation not found in owner/project scope")
