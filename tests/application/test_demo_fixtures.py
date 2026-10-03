@@ -234,6 +234,9 @@ async def test_personal_model_copy_runs_frozen_demo_checks_without_approval(
         providers,
         registry=REGISTRY,
     )
+    assert prepared.steps[0].context["guidelines"]["label_classes"] == {
+        "Person": NAMESPACE + "Person"
+    }
     checkpoints = []
 
     async def save(checkpoint):

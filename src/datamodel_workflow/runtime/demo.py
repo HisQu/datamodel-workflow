@@ -216,7 +216,12 @@ async def bootstrap_demo_user(database: Any) -> str:
     return str(DEMO_USER_ID)
 
 
-def _render_demo_replies(kinds: tuple[str, ...], document: SourceDocument) -> list[str]:
+def _render_demo_replies(
+    kinds: tuple[str, ...],
+    document: SourceDocument,
+    *,
+    apply_failure_profiles: bool = True,
+) -> list[str]:
     from string import Template
 
     if demo_root() is None:
@@ -226,9 +231,7 @@ def _render_demo_replies(kinds: tuple[str, ...], document: SourceDocument) -> li
     )
     name = document.text.split()[0]
     values = {
-        "annotation_name": "Absent invented name"
-        if "invalid" in document.document.document_id
-        else name,
+        "annotation_name": name,
         "name": name,
         "source_id": document.source_id,
         "segment_id": document.segments[0].segment_id,
@@ -237,32 +240,39 @@ def _render_demo_replies(kinds: tuple[str, ...], document: SourceDocument) -> li
         "source_quote": document.text,
         "tbox": fixtures["source_files"]["fictional.ttl"],
         "shapes": fixtures["source_files"]["shapes.ttl"],
-        "unsupported_assertion": (
-            f"<{NAMESPACE}people/{document.source_id}> "
-            f'<{NAMESPACE}unsupported> "Unsupported assertion" .'
-            if "invalid" in document.document.document_id
-            else ""
-        ),
+        "unsupported_assertion": "",
     }
+    profile = (
+        fixtures["document_profiles"].get(document.document.document_id, {})
+        if apply_failure_profiles
+        else {}
+    )
     replies = []
     for kind in kinds:
+        script_values = {
+            **values,
+            **{
+                key: Template(value).substitute(values)
+                for key, value in profile.get(kind, {}).items()
+            },
+        }
         script = fixtures["scripts"][kind]
         try:
             payload = json.loads(script)
         except json.JSONDecodeError:
-            replies.append(Template(script).substitute(values))
+            replies.append(Template(script).substitute(script_values))
             continue
 
-        def render(value: Any) -> Any:
+        def render(value: Any, replacements: dict[str, str] = script_values) -> Any:
             if isinstance(value, dict):
-                return {key: render(item) for key, item in value.items()}
+                return {key: render(item, replacements) for key, item in value.items()}
             if isinstance(value, list):
-                return [render(item) for item in value]
+                return [render(item, replacements) for item in value]
             if isinstance(value, str):
                 return (
-                    int(values[value[2:-1]])
+                    int(replacements[value[2:-1]])
                     if value in {"${end}", "${source_end}"}
-                    else Template(value).substitute(values)
+                    else Template(value).substitute(replacements)
                 )
             return value
 
@@ -309,7 +319,14 @@ def freeze_demo_expectations(
     )["expectations"].get(request.step.id)
     if fixture is None:
         return context
-    replies = _render_demo_replies(tuple(fixture["reply_kinds"]), request.documents[0])
+    # A declared fault cannot author an oracle for its own bad proposal. This
+    # fixture oracle covers only the independently authored fault-free bytes;
+    # arbitrary human changes retain another proposal revision and do not pass it.
+    replies = _render_demo_replies(
+        tuple(fixture["reply_kinds"]),
+        request.documents[0],
+        apply_failure_profiles=False,
+    )
     plan = PlanProposal.model_validate_json(replies[fixture["plan_reply"]])
     model = ModelProposal.model_validate_json(replies[fixture["model_reply"]])
     revision = proposal_revision(plan, model)

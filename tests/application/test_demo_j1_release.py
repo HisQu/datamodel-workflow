@@ -2,10 +2,15 @@
 
 import pytest
 from rdflib import Graph, Literal
-from rdflib.namespace import DCTERMS, PROV
+from rdflib.namespace import DCTERMS, PROV, RDF
 import yaml
 
 from datamodel_workflow.core.content_hash import canonical_json
+from datamodel_workflow.datamodel.design.proposals import (
+    ModelProposal,
+    PlanProposal,
+    proposal_revision,
+)
 from tests.support.demo_http import demo_http
 from tests.support.mongo import disposable_mongo as disposable_mongo
 
@@ -46,19 +51,31 @@ async def import_document(demo, identity, text):
 
 
 async def start(
-    demo, identity, document, recipe, *, inputs=None, source=None, automatic=False
+    demo,
+    identity,
+    document,
+    recipe,
+    *,
+    inputs=None,
+    source=None,
+    automatic=False,
+    existing=False,
 ):
-    thread = await request(
-        demo,
-        "POST",
-        "/api/threads",
-        json={
-            "thread_id": identity,
-            "recipe_id": recipe,
-            "document_ids": [document],
-            "intent": "Record the fictional person's exact name",
-            **({"recipe_source": source} if source else {}),
-        },
+    thread = (
+        await request(demo, "GET", f"/api/runs/{identity}")
+        if existing
+        else await request(
+            demo,
+            "POST",
+            "/api/threads",
+            json={
+                "thread_id": identity,
+                "recipe_id": recipe,
+                "document_ids": [document],
+                "intent": "Record the fictional person's exact name",
+                **({"recipe_source": source} if source else {}),
+            },
+        )
     )
     body = {
         "thread_id": identity,
@@ -433,6 +450,50 @@ async def test_j1_publication_pilots_release_batch_and_send_to_design(
             linked["result"] == failed["result"]["reference"]
             and linked["reason"] == reason
         )
+        child_prepared = await start(
+            demo,
+            child["_id"],
+            "invalid-extraction",
+            "ner_opa",
+            existing=True,
+        )
+        assert child_prepared["documents"][0]["document"] == child["documents"][0]
+        assert all(
+            step["context"]["instruction"]["intent"] == reason
+            for step in child_prepared["steps"]
+            if "instruction" in step["context"]
+        )
+        await demo.worker()
+        child_recording = await request(
+            demo, "GET", f"/api/runs/{child['_id']}/recording"
+        )
+        child_model = checkpoint(child_recording, "turtle")
+        assert all(item["report"]["valid"] for item in child_recording["checkpoints"])
+        assert "unsupported" not in child_model["result"]["payload"]["abox"]
+        assert child_model["result"]["reference"] != failed["result"]["reference"]
+        await human(
+            demo,
+            child["_id"],
+            {"decision": "accept"},
+            "Reviewed the source-grounded design response and its exact model",
+        )
+        await human(
+            demo,
+            child["_id"],
+            {"operation_id": "j1-design-response-accept"},
+            "Accept the checked design response without changing earlier work",
+        )
+        completed_child = await request(
+            demo, "GET", f"/api/runs/{child['_id']}/recording"
+        )
+        assert (
+            checkpoint(completed_child, "review")["result"]["payload"]["target"]
+            == child_model["result"]["reference"]
+        )
+        assert (
+            checkpoint(completed_child, "accept")["result"]["payload"]["target"]
+            == child_model["result"]["reference"]
+        )
         assert await request(demo, "GET", "/api/runs/j1-single/recording") == historical
         assert (
             await request(demo, "GET", f"/api/runs/{exception_id}/recording")
@@ -478,3 +539,180 @@ async def test_j1_publication_pilots_release_batch_and_send_to_design(
             release_entities[0],
         ) in graph
         assert tuple(graph.subjects(PROV.used, release_entities[0]))
+
+
+async def test_authored_model_repair_reuses_exact_frozen_checker(
+    disposable_mongo, tmp_path, monkeypatch
+):
+    async with demo_http(disposable_mongo, tmp_path, monkeypatch) as demo:
+        document = await import_document(demo, "invalid-model", "Frida is a person.")
+        await authored_model_repair(demo, document)
+
+
+async def authored_model_repair(demo, document):
+    """A person restores one authored fixture baseline; no oracle approves arbitrary edits."""
+    await start(demo, "j1-failed-model", "invalid-model", "ner_opa")
+    await demo.worker()
+    failed_recording = await request(demo, "GET", "/api/runs/j1-failed-model/recording")
+    failed = checkpoint(failed_recording, "turtle")
+    assert not failed["report"]["valid"]
+    assert all(
+        checkpoint(failed_recording, step)["report"]["valid"]
+        for step in ("annotate", "plan")
+    )
+    before = failed["result"]
+    unsupported = (
+        f"<{before['payload']['evidence'][0]['subject_iri']}> "
+        '<https://example.test/fictional/unsupported> "Unsupported assertion" .'
+    )
+    assert unsupported in before["payload"]["abox"]
+    authored = {
+        **before["payload"],
+        "abox": before["payload"]["abox"].replace(unsupported, ""),
+    }
+    restored_revision = proposal_revision(
+        PlanProposal.model_validate_json(
+            canonical_json(checkpoint(failed_recording, "plan")["result"]["payload"])
+        ),
+        ModelProposal.model_validate_json(canonical_json(authored)),
+    )
+    original_context = next(
+        step["context"]["ontology"]
+        for step in failed_recording["prepared"]["steps"]
+        if step["id"] == "turtle"
+    )
+    assert (
+        f"proposal:{restored_revision}:name"
+        in original_context["base"]["current_sample_expectations"]
+    )
+    saved = await request(
+        demo,
+        "PUT",
+        "/api/pipelines/personal/j1_edit_result",
+        params={"repository": "HisQu/fictional-demo"},
+        json={
+            "expected_blob_sha": None,
+            "content": yaml.safe_dump(
+                {
+                    "schema_version": 3,
+                    "id": "j1_edit_result",
+                    "external_inputs": {"result": "model"},
+                    "steps": [
+                        {
+                            "id": "edit",
+                            "kind": "edit",
+                            "inputs": {"target": "external.result"},
+                        },
+                        {
+                            "id": "review",
+                            "kind": "review",
+                            "inputs": {"target": "edit"},
+                        },
+                        {
+                            "id": "accept",
+                            "kind": "accept",
+                            "inputs": {"target": "edit", "review": "review"},
+                        },
+                    ],
+                },
+                sort_keys=False,
+            ),
+        },
+    )
+    for identity, payload, valid in (
+        (
+            "j1-arbitrary-edit",
+            {**authored, "summary": "Another unreviewed candidate revision"},
+            False,
+        ),
+        ("j1-model-repair", authored, True),
+    ):
+        prepared = await start(
+            demo,
+            identity,
+            "invalid-model",
+            "j1_edit_result",
+            inputs={"external.result": before["reference"]},
+            source=saved["source"],
+        )
+        assert (
+            prepared["bound_inputs"]["external.result"]["reference"]
+            == before["reference"]
+        )
+        assert prepared["documents"][0]["document"] == document["source"]["current"]
+        await demo.worker()
+        await human(
+            demo,
+            identity,
+            payload,
+            "Remove the unsupported fictional relation while retaining the exact source-supported model",
+        )
+        edited_recording = await request(demo, "GET", f"/api/runs/{identity}/recording")
+        edited = checkpoint(edited_recording, "edit")
+        assert edited["report"]["valid"] is valid, edited["report"]
+        assert edited["actor_mode"] == "person"
+        assert edited["result"]["reference"]["kind"] == "model"
+        assert edited["result"]["reference"] != before["reference"]
+        assert edited["calls_used"] == 0 and edited["transcript"] == []
+        assert edited["check_evidence"]["dataset_report"] is not None
+        if not valid:
+            assert any(
+                "current-sample outcome is not applicable" in issue["message"]
+                for issue in edited["report"]["issues"]
+            )
+            assert (await request(demo, "GET", f"/api/runs/{identity}"))[
+                "status"
+            ] == "invalid"
+            continue
+        assert edited["check_evidence"]["dataset_report"]["shacl"]["status"] == "passed"
+        assert all(
+            cq["comparison"]["status"] == "passed"
+            for cq in edited["check_evidence"]["dataset_report"]["cqs"]
+        )
+        await human(
+            demo,
+            identity,
+            {"decision": "accept"},
+            "Reviewed this exact authored repair against the fictional source",
+        )
+        await human(
+            demo,
+            identity,
+            {"operation_id": "j1-authored-model-accept"},
+            "Accept the checked and explicitly reviewed repair",
+        )
+        accepted_recording = await request(
+            demo, "GET", f"/api/runs/{identity}/recording"
+        )
+        assert (
+            checkpoint(accepted_recording, "accept")["result"]["payload"]["target"]
+            == edited["result"]["reference"]
+        )
+        provenance = await request(
+            demo,
+            "GET",
+            f"/api/threads/{identity}/drafts/{selector(edited)['draft_item_id']}/provenance",
+            params={"revision": selector(edited)["draft_revision"]},
+        )
+        graph = Graph().parse(data=provenance["content"], format="nt")
+        output = next(
+            graph.subjects(
+                DCTERMS.description,
+                Literal(canonical_json(edited["result"]["reference"])),
+            )
+        )
+        ancestor = next(
+            graph.subjects(
+                DCTERMS.description, Literal(canonical_json(before["reference"]))
+            )
+        )
+        assert (output, PROV.wasDerivedFrom, ancestor) in graph
+        assert any(
+            (actor, RDF.type, PROV.Person) in graph
+            for action in graph.objects(output, PROV.wasGeneratedBy)
+            for actor in graph.objects(action, PROV.wasAssociatedWith)
+        )
+    assert (
+        await request(demo, "GET", "/api/runs/j1-failed-model/recording")
+        == failed_recording
+    )

@@ -2,7 +2,7 @@
   "source_files": {
     "fictional.ttl": "@prefix ex: <https://example.test/fictional/> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\nex:ontology a owl:Ontology ; owl:imports ex:provenance .\nex:Person a owl:Class ; rdfs:label \"Person\"@en .\nex:name a owl:DatatypeProperty ; rdfs:domain ex:Person ; rdfs:range xsd:string .\n",
     "shapes.ttl": "@prefix ex: <https://example.test/fictional/> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PersonNameShape .\nex:PersonNameShape a sh:PropertyShape ; sh:path ex:name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string .\n",
-    "guidelines.md": "# Fictional demo guidelines\n### Kategorie: Actor\n#### Label: Person\nSelect only Person. Record exact names from the fictional source. Assert Person only where the source explicitly describes the named individual as a person.\n",
+    "guidelines.md": "# Fictional demo guidelines\n### Kategorie: Actor\n#### Label: Person\n* **Class IRI:** `https://example.test/fictional/Person`\nSelect only Person. Record exact names from the fictional source. Assert Person only where the source explicitly describes the named individual as a person.\n",
     "labels.txt": "https://example.test/fictional/Person\n",
     "cqs.json": "{\"schema_version\":1,\"module_id\":\"fictional\",\"cqs\":[]}\n",
     "acceptance-policy.json": "{\"version\":1,\"mode\":\"reviewed_only\",\"review_revision\":\"fictional-acceptance-policy-v1\",\"validation_scope\":\"corpus\"}\n",
@@ -13,6 +13,24 @@
     "plan": "{\"summary\":\"Fictional source explicitly describes one named person.\",\"questions\":[{\"id\":\"name\",\"question\":\"Does the document describe a named person?\",\"rationale\":\"The fictional source explicitly supplies a person and their name.\",\"scope\":\"document\"}],\"annotation_accounting\":[{\"annotation_id\":\"header.entity_1\",\"disposition\":\"used\",\"reason\":\"The exact fictional name is recorded.\"}]}",
     "model": "{\"summary\":\"Fictional person and exact name only.\",\"tbox\":\"${tbox}\",\"abox\":\"@prefix ex: <https://example.test/fictional/> . <https://example.test/fictional/people/${source_id}> a ex:Person ; ex:name \\\"${name}\\\" . ${unsupported_assertion}\",\"shapes\":\"${shapes}\",\"queries\":[{\"question_id\":\"name\",\"query\":\"ASK { ?person a <https://example.test/fictional/Person> ; <https://example.test/fictional/name> ?name }\"}],\"evidence\":[{\"subject_iri\":\"https://example.test/fictional/people/${source_id}\",\"predicate_iri\":\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"object\":{\"kind\":\"uri\",\"value\":\"https://example.test/fictional/Person\"},\"source_id\":\"${source_id}\",\"segment_id\":\"${segment_id}\",\"start\":0,\"end\":\"${source_end}\",\"quote\":\"${source_quote}\",\"basis\":\"explicit\"},{\"subject_iri\":\"https://example.test/fictional/people/${source_id}\",\"predicate_iri\":\"https://example.test/fictional/name\",\"object\":{\"kind\":\"literal\",\"value\":\"${name}\"},\"source_id\":\"${source_id}\",\"segment_id\":\"${segment_id}\",\"start\":0,\"end\":\"${end}\",\"quote\":\"${name}\",\"basis\":\"explicit\"}]}",
     "extract": "{\"summary\":\"Fictional person and exact name only.\",\"abox\":\"@prefix ex: <https://example.test/fictional/> . <https://example.test/fictional/people/${source_id}> a ex:Person ; ex:name \\\"${name}\\\" . ${unsupported_assertion}\",\"evidence\":[{\"subject_iri\":\"https://example.test/fictional/people/${source_id}\",\"predicate_iri\":\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"object\":{\"kind\":\"uri\",\"value\":\"https://example.test/fictional/Person\"},\"source_id\":\"${source_id}\",\"segment_id\":\"${segment_id}\",\"start\":0,\"end\":\"${source_end}\",\"quote\":\"${source_quote}\",\"basis\":\"explicit\"},{\"subject_iri\":\"https://example.test/fictional/people/${source_id}\",\"predicate_iri\":\"https://example.test/fictional/name\",\"object\":{\"kind\":\"literal\",\"value\":\"${name}\"},\"source_id\":\"${source_id}\",\"segment_id\":\"${segment_id}\",\"start\":0,\"end\":\"${end}\",\"quote\":\"${name}\",\"basis\":\"explicit\"}]}"
+  },
+  "document_profiles": {
+    "regest-invalid": {
+      "annotate": {"annotation_name": "Absent invented name"}
+    },
+    "invalid-annotation": {
+      "annotate": {"annotation_name": "Absent invented name"}
+    },
+    "invalid-extraction": {
+      "extract": {
+        "unsupported_assertion": "<https://example.test/fictional/people/${source_id}> <https://example.test/fictional/unsupported> \"Unsupported assertion\" ."
+      }
+    },
+    "invalid-model": {
+      "model": {
+        "unsupported_assertion": "<https://example.test/fictional/people/${source_id}> <https://example.test/fictional/unsupported> \"Unsupported assertion\" ."
+      }
+    }
   },
   "expectations": {
     "turtle": {
