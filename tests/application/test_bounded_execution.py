@@ -666,18 +666,48 @@ def test_child_waits_for_publisher_return_before_reading_visible_request(
     assert observed.exists()
 
 
-def test_notifications_match_concurrent_leases_and_recycled_workers():
+def _leased_reply(entered: str, release: str, value: int) -> tuple[int, int]:
+    return os.getpid(), _released_value(entered, release, value)
+
+
+def test_notifications_match_concurrent_leases_and_recycled_workers(tmp_path):
+    """Correlate overlapping replies across worker reuse and recycling.
+
+    Finite pairs keep cold worker startup out of a continually replenished
+    queue; saturated lease deadlines are checked separately.
+    """
+    children = multiprocessing.active_children()
     configure_sandbox(SandboxPolicy(workers=2, max_tasks_per_worker=3))
-    with ThreadPoolExecutor(max_workers=4) as callers:
-        replies = list(
-            callers.map(
-                lambda value: run_bounded(
-                    _identity, (value,), seconds=20, label="concurrent"
-                ),
-                range(12),
-            )
-        )
+    replies, generations = [], []
+    with ThreadPoolExecutor(max_workers=2) as callers:
+        for first in range(0, 12, 2):
+            entered = [tmp_path / f"entered-{value}" for value in (first, first + 1)]
+            release = tmp_path / f"release-{first}"
+            calls = [
+                callers.submit(
+                    run_bounded,
+                    _leased_reply,
+                    (str(signal), str(release), value),
+                    seconds=20,
+                    label="concurrent",
+                )
+                for value, signal in zip((first, first + 1), entered, strict=True)
+            ]
+            try:
+                for signal in entered:
+                    _wait_for_file(signal, 20)
+                assert all(not call.done() for call in calls)
+            finally:
+                release.touch()
+            results = [call.result() for call in calls]
+            generations.append({pid for pid, _value in results})
+            replies.extend(value for _pid, value in results)
     assert replies == list(range(12))
+    assert len(generations[0]) == len(generations[3]) == 2
+    assert generations[0] == generations[1] == generations[2]
+    assert generations[3] == generations[4] == generations[5]
+    assert generations[0].isdisjoint(generations[3])
+    _assert_children_reaped(children)
 
 
 def _delay_visible_reply() -> None:
