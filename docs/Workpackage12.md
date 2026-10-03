@@ -10,7 +10,7 @@ Publish a checked owned-module candidate atomically, with its shapes, CQs and bu
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports); [3.4 Datamodel contracts: competency questions and shapes](refactor_plan.md#34-datamodel-contracts-competency-questions-and-shapes); [9.4 API and frontend contract](refactor_plan.md#94-api-and-frontend-contract); [14.1 Decided](refactor_plan.md#141-decided).
 
-Code owners and verification: [publishing](../src/datamodel_workflow/publishing), [routes/ontology_publication.py](../src/datamodel_workflow/routes/ontology_publication.py), [ontology_merge](../src/datamodel_workflow/ontology_merge).
+Code owners and verification: [datamodel/publish](../src/datamodel_workflow/datamodel/publish), [routes/ontology_publication.py](../src/datamodel_workflow/routes/ontology_publication.py), [datamodel/merge](../src/datamodel_workflow/datamodel/merge).
 
 ## Acceptance criteria
 

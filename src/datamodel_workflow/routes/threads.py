@@ -47,6 +47,7 @@ from .thread_responses import (
 from .pipeline_views import displayed_items, public_view
 from .thread_item_responses import PublicThreadItemView
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
+from datamodel_workflow.generation.prompts import PromptSource
 from .pipeline_preview import prepared_preview
 from pydantic import Field
 from datamodel_workflow.threads.context_models import CarriedMessage
@@ -65,6 +66,7 @@ class SendToDesign(RevisionRequest):
     reason: str = Field(min_length=1, max_length=16000)
     new_thread_id: str = Field(min_length=1, max_length=120)
     recipe_id: str = Field(min_length=1, max_length=120)
+    recipe_source: PromptSource | None = None
 
 
 class ContinueNew(RevisionRequest):
@@ -184,6 +186,7 @@ def create_thread_router(
                     owner,
                     branch=body.branch,
                     recipe_id=body.recipe_id or BUILTIN_RECIPES[body.task],
+                    recipe_source=body.recipe_source,
                     document_ids=tuple(body.document_ids),
                     intent=body.intent,
                 ),
@@ -590,6 +593,7 @@ def create_thread_router(
                 reason=body.reason,
                 new_thread_id=body.new_thread_id,
                 recipe_id=body.recipe_id,
+                recipe_source=body.recipe_source,
             )
             return await public_view(
                 service, await service.store.get(body.new_thread_id, owner)

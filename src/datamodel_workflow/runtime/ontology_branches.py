@@ -17,7 +17,7 @@ from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
 from datamodel_workflow.runtime.settings.deployment import load_database_settings
 
-from ..ontology.ontology_versions import (
+from datamodel_workflow.datamodel.sources.versions import (
     MAIN_BRANCH as MAIN_BRANCH,
     BranchValidationError as BranchValidationError,
     normalize_branch_slug as normalize_branch_slug,

@@ -17,7 +17,7 @@ from datamodel_workflow.core.limits import (
 )
 from datamodel_workflow.corpus.mapping import MappingRecipe
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.knowledge.config import KnowledgeConfig
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.core.content_hash import json_sha256
@@ -26,14 +26,14 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     stored_data_errors,
 )
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
-from datamodel_workflow.validation.catalogue import pinned_cq_catalogue_issue
-from datamodel_workflow.validation.identity import (
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel.validation.catalogue import pinned_cq_catalogue_issue
+from datamodel_workflow.datamodel.validation.identity import (
     digest,
     recorded_report_identity,
     tool_versions,
 )
-from datamodel_workflow.validation.models import ValidationInput
+from datamodel_workflow.datamodel.validation.models import ValidationInput
 
 
 class ExtractionExecutionPolicy(FrozenModel):
@@ -259,7 +259,7 @@ def _recorded_contract_identity(
         hashes[file.path] = file.sha256
     if contract.manifest_json is None:
         raise IntegrityViolation("Recorded extraction manifest is missing")
-    from ..datamodel_snapshots.models import SnapshotManifest
+    from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 
     with stored_data_errors():
         manifest = SnapshotManifest.model_validate_json(contract.manifest_json)

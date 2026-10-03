@@ -11,6 +11,7 @@ from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.pipeline.context import verify_prepared
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime import pipeline
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 from datamodel_workflow.runtime.corpus.repository import CorpusRepository
@@ -60,6 +61,18 @@ async def continuation_fixture(monkeypatch, mode):
         StepServices(run_bounded),
         database=database,
         human_inputs={"annotate": action},
+    )
+    source = frozen.recipe.source
+    runtime.settings = ApplicationSettings(
+        project=runtime.settings.project,
+        workflow={
+            "prompt_source": {
+                "repository": source.repository,
+                "ref_type": "commit",
+                "ref_name": source.commit_sha,
+                "path": source.path,
+            }
+        },
     )
     assert outcome.status == "invalid"
     thread = await runtime.store.append(
@@ -117,7 +130,12 @@ async def continuation_fixture(monkeypatch, mode):
     recipe_bytes = yaml.safe_dump(
         frozen.recipe.model_dump(mode="json", exclude={"source"})
     )
-    monkeypatch.setattr(pipeline, "read_pinned_prompt", lambda source: recipe_bytes)
+
+    def read_recipe(selected):
+        assert selected == source
+        return recipe_bytes
+
+    monkeypatch.setattr(pipeline, "read_pinned_prompt", read_recipe)
     monkeypatch.setattr(pipeline, "resolve_branch_context", branch)
     monkeypatch.setattr(CorpusRepository, "visible_references", visible)
     monkeypatch.setattr(
@@ -161,6 +179,7 @@ async def test_actual_continuation_freezes_previous_draft_issues_and_human_reaso
     ) = await continuation_fixture(monkeypatch, mode)
     next_run = await runtime._prepare_for(thread, command, old.documents)
     verify_prepared(next_run)
+    assert next_run.recipe.source == old.recipe.source
     instruction = InstructionContext.model_validate_json(
         json.dumps(next_run.steps[0].context["instruction"])
     )

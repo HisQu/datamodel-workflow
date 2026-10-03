@@ -10,9 +10,9 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDFS
 
-from datamodel_workflow.ontology_design.candidate import candidate_artifacts
-from datamodel_workflow.ontology_design.proposals import ModelProposal, parse_model
-from datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.datamodel.design.candidate import candidate_artifacts
+from datamodel_workflow.datamodel.design.proposals import ModelProposal, parse_model
+from datamodel_workflow.datamodel.validation.models import RdfInput
 
 OWN = "https://example.org/own#"
 PREFIXES = """@prefix own: <https://example.org/own#> .

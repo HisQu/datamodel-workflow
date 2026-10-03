@@ -13,7 +13,10 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.export.config import GraphStoreConfig
 from datamodel_workflow.runtime.graph_store import GraphStoreDestination
 from datamodel_workflow.export.serialization import immutable_graph
-from datamodel_workflow.validation.models import CompetencyQuestion, ValidationPolicy
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    ValidationPolicy,
+)
 from tests.support.export import rdf
 
 

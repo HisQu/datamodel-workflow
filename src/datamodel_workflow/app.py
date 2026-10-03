@@ -44,7 +44,7 @@ from .http_transport.request_logging import (
     sanitize_validation_errors,
 )
 from MongoDBAPI.database_connector import close_mongo_client, get_db
-from .mongo_topology import require_transactions
+from .runtime.mongo_topology import require_transactions
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .runtime.ontology_source import (

@@ -1,13 +1,18 @@
 """Pure workspace constraints and selection-bound cursors."""
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
+from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.projects.administration import ProjectConflict
 from datamodel_workflow.projects.user_preferences import (
+    DocumentPin,
+    PipelinePin,
     UserWorkspacePreferences,
     UserWorkspacePreferencesPolicy,
     UserWorkspaceRevision,
@@ -18,6 +23,147 @@ from datamodel_workflow.projects.user_preferences import (
     ThreadPin,
 )
 from datamodel_workflow.threads.thread_queries import ThreadListQuery, ThreadPageCursor
+
+
+def saved_reference(thread_id="producer", *, stage_id="annotate"):
+    return ArtifactRef(
+        producer_id=stage_id,
+        kind="annotations",
+        sha256="a" * 64,
+        origin=SavedArtifactOrigin(
+            thread_id=thread_id,
+            attempt_id="historical-run",
+            item_id="checkpoint-1",
+            stage_id=stage_id,
+            sha256="a" * 64,
+        ),
+    )
+
+
+def test_exact_pins_roundtrip_and_legacy_pins_remain_readable():
+    legacy = UserWorkspacePreferences.model_validate(
+        {
+            "left": {
+                "view": "document",
+                "pin": {"view": "document", "document_id": "literal/id"},
+            },
+            "right": {
+                "view": "thread",
+                "pin": {"view": "thread", "thread_id": "legacy"},
+            },
+        }
+    )
+    assert legacy.left.pin.corpus_id is None
+    assert legacy.right.pin.result_reference is None
+    assert PipelinePin(recipe_id="annotation").run_id is None
+    exact = UserWorkspacePreferences(
+        left=WorkspacePane(
+            view="document",
+            pin=DocumentPin(
+                corpus_id="fictional-notebook",
+                document_id="literal/id",
+                source_revision="v1",
+            ),
+        ),
+        right=WorkspacePane(
+            view="thread", pin=ThreadPin(result_reference=saved_reference())
+        ),
+    )
+    assert (
+        UserWorkspacePreferences.model_validate_json(exact.model_dump_json()) == exact
+    )
+    assert exact.referenced_threads() == ("producer",)
+    historical = exact.model_copy(
+        update={
+            "left": WorkspacePane(
+                view="pipeline",
+                pin=PipelinePin(
+                    recipe_id="annotation",
+                    thread_id="consumer",
+                    run_id="historical-run",
+                ),
+            ),
+            "right": WorkspacePane(
+                view="thread",
+                pin=ThreadPin(thread_id="consumer", result_reference=saved_reference()),
+            ),
+        }
+    )
+    assert (
+        UserWorkspacePreferences.model_validate_json(historical.model_dump_json())
+        == historical
+    )
+    assert historical.referenced_threads() == ("consumer", "producer")
+    release = ThreadPin(
+        result_reference=ArtifactRef(
+            producer_id="release", kind="release", sha256="b" * 64
+        )
+    )
+    assert (
+        UserWorkspacePreferences(
+            left=WorkspacePane(view="thread", pin=release)
+        ).referenced_threads()
+        == ()
+    )
+    with pytest.raises(ValidationError, match="thread or exact result"):
+        ThreadPin()
+
+
+def test_nested_exact_pin_references_obey_the_installed_bounds():
+    preferences = UserWorkspacePreferences(
+        left=WorkspacePane(
+            view="thread",
+            pin=ThreadPin(
+                thread_id="consumer",
+                result_reference=saved_reference(stage_id="a" * 65),
+            ),
+        )
+    )
+    with pytest.raises(InvalidRequest) as failure:
+        preferences.require_bounds(
+            UserWorkspacePreferencesPolicy(max_reference_characters=64)
+        )
+    assert failure.value.code == "preferences.reference"
+    with pytest.raises(InvalidRequest) as failure:
+        preferences.require_bounds(
+            UserWorkspacePreferencesPolicy(max_thread_references=1)
+        )
+    assert failure.value.code == "preferences.limit"
+
+
+def test_legacy_operation_hash_still_replays_when_new_pin_fields_are_absent():
+    scope = ThreadScope(project_id="p", owner_id="u")
+    for pin in (
+        {"view": "document", "document_id": "literal/id", "source_revision": "v1"},
+        {"view": "pipeline", "recipe_id": "annotation", "thread_id": "thread"},
+        {"view": "thread", "thread_id": "thread"},
+    ):
+        preferences = UserWorkspacePreferences.model_validate(
+            {"left": {"view": pin["view"], "pin": pin}}
+        )
+        historical_payload = preferences.model_dump(mode="json")
+        historical_payload["left"]["pin"] = pin
+        old_request = {
+            "expected_revision": 0,
+            "operation_id": "legacy",
+            "preferences": historical_payload,
+        }
+        command = WorkspaceSave.model_validate_json(json.dumps(old_request))
+        saved = UserWorkspaceRevision(
+            **scope.model_dump(), revision=1, preferences=preferences
+        )
+        aggregate = WorkspaceAggregate(
+            current=saved,
+            operations=(
+                WorkspaceOperation(
+                    operation_id="legacy",
+                    request_sha256=json_sha256(old_request),
+                    saved=saved,
+                ),
+            ),
+        )
+        assert command.model_dump(mode="json") == old_request
+        assert aggregate.replay(command) == saved
 
 
 def test_pane_pins_and_private_thread_facts_are_explicit_and_bounded():

@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.ontology_design.cq_decision_contracts import (
+from datamodel_workflow.datamodel.design.cq_decision_contracts import (
     CQDecisionRequest as CQDecisionRequest,
     CQSourceSelection as CQSourceSelection,
     CatalogueCQSource as CatalogueCQSource,

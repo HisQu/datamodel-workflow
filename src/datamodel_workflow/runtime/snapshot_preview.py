@@ -8,14 +8,14 @@ from rdflib import Graph
 from rdflib.exceptions import ParserError
 from rdflib.plugins.parsers.notation3 import BadSyntax
 
-from ..datamodel_snapshots.config import SnapshotCatalog
-from ..datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
 from ..knowledge.config import KnowledgeConfig
-from ..ontology.ontology_viewer import (
+from ..knowledge.selection import select_snapshot_source_role
+from datamodel_workflow.datamodel.views.rdf import (
     CorePreviewError,
     CorePreviewNotFound,
     build_snapshot_warnings,
-    select_snapshot_source_role,
     build_snapshot_viewer_model,
 )
 

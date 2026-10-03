@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from importlib import resources
 
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.models import (
     PinnedSource,
     SnapshotManifest,
     git_blob_sha,
@@ -18,9 +18,9 @@ from datamodel_workflow.extraction.candidate import (
 )
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.core.limits import RunLimits
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
-from datamodel_workflow.ontology_design.proposals import AssertionRef
-from datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.proposals import AssertionRef
+from datamodel_workflow.datamodel.validation.models import RdfTerm
 from datamodel_workflow.extraction.release import (
     ExtractionRelease,
     PilotMemberEvidence,

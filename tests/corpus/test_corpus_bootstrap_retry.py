@@ -10,7 +10,7 @@ from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
-from datamodel_workflow.ontology_design.proposals import CQProposal
+from datamodel_workflow.datamodel.design.proposals import CQProposal
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.runtime.pipeline_acceptance import PipelineAcceptance

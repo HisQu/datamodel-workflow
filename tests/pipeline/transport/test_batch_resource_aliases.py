@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.core.usage import UsageSummary
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.routes import thread_batches
@@ -26,9 +27,14 @@ class BatchPorts(PipelineRouteService):
         self.preview = preview
         self.scopes = []
 
-    async def list(self, scope, *, limit):
+    async def batches(self, scope, *, branch=None):
         self.scopes.append(scope)
-        assert limit == 1000
+        return (self.rows,) if branch in (None, "main") else ()
+
+    async def batch_members(self, scope, batch_id):
+        self.scopes.append(scope)
+        if batch_id != "batch":
+            raise ResourceNotFound("Batch not found")
         return self.rows
 
     async def preview_batch(self, scope, command, *, branch, document_ids):

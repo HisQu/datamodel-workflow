@@ -23,7 +23,7 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.extraction.release import AcceptedExtractionRef
-from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
 from datamodel_workflow.runtime.provider import build_provider_execution
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.steps.kinds.installed import REGISTRY
@@ -37,7 +37,7 @@ from datamodel_workflow.runtime.pipeline_acceptance import (
 )
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.pipeline_release import PipelineRelease
-from datamodel_workflow.validation.datasets import DatasetMember
+from datamodel_workflow.datamodel.validation.datasets import DatasetMember
 from datamodel_workflow.threads.pipeline import PipelineService, PipelineWorker
 from tests.pipeline.fixtures import EX, SOURCE, prepared, scripted_service
 from tests.support.extraction import extraction_source

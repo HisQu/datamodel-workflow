@@ -7,9 +7,9 @@ from datamodel_workflow.annotation.guidelines import (
     GuidelinesContext as GuidelinesContext,
 )
 from datamodel_workflow.core.source import SourceDocument
-from datamodel_workflow.ontology_design.checking import DraftEditScope
-from datamodel_workflow.validation.models import RdfInput, ValidationInput
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
+from datamodel_workflow.datamodel.validation.models import RdfInput, ValidationInput
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.corpus.mapping import MappingRecipe
 from datamodel_workflow.knowledge.examples import AcceptedExampleGroup
 from datamodel_workflow.knowledge.selection import ResolvedOntologyPart

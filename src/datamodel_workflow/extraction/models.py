@@ -6,7 +6,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.ontology_design.proposals import AssertionEvidence
+from datamodel_workflow.datamodel.design.proposals import AssertionEvidence
 
 
 class ExtractionProposal(FrozenModel):

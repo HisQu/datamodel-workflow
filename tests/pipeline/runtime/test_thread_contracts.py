@@ -28,6 +28,7 @@ from datamodel_workflow.threads.pipeline import (
     continuation_context,
 )
 from datamodel_workflow.threads.preparation import preparation_context
+from datamodel_workflow.threads.thread_queries import ThreadListQuery
 from tests.pipeline.fixtures import Collection, Database, prepared, source_document
 
 
@@ -249,9 +250,16 @@ async def test_store_filters_before_limit_and_history_is_scoped_and_bounded(
             intent="Original",
         )
     assert [
-        thread.thread_id for thread in await store.list(SCOPE, branch="chosen", limit=1)
+        entry.thread.thread_id
+        for entry in (
+            await store.list_page(SCOPE, ThreadListQuery(branch="chosen", limit=1))
+        ).entries
     ] == ["a"]
-    assert not await store.list(SCOPE, branch="chosen", before="a", limit=1)
+    assert not (
+        await store.list_page(
+            SCOPE, ThreadListQuery(branch="chosen", limit=1), before="a"
+        )
+    ).entries
     for revision in range(1, 5):
         await service.add_message(
             "a", SCOPE, revision, f"note-{revision}", "More context"
@@ -259,14 +267,16 @@ async def test_store_filters_before_limit_and_history_is_scoped_and_bounded(
     page = await store.history("a", SCOPE, after_sequence=2, limit=2)
     assert [item.sequence for item in page.items] == [3, 4]
     assert page.revision == 5
-    inbox = await store.list(SCOPE, branch="chosen", limit=1)
-    assert [item.sequence for item in inbox[0].items] == [1]
-    assert inbox[0].revision == 5
+    inbox = await store.list_page(SCOPE, ThreadListQuery(branch="chosen", limit=1))
+    assert [item.sequence for item in inbox.entries[0].thread.items] == [1]
+    assert inbox.entries[0].thread.revision == 5
     assert [
-        thread.thread_id
-        for thread in await store.list(
-            SCOPE, status="needs_input", branch="chosen", limit=1
-        )
+        entry.thread.thread_id
+        for entry in (
+            await store.list_page(
+                SCOPE, ThreadListQuery(status="needs_input", branch="chosen", limit=1)
+            )
+        ).entries
     ] == ["a"]
     current = await store.get("a", SCOPE)
     await store.append(
@@ -276,10 +286,14 @@ async def test_store_filters_before_limit_and_history_is_scoped_and_bounded(
         changes={"status": "complete", "terminal_outcome": "rejected"},
     )
     assert [
-        thread.thread_id
-        for thread in await store.list(SCOPE, status="rejected", limit=1)
+        entry.thread.thread_id
+        for entry in (
+            await store.list_page(SCOPE, ThreadListQuery(status="rejected", limit=1))
+        ).entries
     ] == ["a"]
-    assert not await store.list(SCOPE, status="accepted", limit=1)
+    assert not (
+        await store.list_page(SCOPE, ThreadListQuery(status="accepted", limit=1))
+    ).entries
     with pytest.raises(ResourceNotFound):
         await store.history(
             "a", SCOPE.model_copy(update={"owner_id": "other"}), limit=1

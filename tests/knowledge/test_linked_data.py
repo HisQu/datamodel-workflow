@@ -11,14 +11,14 @@ import pytest
 
 from rdflib import Graph
 
-from datamodel_workflow.datamodel_snapshots.ports import HttpRdfResponse
-from datamodel_workflow.datamodel_snapshots.errors import LinkedDataRetrievalError
-from datamodel_workflow.datamodel_snapshots.ports import LinkedDataPolicy
-from datamodel_workflow.datamodel_snapshots.linked_data import (
+from datamodel_workflow.datamodel.snapshots.ports import HttpRdfResponse
+from datamodel_workflow.datamodel.snapshots.errors import LinkedDataRetrievalError
+from datamodel_workflow.datamodel.snapshots.ports import LinkedDataPolicy
+from datamodel_workflow.datamodel.snapshots.linked_data import (
     canonicalize_linked_document,
     discover_linked_data,
 )
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 
 
 ROOT = """@prefix ex: <https://example.org/core#> .
@@ -254,7 +254,7 @@ def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
     )
     # Execute the parser at its local boundary so a forbidden context must fail
     # before RDFLib can read the referenced file. Process isolation is tested separately.
-    import datamodel_workflow.datamodel_snapshots.linked_data as linked_data
+    import datamodel_workflow.datamodel.snapshots.linked_data as linked_data
 
     graph_parser = linked_data.Graph.parse
     monkeypatch.setattr(

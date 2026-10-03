@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel
 from datamodel_workflow.core.reports import Issue, StageReport
-from datamodel_workflow.ontology_design.assessments import (
+from datamodel_workflow.datamodel.design.assessments import (
     AssessmentProposal,
     parse_assessment,
     validate_assessment_citations,

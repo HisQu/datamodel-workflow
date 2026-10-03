@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import cast
 
-from ..validation.models import CQResult
+from datamodel_workflow.datamodel.validation.models import CQResult
 
 
 def cq_result_facts(result: CQResult) -> dict[str, object]:

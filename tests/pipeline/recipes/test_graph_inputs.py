@@ -18,7 +18,7 @@ from datamodel_workflow.knowledge.examples import (
 from datamodel_workflow.knowledge.selection import (
     ResolvedOntologyPart,
 )
-from datamodel_workflow.ontology_design.proposals import CQProposal, ProposedQuestion
+from datamodel_workflow.datamodel.design.proposals import CQProposal, ProposedQuestion
 from datamodel_workflow.pipeline.models import Recipe, RecipeStep
 from datamodel_workflow.pipeline.recipe_graph import RecipeGraph, recipe_graph
 from datamodel_workflow.pipeline.recipe_layout import RecipeLayout

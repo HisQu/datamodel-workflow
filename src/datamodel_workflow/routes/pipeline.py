@@ -10,7 +10,7 @@ from pydantic import Field
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.completion import CallRecord, SamplingSettings, Usage
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.models import PreparedRun, SoftwareRevision
 from datamodel_workflow.pipeline.run_projection import RunNodes, project_run_nodes

@@ -167,7 +167,7 @@ def format_model_example(index: int, example: Example) -> str:
 
 def validate_cq_example(example: Example) -> None:
     """Reviewed proposed questions carry no executable query or expected answer."""
-    from datamodel_workflow.ontology_design.proposals import CQProposal
+    from datamodel_workflow.datamodel.design.proposals import CQProposal
 
     if (
         set(example.accepted_output) != {"questions", "unresolved"}

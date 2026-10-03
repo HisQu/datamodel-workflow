@@ -5,14 +5,14 @@ from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import segment_text
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.knowledge.selection import (
     FrozenOntology,
     OntologyPartReference,
     ResolvedOntologyPart,
 )
 from datamodel_workflow.steps.kinds.context import SourcesContext
-from datamodel_workflow.validation.models import ValidationInput
+from datamodel_workflow.datamodel.validation.models import ValidationInput
 
 
 def guidelines_context(manifest: SnapshotManifest, text: str) -> GuidelinesContext:

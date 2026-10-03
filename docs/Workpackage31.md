@@ -10,7 +10,7 @@ Consolidate questions at any research point without losing exact origins, altern
 
 [14. Decisions](refactor_plan.md#14-decisions).
 
-Code owners and verification: [threads/cq](../src/datamodel_workflow/threads/cq), [frontend/src/components/threads/CQDraftReview.tsx](../frontend/src/components/threads/CQDraftReview.tsx), [validation/catalogue.py](../src/datamodel_workflow/validation/catalogue.py).
+Code owners and verification: [threads/cq](../src/datamodel_workflow/threads/cq), [frontend/src/components/threads/CQDraftReview.tsx](../frontend/src/components/threads/CQDraftReview.tsx), [datamodel/validation/catalogue.py](../src/datamodel_workflow/datamodel/validation/catalogue.py).
 
 ## Acceptance criteria
 

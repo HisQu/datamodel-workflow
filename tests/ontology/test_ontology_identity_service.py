@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 from datamodel_workflow.runtime import ontology_identity
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.ontology.ontology_references import OntologyVersionIdentity
+from datamodel_workflow.datamodel.sources.references import OntologyVersionIdentity
 
 
 @pytest.mark.parametrize(

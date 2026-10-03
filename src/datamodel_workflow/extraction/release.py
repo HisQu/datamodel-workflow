@@ -12,7 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.content_hash import json_sha256
-from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import (
+    PinnedSource,
+    SnapshotManifest,
+    git_blob_sha,
+)
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
@@ -24,8 +28,11 @@ from ..provenance.recorded_events import (
     PROVENANCE_SERIALIZER_SHA256,
 )
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
-from ..validation.identity import digest
-from ..validation.models import ValidationInput, applicable_cqs
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
+    ValidationInput,
+    applicable_cqs,
+)
 from .candidate import ExtractionContract, verify_candidate
 
 

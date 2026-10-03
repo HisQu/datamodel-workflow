@@ -12,8 +12,8 @@ import pytest
 
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.runtime import store_check
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.models import ExpectedAnswer, RdfTerm
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer, RdfTerm
 from tests.support.store_check import OWL_CLASS, cq, local, value
 
 pytestmark = pytest.mark.integration

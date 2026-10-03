@@ -11,20 +11,20 @@ import pytest
 from pydantic import ValidationError
 from rdflib import BNode, OWL, RDF, URIRef
 
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.models import (
     ArtifactSource,
     ModuleSource,
     PinnedSource,
     SnapshotManifest,
     derived_result_sha256,
 )
-from datamodel_workflow.datamodel_snapshots.builder import (
+from datamodel_workflow.datamodel.snapshots.builder import (
     SnapshotBuildError,
     build_snapshot,
 )
 
 
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 
 
 OWL_PREFIX = b"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
@@ -582,8 +582,8 @@ class NoIOImports:
 
 sys.meta_path.insert(0, NoIOImports())
 urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(AssertionError('network access'))
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, ModuleSource
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, ModuleSource
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
 ttl = b'@prefix owl: <http://www.w3.org/2002/07/owl#> . <https://example.org/a> a owl:Ontology; owl:imports <https://remote.invalid/import> .'
 pin = PinnedSource(repository='HisQu/Example', commit_sha='a' * 40, path='a.ttl', content=ttl)
 module = ModuleSource(module_id='a', ontology_iri='https://example.org/a', tbox=pin)

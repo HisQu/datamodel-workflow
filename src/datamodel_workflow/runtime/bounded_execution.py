@@ -22,7 +22,7 @@ from ..rdf.graphs import RdfParseError
 from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
-from ..diagnostics import (
+from ..core.diagnostics import (
     CapturedDiagnostic,
     DiagnosticCarrier,
     capture_exception_diagnostic,

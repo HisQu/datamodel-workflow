@@ -16,18 +16,18 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.corpus.mapping import MappingRecipe
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.models import (
     ManifestModule,
     SnapshotManifest,
 )
 from datamodel_workflow.runtime.snapshots import snapshot_resolver
-from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
 from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
 from datamodel_workflow.extraction.candidate import (
     ExtractionExecutionPolicy,
     require_mapping_recipe,
 )
-from datamodel_workflow.ontology_design.checking import (
+from datamodel_workflow.datamodel.design.checking import (
     DraftEditScope,
     EvidenceRequirements,
 )
@@ -49,12 +49,12 @@ from datamodel_workflow.steps.kinds.context import (
     OntologyContext,
 )
 from datamodel_workflow.steps.models import StepResult
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,
 )
-from datamodel_workflow.validation.identity import report_identity
+from datamodel_workflow.datamodel.validation.identity import report_identity
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from .bounded_execution import run_bounded
 

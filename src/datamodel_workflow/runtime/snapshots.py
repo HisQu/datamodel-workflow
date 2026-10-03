@@ -17,20 +17,20 @@ import requests
 from pymongo import MongoClient
 
 from datamodel_workflow.runtime.settings.deployment import load_database_settings
-from ..datamodel_snapshots.builder import SnapshotBuild
-from ..datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel.snapshots.builder import SnapshotBuild
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
 )
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,
     ValidationInput,
     ValidationPolicy,
 )
-from ..validation.catalogue import parse_cq_catalogue
-from ..validation.identity import report_identity
+from datamodel_workflow.datamodel.validation.catalogue import parse_cq_catalogue
+from datamodel_workflow.datamodel.validation.identity import report_identity
 from ..runtime.snapshot_content_cache import MongoSnapshotCache
 from .snapshot_http_rdf import fetch_http_rdf
 from .bounded_execution import run_bounded

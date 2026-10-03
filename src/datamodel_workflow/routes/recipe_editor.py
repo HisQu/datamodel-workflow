@@ -1,7 +1,7 @@
 """Read the existing recipe graph and exact result history; save layout only."""
 
 from collections.abc import Awaitable, Callable
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.scopes import ThreadScope
@@ -10,7 +10,7 @@ from datamodel_workflow.generation.prompts import (
 )
 from datamodel_workflow.pipeline.recipe_graph import RecipeGraph
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
-from datamodel_workflow.ontology_design.revisions import ProposalDiff
+from datamodel_workflow.datamodel.design.revisions import ProposalDiff
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.runtime.recipe_editor import RecipeEditor
 from datamodel_workflow.runtime.recipe_layouts import RecipeLayouts
@@ -27,6 +27,7 @@ class ValidateRecipe(RequestModel):
     content: str = Field(min_length=1, max_length=MAX_PROMPT_BYTES)
     personal_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     repository: str | None = Field(default=None, min_length=1, max_length=200)
+    commit_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
 
 
 class SaveLayout(RequestModel):
@@ -53,11 +54,16 @@ def create_recipe_editor_router(
         recipe_id: str,
         personal_commit: str | None = None,
         repository: str | None = None,
+        commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         owner: ThreadScope = Depends(scope),
     ) -> RecipeGraph:
         with domain_errors(map_pipeline_error):
             return await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit, repository=repository
+                recipe_id,
+                owner,
+                personal_commit,
+                repository=repository,
+                commit_sha=commit_sha,
             )
 
     @router.post("/recipes/{recipe_id}/validate", response_model=RecipeGraph)
@@ -66,7 +72,12 @@ def create_recipe_editor_router(
     ) -> RecipeGraph:
         with domain_errors(map_pipeline_error):
             return await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, body.personal_commit, body.content, body.repository
+                recipe_id,
+                owner,
+                body.personal_commit,
+                body.content,
+                body.repository,
+                body.commit_sha,
             )
 
     @router.get("/recipes/{recipe_id}/layout", response_model=LayoutRevision)
@@ -74,11 +85,16 @@ def create_recipe_editor_router(
         recipe_id: str,
         personal_commit: str | None = None,
         repository: str | None = None,
+        commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         owner: ThreadScope = Depends(scope),
     ) -> LayoutRevision:
         with domain_errors(map_pipeline_error):
             selected = await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit, repository=repository
+                recipe_id,
+                owner,
+                personal_commit,
+                repository=repository,
+                commit_sha=commit_sha,
             )
             return await (await layout_factory()).read(owner, selected)
 
@@ -88,11 +104,16 @@ def create_recipe_editor_router(
         body: SaveLayout,
         personal_commit: str | None = None,
         repository: str | None = None,
+        commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         owner: ThreadScope = Depends(scope),
     ) -> LayoutRevision:
         with domain_errors(map_pipeline_error):
             selected = await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit, repository=repository
+                recipe_id,
+                owner,
+                personal_commit,
+                repository=repository,
+                commit_sha=commit_sha,
             )
             return await (await layout_factory()).save(
                 owner,

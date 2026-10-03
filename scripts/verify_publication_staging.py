@@ -28,19 +28,22 @@ sys.path.insert(0, str(ROOT))
 from datamodel_workflow.runtime import github as github_io  # noqa: E402
 from datamodel_workflow.runtime.bounded_execution import run_bounded  # noqa: E402
 from datamodel_workflow.runtime.ontology_branches import BRANCH_REGISTRY_COLLECTION  # noqa: E402
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha  # noqa: E402
-from datamodel_workflow.ontology.ontology_versions import (  # noqa: E402
+from datamodel_workflow.datamodel.snapshots.models import (  # noqa: E402
+    SnapshotManifest,
+    git_blob_sha,
+)
+from datamodel_workflow.datamodel.sources.versions import (  # noqa: E402
     build_scoped_tag_name,
     normalize_branch_slug,
 )
-from datamodel_workflow.publishing.core import (  # noqa: E402
+from datamodel_workflow.datamodel.publish.core import (  # noqa: E402
     PublicationCandidate,
     check_candidate,
     publish,
 )
 from datamodel_workflow.runtime.github_publisher import GitHubPublisher  # noqa: E402
 from datamodel_workflow.runtime.publication_operations import MongoPublicationOperations  # noqa: E402
-from datamodel_workflow.validation.identity import digest  # noqa: E402
+from datamodel_workflow.datamodel.validation.identity import digest  # noqa: E402
 from tests.support.publication import real_release_bundle  # noqa: E402
 
 SHA_RE = re.compile(r"[0-9a-fA-F]{40}\Z")

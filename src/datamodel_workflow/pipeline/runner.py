@@ -29,7 +29,10 @@ from datamodel_workflow.generation.execution import (
     run_stage,
 )
 from datamodel_workflow.core.limits import RunLimits
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
 
 from .context import render, render_feedback, render_finish
 from .recording import verified_recorded_results

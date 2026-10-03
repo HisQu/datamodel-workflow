@@ -1,12 +1,12 @@
 """Question changes use stable identities and keep generated reasoning distinct."""
 
 from datamodel_workflow.core.artifacts import artifact_ref
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     CQProposal,
     PlanProposal,
     ProposedQuestion,
 )
-from datamodel_workflow.ontology_design.revisions import RevisionReason, proposal_diff
+from datamodel_workflow.datamodel.design.revisions import RevisionReason, proposal_diff
 
 
 def question(identity, text="Who?", rationale="Research purpose"):

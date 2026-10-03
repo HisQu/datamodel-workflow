@@ -21,8 +21,8 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.projects.config import StoreCheckConfig
 from datamodel_workflow.runtime.settings.deployment import load_bearer_token
-from datamodel_workflow.validation.rdf import load_graphs
-from datamodel_workflow.validation.store_execution import (
+from datamodel_workflow.datamodel.validation.rdf import load_graphs
+from datamodel_workflow.datamodel.validation.store_execution import (
     StoreCapabilities,
     StoreReply,
     StoreRequest,

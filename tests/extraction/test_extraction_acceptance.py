@@ -12,11 +12,11 @@ from datamodel_workflow.extraction.acceptance import (
 )
 from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.runtime.bounded_execution import run_bounded
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetSnapshot,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.models import ExpectedAnswer
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
 from tests.support.extraction import extraction_source
 from tests.support.extraction_release import extraction_proposal, release_fixture
 

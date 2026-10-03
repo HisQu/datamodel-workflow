@@ -9,7 +9,7 @@ import requests
 from gta.completion.errors import GTAProviderError
 from pymongo.errors import PyMongoError
 
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotSourceError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotSourceError
 from datamodel_workflow.github_errors import SourceReadError
 
 SOURCE_FAILURES: tuple[type[Exception], ...] = (

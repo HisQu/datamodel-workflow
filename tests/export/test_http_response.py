@@ -9,7 +9,7 @@ import pytest
 from urllib3.response import HTTPResponse
 
 from datamodel_workflow import http_response
-from datamodel_workflow.datamodel_snapshots.errors import LinkedDataRetrievalError
+from datamodel_workflow.datamodel.snapshots.errors import LinkedDataRetrievalError
 from datamodel_workflow.runtime.snapshot_http_rdf import _read_document
 
 

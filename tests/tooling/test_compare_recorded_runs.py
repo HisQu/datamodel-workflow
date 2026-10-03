@@ -18,7 +18,7 @@ from datamodel_workflow.core.text_references import (
     segment_reference,
 )
 from datamodel_workflow.generation.prompts import PromptSource
-from datamodel_workflow.ontology_design.proposals import CQProposal
+from datamodel_workflow.datamodel.design.proposals import CQProposal
 from datamodel_workflow.pipeline.context import prepare
 from datamodel_workflow.pipeline.models import (
     Checkpoint,

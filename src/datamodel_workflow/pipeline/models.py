@@ -11,7 +11,7 @@ from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.completion import SamplingSettings
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument

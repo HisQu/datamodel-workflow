@@ -11,13 +11,13 @@ from datamodel_workflow.core.errors import InvalidRequest
 from rdflib import BNode, Graph
 
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,
 )
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetChange,
     DatasetMember,
     DatasetSnapshot,
@@ -26,7 +26,7 @@ from datamodel_workflow.validation.datasets import (
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.datamodel.validation.identity import digest
 
 EX = "https://example.test/"
 TBOX = f"""@prefix ex: <{EX}> .
@@ -357,7 +357,7 @@ def test_snapshot_revision_changes_dataset_and_check_identity() -> None:
 
 
 def test_dataset_parser_helper_fault_is_not_a_member_rejection(monkeypatch):
-    from datamodel_workflow.validation import datasets
+    from datamodel_workflow.datamodel.validation import datasets
 
     failure = ValueError("synthetic composition helper fault")
 

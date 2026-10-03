@@ -7,8 +7,8 @@ import pytest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
-from datamodel_workflow.ontology_design.checking import DraftEditScope
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.runtime.provider import build_provider_execution
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.steps.kinds.installed import REGISTRY

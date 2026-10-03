@@ -16,6 +16,31 @@ from ..core.content_hash import utf8_sha256
 
 from ..core.errors import InvalidRequest
 from ..rdf import graphs
+from datamodel_workflow.datamodel.snapshots.models import ManifestModule
+from datamodel_workflow.datamodel.views.rdf import CorePreviewError
+from .config import KnowledgeConfig
+
+
+def select_snapshot_source_role(
+    module: ManifestModule, knowledge: KnowledgeConfig | None
+) -> str:
+    """Classify exact snapshot source ownership using the authored knowledge policy."""
+    if knowledge is None:
+        return "unclassified"
+    owner = next(
+        (item for item in knowledge.modules if item.module_id == module.module_id), None
+    )
+    if owner is None:
+        return "imported"
+    if (owner.ontology_iri, owner.repository, owner.path) != (
+        module.ontology_iri,
+        module.tbox.repository,
+        module.tbox.path,
+    ):
+        raise CorePreviewError(
+            f"configured ownership differs from snapshot: {module.module_id}"
+        )
+    return "owned"
 
 
 class OntologyPartReference(FrozenModel):

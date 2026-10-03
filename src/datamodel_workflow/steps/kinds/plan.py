@@ -3,7 +3,7 @@
 from pydantic import BaseModel
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.annotation.models import AnnotationDraft
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     CQProposal,
     PlanProposal,
     parse_plan,

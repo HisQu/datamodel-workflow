@@ -8,19 +8,22 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.artifacts import ArtifactRef
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design.artifacts import (
     TBoxProposal,
     ABoxProposal,
     SHACLProposal,
 )
-from datamodel_workflow.ontology_design.verification import (
+from datamodel_workflow.datamodel.design.verification import (
     verify_abox,
     VerificationBindings,
 )
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.models import DatasetCheckReport, RdfInput
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.models import DatasetCheckReport, RdfInput
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import ontology

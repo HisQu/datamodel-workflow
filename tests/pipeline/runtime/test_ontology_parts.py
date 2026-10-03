@@ -11,7 +11,7 @@ from rdflib.namespace import RDFS
 
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.generation.prompts import PromptMessage
 from datamodel_workflow.knowledge.selection import OntologyPartReference
 from datamodel_workflow.pipeline.context import render, verify_prepared

@@ -7,8 +7,8 @@ import requests
 
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.runtime import store_check
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.models import ExpectedAnswer
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
 from tests.support.store_check import cq, local, value
 
 SCOPE = ThreadScope(project_id="one", owner_id="alice")

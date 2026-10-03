@@ -21,7 +21,7 @@ from datamodel_workflow.runtime.provider import build_provider_execution
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.threads.pipeline import PipelineWorker, StatusBody
-from datamodel_workflow.validation.models import ValidationPolicy
+from datamodel_workflow.datamodel.validation.models import ValidationPolicy
 from tests.pipeline.fixtures import Database, SOURCE, prepared, rdf
 from tests.support.extraction import extraction_source
 from tests.support.extraction_release import release_fixture

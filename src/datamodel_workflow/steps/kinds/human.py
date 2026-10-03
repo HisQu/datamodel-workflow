@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, JsonValue, ValidationError
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.ontology_design.cq_decision_contracts import CQDecisionRequest
+from datamodel_workflow.datamodel.design.cq_decision_contracts import CQDecisionRequest
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.steps.models import StepFrame
 

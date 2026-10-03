@@ -14,7 +14,7 @@ from .bounded_execution import run_bounded
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.generation.execution import ToolRuntime
 from datamodel_workflow.generation.request_tools import RequestToolContext
 from datamodel_workflow.generation.search import (

@@ -8,11 +8,11 @@ from datamodel_workflow.core.text_references import (
 )
 from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.extraction.precheck import precheck_proposal
-from datamodel_workflow.ontology_design.proposals import AssertionEvidence
+from datamodel_workflow.datamodel.design.proposals import AssertionEvidence
 from datamodel_workflow.steps.kinds.common import evidence_sources, sources
 from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.steps.models import StepFrame, StepServices
-from datamodel_workflow.validation.models import RdfInput, RdfTerm
+from datamodel_workflow.datamodel.validation.models import RdfInput, RdfTerm
 
 
 def source(name, text):

@@ -32,8 +32,8 @@ from datamodel_workflow.generation.prompts import (
 )
 from datamodel_workflow.generation.request_tools import validate_frozen_tool_context
 
-from datamodel_workflow.validation.identity import report_identity
-from datamodel_workflow.validation.models import ValidationInput
+from datamodel_workflow.datamodel.validation.identity import report_identity
+from datamodel_workflow.datamodel.validation.models import ValidationInput
 
 from .models import (
     AutomationPolicy,

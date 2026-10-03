@@ -23,6 +23,7 @@ from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.runner import RunPorts, run
+from datamodel_workflow.generation.prompts import PromptSource
 
 
 class PreparationBlobs(Protocol):
@@ -87,6 +88,9 @@ class SentToDesignBody(FrozenModel):
     source_revision: int
     new_thread_id: str
     recipe_id: str
+    recipe_source: PromptSource | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     result: ArtifactRef
     reason: str = Field(min_length=1, max_length=16000)
 
@@ -111,6 +115,9 @@ class ThreadOperation(FrozenModel):
 class CreatedBody(FrozenModel):
     type: Literal["created"] = "created"
     recipe_id: str
+    recipe_source: PromptSource | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     branch: str
     documents: tuple[DocumentRef, ...]
     intent: str
@@ -171,6 +178,9 @@ class RecipeThread(ThreadScope):
     thread_id: str
     branch: str
     recipe_id: str
+    recipe_source: PromptSource | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     revision: int = Field(ge=1)
     status: Literal[
         "queued",
@@ -209,6 +219,7 @@ def new_thread(
         thread_id=thread_id,
         branch=body.branch,
         recipe_id=body.recipe_id,
+        recipe_source=body.recipe_source,
         revision=1,
         status="draft",
         documents=body.documents,
@@ -239,6 +250,9 @@ def linked_thread(
         thread_id=body.new_thread_id,
         branch=parent.branch,
         recipe_id=recipe_id,
+        recipe_source=body.recipe_source
+        if isinstance(body, SentToDesignBody)
+        else parent.recipe_source,
         revision=1,
         status="draft",
         documents=parent.documents,
@@ -373,17 +387,6 @@ class PipelineStore(Protocol):
     def blobs(self) -> PreparationBlobs: ...
 
     async def create(self, thread: RecipeThread) -> RecipeThread: ...
-    async def list(
-        self,
-        scope: ThreadScope,
-        *,
-        limit: int = 100,
-        branch: str | None = None,
-        recipe_id: str | None = None,
-        document_id: str | None = None,
-        status: str | None = None,
-        before: str | None = None,
-    ) -> tuple[RecipeThread, ...]: ...
     async def save_prepared(
         self, thread: RecipeThread, prepared: PreparedRun
     ) -> RecipeThread: ...
@@ -568,13 +571,18 @@ class PipelineService:
         recipe_id: str,
         document_ids: tuple[str, ...],
         intent: str,
+        recipe_source: PromptSource | None = None,
     ) -> RecipeThread:
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = new_thread(
             scope,
             thread_id,
             CreatedBody(
-                recipe_id=recipe_id, branch=branch, documents=(), intent=intent
+                recipe_id=recipe_id,
+                recipe_source=recipe_source,
+                branch=branch,
+                documents=(),
+                intent=intent,
             ),
             document_ids,
             datetime.now(UTC).isoformat(),
@@ -714,6 +722,7 @@ class PipelineService:
         reason: str,
         new_thread_id: str,
         recipe_id: str,
+        recipe_source: PromptSource | None = None,
     ) -> RecipeThread:
         """Open a linked design thread for one exact result and the owner's reason."""
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
@@ -734,6 +743,7 @@ class PipelineService:
             source_revision=thread.revision,
             new_thread_id=new_thread_id,
             recipe_id=recipe_id,
+            recipe_source=recipe_source,
             result=result,
             reason=reason.strip(),
         )

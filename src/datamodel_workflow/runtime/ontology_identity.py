@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.core.errors import InvalidRequest
-from ..ontology.ontology_references import OntologyVersionIdentity
+from datamodel_workflow.datamodel.sources.references import OntologyVersionIdentity
 
 
 def coalesce_ontology_version_identity(

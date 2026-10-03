@@ -12,7 +12,7 @@ from datamodel_workflow.extraction.release import (
 )
 from datamodel_workflow.rdf.graphs import RdfInput
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,
     ValidationInput,

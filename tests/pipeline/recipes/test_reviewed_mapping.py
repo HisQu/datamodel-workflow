@@ -23,10 +23,10 @@ from datamodel_workflow.corpus.imports.inputs import (
 )
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
 from datamodel_workflow.generation.prompts import PromptMessage
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.proposals import (
     ModelProposal,
     PlanProposal,
     proposal_revision,
@@ -40,7 +40,7 @@ from datamodel_workflow.runtime.provider import build_provider_execution
 from datamodel_workflow.steps.kinds import extract, map as mapping
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import HumanInput, StepServices
-from datamodel_workflow.validation.models import ExpectedAnswer
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
 from tests.pipeline.fixtures import (
     EX,
     SOURCE,

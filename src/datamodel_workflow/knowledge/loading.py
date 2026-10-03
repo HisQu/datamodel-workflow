@@ -8,14 +8,14 @@ from collections.abc import Callable
 from rdflib import Graph
 from rdflib.exceptions import ParserError
 
-from ..datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     stored_data_errors,
 )
 from ..rdf.graphs import verify_file
-from ..validation.models import RdfInput
+from datamodel_workflow.datamodel.validation.models import RdfInput
 from .config import KnowledgeConfig
 from .index import KnowledgeIndex, build_index
 from .ranking import ContextMode, KnowledgeContext, select_context

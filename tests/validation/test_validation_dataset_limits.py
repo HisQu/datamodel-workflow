@@ -9,7 +9,7 @@ import pytest
 from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetChange,
     DatasetLimits,
     DatasetMember,
@@ -18,8 +18,8 @@ from datamodel_workflow.validation.datasets import (
     compose_dataset,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,

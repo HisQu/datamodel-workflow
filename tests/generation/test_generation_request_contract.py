@@ -8,9 +8,11 @@ from datamodel_workflow.http_transport.request_payloads import (
 )
 import pytest
 from pydantic import ValidationError
-from datamodel_workflow.ontology.ontology_references import build_ontology_ref
+from datamodel_workflow.datamodel.sources.references import build_ontology_ref
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.ontology.generated_data import build_generated_data_from_entry
+from datamodel_workflow.datamodel.views.generated_data import (
+    build_generated_data_from_entry,
+)
 
 
 def test_ontology_upload_request_uses_identity_as_write_target():

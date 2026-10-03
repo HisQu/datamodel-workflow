@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from .ontology_responses import OntologyViewerModel
-from ..datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 
 
 class SnapshotView(BaseModel):

@@ -4,18 +4,18 @@ from pydantic import ConfigDict, Field, RootModel, model_validator
 from datamodel_workflow.core.text_references import DocumentRef, TextSha256
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design.artifacts import (
     ABoxProposal,
     SHACLProposal,
     TBoxProposal,
 )
-from datamodel_workflow.ontology_design.assessments import AssessedArtifact
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.assessments import AssessedArtifact
+from datamodel_workflow.datamodel.design.proposals import (
     CQProposal,
     ModelProposal,
     PlanProposal,
 )
-from datamodel_workflow.ontology_design.verification import VerificationArtifact
+from datamodel_workflow.datamodel.design.verification import VerificationArtifact
 
 
 class SavedArtifactSelector(FrozenModel):

@@ -10,7 +10,7 @@ Apply one reviewed recipe and release contract to frozen corpus membership throu
 
 [4. Two operating modes](refactor_plan.md#4-two-operating-modes); [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction); [9.3 Lanes and worker (D9)](refactor_plan.md#93-lanes-and-worker-d9); [12. Cut candidates: do we need it?](refactor_plan.md#12-cut-candidates-do-we-need-it); [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance).
 
-Code owners and verification: [pipeline/batch.py](../src/datamodel_workflow/pipeline/batch.py), [runtime/pipeline_acceptance.py](../src/datamodel_workflow/runtime/pipeline_acceptance.py), [validation/datasets.py](../src/datamodel_workflow/validation/datasets.py).
+Code owners and verification: [pipeline/batch.py](../src/datamodel_workflow/pipeline/batch.py), [runtime/pipeline_acceptance.py](../src/datamodel_workflow/runtime/pipeline_acceptance.py), [datamodel/validation/datasets.py](../src/datamodel_workflow/datamodel/validation/datasets.py).
 
 ## Acceptance criteria
 

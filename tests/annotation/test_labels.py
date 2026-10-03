@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from datamodel_workflow.annotation import label_selection as annotation_labels
 from datamodel_workflow.runtime import annotation_labels as runtime_annotation_labels
-from datamodel_workflow.ontology.ontology_defaults import (
+from datamodel_workflow.datamodel.sources.defaults import (
     ANNOTATION_RELEVANT_LABELS_PATH,
 )
 from datamodel_workflow.runtime import github as github_io

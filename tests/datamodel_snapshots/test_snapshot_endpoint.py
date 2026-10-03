@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from datamodel_workflow.http_transport.auth_dependencies import get_current_user
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
 from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 from datamodel_workflow.routes.datamodel_snapshots import create_snapshot_router

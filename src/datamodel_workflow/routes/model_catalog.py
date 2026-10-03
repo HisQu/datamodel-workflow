@@ -42,6 +42,7 @@ def create_model_catalog_router(
     async def catalogue(
         http_request: Request,
         use_case: str = "general",
+        text_generation_only: bool | None = None,
         connection_id: str = "installation",
         connection_mode: Literal["api", "local"] = "api",
         current_user: dict[str, Any] = Depends(get_current_user),
@@ -63,6 +64,7 @@ def create_model_catalog_router(
                 if connection_mode == "local":
                     payload = await build_local_model_catalog(
                         use_case=use_case,
+                        text_generation_only=text_generation_only,
                         owner_id=str(current_user["_id"]),
                         device_id=connection_id,
                         runners=await runners(),
@@ -71,6 +73,7 @@ def create_model_catalog_router(
                 else:
                     payload = await build_model_catalog(
                         use_case=use_case,
+                        text_generation_only=text_generation_only,
                         connection_id=connection_id,
                         owner_id=str(current_user["_id"]),
                         personal_connections=(

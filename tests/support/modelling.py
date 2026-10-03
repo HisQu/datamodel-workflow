@@ -3,13 +3,13 @@
 from __future__ import annotations
 import json
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,
     RdfInput,

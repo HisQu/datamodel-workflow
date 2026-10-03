@@ -5,7 +5,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import Issue
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     AssertionRef,
     validate_assertion_evidence,
 )
@@ -16,7 +16,7 @@ from ..rdf.graphs import (
     is_schema_declaration_kind,
     parse_rdf,
 )
-from ..validation.models import RdfInput, RdfTerm
+from datamodel_workflow.datamodel.validation.models import RdfInput, RdfTerm
 from .models import ExtractionProposal
 
 

@@ -8,7 +8,10 @@ from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
-from ..ontology.ontology_versions import normalize_branch_slug, version_sort_key
+from datamodel_workflow.datamodel.sources.versions import (
+    normalize_branch_slug,
+    version_sort_key,
+)
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,

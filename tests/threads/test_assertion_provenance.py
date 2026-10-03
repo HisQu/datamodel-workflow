@@ -12,7 +12,7 @@ from datamodel_workflow.provenance.assertion_evidence import (
     OA,
     RecordedAssertionArtifact,
 )
-from datamodel_workflow.ontology_design.proposals import AssertionEvidence
+from datamodel_workflow.datamodel.design.proposals import AssertionEvidence
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.provenance.recorded_events import document, identity_iri
 from datamodel_workflow.rdf.graphs import canonical_rdf_input
@@ -20,7 +20,7 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.datamodel.validation.models import RdfTerm
 
 
 TEXT = "😀Meten. dioc. Meten. dioc.\r\ne\u0301 rem."
@@ -168,7 +168,7 @@ def test_combining_marks_and_crlf_offsets_use_unchanged_document_codepoints():
 
 
 def test_shared_evidence_check_parses_the_abox_once_for_all_claims(monkeypatch):
-    from datamodel_workflow.ontology_design import proposals as modelling
+    from datamodel_workflow.datamodel.design import proposals as modelling
 
     calls = []
     parse = modelling._abox_graph

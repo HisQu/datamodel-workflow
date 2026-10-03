@@ -10,7 +10,7 @@ from urllib.parse import quote
 from . import github as github_io
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..github_errors import GitHubPublicationConflictError
-from ..publishing.core import PublicationCandidate
+from datamodel_workflow.datamodel.publish.core import PublicationCandidate
 
 
 class GitHubPublisher:

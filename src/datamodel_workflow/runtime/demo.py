@@ -18,8 +18,8 @@ from bson import ObjectId
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
 from datamodel_workflow.core.context import RefType
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
-from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.ports import ResolvedRef
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.pipeline.context import ContextRequest
 from datamodel_workflow.steps.kinds.context import OntologyContext
@@ -302,12 +302,12 @@ def freeze_demo_expectations(
 ) -> OntologyContext:
     """Supply authored fixture oracles, frozen with the exact fictional source."""
     from dataclasses import replace
-    from datamodel_workflow.ontology_design.proposals import (
+    from datamodel_workflow.datamodel.design.proposals import (
         PlanProposal,
         ModelProposal,
         proposal_revision,
     )
-    from datamodel_workflow.validation.models import ExpectedAnswer
+    from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
 
     if demo_root() is None:
         return context

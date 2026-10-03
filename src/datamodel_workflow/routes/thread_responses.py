@@ -13,7 +13,7 @@ from datamodel_workflow.generation.saved_artifacts import (
 )
 from .validation_responses import ValidationReportView
 from ..threads.run_preview import WorkflowPreview
-from ..validation.review import CQReviewQuestion
+from datamodel_workflow.datamodel.validation.review import CQReviewQuestion
 from datamodel_workflow.threads.models import (
     ModellingDraftRef,
     Status,

@@ -11,8 +11,8 @@ from dataclasses import replace
 import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.models import (
     ArtifactSource,
     ManifestLinkedData,
     ManifestLinkedDocument,
@@ -22,10 +22,10 @@ from datamodel_workflow.datamodel_snapshots.models import (
     SnapshotManifest,
     git_blob_sha,
 )
-from datamodel_workflow.ontology_design.candidate import candidate_artifacts
-from datamodel_workflow.ontology_design.checking import DraftEditScope
-from datamodel_workflow.ontology_design.model_checks import check_candidate
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.candidate import candidate_artifacts
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.model_checks import check_candidate
+from datamodel_workflow.datamodel.design.proposals import (
     ModelProposal,
     PlanProposal,
     ProposedQuery,
@@ -33,7 +33,7 @@ from datamodel_workflow.ontology_design.proposals import (
 )
 from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,
@@ -41,8 +41,8 @@ from datamodel_workflow.validation.models import (
     ValidationInput,
     ValidationPolicy,
 )
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.identity import digest, report_identity
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.identity import digest, report_identity
 
 OWN = "https://example.test/own#"
 EXT = "https://vocabulary.test/terms#"

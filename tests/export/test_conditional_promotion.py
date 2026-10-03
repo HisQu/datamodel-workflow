@@ -22,12 +22,15 @@ from datamodel_workflow.export.promotion import PromotionSnapshot
 from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.export_journal import ExportRepository
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetSnapshot,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.models import DatasetCheckReport, ExpectedAnswer
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.validation.models import (
+    DatasetCheckReport,
+    ExpectedAnswer,
+)
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from tests.support.extraction import extraction_source, rdf_input
 from tests.support.extraction_release import release_fixture, extraction_proposal
 
@@ -44,9 +47,9 @@ def record():
         {"schema_version": 1, "module_id": "core", "cqs": [asdict(cq)]}
     ).encode()
     old = contract.cq_catalogues["core"]
-    from datamodel_workflow.validation.models import ContentInput
-    from datamodel_workflow.validation.identity import digest
-    from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+    from datamodel_workflow.datamodel.validation.models import ContentInput
+    from datamodel_workflow.datamodel.validation.identity import digest
+    from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 
     catalogue = ContentInput(old.path, content, digest(content))
     manifest = json.loads(contract.manifest_json)

@@ -14,7 +14,7 @@ from datamodel_workflow.core.errors import (
     InvalidRequest,
     ResourceNotFound,
 )
-from ..diagnostics import exception_diagnostic
+from ..core.diagnostics import exception_diagnostic
 from ..corpus.models import CorpusReadAccessDenied, SourceConflict, CorpusUnavailable
 from ..corpus.imports.readers import MongoReadError
 from ..export.errors import ExportWriteDenied

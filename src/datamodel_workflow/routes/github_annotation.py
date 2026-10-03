@@ -25,7 +25,9 @@ from ..runtime.github import (
     REPO_OWNER,
 )
 from ..i18n import tr as _tr
-from ..ontology.ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from datamodel_workflow.datamodel.sources.defaults import (
+    ANNOTATION_RELEVANT_LABELS_PATH,
+)
 from .annotation_responses import (
     AnnotationLabelsResponse,
     AnnotationGuidelineResponse,

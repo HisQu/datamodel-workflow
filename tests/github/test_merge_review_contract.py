@@ -3,6 +3,7 @@
 import json
 import ntpath
 from pathlib import Path, PureWindowsPath
+from unittest.mock import Mock
 
 import pytest
 from rdflib import Graph
@@ -11,9 +12,11 @@ from ontology_merging.decision_io import load_decisions
 from ontology_merging.model import EntityType, OntologyDocument
 from ontology_merging.ontology_io import extract_document_entities
 
-from datamodel_workflow import ontology_merge_review
+from datamodel_workflow.runtime import merge_debug
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.ontology_merge_review import (
+from datamodel_workflow.runtime.merge_debug import FileMergeDebugWriter
+from datamodel_workflow.datamodel.merge.models import MergeDebugPaths, MergeDebugWriter
+from datamodel_workflow.datamodel.merge.review import (
     MergeReviewError,
     TargetOntologyContext,
     build_merge_review,
@@ -402,7 +405,7 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         decisions=decisions,
         generated_tbox=snippet,
         target_context=target,
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
 
     output_path = tmp_path / Path(path).name
@@ -472,7 +475,7 @@ def test_debug_decisions_accept_compact_iris_and_document_aliases(tmp_path):
         ],
         generated_tbox=snippet,
         target_context=target,
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
 
     normalized_by_source = {item["source_iri"]: item for item in normalized}
@@ -513,7 +516,7 @@ def test_merge_validation_rejects_non_source_predicates(tmp_path):
                     skos:definition "Target-only value"@en .
                 """
             ),
-            output_dir=tmp_path,
+            debug_writer=FileMergeDebugWriter(tmp_path),
         )
     assert failure.value.code == "ontology.merge.field.predicate_unknown"
 
@@ -539,7 +542,7 @@ def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
             target_context=_target_context(
                 ':Target a owl:Class ; rdfs:label "Shared"@en .'
             ),
-            output_dir=tmp_path,
+            debug_writer=FileMergeDebugWriter(tmp_path),
         )
     assert failure.value.code == "ontology.merge.field.identical_action_invalid"
 
@@ -572,7 +575,7 @@ def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
         target_context=_target_context(
             ':Existing a owl:Class ; rdfs:label "Existing"@en .'
         ),
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
 
     assert result.edited_snippet_turtle is None
@@ -611,7 +614,7 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
         target_context=_target_context(
             ':Existing a owl:Class ; rdfs:label "Existing"@en .'
         ),
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
 
     assert result.response["status"] == "applied"
@@ -671,7 +674,7 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
         target_context=_target_context(
             ':Target a owl:Class ; rdfs:label "Source"@en .'
         ),
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
 
     assert result.response["status"] == "applied"
@@ -731,7 +734,7 @@ def test_debug_decision_validation_errors(decisions, code, tmp_path):
             target_context=_target_context(
                 ':PropertyTarget a owl:ObjectProperty ; rdfs:label "Property"@en .'
             ),
-            output_dir=tmp_path,
+            debug_writer=FileMergeDebugWriter(tmp_path),
         )
     assert failure.value.code == code
 
@@ -745,21 +748,21 @@ def test_extracted_source_type_remains_a_class():
 
 
 def test_artifact_paths_across_windows_drives(monkeypatch):
-    monkeypatch.setattr(ontology_merge_review, "getcwd", lambda: r"D:\checkout")
+    monkeypatch.setattr(merge_debug, "getcwd", lambda: r"D:\checkout")
     monkeypatch.setattr(
-        ontology_merge_review,
+        merge_debug,
         "relpath",
         lambda path: ntpath.relpath(str(path), r"D:\checkout"),
     )
 
     assert (
-        ontology_merge_review._artifact_path(
+        merge_debug._artifact_path(
             PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
         )
         == r"debug_output\decisions.json"
     )
     assert (
-        ontology_merge_review._artifact_path(PureWindowsPath(r"C:\temp\decisions.json"))
+        merge_debug._artifact_path(PureWindowsPath(r"C:\temp\decisions.json"))
         == r"C:\temp\decisions.json"
     )
 
@@ -768,12 +771,45 @@ def test_artifact_paths_across_windows_drives(monkeypatch):
     def invalid_relpath(path):
         raise failure
 
-    monkeypatch.setattr(ontology_merge_review, "relpath", invalid_relpath)
+    monkeypatch.setattr(merge_debug, "relpath", invalid_relpath)
     with pytest.raises(ValueError) as rejected:
-        ontology_merge_review._artifact_path(
+        merge_debug._artifact_path(
             PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
         )
     assert rejected.value is failure
+
+
+def test_merge_checks_supply_exact_debug_bytes_without_touching_filesystem(monkeypatch):
+    def deny_write(*args, **kwargs):
+        raise AssertionError("The merge capability must use its supplied artifact port")
+
+    monkeypatch.setattr(Path, "mkdir", deny_write)
+    monkeypatch.setattr(Path, "write_bytes", deny_write)
+    monkeypatch.setattr(Path, "write_text", deny_write)
+    writer = Mock(spec=MergeDebugWriter)
+    writer.write_merge.return_value = MergeDebugPaths("decisions.json", "merged.ttl")
+    result = evaluate_and_apply_merge(
+        regest_id="record",
+        version="1",
+        decisions=[{"operation": "add", "source_iri": "https://hisqu.de/rgo#Added"}],
+        generated_tbox=PREFIXES + ':Added a owl:Class ; rdfs:label "Added"@en .',
+        generated_abox="",
+        target_context=_target_context(":Existing a owl:Class ."),
+        debug_writer=writer,
+    )
+    assert result.response["status"] == "applied"
+    assert result.response["decisions_path"] == "decisions.json"
+    assert result.response["merged_ontology_path"] == "merged.ttl"
+    writer.write_decisions.assert_not_called()
+    writer.write_merge.assert_called_once()
+    record, version, target_version, decisions, merged = (
+        writer.write_merge.call_args.args
+    )
+    assert (record, version, target_version) == ("record", "1", "1.0.0")
+    assert json.loads(decisions)[0]["source_iri"] == "https://hisqu.de/rgo#Added"
+    assert set(Graph().parse(data=merged, format="turtle")) == set(
+        Graph().parse(data=result.response["merged_ontology_ttl"], format="turtle")
+    )
 
 
 def test_target_context_uses_selected_source_and_owns_its_graph():
@@ -828,7 +864,7 @@ def test_owned_fco_module_is_a_valid_add_destination(tmp_path):
         decisions=[
             {"operation": "add", "source_iri": "fco:New", "target_document": "fco.ttl"}
         ],
-        output_dir=tmp_path,
+        debug_writer=FileMergeDebugWriter(tmp_path),
     )
     assert result.response["can_apply"] is True
     files = result.response["merged_ontology_files"]
@@ -883,7 +919,7 @@ def test_readonly_import_is_context_without_write_authority(tmp_path, operation)
             generated_tbox=PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .',
             generated_abox="",
             decisions=[decision],
-            output_dir=tmp_path,
+            debug_writer=FileMergeDebugWriter(tmp_path),
         )
     assert failure.value.code == (
         "ontology.merge.add.target_document_unknown"
@@ -936,7 +972,7 @@ def test_add_cannot_redefine_imported_entity_in_owned_destination(tmp_path):
                     "target_document": "owned",
                 }
             ],
-            output_dir=tmp_path,
+            debug_writer=FileMergeDebugWriter(tmp_path),
         )
     assert failure.value.code == "ontology.merge.add.readonly_definition"
     assert list(tmp_path.iterdir()) == []

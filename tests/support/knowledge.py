@@ -16,7 +16,7 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.validation.models import CompetencyQuestion
+from datamodel_workflow.datamodel.validation.models import CompetencyQuestion
 
 EX = Namespace("https://example.test/model#")
 SNAPSHOT = "a" * 64
@@ -131,7 +131,7 @@ GUIDELINE_TEXT = "#### Label: Petition\nAnnotate exact petition spans.\n\n#### L
 def frozen_guidelines(text=GUIDELINE_TEXT):
     from datamodel_workflow.annotation.guidelines import GuidelinesContext
     from datamodel_workflow.core.content_hash import utf8_sha256
-    from datamodel_workflow.datamodel_snapshots.models import (
+    from datamodel_workflow.datamodel.snapshots.models import (
         ManifestSource,
         git_blob_sha,
     )

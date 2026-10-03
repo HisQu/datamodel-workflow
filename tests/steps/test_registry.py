@@ -9,7 +9,7 @@ from datamodel_workflow.core.text_references import (
     segment_reference,
 )
 from datamodel_workflow.annotation.models import AnnotationDraft, AnnotationEntity
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     AnnotationAccounting,
     PlanProposal,
     ProposedQuestion,

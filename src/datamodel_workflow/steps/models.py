@@ -9,8 +9,8 @@ from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.execution import BoundedExecutor
-from datamodel_workflow.validation.store_execution import StoreSelection
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.store_execution import StoreSelection
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 
 
 class StepResult(FrozenModel):

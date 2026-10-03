@@ -16,8 +16,8 @@ from ..http_transport.auth_dependencies import get_current_user
 from ..github_errors import MovedReleaseTagError
 from ..http_transport.errors import domain_errors, request_data_errors
 from ..i18n import tr as _tr
-from ..ontology_file_manifest import ontology_manifest_payload
-from ..ontology.ontology_references import build_ontology_ref
+from datamodel_workflow.datamodel.sources.file_manifest import ontology_manifest_payload
+from datamodel_workflow.datamodel.sources.references import build_ontology_ref
 from ..runtime.ontology_identity import coalesce_ontology_version_identity
 from ..runtime.github import ONTOLOGY_REPO_NAME, list_github_release_tags
 from ..runtime.io_failures import SOURCE_FAILURES
@@ -27,7 +27,10 @@ from ..runtime.ontology_source import (
     release_modules,
 )
 from ..runtime import ontology_viewer
-from ..ontology.ontology_source_reads import OntologyModuleFiles, ProjectAccessError
+from datamodel_workflow.datamodel.sources.reads import (
+    OntologyModuleFiles,
+    ProjectAccessError,
+)
 from .ontology_read_responses import (
     OntologyFilesView,
     OntologyManifestView,

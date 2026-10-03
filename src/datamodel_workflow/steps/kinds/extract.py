@@ -6,19 +6,22 @@ from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.extraction.release import ExtractionRelease, verify_release
-from datamodel_workflow.ontology_design.candidate import candidate_artifacts
-from datamodel_workflow.ontology_design.model_checks import (
+from datamodel_workflow.datamodel.design.candidate import candidate_artifacts
+from datamodel_workflow.datamodel.design.model_checks import (
     CandidateSourceTree,
     candidate_validation_input,
     current_cqs_for_proposed_abox,
 )
-from datamodel_workflow.ontology_design.proposals import ModelProposal
+from datamodel_workflow.datamodel.design.proposals import ModelProposal
 from datamodel_workflow.extraction.precheck import precheck_proposal
-from datamodel_workflow.ontology_design.proposals import parse_proposal
-from datamodel_workflow.ontology_design.checks import contract_issues
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.models import RdfInput, ValidationInput
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
+from datamodel_workflow.datamodel.design.proposals import parse_proposal
+from datamodel_workflow.datamodel.design.checks import contract_issues
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.models import RdfInput, ValidationInput
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import (

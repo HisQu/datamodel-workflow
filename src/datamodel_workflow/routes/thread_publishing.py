@@ -10,17 +10,18 @@ from pydantic import Field
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
-from datamodel_workflow.ontology.ontology_versions import build_scoped_tag_name
+from datamodel_workflow.datamodel.design.proposals import ModelProposal, PlanProposal
+from datamodel_workflow.datamodel.sources.versions import build_scoped_tag_name
 from datamodel_workflow.steps.kinds.context import OntologyContext
-from datamodel_workflow.publishing.core import GitPublisher, PublicationOperations
-from datamodel_workflow.runtime.pipeline import PipelineRuntime
-from datamodel_workflow.runtime.pipeline_publication import (
-    PipelinePublication,
-    PublicationReviews,
+from datamodel_workflow.datamodel.publish.core import (
+    GitPublisher,
+    PublicationOperations,
 )
-from datamodel_workflow.validation.models import ExpectedAnswer
-from datamodel_workflow.validation.review import (
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.runtime.pipeline_publication import PipelinePublication
+from datamodel_workflow.pipeline.publication_candidate import PublicationReviews
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
+from datamodel_workflow.datamodel.validation.review import (
     CQReviewIdentity,
     ReviewedCQ,
     reviewed_answers,

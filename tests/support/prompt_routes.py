@@ -3,7 +3,7 @@
 from fastapi import FastAPI, Header
 
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
-from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.routes.prompts import create_prompt_router
 
 

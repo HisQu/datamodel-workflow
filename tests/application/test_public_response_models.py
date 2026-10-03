@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.api import WorkflowHTTPClient, WorkflowHTTPError
+from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.http_transport.auth_dependencies import (
     get_authorized_user,
     get_current_user,
@@ -33,6 +34,12 @@ def test_catalogue_http_filters_private_discovery_fields_and_keeps_capabilities(
         "is_available": True,
         "connection_id": "installation",
         "connection_label": "Installation",
+        "selection": {
+            "provider": "openai",
+            "model": "model",
+            "connection_id": "installation",
+            "connection_mode": "api",
+        },
     }
     payload = {
         "use_case": "general",
@@ -73,6 +80,14 @@ def test_catalogue_http_filters_private_discovery_fields_and_keeps_capabilities(
     }
     model_schema = schema["components"]["schemas"]["ModelCapability"]
     assert set(model_schema["properties"]) == {*item, "connection_mode"}
+    assert model_schema["properties"]["selection"]["anyOf"] == [
+        {"$ref": "#/components/schemas/CompletionSelection"},
+        {"type": "null"},
+    ]
+    selected = CompletionSelection.model_validate(
+        response.json()["models"][0]["selection"]
+    )
+    assert selected.model_dump(mode="json") == item["selection"]
     assert schema["paths"]["/api/models/catalog"]["get"]["responses"]["200"]["content"][
         "application/json"
     ]["schema"] == {

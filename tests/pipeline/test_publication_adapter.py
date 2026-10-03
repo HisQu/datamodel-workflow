@@ -8,16 +8,16 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
+from datamodel_workflow.datamodel.design.proposals import ModelProposal, PlanProposal
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from datamodel_workflow.publishing.core import check_candidate
+from datamodel_workflow.datamodel.publish.core import check_candidate
 from datamodel_workflow.runtime.bounded_execution import run_bounded
-from datamodel_workflow.runtime.pipeline_publication import (
-    PipelinePublication,
+from datamodel_workflow.runtime.pipeline_publication import PipelinePublication
+from datamodel_workflow.pipeline.publication_candidate import (
     PublicationReviews,
     build_candidate,
 )
-from datamodel_workflow.validation.models import ExpectedAnswer
+from datamodel_workflow.datamodel.validation.models import ExpectedAnswer
 from tests.pipeline.fixtures import model_response, plan_response, prepared
 from tests.support.publication import FakeGit, FakeOperations
 

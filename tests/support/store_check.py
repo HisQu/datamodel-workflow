@@ -3,14 +3,17 @@
 from dataclasses import replace
 
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.validation.store_execution import (
+from datamodel_workflow.datamodel.validation.store_execution import (
     StoreCapabilities,
     StoreReply,
     StoreSelection,
 )
 from datamodel_workflow.rdf.graphs import RdfInput
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import CompetencyQuestion, ValidationInput
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    ValidationInput,
+)
 
 OWL_CLASS = "<http://www.w3.org/2002/07/owl#Class>"
 

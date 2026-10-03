@@ -5,7 +5,7 @@ from typing import Literal
 
 import pytest
 
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CheckStatus,
     CQResult,
     DatasetCheckReport,

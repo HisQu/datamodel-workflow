@@ -19,7 +19,7 @@ from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 from datamodel_workflow.threads.models import ModellingDraftRef
 
 
-from ..validation.review import ReviewedCQ
+from datamodel_workflow.datamodel.validation.review import ReviewedCQ
 
 
 from .thread_contracts import RevisionRequest

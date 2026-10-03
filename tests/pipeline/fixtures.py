@@ -4,8 +4,8 @@ import json
 from copy import deepcopy
 from dataclasses import replace
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.models import (
     ArtifactSource,
     ModuleSource,
     PinnedSource,
@@ -20,14 +20,14 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.ontology_design.checking import (
+from datamodel_workflow.datamodel.design.checking import (
     DraftEditScope,
     EvidenceRequirements,
 )
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.prompts import PromptSource
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     AssertionRef,
     ModelProposal,
     PlanProposal,
@@ -43,7 +43,7 @@ from datamodel_workflow.steps.kinds.context import (
 from datamodel_workflow.steps.kinds.human import AcceptedRecord
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.pipeline.recipes import bundled_recipe
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     ContentInput,
     ExpectedAnswer,
     RdfInput,

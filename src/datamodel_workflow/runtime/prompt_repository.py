@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..generation.prompts import (
     PromptSource,
@@ -57,7 +57,7 @@ def list_personal_branch(
     limit: int = 50,
 ) -> PersonalPromptPage:
     """Page this owner's Git directory with file reads pinned to one commit."""
-    from ..datamodel_snapshots.errors import SnapshotSourceError
+    from datamodel_workflow.datamodel.snapshots.errors import SnapshotSourceError
     from .snapshots import get_snapshot_source
 
     directory = personal_prompt_path(owner_id, "catalogue").rsplit("/", 1)[0]

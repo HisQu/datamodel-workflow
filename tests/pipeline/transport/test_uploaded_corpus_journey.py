@@ -10,8 +10,8 @@ from rdflib import Graph, Literal
 from rdflib.namespace import DCTERMS, PROV
 
 from MongoDBAPI import database_connector
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource
 from datamodel_workflow.http_transport import auth_routes
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.routes.corpus import create_corpus_router
@@ -219,9 +219,15 @@ async def test_login_generic_upload_activation_recipe_review_accept_and_provenan
             json={
                 "thread_id": "generic-workflow",
                 "recipe_id": "annotation",
+                "recipe_source": {
+                    "repository": "HisQu/Fixture",
+                    "commit_sha": "a" * 40,
+                    "path": "annotation.yaml",
+                    "scope": "default",
+                },
                 "branch": "fictional",
                 "document_ids": [document_id],
-                "intent": "Annotate the fictional harbor log",
+                "intent": "",
             },
         )
         assert created.status_code == 200, created.text
@@ -235,6 +241,13 @@ async def test_login_generic_upload_activation_recipe_review_accept_and_provenan
         response = await client.post("/api/runs/preview", json=body)
         assert response.status_code == 200, response.text
         frozen = PreparedRun.model_validate_json(response.content)
+        initial = await runtime.store.get("generic-workflow", frozen.scope)
+        assert initial.intent == initial.items[0].body.intent == ""
+        assert (
+            initial.recipe_source
+            == initial.items[0].body.recipe_source
+            == frozen.recipe.source
+        )
         assert frozen.documents[0].document.model_dump(mode="json") == reference
         assert frozen.documents[0].text == "Orin Vale"
         started = await client.post(

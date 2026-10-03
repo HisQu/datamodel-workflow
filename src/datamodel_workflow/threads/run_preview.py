@@ -15,7 +15,7 @@ from ..generation.context import (
 from datamodel_workflow.corpus.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
-from datamodel_workflow.ontology_design.proposals import ProposedQuestion
+from datamodel_workflow.datamodel.design.proposals import ProposedQuestion
 from datamodel_workflow.core.text_references import DocumentRef
 from ..corpus.config import CorpusSearchPolicy
 

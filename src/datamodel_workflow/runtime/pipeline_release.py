@@ -22,7 +22,7 @@ from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, SourceRequest
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.export_journal import ExportRepository
 from datamodel_workflow.export.service import DestinationResolver, ExportService
@@ -40,12 +40,12 @@ from datamodel_workflow.extraction.candidate import (
 )
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.corpus.mapping import MappingRecipe
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.pipeline.context import prepare
 from datamodel_workflow.pipeline.context_data import guidelines_context
 from datamodel_workflow.pipeline.recipes import load_recipe
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.extraction.release import (
     AcceptedExtraction,
     dataset_slot_key,
@@ -74,20 +74,23 @@ from datamodel_workflow.steps.kinds.human import (
 from datamodel_workflow.steps.kinds.extract import model_contract
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.rdf.graphs import RdfInput, canonical_rdf_input
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetCheck,
     DatasetMember,
     DatasetSnapshot,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     ValidationInput,
     CompetencyQuestion,
     ExpectedAnswer,
     applicable_cqs,
 )
-from datamodel_workflow.publishing.core import PublicationCandidate, check_candidate
-from datamodel_workflow.validation.identity import digest, tool_versions
+from datamodel_workflow.datamodel.publish.core import (
+    PublicationCandidate,
+    check_candidate,
+)
+from datamodel_workflow.datamodel.validation.identity import digest, tool_versions
 
 from .pipeline_results import PipelineResults
 from .snapshots import get_snapshot_source

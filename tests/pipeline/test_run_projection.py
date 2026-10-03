@@ -29,7 +29,10 @@ from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.threads.pipeline import CheckpointBody, HumanBody, StatusBody
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
 from tests.pipeline.fixtures import SCOPE, SOURCE, prepared
 from tests.support.pipeline_recording import stored_run, visible
 

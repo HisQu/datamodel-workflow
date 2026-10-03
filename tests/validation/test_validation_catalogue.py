@@ -6,13 +6,16 @@ from dataclasses import replace
 import pytest
 from pydantic import ValidationError
 
-from datamodel_workflow.validation.catalogue import (
+from datamodel_workflow.datamodel.validation.catalogue import (
     encode_cq_catalogue,
     parse_cq_catalogue,
     pinned_cq_catalogue_issue,
 )
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    ExpectedAnswer,
+)
 
 
 def test_catalogue_round_trip_and_changed_expectation() -> None:
@@ -118,8 +121,8 @@ def test_pinned_comparison_rejects_json_type_substitution(
 
 def test_catalogue_issue_order_keeps_coverage_metadata_policy_and_samples():
     from datamodel_workflow.rdf.graphs import RdfInput
-    from datamodel_workflow.validation.checker import _catalogue
-    from datamodel_workflow.validation.models import (
+    from datamodel_workflow.datamodel.validation.checker import _catalogue
+    from datamodel_workflow.datamodel.validation.models import (
         SectionResult,
         ValidationInput,
         ValidationPolicy,

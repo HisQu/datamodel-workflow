@@ -6,7 +6,9 @@ from collections import OrderedDict
 from typing import Any
 from rdflib import Graph
 from ..core.content_hash import utf8_sha256
-from ..ontology.ontology_viewer import build_ontology_viewer_model_from_graph
+from datamodel_workflow.datamodel.views.rdf import (
+    build_ontology_viewer_model_from_graph,
+)
 
 VIEWER_CACHE_MAX = 16
 VIEWER_CACHE_TTL_SECONDS = 15 * 60

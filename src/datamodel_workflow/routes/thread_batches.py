@@ -2,7 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from fastapi import APIRouter, Depends
-from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES, LEGACY_TASKS
@@ -248,35 +248,17 @@ def create_batch_router(
     ) -> list[ThreadBatchView]:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            rows = await service.store.list(owner, limit=1000)
-            ids = dict.fromkeys(
-                row.batch_id
-                for row in rows
-                if row.batch_id and (branch is None or row.branch == branch)
-            )
             return [
-                batch_view(tuple(row for row in rows if row.batch_id == identifier))
-                for identifier in ids
+                batch_view(rows)
+                for rows in await service.store.batches(owner, branch=branch)
             ]
-
-    async def members(
-        service: PipelineRuntime, batch_id: str, owner: ThreadScope
-    ) -> tuple[RecipeThread, ...]:
-        rows = tuple(
-            row
-            for row in await service.store.list(owner, limit=1000)
-            if row.batch_id == batch_id
-        )
-        if not rows:
-            raise ResourceNotFound("Batch not found")
-        return rows
 
     @router.get("/api/batches/{batch_id}/usage", response_model=UsageSummary)
     @router.get("/api/thread-batches/{batch_id}/usage", response_model=UsageSummary)
     async def usage(batch_id: str, owner: ThreadScope = Depends(scope)) -> UsageSummary:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            rows = await members(service, batch_id, owner)
+            rows = await service.store.batch_members(owner, batch_id)
             await check_branch(rows[0].branch)
             return await usage_summary(service, owner, rows[0], "batch")
 
@@ -287,6 +269,6 @@ def create_batch_router(
     ) -> ThreadBatchView:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            return batch_view(await members(service, batch_id, owner))
+            return batch_view(await service.store.batch_members(owner, batch_id))
 
     return router

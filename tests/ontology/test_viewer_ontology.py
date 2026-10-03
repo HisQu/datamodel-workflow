@@ -3,14 +3,14 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph
 
-from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
+from datamodel_workflow.datamodel.sources.file_manifest import ontology_file_manifest
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
 from datamodel_workflow.runtime import ontology_source
 from datamodel_workflow.routes.ontology_reads import create_ontology_reads_router
-from datamodel_workflow.ontology.ontology_source_reads import OntologyModuleFiles
+from datamodel_workflow.datamodel.sources.reads import OntologyModuleFiles
 from datamodel_workflow.runtime import ontology_viewer
-from datamodel_workflow.ontology import ontology_viewer as ontology_projection
+from datamodel_workflow.datamodel.views import rdf as ontology_projection
 
 
 PREFIXES = """

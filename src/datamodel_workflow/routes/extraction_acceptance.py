@@ -15,8 +15,11 @@ from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
-from datamodel_workflow.validation.models import CompetencyQuestion, DatasetCheckReport
-from datamodel_workflow.validation.review import (
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    DatasetCheckReport,
+)
+from datamodel_workflow.datamodel.validation.review import (
     CQReviewQuestion,
     ReviewedCQ,
     cq_review_questions,

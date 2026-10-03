@@ -14,21 +14,21 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     RdfInput,
     ValidationInput,
     ValidationPolicy,
 )
-from datamodel_workflow.validation.checker import run_check
-from ..validation.datasets import (
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetChange,
     DatasetMember,
     DatasetSnapshot,
     check_dataset,
     member_fingerprint,
 )
-from ..validation.identity import digest, report_identity
+from datamodel_workflow.datamodel.validation.identity import digest, report_identity
 from .validation_responses import DraftIntegrationResponse, DraftValidationResponse
 from datamodel_workflow.http_transport.errors import domain_errors
 

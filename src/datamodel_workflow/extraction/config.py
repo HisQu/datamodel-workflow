@@ -7,7 +7,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.core.limits import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_REQUEST_TOKEN_BUDGET,
@@ -18,7 +18,7 @@ from datamodel_workflow.core.limits import (
     TotalEstimatedTokens,
     TotalProviderCalls,
 )
-from ..validation.models import ValidationPolicy
+from datamodel_workflow.datamodel.validation.models import ValidationPolicy
 
 
 class ExtractionLimits(BaseModel):

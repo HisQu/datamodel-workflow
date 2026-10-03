@@ -3,7 +3,7 @@
 from pydantic import BaseModel
 from datamodel_workflow.knowledge.examples import format_cq_example
 from datamodel_workflow.core.reports import Issue
-from datamodel_workflow.ontology_design.proposals import CQProposal, parse_cqs
+from datamodel_workflow.datamodel.design.proposals import CQProposal, parse_cqs
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import valid

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     AssertionRef,
     ModelProposal,
     parse_model,
@@ -17,7 +17,7 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.datamodel.validation.models import RdfTerm
 
 _TBOX = """@prefix own: <https://example.org/own#> .
 @prefix ext: <https://example.org/ext#> .

@@ -10,7 +10,7 @@ Translate research intent and exact source evidence into reviewable modelling ar
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [6.2 Stages](refactor_plan.md#62-stages); [6.4 Output: self-contained datamodel snippets](refactor_plan.md#64-output-self-contained-datamodel-snippets); [7.5 Request tools (skill-style)](refactor_plan.md#75-request-tools-skill-style); [7.6 Evaluation](refactor_plan.md#76-evaluation); [14.2 Open](refactor_plan.md#142-open).
 
-Code owners and verification: [generation/execution.py](../src/datamodel_workflow/generation/execution.py), [ontology_design/proposals.py](../src/datamodel_workflow/ontology_design/proposals.py), [ontology_design/candidate.py](../src/datamodel_workflow/ontology_design/candidate.py), [ontology_design/verification.py](../src/datamodel_workflow/ontology_design/verification.py), [steps/registry.py](../src/datamodel_workflow/steps/registry.py).
+Code owners and verification: [generation/execution.py](../src/datamodel_workflow/generation/execution.py), [datamodel/design/proposals.py](../src/datamodel_workflow/datamodel/design/proposals.py), [datamodel/design/candidate.py](../src/datamodel_workflow/datamodel/design/candidate.py), [datamodel/design/verification.py](../src/datamodel_workflow/datamodel/design/verification.py), [steps/registry.py](../src/datamodel_workflow/steps/registry.py).
 
 ## Acceptance criteria
 

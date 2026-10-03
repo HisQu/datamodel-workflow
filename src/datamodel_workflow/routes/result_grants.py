@@ -62,6 +62,12 @@ def create_result_grants_router(
     async def read(body: ReadResult, owner: ThreadScope = Depends(scope)) -> StepResult:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            return (await service.results.lookup(body.reference, owner)).result
+            return (
+                await service.results.lookup(
+                    body.reference,
+                    owner,
+                    check_sources=service.results.readonly_sources,
+                )
+            ).result
 
     return router

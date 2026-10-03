@@ -4,7 +4,10 @@ import pytest
 from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.steps.kinds.verify_abox import VerificationResult, check
 from datamodel_workflow.steps.models import StepFrame, StepServices
-from datamodel_workflow.validation.models import DatasetCheckReport, SectionResult
+from datamodel_workflow.datamodel.validation.models import (
+    DatasetCheckReport,
+    SectionResult,
+)
 
 
 @pytest.mark.asyncio

@@ -11,11 +11,11 @@ from uuid import uuid4
 import pytest
 from pymongo import MongoClient
 
-from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.models import ModuleSource, PinnedSource
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
 from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
-from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
 from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 
 

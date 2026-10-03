@@ -5,14 +5,19 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.projects.administration import ProjectConflict
 from datamodel_workflow.projects.user_preferences import (
+    DocumentPin,
+    PipelinePin,
+    ThreadPin,
     UserPreferencesService,
     UserWorkspacePreferences,
     UserWorkspacePreferencesPolicy,
     WorkspaceSave,
+    WorkspacePane,
 )
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.routes.user_preferences import create_user_preferences_router
@@ -123,7 +128,24 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
             expected_revision=0,
             operation_id=operation,
             preferences=UserWorkspacePreferences(
-                thread_order=order, read_revisions={"a": 1}
+                thread_order=order,
+                read_revisions={"a": 1},
+                left=WorkspacePane(
+                    view="document",
+                    pin=DocumentPin(
+                        corpus_id="fictional-notebook",
+                        document_id="literal/id",
+                        source_revision="v1",
+                    ),
+                ),
+                right=WorkspacePane(
+                    view="pipeline",
+                    pin=PipelinePin(
+                        recipe_id="recipe-one",
+                        thread_id="a",
+                        run_id=f"historical-{operation}",
+                    ),
+                ),
             ),
         )
         for operation, order in (("first", ("a", "b")), ("second", ("b", "a")))
@@ -134,6 +156,7 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
     assert sum(isinstance(value, ProjectConflict) for value in outcomes) == 1
     winner = next(value for value in outcomes if not isinstance(value, Exception))
     assert winner.revision == 1
+    assert (await service.read(SCOPE)).preferences == winner.preferences
     service.thread_revisions = store.thread_revisions
     command = commands[outcomes.index(winner)]
     assert await service.save(SCOPE, command) == winner
@@ -161,6 +184,72 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
     assert (await service.read(SCOPE)).revision == 3
     aggregate = await service.store.read(SCOPE)
     assert len(aggregate.operations) == policy.operation_history_limit
+
+
+@pytest.mark.parametrize("producer", ["private", "foreign-project"])
+async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
+    disposable_mongo,
+    producer,
+):
+    store = PipelineStore(disposable_mongo)
+    await seed(store)
+    await PipelineService(store).create(
+        "foreign-project",
+        SCOPE.model_copy(update={"project_id": "foreign"}),
+        branch="main",
+        recipe_id="recipe-one",
+        document_ids=("doc",),
+        intent="Foreign project scope fixture",
+    )
+    service = UserPreferencesService(
+        MongoUserPreferences(disposable_mongo, UserWorkspacePreferencesPolicy()),
+        store.thread_revisions,
+    )
+    reference = ArtifactRef(
+        producer_id="annotate",
+        kind="annotations",
+        sha256="a" * 64,
+        origin=SavedArtifactOrigin(
+            thread_id=producer,
+            attempt_id="old-run",
+            item_id="old-checkpoint",
+            stage_id="annotate",
+            sha256="a" * 64,
+        ),
+    )
+    command = WorkspaceSave(
+        expected_revision=0,
+        operation_id="pin-exact",
+        preferences=UserWorkspacePreferences(
+            left=WorkspacePane(
+                view="thread", pin=ThreadPin(thread_id="a", result_reference=reference)
+            )
+        ),
+    )
+    with pytest.raises(ResourceNotFound, match="private thread"):
+        await service.save(SCOPE, command)
+    assert (await service.read(SCOPE)).revision == 0
+    assert await disposable_mongo["user_workspace_preferences"].count_documents({}) == 0
+    allowed = reference.model_copy(
+        update={"origin": reference.origin.model_copy(update={"thread_id": "b"})}
+    )
+    command = command.model_copy(
+        update={
+            "preferences": UserWorkspacePreferences(
+                left=WorkspacePane(
+                    view="thread",
+                    pin=ThreadPin(thread_id="a", result_reference=allowed),
+                )
+            )
+        }
+    )
+    saved = await service.save(SCOPE, command)
+    assert saved.preferences.left.pin.result_reference == allowed
+    assert await service.save(SCOPE, command) == saved
+    assert (await service.read(SCOPE)) == saved
+    with pytest.raises(ProjectConflict) as failure:
+        await service.save(SCOPE, command.model_copy(update={"operation_id": "stale"}))
+    assert failure.value.code == "preferences.revision_conflict"
 
 
 async def test_mounted_preferences_and_unread_never_mark_newer_changes_read(

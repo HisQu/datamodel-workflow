@@ -13,9 +13,9 @@ from datamodel_workflow.core.artifacts import SavedArtifactOrigin, artifact_ref
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.ontology_design.checking import DraftEditScope
-from datamodel_workflow.ontology_design.proposals import CQProposal, ProposedQuestion
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.proposals import CQProposal, ProposedQuestion
+from datamodel_workflow.datamodel.design.proposals import (
     ModelProposal,
     PlanProposal,
     ProposedQuery,
@@ -35,9 +35,12 @@ from datamodel_workflow.threads.pipeline import (
     PreparedBody,
     PipelineItem,
 )
-from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
-from datamodel_workflow.validation.models import RdfInput, ValidationInput
-from datamodel_workflow.validation.review import (
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    ExpectedAnswer,
+)
+from datamodel_workflow.datamodel.validation.models import RdfInput, ValidationInput
+from datamodel_workflow.datamodel.validation.review import (
     CQReviewIdentity,
     cq_review_questions,
     question_view,

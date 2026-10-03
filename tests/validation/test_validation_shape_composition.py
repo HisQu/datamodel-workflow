@@ -7,8 +7,8 @@ from rdflib import Graph
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.rdf import graphs
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import RdfInput
 
 
 def _rdf(path: str, text: str) -> RdfInput:

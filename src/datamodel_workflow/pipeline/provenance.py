@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, TypeAdapter
-from datamodel_workflow.validation.models import StoreEvidence
+from datamodel_workflow.datamodel.validation.models import StoreEvidence
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
@@ -28,7 +28,7 @@ from datamodel_workflow.provenance.recorded_events import (
 
 from .models import Checkpoint, PreparedRun, SoftwareRevision
 from .recording import portable_checkpoint, recorded_evidence_sources
-from datamodel_workflow.ontology_design.proposals import validate_assertion_evidence
+from datamodel_workflow.datamodel.design.proposals import validate_assertion_evidence
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.models import StepResult

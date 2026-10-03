@@ -10,7 +10,7 @@ Resolve immutable datamodel and contract closures once for retrieval, viewers, c
 
 [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports); [7.4 Short descriptions](refactor_plan.md#74-short-descriptions); [8. Caching](refactor_plan.md#8-caching).
 
-Code owners and verification: [datamodel_snapshots](../src/datamodel_workflow/datamodel_snapshots), [runtime/snapshots.py](../src/datamodel_workflow/runtime/snapshots.py), [tests/fixtures/knowledge/core-catalog.json](../tests/fixtures/knowledge/core-catalog.json).
+Code owners and verification: [datamodel/snapshots](../src/datamodel_workflow/datamodel/snapshots), [runtime/snapshots.py](../src/datamodel_workflow/runtime/snapshots.py), [tests/fixtures/knowledge/core-catalog.json](../tests/fixtures/knowledge/core-catalog.json).
 
 ## Acceptance criteria
 

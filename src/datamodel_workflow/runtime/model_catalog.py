@@ -3,27 +3,63 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, get_args
+from typing import Any, Literal, get_args
 
 from gta.capabilities import (
     ProviderType,
     list_registered_model_capabilities,
 )
-from gta.completion import Credentials
+from gta.completion import Credentials, connection_capabilities
 from gta.completion.errors import GTAProviderError
+from gta.model_filter import is_text_generation_candidate
+from pydantic import ValidationError
 
 from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
 from datamodel_workflow.core.usage import ConnectionRoutingPolicy
 from datamodel_workflow.runtime.connection_policy import require_route
 from datamodel_workflow.runtime.connections import ConnectionService
-from datamodel_workflow.runtime.completion_config import DEFAULT_SYNTHETIC_COMPLETION
+from datamodel_workflow.runtime.completion_config import (
+    DEFAULT_SYNTHETIC_COMPLETION,
+    SYNTHETIC_COMPLETIONS,
+)
 from datamodel_workflow.runtime.runner_service import RunnerService
-from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.runtime.provider import validate_selection
 
 logger = logging.getLogger(__name__)
 
 
 InstallationCredentials = dict[ProviderType, Credentials]
+
+
+def _completion_selection(
+    provider: str,
+    model: str,
+    connection_id: str,
+    connection_mode: Literal["api", "local"] = "api",
+) -> CompletionSelection | None:
+    """Project discovery onto the same exact selection accepted by preparation."""
+    if not is_text_generation_candidate(model, provider):
+        return None
+    try:
+        selection = CompletionSelection.model_validate(
+            {
+                "provider": provider,
+                "model": model,
+                "connection_id": connection_id,
+                "connection_mode": connection_mode,
+            }
+        )
+        validate_selection(selection)
+    except (ValidationError, InvalidRequest):
+        return None
+    synthetic = SYNTHETIC_COMPLETIONS.get(selection.provider)
+    capabilities = connection_capabilities(
+        selection.provider,
+        synthetic.connection_mode if synthetic else selection.connection_mode,
+    )
+    return selection if capabilities.supported is True else None
 
 
 async def connection_models(provider: ProviderType, credentials: Credentials) -> Any:
@@ -44,6 +80,7 @@ async def _provider_catalog(
     *,
     prefer_live: bool,
     text_generation_only: bool,
+    connection_id: str,
 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
     try:
         capabilities = await list_registered_model_capabilities(
@@ -67,9 +104,15 @@ async def _provider_catalog(
             "max_output_tokens": caps.max_output_tokens,
             "supports_tools": caps.supports_tools,
             "capability_source": caps.source,
-            "is_available": True,
+            "selection": selection,
+            "is_available": selection is not None,
         }
         for caps in capabilities
+        if not text_generation_only
+        or is_text_generation_candidate(caps.model_name, caps.provider)
+        for selection in [
+            _completion_selection(caps.provider, caps.model_name, connection_id)
+        ]
     ]
     return models, {"status": "available"}
 
@@ -77,6 +120,7 @@ async def _provider_catalog(
 async def build_model_catalog(
     *,
     use_case: str = "general",
+    text_generation_only: bool | None = None,
     prefer_live_capabilities: bool = False,
     connection_id: str = "installation",
     owner_id: str | None = None,
@@ -90,6 +134,9 @@ async def build_model_catalog(
     use_case = use_case.strip().lower()
     if use_case not in {"general", "ontology", "ner"}:
         use_case = "general"
+    generation_only = (
+        use_case != "general" if text_generation_only is None else text_generation_only
+    )
     if connection_id != "installation" and (
         owner_id is None or personal_connections is None
     ):
@@ -117,7 +164,8 @@ async def build_model_catalog(
                 connection.provider,
                 credential,
                 prefer_live=prefer_live_capabilities,
-                text_generation_only=use_case != "general",
+                text_generation_only=generation_only,
+                connection_id=connection.id,
             )
             current = await personal_connections.metadata(owner_id, connection.id)
             if current is None or current.status != "active":
@@ -140,7 +188,8 @@ async def build_model_catalog(
                 provider,
                 credential,
                 prefer_live=prefer_live_capabilities,
-                text_generation_only=use_case != "general",
+                text_generation_only=generation_only,
+                connection_id="installation",
             )
             status[provider] = state
             models.extend(
@@ -152,7 +201,7 @@ async def build_model_catalog(
                 for entry in entries
             )
     synthetic = DEFAULT_SYNTHETIC_COMPLETION
-    if use_case != "general" and connection_id == synthetic.connection_id:
+    if generation_only and connection_id == synthetic.connection_id:
         models.append(
             {
                 "input_name": synthetic.model,
@@ -166,6 +215,9 @@ async def build_model_catalog(
                 "supports_tools": False,
                 "capability_source": "synthetic",
                 "is_available": True,
+                "selection": _completion_selection(
+                    synthetic.provider, synthetic.model, synthetic.connection_id
+                ),
             }
         )
     models.sort(
@@ -177,7 +229,7 @@ async def build_model_catalog(
     )
     default_model = (
         synthetic.model
-        if connection_id == synthetic.connection_id and use_case != "general"
+        if connection_id == synthetic.connection_id and generation_only
         else None
     )
     default_provider = synthetic.provider if default_model is not None else None
@@ -194,12 +246,16 @@ async def build_model_catalog(
 async def build_local_model_catalog(
     *,
     use_case: str,
+    text_generation_only: bool | None = None,
     owner_id: str,
     device_id: str,
     runners: RunnerService,
     routing_policy: ConnectionRoutingPolicy | None = None,
 ) -> dict[str, Any]:
     """Present only the selected device's verified provider catalogue."""
+    generation_only = (
+        use_case != "general" if text_generation_only is None else text_generation_only
+    )
     require_route("local", routing_policy or ConnectionRoutingPolicy())
     device = await runners.catalogue(owner_id, device_id)
     if device is None:
@@ -224,13 +280,21 @@ async def build_local_model_catalog(
                 "connection_id": device_id,
                 "connection_mode": "local",
                 "connection_label": device["label"],
-                "is_available": True,
+                "selection": selection,
+                "is_available": selection is not None,
                 "context_window_tokens": None,
                 "max_output_tokens": None,
                 "supports_tools": False,
                 "capability_source": "local_cli",
             }
             for model in provider["models"]
+            if not generation_only
+            or is_text_generation_candidate(model["id"], provider["provider"])
+            for selection in [
+                _completion_selection(
+                    provider["provider"], model["id"], device_id, "local"
+                )
+            ]
         )
     return {
         "use_case": use_case,
@@ -241,6 +305,10 @@ async def build_local_model_catalog(
         ),
         "provider_status": status,
         "connection_status": {
-            device_id: {"status": "available" if models else "unavailable"}
+            device_id: {
+                "status": "available"
+                if any(model["is_available"] for model in models)
+                else "unavailable"
+            }
         },
     }

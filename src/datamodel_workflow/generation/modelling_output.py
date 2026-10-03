@@ -1,9 +1,11 @@
 from __future__ import annotations
 from typing import Literal
-from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
+from datamodel_workflow.datamodel.validation.models import (
+    DatasetCheckReport as ContractReport,
+)
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.ontology_design.proposals import ProposedQuestion
+from datamodel_workflow.datamodel.design.proposals import ProposedQuestion
 
 
 class DurableRdfFile(FrozenModel):

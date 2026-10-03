@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.local_inputs import load_validation_job
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.runtime.validation_inputs import load_validation_job
+from datamodel_workflow.datamodel.validation.models import (
     ContentInput,
     ExpectedAnswer,
     RdfInput,

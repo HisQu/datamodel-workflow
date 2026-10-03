@@ -14,7 +14,7 @@ from datamodel_workflow.core.errors import stored_data_errors
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from ..generation.context import SourceSection
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     PlanProposal,
     ModelProposal,
     CQProposal,
@@ -39,16 +39,18 @@ from ..generation.modelling_output import (
     DurableRound,
     AssistantSummary,
 )
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design.artifacts import (
     ABoxProposal,
     SHACLProposal,
     TBoxProposal,
 )
-from datamodel_workflow.ontology_design.assessments import AssessedArtifact
-from datamodel_workflow.ontology_design.verification import VerificationArtifact
+from datamodel_workflow.datamodel.design.assessments import AssessedArtifact
+from datamodel_workflow.datamodel.design.verification import VerificationArtifact
 from ..extraction.models import ExtractionProposal
-from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.models import (
+    DatasetCheckReport as ContractReport,
+)
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.threads.pipeline import (
     CreatedBody,
     DocumentsBody,
@@ -60,7 +62,7 @@ from datamodel_workflow.threads.pipeline import (
 )
 from ..threads.item_bodies import StageReviewRequest
 from ..threads.models import ArtifactRevision, HumanModelEdit, HumanAnnotationEdit
-from ..validation.review import ReviewedCQ
+from datamodel_workflow.datamodel.validation.review import ReviewedCQ
 
 
 class PublicReference(BaseModel):

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.corpus.sources import merge_evidence_sources
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.steps.models import StepFrame

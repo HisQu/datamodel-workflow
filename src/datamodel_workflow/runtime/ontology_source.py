@@ -10,12 +10,12 @@ from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from ..core.context import ActorRef, DatamodelSelector, RunContext
 from ..core.content_hash import utf8_sha256
 from ..core.errors import IntegrityViolation, ResourceNotFound
-from ..ontology_file_manifest import ontology_file_manifest
-from ..ontology.ontology_source_reads import SourceFileReader
+from datamodel_workflow.datamodel.sources.file_manifest import ontology_file_manifest
+from datamodel_workflow.datamodel.sources.reads import SourceFileReader
 from ..github_errors import MovedReleaseTagError
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
 from .ontology_identity import coalesce_ontology_version_identity
-from ..ontology.ontology_source_reads import (
+from datamodel_workflow.datamodel.sources.reads import (
     OntologyModuleFiles,
     read_ontology_files,
 )

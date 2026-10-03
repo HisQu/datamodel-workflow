@@ -20,7 +20,7 @@ from ..knowledge.ranking import rank_terms
 from ..knowledge.selection import FrozenOntology
 from ..annotation.guidelines import GuidelinesContext, guideline_lookup
 from datamodel_workflow.core.text_references import require_document_text
-from ..validation.models import CompetencyQuestion
+from datamodel_workflow.datamodel.validation.models import CompetencyQuestion
 from datamodel_workflow.knowledge.examples import (
     EXAMPLE_TYPES,
     AcceptedExampleGroup,

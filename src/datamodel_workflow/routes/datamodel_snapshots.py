@@ -11,12 +11,12 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 from ..runtime.io_failures import SOURCE_FAILURES, STORAGE_FAILURES
 
 from ..http_transport.auth_dependencies import get_current_user
-from ..datamodel_snapshots.builder import SnapshotBuildError
-from ..datamodel_snapshots.config import SnapshotCatalog
-from ..datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.builder import SnapshotBuildError
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 from ..runtime.snapshot_source import SnapshotSource
-from ..datamodel_snapshots.errors import SnapshotSourceError
-from ..datamodel_snapshots.resolver import SnapshotResolution
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotSourceError
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolution
 from ..runtime.snapshots import snapshot_resolver
 from datamodel_workflow.core.errors import IntegrityViolation
 from .snapshot_responses import SnapshotView

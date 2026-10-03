@@ -14,8 +14,8 @@ from datamodel_workflow.runtime.settings.application import (
 )
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import ModuleRequest, SourceRequest
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 

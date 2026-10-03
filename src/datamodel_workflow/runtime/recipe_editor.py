@@ -22,6 +22,7 @@ class RecipeEditor:
         personal_commit: str | None = None,
         content: str | None = None,
         repository: str | None = None,
+        commit_sha: str | None = None,
     ) -> RecipeGraph:
         try:
             choice = (
@@ -44,6 +45,7 @@ class RecipeEditor:
             recipe_id,
             scope=scope,
             repository=repository,
+            commit_sha=commit_sha,
         )
         recipe = load_recipe(
             content

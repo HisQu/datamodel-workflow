@@ -12,8 +12,11 @@ import urllib3
 from urllib3.response import BaseHTTPResponse
 from ..http_response import ResponseReadError, read_http_response
 
-from ..datamodel_snapshots.ports import HttpRdfResponse, LinkedDataPolicy
-from ..datamodel_snapshots.errors import LinkedDataRetrievalError
+from datamodel_workflow.datamodel.snapshots.ports import (
+    HttpRdfResponse,
+    LinkedDataPolicy,
+)
+from datamodel_workflow.datamodel.snapshots.errors import LinkedDataRetrievalError
 
 
 _FORMATS = {

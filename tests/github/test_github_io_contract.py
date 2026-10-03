@@ -2,10 +2,10 @@ import pytest
 from types import SimpleNamespace
 
 from datamodel_workflow.runtime import github_auth
-from datamodel_workflow.ontology.ontology_defaults import ONTOLOGY_TTL_PROCESSED
-from datamodel_workflow.ontology.ontology_defaults import ONTOLOGY_TTL_RAW
-from datamodel_workflow.ontology.ontology_versions import build_scoped_tag_name
-from datamodel_workflow.ontology.release_changelog import extract_changelog_entry
+from datamodel_workflow.datamodel.sources.defaults import ONTOLOGY_TTL_PROCESSED
+from datamodel_workflow.datamodel.sources.defaults import ONTOLOGY_TTL_RAW
+from datamodel_workflow.datamodel.sources.versions import build_scoped_tag_name
+from datamodel_workflow.datamodel.publish.changelog import extract_changelog_entry
 from datamodel_workflow.runtime import github as github_io
 
 

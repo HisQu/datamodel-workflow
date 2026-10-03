@@ -3,8 +3,8 @@
 import pytest
 from rdflib.namespace import RDF
 
-from datamodel_workflow.ontology_design import proposals
-from datamodel_workflow.ontology_design.proposals import validate_assertion_evidence
+from datamodel_workflow.datamodel.design import proposals
+from datamodel_workflow.datamodel.design.proposals import validate_assertion_evidence
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.provenance import assertion_evidence
 from datamodel_workflow.runtime.bounded_execution import run_bounded

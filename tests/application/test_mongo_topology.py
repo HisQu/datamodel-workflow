@@ -11,7 +11,10 @@ from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.settings.deployment import get_jwt_settings
 from datamodel_workflow.corpus.models import CorpusUnavailable
 from datamodel_workflow.runtime.corpus.visibility import CorpusVisibility
-from datamodel_workflow.mongo_topology import MongoDeploymentError, require_transactions
+from datamodel_workflow.runtime.mongo_topology import (
+    MongoDeploymentError,
+    require_transactions,
+)
 
 
 UNSUPPORTED = (

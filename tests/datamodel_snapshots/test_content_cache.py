@@ -3,9 +3,9 @@
 from __future__ import annotations
 from copy import deepcopy
 import pytest
-from datamodel_workflow.datamodel_snapshots.models import ModuleSource
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.models import ModuleSource
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 
 from tests.support.snapshots import cache, pinned
 

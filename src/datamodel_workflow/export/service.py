@@ -17,7 +17,7 @@ from pydantic import TypeAdapter
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from datamodel_workflow.core.scopes import ThreadScope
-from ..validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CQResult,
     CompetencyQuestion,
     ValidationPolicy,

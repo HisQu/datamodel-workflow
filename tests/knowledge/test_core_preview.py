@@ -13,9 +13,9 @@ from rdflib.compare import isomorphic
 
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.http_transport.auth_dependencies import get_current_user
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource
-from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource
+from datamodel_workflow.datamodel.snapshots.ports import ResolvedRef
 from datamodel_workflow.routes.core_preview import create_core_preview_router
 from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.snapshots import cache

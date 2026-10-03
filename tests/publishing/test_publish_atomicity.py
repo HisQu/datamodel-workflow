@@ -12,17 +12,17 @@ import pytest
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
-from datamodel_workflow.publishing.core import (
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel.publish.core import (
     PublicationCandidate,
     check_candidate,
     identity,
     publish,
 )
-import datamodel_workflow.publishing.core as publishing
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.identity import digest, report_identity
-from datamodel_workflow.validation.models import (
+import datamodel_workflow.datamodel.publish.core as publishing
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.identity import digest, report_identity
+from datamodel_workflow.datamodel.validation.models import (
     CQResult,
     CompetencyQuestion,
     ExpectedAnswer,

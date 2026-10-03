@@ -11,21 +11,19 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from ..runtime.io_failures import SOURCE_FAILURES, STORAGE_FAILURES
 from pydantic import TypeAdapter
 
-from ..datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 from ..knowledge.config import KnowledgeConfig
 from ..http_transport.auth_dependencies import get_current_user
-from ..datamodel_snapshots.builder import SnapshotBuildError
-from ..datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.builder import SnapshotBuildError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 from ..runtime.snapshots import snapshot_resolver
 from ..runtime.snapshot_source import SnapshotSource
-from ..datamodel_snapshots.errors import SnapshotSourceError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotSourceError
 from datamodel_workflow.core.errors import IntegrityViolation
 from ..runtime.snapshot_preview import read_core_preview
 from .snapshot_responses import CorePreviewResponse
 from datamodel_workflow.http_transport.errors import domain_errors, server_failure
-from ..ontology.ontology_viewer import (
-    CorePreviewNotFound,
-)
+from datamodel_workflow.datamodel.views.rdf import CorePreviewNotFound
 
 
 def create_core_preview_router(

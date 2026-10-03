@@ -12,7 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,

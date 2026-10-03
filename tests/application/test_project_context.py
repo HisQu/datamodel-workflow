@@ -22,7 +22,7 @@ from datamodel_workflow.core.context import (
     DatamodelSnapshotRef,
     RunContext,
 )
-from datamodel_workflow.ontology.ontology_source_reads import (
+from datamodel_workflow.datamodel.sources.reads import (
     ProjectAccessError,
     read_ontology_files,
 )
@@ -215,10 +215,10 @@ class NoRuntimeImports(importlib.abc.MetaPathFinder):
         if fullname.split('.')[0] in forbidden or legacy:
             raise AssertionError('Unexpected runtime import: ' + fullname)
 sys.meta_path.insert(0, NoRuntimeImports())
-from datamodel_workflow.ontology import ontology_references
+from datamodel_workflow.datamodel.sources import references as ontology_references
 from datamodel_workflow.runtime.settings import application as application_settings
 import datamodel_workflow.core.context as context
-from datamodel_workflow.ontology import ontology_source_reads as ontology_files
+from datamodel_workflow.datamodel.sources import reads as ontology_files
 identity = ontology_references.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'
 assert application_settings.ApplicationSettings().project.project_id == 'rg'

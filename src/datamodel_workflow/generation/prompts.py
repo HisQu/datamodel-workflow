@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
-from ..datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 
@@ -64,6 +64,26 @@ def require_personal_prompt_path(path: str) -> None:
         raise InvalidRequest(
             "personal saves require an owner-scoped personal path",
             code="prompt.personal_path_invalid",
+        )
+
+
+def require_installed_prompt_source(
+    source: PromptSource, configured: Sequence[SourceRequest]
+) -> None:
+    """Authorize a selected file before fetching its exact repository bytes."""
+    if not any(item.repository == source.repository for item in configured):
+        raise InvalidRequest(
+            "Select an installed recipe repository",
+            code="recipe.repository_unavailable",
+        )
+    if source.scope == "personal":
+        require_personal_prompt_path(source.path)
+    elif not any(
+        (item.repository, item.path) == (source.repository, source.path)
+        for item in configured
+    ):
+        raise InvalidRequest(
+            "Select an installed recipe path", code="recipe.source_unconfigured"
         )
 
 

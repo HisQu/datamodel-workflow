@@ -5,20 +5,23 @@ from pydantic import BaseModel
 from datamodel_workflow.knowledge.examples import format_model_example
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import Issue, StageReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
+from datamodel_workflow.datamodel.design.proposals import (
     ModelProposal,
     PlanProposal,
     parse_model,
 )
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design.artifacts import (
     TBoxProposal,
     ABoxProposal,
     SHACLProposal,
     parse_model_completion,
     compose_model_proposal,
 )
-from datamodel_workflow.ontology_design.model_checks import check_candidate
+from datamodel_workflow.datamodel.design.model_checks import check_candidate
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import ontology, evidence_sources, policy

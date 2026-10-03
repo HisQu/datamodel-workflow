@@ -6,7 +6,7 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.extraction.release import release_identity
-from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
 from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.provider import build_provider_execution

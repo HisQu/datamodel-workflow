@@ -10,7 +10,7 @@ Represent versioned competency questions (CQs), reviewed expectations and SHACL 
 
 [3.4 Datamodel contracts: competency questions and shapes](refactor_plan.md#34-datamodel-contracts-competency-questions-and-shapes); [6.4 Output: self-contained datamodel snippets](refactor_plan.md#64-output-self-contained-datamodel-snippets); [14.2 Open](refactor_plan.md#142-open).
 
-Code owners and verification: [validation/checker.py](../src/datamodel_workflow/validation/checker.py), [validation/catalogue.py](../src/datamodel_workflow/validation/catalogue.py), [tests/validation](../tests/validation).
+Code owners and verification: [datamodel/validation/checker.py](../src/datamodel_workflow/datamodel/validation/checker.py), [datamodel/validation/catalogue.py](../src/datamodel_workflow/datamodel/validation/catalogue.py), [runtime/validation_inputs.py](../src/datamodel_workflow/runtime/validation_inputs.py), [tests/validation](../tests/validation).
 
 ## Acceptance criteria
 

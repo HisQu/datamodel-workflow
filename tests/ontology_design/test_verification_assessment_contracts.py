@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
-from datamodel_workflow.ontology_design.checking import DraftEditScope
-from datamodel_workflow.ontology_design.verification import VerificationBindings
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.verification import VerificationBindings
 
 
 import json
@@ -13,20 +13,20 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from datamodel_workflow.ontology_design.model_checks import check_candidate
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design.model_checks import check_candidate
+from datamodel_workflow.datamodel.design.artifacts import (
     ABoxProposal,
     SHACLProposal,
     TBoxProposal,
 )
-from datamodel_workflow.ontology_design.assessments import (
+from datamodel_workflow.datamodel.design.assessments import (
     AssessedArtifact,
     parse_assessment,
     validate_assessment_citations,
 )
 from datamodel_workflow.core.artifacts import artifact_ref
-from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
-from datamodel_workflow.ontology_design.verification import (
+from datamodel_workflow.datamodel.design.proposals import ModelProposal, PlanProposal
+from datamodel_workflow.datamodel.design.verification import (
     VerificationArtifact,
     verify_abox,
 )

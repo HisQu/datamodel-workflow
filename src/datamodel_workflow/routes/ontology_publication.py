@@ -34,7 +34,7 @@ from ..http_transport.request_payloads import (
     OntologyUploadRequest,
 )
 from ..http_transport.auth_dependencies import get_authorized_user
-from ..ontology.ontology_defaults import (
+from datamodel_workflow.datamodel.sources.defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,
 )
@@ -49,14 +49,14 @@ from ..runtime.github import (
 )
 from ..github_errors import GitHubPublicationConflictError
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from ..ontology_file_manifest import (
+from datamodel_workflow.datamodel.sources.file_manifest import (
     OntologyManifestError,
     generation_context_entry,
     ontology_file_manifest,
     validate_complete_file_ids,
 )
-from ..ontology.ontology_references import OntologyVersionIdentity
-from ..ontology_merge_review import (
+from datamodel_workflow.datamodel.sources.references import OntologyVersionIdentity
+from datamodel_workflow.datamodel.merge.review import (
     validate_generated_abox,
     validate_generated_tbox,
 )

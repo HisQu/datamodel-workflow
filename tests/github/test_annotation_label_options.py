@@ -9,11 +9,11 @@ from datamodel_workflow.http_transport.auth_dependencies import (
     get_authorized_user,
     get_current_user,
 )
-from datamodel_workflow.ontology.ontology_defaults import (
+from datamodel_workflow.datamodel.sources.defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,
 )
-from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
+from datamodel_workflow.datamodel.sources.file_manifest import ontology_file_manifest
 from datamodel_workflow.routes import ontology_branches, ontology_publication
 
 

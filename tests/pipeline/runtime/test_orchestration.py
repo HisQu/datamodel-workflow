@@ -300,7 +300,7 @@ def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
 ):
     from importlib import resources
 
-    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.datamodel.snapshots.models import SourceRequest
     from datamodel_workflow.steps.kinds.installed import REGISTRY
     from datamodel_workflow.runtime import pipeline as runtime
 

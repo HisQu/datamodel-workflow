@@ -29,8 +29,8 @@ from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepFrame, StepServices
 from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.steps.kinds.context import InstructionContext
-from datamodel_workflow.ontology_design.proposals import CQProposal, PlanProposal
-from datamodel_workflow.ontology_design.revisions import (
+from datamodel_workflow.datamodel.design.proposals import CQProposal, PlanProposal
+from datamodel_workflow.datamodel.design.revisions import (
     ProposalDiff,
     RevisionInstruction,
     RevisionReason,

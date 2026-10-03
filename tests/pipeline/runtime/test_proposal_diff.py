@@ -11,7 +11,7 @@ from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.ontology_design.proposals import CQProposal, ProposedQuestion
+from datamodel_workflow.datamodel.design.proposals import CQProposal, ProposedQuestion
 from datamodel_workflow.runtime.pipeline_results import PipelineResults
 from datamodel_workflow.routes.recipe_editor import create_recipe_editor_router
 from datamodel_workflow.steps.kinds.installed import REGISTRY

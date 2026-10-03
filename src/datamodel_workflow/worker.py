@@ -32,7 +32,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     application_environment = capture_application_environment()
     settings = load_application_runtime(environ=application_environment)
     from MongoDBAPI import database_connector
-    from .mongo_topology import require_transactions
+    from .runtime.mongo_topology import require_transactions
 
     from .runtime.pipeline import PipelineExecutor, build_pipeline_runtime
     from datamodel_workflow.runtime.connections import (

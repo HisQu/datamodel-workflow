@@ -6,18 +6,18 @@ from pydantic import BaseModel, ValidationError
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import Issue, StageReport
-from datamodel_workflow.ontology_design.cq_decision_contracts import (
+from datamodel_workflow.datamodel.design.cq_decision_contracts import (
     CatalogueCQSource,
     InputCQSource,
 )
-from datamodel_workflow.ontology_design.cq_lineage import (
+from datamodel_workflow.datamodel.design.cq_lineage import (
     CQArtifactOrigin,
     CQCatalogueOrigin,
     CQConsolidation,
     CQDecisionSource,
     CQLineageLink,
 )
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     MAX_PROPOSED_QUESTIONS,
     CQProposal,
     PlanProposal,

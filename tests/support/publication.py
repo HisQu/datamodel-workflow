@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, replace
 
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
-from datamodel_workflow.publishing.core import PublicationCandidate, identity
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel.publish.core import PublicationCandidate, identity
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ContentInput,
     ExpectedAnswer,

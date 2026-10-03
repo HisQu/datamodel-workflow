@@ -7,14 +7,14 @@ import pytest
 
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.ontology_design import model_checks, verification
-from datamodel_workflow.ontology_design.artifacts import (
+from datamodel_workflow.datamodel.design import model_checks, verification
+from datamodel_workflow.datamodel.design.artifacts import (
     ABoxProposal,
     SHACLProposal,
     TBoxProposal,
 )
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
-from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.proposals import ModelProposal, PlanProposal
 from datamodel_workflow.pipeline.models import RecipeStep
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.pipeline.runner import RunPorts, run
@@ -23,7 +23,7 @@ from datamodel_workflow.steps.kinds import extract, model, verify_abox
 from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import HumanInput, StepFrame, StepServices
-from datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.datamodel.validation.models import RdfTerm
 from tests.pipeline.fixtures import (
     SOURCE,
     SCOPE,

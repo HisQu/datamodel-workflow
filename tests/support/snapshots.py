@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
 
 
@@ -60,7 +60,7 @@ def cache() -> MongoSnapshotCache:
 def cached_resolver(sources):
     """Production offline reader with the shared in-memory Mongo contract fake."""
     from datamodel_workflow.runtime.bounded_execution import run_bounded
-    from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+    from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
     from datamodel_workflow.runtime.snapshot_source import SnapshotSource
 
     store = cache()

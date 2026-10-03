@@ -16,8 +16,8 @@ from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.snapshots.models import SnapshotManifest
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ContentInput,
     ExpectedAnswer,
@@ -27,13 +27,13 @@ from datamodel_workflow.validation.models import (
     ValidationInput,
     ValidationPolicy,
 )
-from datamodel_workflow.validation.derive import derive_shape_suggestions
-from datamodel_workflow.validation.checker import run_check
-import datamodel_workflow.validation.checker as checker
-import datamodel_workflow.validation.identity as identity
-import datamodel_workflow.validation.shacl as shacl
-from datamodel_workflow.validation.cq import compare_answer
-from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.datamodel.validation.derive import derive_shape_suggestions
+from datamodel_workflow.datamodel.validation.checker import run_check
+import datamodel_workflow.datamodel.validation.checker as checker
+import datamodel_workflow.datamodel.validation.identity as identity
+import datamodel_workflow.datamodel.validation.shacl as shacl
+from datamodel_workflow.datamodel.validation.cq import compare_answer
+from datamodel_workflow.datamodel.validation.identity import digest
 
 EX = "https://example.test/"
 TBOX = f"""
@@ -397,7 +397,7 @@ def test_malformed_query_returns_feedback_through_sandbox(query: str) -> None:
 def test_query_parser_runtime_fault_is_not_correction_feedback(
     monkeypatch, adapter: str
 ) -> None:
-    import datamodel_workflow.validation.cq as cq
+    import datamodel_workflow.datamodel.validation.cq as cq
 
     def fault(_query: str) -> None:
         raise RuntimeError("implementation fault")

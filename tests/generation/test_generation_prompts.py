@@ -7,7 +7,7 @@ from importlib import resources
 import pytest
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
 from datamodel_workflow.generation.prompts import (
     PromptSource,
     personal_prompt_path,

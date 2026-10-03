@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import PlainSerializer, BaseModel
 
 from ..connections.models import ConnectionMetadata
+from ..generation.context import CompletionSelection
 
 
 type ResponseTimestamp = Annotated[
@@ -87,6 +88,7 @@ class ModelCapability(BaseModel):
     supports_tools: bool
     capability_source: str
     is_available: bool
+    selection: CompletionSelection | None = None
     connection_id: str
     connection_label: str
     connection_mode: Literal["local"] | None = None

@@ -10,8 +10,8 @@ from rdflib.namespace import PROV
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.ontology_design.cq_decision_contracts import CQDecisionRequest
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.cq_decision_contracts import CQDecisionRequest
+from datamodel_workflow.datamodel.design.proposals import (
     CQProposal,
     PlanProposal,
     ProposedQuestion,
@@ -25,7 +25,10 @@ from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.steps.kinds import decide
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import HumanInput, StepFrame, StepServices
-from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    ExpectedAnswer,
+)
 from tests.pipeline.fixtures import SOURCE, ontology_context, prepared
 
 

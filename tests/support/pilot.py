@@ -2,15 +2,15 @@
 
 import json
 from datamodel_workflow.corpus.mapping import MappingRecipe, MappingField
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 
 
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.ontology_design.proposals import ModelProposal
-from datamodel_workflow.ontology_design.checking import DraftEditScope
+from datamodel_workflow.datamodel.design.proposals import ModelProposal
+from datamodel_workflow.datamodel.design.checking import DraftEditScope
 from datamodel_workflow.pipeline.models import RecipeStep, AutomationPolicy
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.pipeline.results import StoredResult

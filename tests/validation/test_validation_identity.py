@@ -6,12 +6,12 @@ import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.rdf.graphs import ContentInput, verify_file
-from datamodel_workflow.validation.identity import (
+from datamodel_workflow.datamodel.validation.identity import (
     candidate_tree_identity,
     digest,
     report_identity,
 )
-from datamodel_workflow.validation.models import RegressionFixture
+from datamodel_workflow.datamodel.validation.models import RegressionFixture
 from tests.support.extraction import extraction_contract, rdf_input
 
 

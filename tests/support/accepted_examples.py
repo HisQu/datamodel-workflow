@@ -10,7 +10,7 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.pipeline.models import RecipeStep
-from datamodel_workflow.ontology_design.proposals import CQProposal
+from datamodel_workflow.datamodel.design.proposals import CQProposal
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime import pipeline_examples

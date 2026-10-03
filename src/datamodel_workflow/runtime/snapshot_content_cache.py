@@ -13,9 +13,13 @@ from bson import BSON
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
-from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import (
+    PinnedSource,
+    SnapshotManifest,
+    git_blob_sha,
+)
 from datamodel_workflow.core.errors import InvalidRequest, IntegrityViolation
-from ..datamodel_snapshots.errors import (
+from datamodel_workflow.datamodel.snapshots.errors import (
     SnapshotIntegrityError as SnapshotIntegrityError,
 )
 import contextlib

@@ -10,7 +10,7 @@ Pilot optional pinned ODK/ROBOT checking and building at the existing ontology b
 
 [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports); [3.4 Datamodel contracts: competency questions and shapes](refactor_plan.md#34-datamodel-contracts-competency-questions-and-shapes); [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction); [8. Caching](refactor_plan.md#8-caching); [13. Work packages](refactor_plan.md#13-work-packages).
 
-Code owners and verification: [validation/checker.py](../src/datamodel_workflow/validation/checker.py), [publishing](../src/datamodel_workflow/publishing), [tests/validation](../tests/validation).
+Code owners and verification: [datamodel/validation/checker.py](../src/datamodel_workflow/datamodel/validation/checker.py), [runtime/validation_inputs.py](../src/datamodel_workflow/runtime/validation_inputs.py), [datamodel/publish](../src/datamodel_workflow/datamodel/publish), [tests/validation](../tests/validation).
 
 ## Acceptance criteria
 

@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Protocol, Self
 
 from pydantic import Field, model_validator
 
+from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.models import FrozenModel
@@ -28,6 +29,7 @@ class UserWorkspacePreferencesPolicy(FrozenModel):
 class DocumentPin(FrozenModel):
     view: Literal["document"] = "document"
     document_id: str
+    corpus_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     source_revision: str | None = None
 
 
@@ -42,16 +44,39 @@ class PipelinePin(FrozenModel):
     view: Literal["pipeline"] = "pipeline"
     recipe_id: str
     thread_id: str | None = None
+    run_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ThreadPin(FrozenModel):
     view: Literal["thread"] = "thread"
-    thread_id: str
+    thread_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    result_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def has_target(self) -> Self:
+        if self.thread_id is None and self.result_reference is None:
+            raise ValueError("A thread pin requires a thread or exact result reference")
+        return self
 
 
 PanePin = Annotated[
     DocumentPin | OntologyPin | PipelinePin | ThreadPin, Field(discriminator="view")
 ]
+
+
+def _reference_strings(value: object) -> tuple[str, ...]:
+    """Apply the installed reference limit to nested artifact identities too."""
+    if isinstance(value, str):
+        return (value,)
+    if isinstance(value, dict):
+        return tuple(
+            text for child in value.values() for text in _reference_strings(child)
+        )
+    if isinstance(value, (tuple, list)):
+        return tuple(text for child in value for text in _reference_strings(child))
+    return ()
 
 
 class WorkspacePane(FrozenModel):
@@ -93,6 +118,13 @@ class UserWorkspacePreferences(FrozenModel):
                 and pane.pin.thread_id is not None
             ):
                 identities.append(pane.pin.thread_id)
+            if (
+                pane is not None
+                and isinstance(pane.pin, ThreadPin)
+                and pane.pin.result_reference is not None
+                and pane.pin.result_reference.origin is not None
+            ):
+                identities.append(pane.pin.result_reference.origin.thread_id)
         return tuple(dict.fromkeys(identities))
 
     def require_bounds(self, policy: UserWorkspacePreferencesPolicy) -> None:
@@ -102,7 +134,7 @@ class UserWorkspacePreferences(FrozenModel):
                 code="preferences.limit",
             )
         if (
-            len(self.thread_order) > policy.max_thread_references
+            len(self.referenced_threads()) > policy.max_thread_references
             or len(self.read_revisions) > policy.max_read_markers
         ):
             raise InvalidRequest(
@@ -112,11 +144,7 @@ class UserWorkspacePreferences(FrozenModel):
         strings = [*self.referenced_threads()]
         for pane in (self.left, self.right):
             if pane is not None and pane.pin is not None:
-                strings.extend(
-                    value
-                    for value in pane.pin.model_dump().values()
-                    if isinstance(value, str)
-                )
+                strings.extend(_reference_strings(pane.pin.model_dump()))
         if any(
             not value.strip() or len(value) > policy.max_reference_characters
             for value in strings

@@ -4,8 +4,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.content_hash import utf8_sha256
-from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.prompt_repository import (
@@ -96,7 +96,7 @@ async def test_personal_save_with_default_id_cannot_overwrite_default(monkeypatc
 
 def test_configured_default_cannot_alias_personal_save_path():
     from pydantic_core import PydanticCustomError
-    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.datamodel.snapshots.models import SourceRequest
     from datamodel_workflow.routes.prompts import create_prompt_router
 
     with pytest.raises(PydanticCustomError):

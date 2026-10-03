@@ -10,7 +10,7 @@ Clean and map structured source fields using reviewed declarative recipes and th
 
 [3.6 Source preparation and integration](refactor_plan.md#36-source-preparation-and-integration); [4. Two operating modes](refactor_plan.md#4-two-operating-modes).
 
-Code owners and verification: [corpus/mapping.py](../src/datamodel_workflow/corpus/mapping.py), [validation/datasets.py](../src/datamodel_workflow/validation/datasets.py), [tests/corpus](../tests/corpus).
+Code owners and verification: [corpus/mapping.py](../src/datamodel_workflow/corpus/mapping.py), [datamodel/validation/datasets.py](../src/datamodel_workflow/datamodel/validation/datasets.py), [tests/corpus](../tests/corpus).
 
 ## Acceptance criteria
 

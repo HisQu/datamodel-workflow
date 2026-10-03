@@ -22,11 +22,11 @@ from scripts.verify_wp3_local import login
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.datamodel.validation.models import RdfInput
 
 
 def rdf(path: str, content: str) -> dict[str, str]:

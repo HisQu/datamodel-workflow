@@ -4822,6 +4822,7 @@ export interface components {
             intent: string;
             /** Recipe Id */
             recipe_id: string;
+            recipe_source?: components["schemas"]["PromptSource"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5062,6 +5063,8 @@ export interface components {
         };
         /** DocumentPin */
         DocumentPin: {
+            /** Corpus Id */
+            corpus_id?: string | null;
             /** Document Id */
             document_id: string;
             /** Source Revision */
@@ -6664,6 +6667,7 @@ export interface components {
             provider: string;
             /** Provider Model Id */
             provider_model_id: string;
+            selection?: components["schemas"]["CompletionSelection"] | null;
             /** Supports Tools */
             supports_tools: boolean;
         };
@@ -7783,6 +7787,8 @@ export interface components {
         PipelinePin: {
             /** Recipe Id */
             recipe_id: string;
+            /** Run Id */
+            run_id?: string | null;
             /** Thread Id */
             thread_id?: string | null;
             /**
@@ -9062,6 +9068,7 @@ export interface components {
             project_id: string;
             /** Recipe Id */
             recipe_id: string;
+            recipe_source?: components["schemas"]["PromptSource"] | null;
             /**
              * Result Types
              * @default []
@@ -10211,6 +10218,7 @@ export interface components {
             reason: string;
             /** Recipe Id */
             recipe_id: string;
+            recipe_source?: components["schemas"]["PromptSource"] | null;
         };
         /**
          * SentToDesignBody
@@ -10223,6 +10231,7 @@ export interface components {
             reason: string;
             /** Recipe Id */
             recipe_id: string;
+            recipe_source?: components["schemas"]["PromptSource"] | null;
             result: components["schemas"]["ArtifactRef"];
             /** Source Revision */
             source_revision: number;
@@ -10662,6 +10671,7 @@ export interface components {
             model_draft?: components["schemas"]["ModellingDraftRef"] | null;
             /** Recipe Id */
             recipe_id?: string | null;
+            recipe_source?: components["schemas"]["PromptSource"] | null;
             /**
              * Task
              * @default annotation
@@ -10968,8 +10978,9 @@ export interface components {
         };
         /** ThreadPin */
         ThreadPin: {
+            result_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Thread Id */
-            thread_id: string;
+            thread_id?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -11161,6 +11172,8 @@ export interface components {
         };
         /** ValidateRecipe */
         ValidateRecipe: {
+            /** Commit Sha */
+            commit_sha?: string | null;
             /** Content */
             content: string;
             /** Personal Commit */
@@ -13287,6 +13300,7 @@ export interface operations {
             query?: {
                 connection_id?: string;
                 connection_mode?: "api" | "local";
+                text_generation_only?: boolean | null;
                 use_case?: string;
             };
             header?: {
@@ -14550,6 +14564,7 @@ export interface operations {
     read_graph_api_recipes__recipe_id__graph_get: {
         parameters: {
             query?: {
+                commit_sha?: string | null;
                 personal_commit?: string | null;
                 repository?: string | null;
             };
@@ -14586,6 +14601,7 @@ export interface operations {
     read_layout_api_recipes__recipe_id__layout_get: {
         parameters: {
             query?: {
+                commit_sha?: string | null;
                 personal_commit?: string | null;
                 repository?: string | null;
             };
@@ -14622,6 +14638,7 @@ export interface operations {
     save_layout_api_recipes__recipe_id__layout_put: {
         parameters: {
             query?: {
+                commit_sha?: string | null;
                 personal_commit?: string | null;
                 repository?: string | null;
             };

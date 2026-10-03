@@ -191,6 +191,12 @@ async def test_personal_catalogue_discovers_only_selected_connection(
     assert result["provider_status"]["openai"] == {"status": "available"}
     assert result["default_model"] is None and result["default_provider"] is None
     assert catalogue == [("openai", "personal-secret", False, True)]
+    assert personal[0]["selection"].model_dump(mode="json") == {
+        "provider": "openai",
+        "model": "same-new-id",
+        "connection_id": "first",
+        "connection_mode": "api",
+    }
     with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(
             use_case="ner",
@@ -343,6 +349,12 @@ async def test_local_catalogue_preserves_discovered_identifiers_and_device_readi
     ) == ("anthropic", "sdk-offered-model", "device", "local")
     assert model["display_name"] == "Claude from this device"
     assert model["context_window_tokens"] is None
+    assert model["selection"].model_dump(mode="json") == {
+        "provider": "anthropic",
+        "model": "sdk-offered-model",
+        "connection_id": "device",
+        "connection_mode": "local",
+    }
 
 
 @pytest.mark.asyncio

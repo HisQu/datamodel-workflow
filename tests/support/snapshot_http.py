@@ -8,7 +8,7 @@ from typing import Any
 
 import requests
 
-from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 
 REPO = "HisQu/Repo"
 A = "a" * 40

@@ -7,18 +7,16 @@ from pydantic import TypeAdapter
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import (
     DatasetCheckReport,
     ExpectedAnswer,
     RegressionFixture,
     RdfTerm,
     StoreLimits,
 )
-from datamodel_workflow.validation.store_execution import (
-    StoreRequest,
-)
+from datamodel_workflow.datamodel.validation.store_execution import StoreRequest
 
 from tests.support.store_check import cq, local, rdf, reply, selection, value
 
@@ -358,7 +356,7 @@ def test_unsafe_query_is_rejected_locally_before_its_store_command():
 
 
 def test_completed_reply_after_its_deadline_is_still_timeout(monkeypatch):
-    from datamodel_workflow.validation import store_execution
+    from datamodel_workflow.datamodel.validation import store_execution
 
     readings = iter((0.0, 6.0))
     monkeypatch.setattr(store_execution, "monotonic", lambda: next(readings))

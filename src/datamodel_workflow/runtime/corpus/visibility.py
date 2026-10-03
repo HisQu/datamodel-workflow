@@ -10,7 +10,7 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from ...mongo_topology import MongoDeploymentError, require_transactions
+from ..mongo_topology import MongoDeploymentError, require_transactions
 from ...corpus.models import CorpusScope, CorpusUnavailable, SourceConflict
 from ...corpus.revision_encoding import scope_key
 

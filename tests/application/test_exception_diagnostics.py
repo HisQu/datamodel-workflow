@@ -7,7 +7,7 @@ import sys
 import pytest
 from fastapi import HTTPException
 
-from datamodel_workflow.diagnostics import (
+from datamodel_workflow.core.diagnostics import (
     capture_exception_diagnostic,
     exception_diagnostic,
 )

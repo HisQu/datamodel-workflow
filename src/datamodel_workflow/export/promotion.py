@@ -7,8 +7,8 @@ from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest, IntegrityViolation
 from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.extraction.release import AcceptedExtraction
-from datamodel_workflow.ontology_design.checks import contract_issues
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.design.checks import contract_issues
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetSnapshot,
     DatasetMember,
     DatasetChange,

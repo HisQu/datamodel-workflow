@@ -31,7 +31,7 @@ from .prompt_responses import (
 )
 from datamodel_workflow.http_transport.errors import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
-from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest, git_blob_sha
 from ..pipeline.models import Recipe
 from ..pipeline.recipes import load_recipe, resolve, resolve_output_type
 from datamodel_workflow.steps.kinds.installed import REGISTRY

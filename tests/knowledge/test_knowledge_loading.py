@@ -8,8 +8,8 @@ from hashlib import sha256
 import pytest
 
 
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.models import (
     ModuleSource,
     PinnedSource,
     git_blob_sha,

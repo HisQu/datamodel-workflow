@@ -10,9 +10,9 @@ from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.extraction.models import ExtractionProposal
-from datamodel_workflow.ontology_design.checks import contract_issues
+from datamodel_workflow.datamodel.design.checks import contract_issues
 from datamodel_workflow.rdf.graphs import RdfInput
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetChange,
     DatasetCheck,
     DatasetMember,
@@ -20,7 +20,10 @@ from datamodel_workflow.validation.datasets import (
     check_dataset,
     member_fingerprint,
 )
-from datamodel_workflow.validation.models import ExpectedAnswer, ValidationInput
+from datamodel_workflow.datamodel.validation.models import (
+    ExpectedAnswer,
+    ValidationInput,
+)
 
 
 class DatasetReview(FrozenModel):

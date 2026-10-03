@@ -26,7 +26,10 @@ from .provider import CompletionPort, ProviderRateLimited, ProviderSessionExpire
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.core.reports import Issue, StageReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
+from datamodel_workflow.datamodel.validation.check_outcome import (
+    CheckEvidence,
+    CheckOutcome,
+)
 from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
 from datamodel_workflow.core.limits import RunLimits
 from .token_accounting import (

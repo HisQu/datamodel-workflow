@@ -1,7 +1,7 @@
 """Test composition keeps validation separate from the pure assertion emitter."""
 
 from rdflib import Graph
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     validate_assertion_evidence,
     EvidenceCheck,
 )

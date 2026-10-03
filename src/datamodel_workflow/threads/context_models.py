@@ -7,12 +7,12 @@ from typing import Literal
 from pydantic import Field
 
 from datamodel_workflow.core.models import FrozenModel
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.proposals import (
     AssertionEvidence,
     ProposedQuestion,
 )
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
-from ..validation.models import CheckStatus
+from datamodel_workflow.datamodel.validation.models import CheckStatus
 from .models import ModellingDraftRef
 
 

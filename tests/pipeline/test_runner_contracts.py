@@ -407,7 +407,7 @@ async def test_run_deadline_bounds_computed_production_and_check(slow_phase):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("remote", [False, True])
 async def test_model_check_retains_observed_unassessed_and_store_evidence(remote):
-    from datamodel_workflow.validation.store_execution import (
+    from datamodel_workflow.datamodel.validation.store_execution import (
         StoreCapabilities,
         StoreSelection,
         StoreReply,
@@ -416,9 +416,9 @@ async def test_model_check_retains_observed_unassessed_and_store_evidence(remote
     from datamodel_workflow.pipeline.recording import verified_recorded_results
     from datamodel_workflow.routes.pipeline import RecordedRunView
     from datamodel_workflow.routes.pipeline_views import modelling
-    from datamodel_workflow.ontology_design.proposals import ModelProposal
+    from datamodel_workflow.datamodel.design.proposals import ModelProposal
 
-    from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+    from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 
     value = await prepared(
         REGISTRY,

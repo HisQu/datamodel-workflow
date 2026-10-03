@@ -18,7 +18,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
-from ..ontology.ontology_defaults import (
+from datamodel_workflow.datamodel.sources.defaults import (
     ANNOTATION_GUIDELINES_PATH,
     DEFAULT_ONTOLOGY_REPO_NAME,
     ONTOLOGY_TTL_PROCESSED,

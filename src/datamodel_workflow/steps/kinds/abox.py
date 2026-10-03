@@ -2,8 +2,8 @@
 
 from pydantic import BaseModel
 from datamodel_workflow.core.reports import Issue, StageReport
-from datamodel_workflow.ontology_design.artifacts import ABoxProposal, parse_abox
-from datamodel_workflow.ontology_design.artifact_checks import check_abox
+from datamodel_workflow.datamodel.design.artifacts import ABoxProposal, parse_abox
+from datamodel_workflow.datamodel.design.artifact_checks import check_abox
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
 from datamodel_workflow.steps.models import StepFrame
 from datamodel_workflow.steps.kinds.common import ontology, evidence_sources, policy

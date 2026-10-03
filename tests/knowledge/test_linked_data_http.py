@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 import datamodel_workflow.runtime.snapshot_http_rdf as http_rdf
-from datamodel_workflow.datamodel_snapshots.ports import LinkedDataPolicy
+from datamodel_workflow.datamodel.snapshots.ports import LinkedDataPolicy
 
 
 def test_private_or_mixed_dns_results_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

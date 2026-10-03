@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from datetime import UTC, datetime
 
 import pytest
+import yaml
 from gta.completion import (
     Credentials,
     CompletionRequest,
@@ -238,8 +239,21 @@ async def test_preparation_pins_configuration_bytes_across_configuration_change(
     )
     current = SimpleNamespace(revision=1, state=SimpleNamespace(config=installed))
     store = PipelineStore(Database())
+    source = baseline.recipe.source
     runtime = pipeline.PipelineRuntime(
-        store, ApplicationSettings(project=installed), REGISTRY
+        store,
+        ApplicationSettings(
+            project=installed,
+            workflow={
+                "prompt_source": {
+                    "repository": source.repository,
+                    "ref_type": "commit",
+                    "ref_name": source.commit_sha,
+                    "path": source.path,
+                }
+            },
+        ),
+        REGISTRY,
     )
 
     async def permitted(*args):
@@ -268,8 +282,14 @@ async def test_preparation_pins_configuration_bytes_across_configuration_change(
     monkeypatch.setattr(pipeline, "require_project_permission", permitted)
     monkeypatch.setattr(pipeline, "resolve_branch_context", permitted)
     monkeypatch.setattr(pipeline, "load_current_project_revision", revision)
-    monkeypatch.setattr(pipeline, "read_pinned_prompt", lambda source: "pinned")
-    monkeypatch.setattr(pipeline, "load_recipe", lambda text, source: baseline.recipe)
+
+    def read_recipe(selected):
+        assert selected == source
+        return yaml.safe_dump(
+            baseline.recipe.model_dump(mode="json", exclude={"source"})
+        )
+
+    monkeypatch.setattr(pipeline, "read_pinned_prompt", read_recipe)
     monkeypatch.setattr(
         "datamodel_workflow.runtime.pipeline_context.build_context", context
     )
@@ -308,8 +328,11 @@ async def test_preparation_pins_configuration_bytes_across_configuration_change(
         }
     )
     if not managed:
-        runtime.settings = ApplicationSettings(project=current.state.config)
+        runtime.settings = ApplicationSettings(
+            project=current.state.config, workflow=runtime.settings.workflow
+        )
     second = await runtime._prepare_for(thread, command, baseline.documents)
+    assert first.recipe.source == second.recipe.source == source
     assert first.project_configuration.revision == (1 if managed else 0)
     assert second.project_configuration.revision == (2 if managed else 0)
     assert first.project_configuration.sha256 != second.project_configuration.sha256

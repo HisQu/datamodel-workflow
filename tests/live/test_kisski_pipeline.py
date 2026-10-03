@@ -21,7 +21,7 @@ from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from datamodel_workflow.ontology_design.checking import EvidenceRequirements
+from datamodel_workflow.datamodel.design.checking import EvidenceRequirements
 from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.pipeline.provenance import build_provenance

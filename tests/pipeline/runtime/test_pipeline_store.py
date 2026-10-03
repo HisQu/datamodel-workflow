@@ -147,15 +147,19 @@ async def test_continuing_into_a_new_thread_is_one_atomic_change(disposable_mong
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+@pytest.mark.parametrize("explicit_source", [False, True])
 async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
     disposable_mongo,
     monkeypatch,
+    explicit_source,
 ):
     from types import SimpleNamespace
 
     from datamodel_workflow.core.artifacts import SavedArtifactOrigin
     from datamodel_workflow.core.errors import InvalidRequest
     from datamodel_workflow.runtime.pipeline import PipelineRuntime
+    from datamodel_workflow.runtime.settings.application import ApplicationSettings
+    from datamodel_workflow.generation.prompts import PromptSource
     from datamodel_workflow.threads.pipeline import SentToDesignBody
 
     store = PipelineStore(disposable_mongo)
@@ -191,6 +195,60 @@ async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
         "datamodel_workflow.runtime.pipeline.require_project_permission", permitted
     )
     runtime = PipelineRuntime(store, SimpleNamespace(), REGISTRY)
+    selected_source = None
+    if explicit_source:
+        from importlib import resources
+        from unittest.mock import Mock
+
+        selected_source = PromptSource(
+            repository="owner/model",
+            commit_sha="b" * 40,
+            path="recipes/ner_opa.yaml",
+            scope="default",
+        )
+        runtime.settings = ApplicationSettings(
+            workflow={
+                "modelling": {
+                    "target_module_id": "core",
+                    "prompt_source": {
+                        "repository": selected_source.repository,
+                        "ref_type": "branch",
+                        "ref_name": "moving",
+                        "path": selected_source.path,
+                    },
+                }
+            }
+        )
+        reader = Mock(
+            return_value=resources.files("datamodel_workflow.generation")
+            .joinpath("prompt_sets/ner_opa_recipe.yaml")
+            .read_text(encoding="utf-8")
+        )
+        monkeypatch.setattr(
+            "datamodel_workflow.runtime.pipeline.read_pinned_prompt", reader
+        )
+        denied_source = selected_source.model_copy(
+            update={
+                "scope": "personal",
+                "owner_id": "other",
+                "path": "prompts/personal/other/ner_opa.yaml",
+            }
+        )
+        with pytest.raises(InvalidRequest) as denied:
+            await runtime.send_selected_to_design(
+                source.thread_id,
+                run.scope,
+                source.revision,
+                draft_item_id=f"{run.run_id}:annotate",
+                draft_revision=1,
+                reason="Denied owner",
+                new_thread_id="denied-design",
+                recipe_id="ner_opa",
+                recipe_source=denied_source,
+            )
+        assert denied.value.code == "recipe.owner"
+        reader.assert_not_called()
+        assert (await store.get(source.thread_id, run.scope)) == source
     with pytest.raises(InvalidRequest):
         await runtime.send_selected_to_design(
             source.thread_id,
@@ -211,12 +269,14 @@ async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
         reason="  The span names a place, not a person.  ",
         new_thread_id="design",
         recipe_id="ner_opa",
+        recipe_source=selected_source,
     )
     design = await store.get("design", run.scope)
     after = await store.get(source.thread_id, run.scope)
     link = design.items[0].body
     assert isinstance(link, SentToDesignBody)
     assert link.result == outcome.checkpoints[0].result.reference
+    assert design.recipe_source == link.recipe_source == selected_source
     assert (design.recipe_id, design.status, design.intent) == (
         "ner_opa",
         "draft",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..core.models import FrozenModel
 from ..core.reports import StageReport
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 
 from typing import Literal, Self
 

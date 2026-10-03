@@ -17,13 +17,13 @@ from datamodel_workflow.routes.validation import (
     create_validation_router,
 )
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.validation.datasets import (
+from datamodel_workflow.datamodel.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.models import RdfInput
 
 
 def _payload(path: str, text: str) -> dict[str, str]:

@@ -33,7 +33,7 @@ from ...projects.config import ProjectConfig
 from ...projects.administration import ProjectAdministrationPolicy
 from ...projects.user_preferences import UserWorkspacePreferencesPolicy
 from ...corpus.cq_capture import CQManagerCaptureConfig
-from ...datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
 from ...threads.config import WorkflowConfig
 from ...runners.config import RunnerPolicy
 from ...profile_portrait import PortraitPolicy

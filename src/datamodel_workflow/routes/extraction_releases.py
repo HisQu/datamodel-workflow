@@ -20,8 +20,11 @@ from datamodel_workflow.runtime.pipeline_release import (
     PipelineRelease,
     ReleasePreparation,
 )
-from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.validation.review import CQReviewQuestion, cq_review_questions
+from datamodel_workflow.datamodel.validation.identity import digest
+from datamodel_workflow.datamodel.validation.review import (
+    CQReviewQuestion,
+    cq_review_questions,
+)
 from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import RequestModel
 from .thread_responses import PublicReference

@@ -14,13 +14,16 @@ from datamodel_workflow.http_transport.auth_dependencies import (
     get_authorized_user,
     get_current_user,
 )
-from datamodel_workflow.ontology.generated_data import OntologyGeneratedData
-from datamodel_workflow.ontology_merge_review import (
+from datamodel_workflow.datamodel.views.generated_data import OntologyGeneratedData
+from datamodel_workflow.runtime.merge_debug import FileMergeDebugWriter
+from datamodel_workflow.datamodel.merge.review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
 )
-from datamodel_workflow.ontology.generated_data import build_generated_data_from_entry
+from datamodel_workflow.datamodel.views.generated_data import (
+    build_generated_data_from_entry,
+)
 from datamodel_workflow.routes import (
     github_annotation,
     github_webhook,
@@ -385,12 +388,15 @@ def test_merge_prepare_endpoint_preserves_both_real_result_variants(
     )
 
     def apply(**kwargs):
-        result = evaluate_and_apply_merge(**kwargs, output_dir=tmp_path)
+        result = evaluate_and_apply_merge(**kwargs)
         result.response["credentials"] = "PRIVATE-EXTRA"
         result.response["patch"]["private_state"] = "PRIVATE-EXTRA"
         return result
 
     monkeypatch.setattr(ontology_merge, "evaluate_and_apply_merge", apply)
+    monkeypatch.setattr(
+        ontology_merge, "FileMergeDebugWriter", lambda: FileMergeDebugWriter(tmp_path)
+    )
     app = FastAPI()
     app.include_router(ontology_merge.create_ontology_merge_router())
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}

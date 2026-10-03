@@ -63,6 +63,9 @@ class PipelineStore:
         await self.threads.create_index(
             [("owner_id", 1), ("project_id", 1), ("status", 1)]
         )
+        await self.threads.create_index(
+            [("owner_id", 1), ("project_id", 1), ("batch_id", 1)]
+        )
 
     @staticmethod
     def _query(thread_id: str, scope: ThreadScope) -> dict[str, Any]:
@@ -108,29 +111,58 @@ class PipelineStore:
             raise ResourceNotFound("A referenced private thread does not exist")
         return revisions
 
-    async def list(
-        self,
-        scope: ThreadScope,
-        *,
-        limit: int = 100,
-        branch: str | None = None,
-        recipe_id: str | None = None,
-        document_id: str | None = None,
-        status: str | None = None,
-        before: str | None = None,
+    @staticmethod
+    def _batch_selection(
+        scope: ThreadScope, *, batch_id: str | None = None, branch: str | None = None
+    ) -> dict[str, Any]:
+        selection: dict[str, Any] = {
+            **scope.model_dump(),
+            "recipe_id": {"$exists": True},
+            "batch_id": batch_id
+            if batch_id is not None
+            else {"$type": "string", "$ne": ""},
+        }
+        if branch is not None:
+            selection["branch"] = branch
+        return selection
+
+    async def batch_members(
+        self, scope: ThreadScope, batch_id: str
     ) -> tuple[RecipeThread, ...]:
-        page = await self.list_page(
-            scope,
-            ThreadListQuery(
-                limit=limit,
-                branch=branch,
-                recipe_id=recipe_id,
-                document_id=document_id,
-                status=status,
-            ),
-            before=before,
+        """Read the complete historical cohort; inbox and creation limits do not apply."""
+        rows = (
+            await self.threads.find(
+                self._batch_selection(scope, batch_id=batch_id),
+                {"items": {"$slice": 1}},
+            )
+            .sort([("created_at", 1), ("_id", 1)])
+            .to_list(length=None)
         )
-        return tuple(entry.thread for entry in page.entries)
+        if not rows:
+            raise ResourceNotFound("Batch not found")
+        return tuple(self._decode(row) for row in rows)
+
+    async def batches(
+        self, scope: ThreadScope, *, branch: str | None = None
+    ) -> tuple[tuple[RecipeThread, ...], ...]:
+        """Group only scoped batch members before returning complete cohorts."""
+        stages = [
+            {"$match": self._batch_selection(scope, branch=branch)},
+            {"$set": {"items": {"$slice": ["$items", 1]}}},
+            {"$sort": {"created_at": 1, "_id": 1}},
+            {
+                "$group": {
+                    "_id": "$batch_id",
+                    "members": {"$push": "$$ROOT"},
+                    "updated_at": {"$max": "$updated_at"},
+                }
+            },
+            {"$sort": {"updated_at": -1, "_id": -1}},
+        ]
+        rows = await (await self.threads.aggregate(stages)).to_list(length=None)
+        return tuple(
+            tuple(self._decode(member) for member in row["members"]) for row in rows
+        )
 
     @staticmethod
     def _inbox_selection(scope: ThreadScope, query: ThreadListQuery) -> dict[str, Any]:

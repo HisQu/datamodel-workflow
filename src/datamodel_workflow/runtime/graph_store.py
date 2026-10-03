@@ -19,8 +19,11 @@ from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.core.content_hash import json_sha256
 from ..http_response import read_http_response
-from ..validation.cq import compare_answer, readonly_query_details
-from ..validation.models import (
+from datamodel_workflow.datamodel.validation.cq import (
+    compare_answer,
+    readonly_query_details,
+)
+from datamodel_workflow.datamodel.validation.models import (
     CQResult,
     CompetencyQuestion,
     RdfTerm,

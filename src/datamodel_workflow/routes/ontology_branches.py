@@ -23,7 +23,9 @@ from ..http_transport.request_payloads import (
     OntologyLabelOptionsRequest,
 )
 from ..http_transport.auth_dependencies import get_authorized_user, get_current_user
-from ..ontology.ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from datamodel_workflow.datamodel.sources.defaults import (
+    ANNOTATION_RELEVANT_LABELS_PATH,
+)
 from ..runtime.github import (
     ONTOLOGY_REPO_NAME,
     REPO_OWNER,

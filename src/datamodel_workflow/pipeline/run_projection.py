@@ -13,7 +13,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.steps.registry import StepRegistry
-from datamodel_workflow.validation.check_outcome import CheckEvidence
+from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from .models import Checkpoint, RecordedRun, SoftwareRevision
 from .recording import verified_recorded_results
 from .recipe_graph import GraphEdge, recipe_graph

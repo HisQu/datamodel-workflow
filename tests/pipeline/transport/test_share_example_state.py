@@ -7,7 +7,7 @@ import pytest
 
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
-from datamodel_workflow.ontology_design.proposals import ModelProposal
+from datamodel_workflow.datamodel.design.proposals import ModelProposal
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.steps.kinds.human import AcceptedRecord
 from datamodel_workflow.steps.kinds.installed import REGISTRY

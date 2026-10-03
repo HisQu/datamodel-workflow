@@ -10,7 +10,7 @@ from pydantic import model_validator
 from ..core.models import FrozenModel
 from ..core.content_hash import json_sha256, utf8_sha256
 from ..core.text_references import TextSha256
-from ..datamodel_snapshots.models import ManifestSource
+from datamodel_workflow.datamodel.snapshots.models import ManifestSource
 
 
 class GuidelinesContext(FrozenModel):

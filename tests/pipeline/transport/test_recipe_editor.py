@@ -141,7 +141,7 @@ def test_personal_choice_uses_authorized_owner_before_source_selection(monkeypat
 def test_canonical_personal_save_load_validate_and_layout_use_selected_repository(
     monkeypatch, source_field
 ):
-    from datamodel_workflow.datamodel_snapshots.models import (
+    from datamodel_workflow.datamodel.snapshots.models import (
         SourceRequest,
         git_blob_sha,
     )
@@ -246,7 +246,7 @@ def test_canonical_personal_save_load_validate_and_layout_use_selected_repositor
 
 
 def test_unknown_personal_repository_is_rejected_before_git_reads(monkeypatch):
-    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.datamodel.snapshots.models import SourceRequest
     from datamodel_workflow.runtime import pipeline
     from datamodel_workflow.threads.config import WorkflowConfig
 
@@ -269,6 +269,135 @@ def test_unknown_personal_repository_is_rejected_before_git_reads(monkeypatch):
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "recipe.repository_unavailable"
     denied.assert_not_called()
+
+
+@pytest.mark.parametrize("ref_type", ["branch", "commit"])
+def test_exact_configured_commit_retains_graph_validation_and_layout_after_branch_moves(
+    monkeypatch, ref_type
+):
+    from datamodel_workflow.datamodel.snapshots.models import (
+        PinnedSource,
+        SourceRequest,
+    )
+    from datamodel_workflow.runtime import snapshots
+    from datamodel_workflow.runtime.pipeline import PipelineRuntime
+    from datamodel_workflow.threads.config import WorkflowConfig
+    from tests.pipeline.fixtures import Collection
+
+    source = SourceRequest(
+        "HisQu/Prompts",
+        ref_type,
+        "main" if ref_type == "branch" else "b" * 40,
+        "recipes/annotation.yaml",
+    )
+    runtime = object.__new__(PipelineRuntime)
+    runtime.settings = SimpleNamespace(workflow=WorkflowConfig(prompt_source=source))
+    runtime.registry = REGISTRY
+    original = bundled_recipe("annotation", SOURCE)
+    moved = original.model_copy(
+        update={"blocks": {"note": "Changed on current branch"}}
+    )
+    versions = {"a" * 40: content(original), "b" * 40: content(moved)}
+
+    def read(repository, commit, path):
+        assert (repository, path) == (source.repository, source.path)
+        return PinnedSource(
+            repository=repository,
+            commit_sha=commit,
+            path=path,
+            content=versions[commit].encode(),
+        )
+
+    git = SimpleNamespace(
+        resolve_ref=Mock(return_value=SimpleNamespace(commit_sha="b" * 40)),
+        read_pinned_file=Mock(side_effect=read),
+    )
+    monkeypatch.setattr(snapshots, "get_snapshot_source", lambda: git)
+    layouts = RecipeLayouts({"recipe_layouts": Collection()})
+    client = TestClient(editor(runtime, layouts))
+    selected = f"repository={source.repository}&commit_sha={'a' * 40}"
+    path = "/api/recipes/annotation"
+    graph = client.get(f"{path}/graph?{selected}")
+    assert graph.status_code == 200, graph.text
+    frozen = graph.json()["recipe"]["source"]
+    assert frozen == {
+        "repository": source.repository,
+        "commit_sha": "a" * 40,
+        "path": source.path,
+        "scope": "default",
+        "owner_id": None,
+    }
+    edited = json.loads(content(original))
+    edited["blocks"]["note"] = "An unsaved edit of the recorded recipe"
+    checked = client.post(
+        f"{path}/validate",
+        json={
+            "content": json.dumps(edited),
+            "repository": source.repository,
+            "commit_sha": "a" * 40,
+        },
+    )
+    assert checked.status_code == 200, checked.text
+    assert checked.json()["recipe"]["source"] == frozen
+    assert checked.json()["recipe"]["blocks"] == edited["blocks"]
+    saved = client.put(
+        f"{path}/layout?{selected}",
+        json={
+            "expected_revision": 0,
+            "semantic_sha256": graph.json()["semantic_sha256"],
+            "layout": {"positions": {"annotate": {"x": 1, "y": 2}}},
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    assert client.get(f"{path}/layout?{selected}").json() == saved.json()
+    git.resolve_ref.assert_not_called()
+    assert {call.args[1] for call in git.read_pinned_file.call_args_list} == {"a" * 40}
+    current = client.get(f"{path}/graph?repository={source.repository}")
+    assert current.status_code == 200
+    assert current.json()["recipe"]["source"]["commit_sha"] == "b" * 40
+    assert current.json()["recipe"]["blocks"] == moved.blocks
+
+
+@pytest.mark.parametrize(
+    ("selector", "code"),
+    [
+        (
+            {"repository": "Other/Repo", "commit_sha": "a" * 40},
+            "recipe.repository_unavailable",
+        ),
+        (
+            {"personal_commit": "b" * 40, "commit_sha": "a" * 40},
+            "recipe.revision_conflict",
+        ),
+        ({"commit_sha": "invalid"}, None),
+    ],
+)
+def test_configured_commit_selector_rejects_invalid_authority_before_git(
+    monkeypatch, selector, code
+):
+    from datamodel_workflow.datamodel.snapshots.models import SourceRequest
+    from datamodel_workflow.runtime import snapshots
+    from datamodel_workflow.runtime.pipeline import PipelineRuntime
+    from datamodel_workflow.threads.config import WorkflowConfig
+
+    runtime = object.__new__(PipelineRuntime)
+    runtime.settings = SimpleNamespace(
+        workflow=WorkflowConfig(
+            prompt_source=SourceRequest(
+                "HisQu/Prompts", "branch", "main", "recipe.yaml"
+            )
+        )
+    )
+    runtime.registry = REGISTRY
+    git = Mock(side_effect=AssertionError("invalid selector must fail before Git I/O"))
+    monkeypatch.setattr(snapshots, "get_snapshot_source", git)
+    response = TestClient(editor(runtime)).get(
+        "/api/recipes/annotation/graph", params=selector
+    )
+    assert response.status_code == 422, response.text
+    if code is not None:
+        assert response.json()["detail"]["code"] == code
+    git.assert_not_called()
 
 
 def test_mounted_graph_configuration_roundtrips_through_schema3_validation(monkeypatch):
@@ -519,10 +648,11 @@ async def test_lineage_retains_external_origin_and_rechecks_its_grant(monkeypatc
 
 
 @pytest.mark.parametrize("personal", [False, True])
+@pytest.mark.parametrize("exact_revision", [False, True])
 def test_source_selection_denies_foreign_owner_before_git_resolution(
-    monkeypatch, personal
+    monkeypatch, personal, exact_revision
 ):
-    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.datamodel.snapshots.models import SourceRequest
     from datamodel_workflow.generation.prompts import PersonalPromptChoice
     from datamodel_workflow.runtime import pipeline as runtime_pipeline
     from datamodel_workflow.core.errors import InvalidRequest
@@ -550,6 +680,11 @@ def test_source_selection_denies_foreign_owner_before_git_resolution(
         else None
     )
     with pytest.raises(InvalidRequest) as denied:
-        runtime.recipe_source_for(choice, "annotation", scope=SCOPE)
+        runtime.recipe_source_for(
+            choice,
+            "annotation",
+            scope=SCOPE,
+            commit_sha="b" * 40 if exact_revision else None,
+        )
     assert denied.value.code == "recipe.owner"
     read.assert_not_called()

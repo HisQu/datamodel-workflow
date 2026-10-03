@@ -11,8 +11,11 @@ from datamodel_workflow.core.errors import (
 )
 from ..extraction.release import AcceptedExtraction
 from ..rdf.graphs import canonical_rdf_input, parse_rdf
-from ..validation.graph_policy import named_subclass_links
-from ..validation.models import CompetencyQuestion, applicable_cqs
+from datamodel_workflow.datamodel.validation.graph_policy import named_subclass_links
+from datamodel_workflow.datamodel.validation.models import (
+    CompetencyQuestion,
+    applicable_cqs,
+)
 from .models import ExportPackage
 from .serialization import export_package, immutable_graph
 

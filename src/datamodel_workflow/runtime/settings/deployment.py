@@ -14,7 +14,7 @@ from ...corpus.imports.config import MongoConnection
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from ...ontology.ontology_defaults import DEFAULT_ONTOLOGY_REPO_NAME
+from datamodel_workflow.datamodel.sources.defaults import DEFAULT_ONTOLOGY_REPO_NAME
 
 
 class RuntimeSettingsModel(BaseModel):

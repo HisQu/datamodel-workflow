@@ -6,8 +6,8 @@ from pathlib import Path
 
 from rdflib import Graph, OWL, RDF, URIRef
 
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
 
 ROOT = Path(__file__).resolve().parents[2]
 

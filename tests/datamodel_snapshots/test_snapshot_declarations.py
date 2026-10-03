@@ -2,8 +2,8 @@
 
 import pytest
 
-from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource
-from datamodel_workflow.datamodel_snapshots.builder import (
+from datamodel_workflow.datamodel.snapshots.models import ModuleSource, PinnedSource
+from datamodel_workflow.datamodel.snapshots.builder import (
     SnapshotBuildError,
     build_snapshot,
 )

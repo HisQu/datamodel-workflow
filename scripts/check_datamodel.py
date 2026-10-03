@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
-from datamodel_workflow.validation.checker import run_check
-from datamodel_workflow.validation.local_inputs import load_validation_job
+from datamodel_workflow.datamodel.validation.checker import run_check
+from datamodel_workflow.runtime.validation_inputs import load_validation_job
 from datamodel_workflow.core.errors import InvalidRequest
 
 

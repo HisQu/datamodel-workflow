@@ -26,7 +26,7 @@ from ..generation.context import (
     CompletionSelection,
     WorkflowContextChoice,
 )
-from ..generation.prompts import PersonalPromptChoice
+from ..generation.prompts import PersonalPromptChoice, PromptSource
 from datamodel_workflow.core.limits import OutputChoice
 from datamodel_workflow.core.text_references import ReferenceId
 from datamodel_workflow.threads.models import ModellingDraftRef
@@ -92,10 +92,11 @@ class RequestModel(BaseModel):
 
 class StartIntent(RequestModel):
     recipe_id: str | None = Field(default=None, min_length=1, max_length=120)
+    recipe_source: PromptSource | None = None
     thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
     document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)
     branch: str = Field(default="main", min_length=1, max_length=120)
-    intent: str = Field(min_length=1, max_length=16000)
+    intent: str = Field(max_length=16000)
     task: Literal["annotation", "datamodel", "extraction"] = "annotation"
     model_draft: ModellingDraftRef | None = None
 

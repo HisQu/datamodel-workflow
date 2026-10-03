@@ -1,8 +1,11 @@
 """Exact grants preserve private producer history and current source authority."""
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
@@ -375,6 +378,25 @@ async def test_thin_grant_routes_read_only_selected_result_and_revoke():
     assert response.status_code == 200
     assert response.json()["reference"] == body["reference"]
     assert "prepared" not in response.json() and "transcript" not in response.json()
+    with pytest.raises(ResourceNotFound):
+        await results.history(
+            grant.reference, RECIPIENT, check_sources=results.readonly_sources
+        )
+    owner = THIRD
+    assert (
+        client.post(
+            "/api/results/read", json={"reference": body["reference"]}
+        ).status_code
+        == 404
+    )
+    owner = RECIPIENT.model_copy(update={"project_id": "foreign"})
+    assert (
+        client.post(
+            "/api/results/read", json={"reference": body["reference"]}
+        ).status_code
+        == 404
+    )
+    owner = RECIPIENT
     assert client.post("/api/results/grants/grant/revoke").status_code == 404
     owner = SCOPE
     assert client.post("/api/results/grants/grant/revoke").json()["revoked"] is True
@@ -385,6 +407,154 @@ async def test_thin_grant_routes_read_only_selected_result_and_revoke():
         ).status_code
         == 404
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("revoked_owner", ["owner", "recipient"])
+async def test_result_read_selects_readonly_authority_and_rechecks_revocation(
+    revoked_owner,
+):
+    results, _grants, grant, _run, _thread, seen, denied = await shared_fixture()
+    await results.grant_result(grant, SCOPE)
+
+    async def execution_only(*_args):
+        raise AssertionError("Historical reads must not enter source recovery")
+
+    results.check_sources = execution_only
+    app = FastAPI()
+
+    async def factory():
+        return SimpleNamespace(results=results)
+
+    app.include_router(
+        create_result_grants_router(service_factory=factory, scope=lambda: RECIPIENT)
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app), base_url="http://test"
+    ) as client:
+        body = {"reference": grant.reference.model_dump(mode="json")}
+        seen.clear()
+        response = await client.post("/api/results/read", json=body)
+        assert response.status_code == 200, response.text
+        assert {scope for scope, _ in seen} == {SCOPE, RECIPIENT}
+        denied.add(revoked_owner)
+        response = await client.post("/api/results/read", json=body)
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "corpus_read_denied"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_result_http_reads_historical_source_without_recovery_and_denies_revoked_reader(
+    disposable_mongo, monkeypatch
+):
+    from datamodel_workflow.corpus.models import CorpusScope
+    from datamodel_workflow.corpus.sources import SourceRecord
+    from datamodel_workflow.projects.administration import ProjectMember
+    from datamodel_workflow.projects.permissions import ProjectRole
+    from datamodel_workflow.projects.service import ProjectCommand
+    from datamodel_workflow.runtime.corpus.repository import CorpusRepository
+    from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
+    from datamodel_workflow.runtime.pipeline_acceptance import build_result_resolver
+    from datamodel_workflow.runtime.project_settings import build_project_service
+    from datamodel_workflow.runtime.settings.application import ApplicationSettings
+    from datamodel_workflow.runtime.settings.deployment import load_database_settings
+
+    results, _grants, grant, frozen, _thread, _seen, _denied = await shared_fixture(
+        disposable_mongo
+    )
+    settings = ApplicationSettings(
+        project={
+            "project_id": "project",
+            "corpus_id": "corpus",
+            "corpus_policy": {"read_user_ids": ["owner", "recipient"]},
+        },
+        workflow={"result_sharing_enabled": True},
+    )
+    for identity, level in (("owner", 2), ("recipient", 1)):
+        await disposable_mongo[load_database_settings().users_collection].insert_one(
+            {"_id": identity, "permission_level": level}
+        )
+    projects = build_project_service(settings, disposable_mongo)
+    await projects.mutate(
+        "project",
+        "owner",
+        ProjectCommand(
+            expected_revision=0, operation_id="init", reason="Fictional test members"
+        ),
+        "member",
+        ProjectMember(user_id="recipient", role=ProjectRole.READER),
+    )
+    repository = CorpusRepository(disposable_mongo)
+    corpus = CorpusScope("project", "corpus")
+    source = frozen.documents[0]
+    original = await repository.bootstrap(
+        corpus,
+        SourceRecord(
+            source.document.document_id, source.document.revision, (source.text,)
+        ),
+        origin="fictional-notebook",
+    )
+    access = CurrentCorpusAccess(settings, disposable_mongo)
+    results, _release = build_result_resolver(results.store, REGISTRY, access)
+    await results.grant_result(grant, SCOPE)
+    changed = await repository.save(
+        corpus,
+        source.document.document_id,
+        sections=("Alice Smith",),
+        expected_revision=original.document.revision,
+        operation_id="correct",
+        author_id="owner",
+        reason="Fictional correction",
+    )
+
+    async def no_recovery(*_args, **_kwargs):
+        raise AssertionError(
+            "Readonly historical results must not invoke source_view recovery"
+        )
+
+    monkeypatch.setattr(CorpusRepository, "source_view", no_recovery)
+    owner = SCOPE
+
+    async def factory():
+        return SimpleNamespace(results=results)
+
+    app = FastAPI()
+    app.include_router(
+        create_result_grants_router(service_factory=factory, scope=lambda: owner)
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app), base_url="http://test"
+    ) as client:
+        body = {"reference": grant.reference.model_dump(mode="json")}
+        response = await client.post("/api/results/read", json=body)
+        assert response.status_code == 200, response.text
+        assert response.json()["reference"] == body["reference"]
+        owner = RECIPIENT
+        assert (await client.post("/api/results/read", json=body)).status_code == 200
+        with pytest.raises(ResourceNotFound):
+            await results.history(
+                grant.reference, RECIPIENT, check_sources=results.readonly_sources
+            )
+        assert (await repository.current_many(corpus, (source.document.document_id,)))[
+            source.document.document_id
+        ].document == changed.document
+        await projects.mutate(
+            "project",
+            "owner",
+            ProjectCommand(
+                expected_revision=1,
+                operation_id="revoke",
+                reason="Revoke fictional reader",
+            ),
+            "remove",
+            "recipient",
+        )
+        response = await client.post("/api/results/read", json=body)
+        assert response.status_code == 403, response.text
+        assert "payload" not in response.json()
+        owner = SCOPE
+        assert (await client.post("/api/results/read", json=body)).status_code == 200
 
 
 @pytest.mark.asyncio

@@ -13,17 +13,21 @@ from urllib.parse import quote
 import requests
 
 from .snapshot_content_cache import MongoSnapshotCache
-from ..datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.core.context import RefType
 from datamodel_workflow.core.errors import stored_data_errors
-from ..datamodel_snapshots.errors import (
+from datamodel_workflow.datamodel.snapshots.errors import (
     SnapshotSourceError as SnapshotSourceError,
     StaleSnapshotError as StaleSnapshotError,
     MovedTagError as MovedTagError,
 )
-from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel.snapshots.models import PinnedSource, git_blob_sha
 
-from ..datamodel_snapshots.ports import ResolvedRef, ResolvedFile, PinnedDirectoryFile
+from datamodel_workflow.datamodel.snapshots.ports import (
+    ResolvedRef,
+    ResolvedFile,
+    PinnedDirectoryFile,
+)
 
 
 class ResponseLike(Protocol):

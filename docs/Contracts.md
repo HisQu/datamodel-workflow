@@ -53,8 +53,9 @@ workflow with a different **recipe** and a different **automation level**.
 ## 2. Layers
 
 ```
-core          shared basic types: ids, scopes, references, reports, errors, hashing
-capabilities  rdf · snapshots · knowledge · validation · corpus model · provenance core · export
+core          shared basic types, references, reports, errors, hashing, diagnostics
+capabilities  rdf · datamodel/{snapshots, sources, views, validation,
+              design, merge, publish} · knowledge · corpus model · provenance core · export
 steps         step registry: one definition per step kind
 pipeline      recipe resolver · context providers · the single run loop
 orchestration threads: commands, queue, worker, batches, acceptance policies
@@ -67,7 +68,8 @@ transport     HTTP routes, worker entry point, CLI
 - **Capabilities and steps are pure:** data in, result out. They reach storage, network,
   settings or AI providers only through small interfaces (ports) that `runtime` passes
   in.
-- **`runtime` is the only place** that knows Mongo, GitHub, GTA and the settings.
+- **`runtime` is the only place** that knows Mongo, GitHub, GTA and the settings. Mongo
+  deployment checks live in `runtime/mongo_topology.py`.
 
 ---
 
@@ -83,6 +85,7 @@ transport     HTTP routes, worker entry point, CLI
 - the error types `InvalidRequest`, `ResourceNotFound` and `IntegrityViolation`, each
   with a stable rule code
 - the hashing helpers (`json_sha256`, `utf8_sha256`)
+- bounded exception diagnostics (`core/diagnostics.py`)
 
 **Must hold:** no duplicates; no imports from any other DMW package.
 
@@ -93,7 +96,13 @@ transport     HTTP routes, worker entry point, CLI
 Each capability is a set of pure functions. The lines below give the main contract as
 `input → output`.
 
-### 4.1 RDF (`rdf.py`)
+Ontology code has one `datamodel/` owner: `sources` owns ontology file identity and
+references, `snapshots` owns frozen closures, `views` owns read projections, `validation`
+owns technical checking, `design` owns candidate rules, `merge` owns contract-aware merge
+review, and `publish` owns publication contracts. Storage and network adapters, Mongo
+deployment checks and local validation input loading stay in `runtime`.
+
+### 4.1 RDF (`rdf/graphs.py`)
 
 - **Contracts:**
   - RDF bytes → parsed graph, within size limits
@@ -101,14 +110,14 @@ Each capability is a set of pure functions. The lines below give the main contra
   - graph → the schema terms it declares or uses
 - **Must hold:** the same bytes always give the same canonical form.
 
-### 4.2 Text references (`text_references.py`, moves into core)
+### 4.2 Text references (`core/text_references.py`)
 
 - **Contracts:**
   - (project, corpus, document, revision, text) → `DocumentRef` with text hash
   - span → `SegmentRef`, with UTF-8/UTF-16 offset conversion
 - **Must hold:** a reference identifies one exact text; a mismatch is an error.
 
-### 4.3 Datamodel snapshots (`datamodel_snapshots/`)
+### 4.3 Datamodel snapshots (`datamodel/snapshots/`)
 
 - **Contracts:**
   - module files (repository, commit, path, bytes) + root modules → manifest + closure
@@ -119,7 +128,8 @@ Each capability is a set of pure functions. The lines below give the main contra
   - the same closure hash means identical module bytes
   - external documents are fetched only from public addresses and are frozen
 - **Adapters:** the Mongo and HTTP adapters live in `runtime`. The package `__init__`
-  re-exports nothing heavy.
+  re-exports nothing heavy. Ontology source identity and file manifests live in
+  `datamodel/sources/`; RDF viewer projections live in `datamodel/views/`.
 
 ### 4.4 Knowledge (`knowledge/`)
 
@@ -130,7 +140,7 @@ Each capability is a set of pure functions. The lines below give the main contra
   - term → short description
 - **Must hold:** pure. It takes snapshot *data*, not a resolver.
 
-### 4.5 Validation (`validation/`)
+### 4.5 Validation (`datamodel/validation/`)
 
 - **Contracts:**
   - `ValidationInput` → `DatasetCheckReport`, which reports syntax, vocabulary, SHACL,
@@ -141,8 +151,10 @@ Each capability is a set of pure functions. The lines below give the main contra
   - a check that cannot run never passes
   - runs sandboxed and bounded
   - decides technical validity only, never historical correctness
-- **Note:** `DatasetCheckReport` is today's `validation.models.ValidationReport`,
+- **Note:** `DatasetCheckReport` is today's `datamodel.validation.models.ValidationReport`,
   renamed so it is not confused with `StageReport`.
+- **Ownership:** local validation inputs are read by `runtime/validation_inputs.py`;
+  the shared checker and its result contracts stay in `datamodel/validation/`.
 
 ### 4.6 Corpus (`corpus/`)
 
@@ -187,7 +199,7 @@ Each capability is a set of pure functions. The lines below give the main contra
   store transaction. The port is tested with mocks; a real-store adapter and evidence
   remain pending.
 
-### 4.9 Publication (`publishing/`)
+### 4.9 Publication (`datamodel/publish/`)
 
 - **Contracts:**
   - reviewed model candidate (TBox + shapes + CQs) → evidence → one Git commit + tag
@@ -198,7 +210,7 @@ Each capability is a set of pure functions. The lines below give the main contra
   - the tag points to the exact commit
   - recoverable after a crash
 - **Adapters:** the preparation that reads threads lives in orchestration, not in
-  `publishing`.
+  `datamodel/publish`.
 
 ### 4.10 Connections and usage (`connections/`, `runners/`)
 
@@ -540,7 +552,7 @@ re-implement, hard-code or work around the other project's mechanics.
 The store interface is backend-agnostic: NRESE is one possible implementation, not a
 prerequisite. Define the API contract and test it with mock replies before end-to-end
 store integration. A backend must declare and satisfy the capabilities a run requires.
-`validation/store_execution.py` defines the isolated draft-check port and mock-tested
+`datamodel/validation/store_execution.py` defines the isolated draft-check port and mock-tested
 selection contract: operation, project/owner, frozen input hashes, build, semantics,
 profile and resource limits must match terminal, complete replies. The shared checker
 keeps its existing answer comparator; missing or incomplete required checks block.

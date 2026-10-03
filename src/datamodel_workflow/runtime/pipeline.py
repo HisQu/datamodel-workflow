@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -37,13 +38,13 @@ from datamodel_workflow.pipeline.result_grants import ResultGrantUnavailable
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
-from datamodel_workflow.ontology_design.revisions import ProposalDiff
+from datamodel_workflow.datamodel.design.revisions import ProposalDiff
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
-from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.runtime.connection_policy import require_selection_route
 from datamodel_workflow.generation.context import (
     CompletionSelection,
@@ -61,6 +62,7 @@ from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     PromptSource,
     selected_prompt_source,
+    require_installed_prompt_source,
 )
 from datamodel_workflow.pipeline.context import prepare
 from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
@@ -276,6 +278,7 @@ class PipelineRuntime(PipelineService):
         scope: ThreadScope | None = None,
         settings: ApplicationSettings | None = None,
         repository: str | None = None,
+        commit_sha: str | None = None,
     ) -> PromptSource:
         """Pin a configured recipe at a commit; with an ID, pick the one providing it."""
         if (
@@ -297,6 +300,21 @@ class PipelineRuntime(PipelineService):
         if not configured:
             raise InvalidRequest(
                 "Recipe source is unconfigured", code="recipe.source_unconfigured"
+            )
+        if commit_sha is not None:
+            if choice is not None:
+                raise InvalidRequest(
+                    "Select either a configured or personal recipe revision",
+                    code="recipe.revision_conflict",
+                )
+            if re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
+                raise InvalidRequest(
+                    "Select an exact configured recipe commit",
+                    code="recipe.revision_invalid",
+                )
+            configured = tuple(
+                replace(source, ref_type="commit", ref_name=commit_sha)
+                for source in configured
             )
         if choice is not None or recipe_id is None:
             source = self._pinned(configured[0], choice)
@@ -342,8 +360,19 @@ class PipelineRuntime(PipelineService):
         recipe_id: str,
         document_ids: tuple[str, ...],
         intent: str,
+        recipe_source: PromptSource | None = None,
     ) -> RecipeThread:
         await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
+        created = CreatedBody(
+            recipe_id=recipe_id,
+            recipe_source=recipe_source,
+            branch=branch,
+            documents=(),
+            intent=intent,
+        )
+        stamp = datetime.now(UTC).isoformat()
+        thread = new_thread(scope, thread_id, created, document_ids, stamp)
+        await self._require_initial_recipe(thread)
         documents = (
             await load_thread_documents(document_ids, scope, self.settings)
             if document_ids
@@ -353,13 +382,17 @@ class PipelineRuntime(PipelineService):
         thread = new_thread(
             scope,
             thread_id,
-            CreatedBody(
-                recipe_id=recipe_id, branch=branch, documents=references, intent=intent
-            ),
+            created.model_copy(update={"documents": references}),
             document_ids,
-            datetime.now(UTC).isoformat(),
+            stamp,
         )
         return await self.store.create(thread)
+
+    async def _require_initial_recipe(self, thread: RecipeThread) -> None:
+        if thread.recipe_source is not None:
+            await self._pinned_recipe(
+                thread, PrepareCommand(recipe_id=thread.recipe_id), self.settings
+            )
 
     async def replace_documents(
         self,
@@ -474,10 +507,17 @@ class PipelineRuntime(PipelineService):
         reason: str,
         new_thread_id: str,
         recipe_id: str,
+        recipe_source: PromptSource | None = None,
     ) -> RecipeThread:
         thread = await self.store.get(thread_id, scope)
         selected = await self.selected_checkpoint(thread, draft_item_id, draft_revision)
         assert selected.result is not None
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
+        await self._require_initial_recipe(
+            thread.model_copy(
+                update={"recipe_id": recipe_id, "recipe_source": recipe_source}
+            )
+        )
         return await self.send_to_design(
             thread_id,
             scope,
@@ -486,6 +526,7 @@ class PipelineRuntime(PipelineService):
             reason=reason,
             new_thread_id=new_thread_id,
             recipe_id=recipe_id,
+            recipe_source=recipe_source,
         )
 
     async def approve_result(
@@ -735,7 +776,7 @@ class PipelineRuntime(PipelineService):
         *,
         release: ExtractionRelease | None = None,
     ) -> Recipe:
-        source: PromptSource | None = command.recipe_source
+        source: PromptSource | None = command.recipe_source or thread.recipe_source
         if release is not None:
             pinned = release.recipe_source
             if pinned is None:
@@ -763,8 +804,14 @@ class PipelineRuntime(PipelineService):
         else:
             if source is None:
                 source = await asyncio.to_thread(
-                    self.recipe_source_for, None, thread.recipe_id, settings=settings
+                    self.recipe_source_for,
+                    None,
+                    thread.recipe_id,
+                    scope=thread,
+                    settings=settings,
                 )
+            require_recipe_source_owner(source, thread)
+            require_installed_prompt_source(source, settings.workflow.recipe_sources)
             content = await asyncio.to_thread(read_pinned_prompt, source)
         require_recipe_source_owner(source, thread)
         recipe = load_recipe(content, source)

@@ -39,7 +39,7 @@ from datamodel_workflow.export.serialization import (
 )
 from datamodel_workflow.export.service import ExportService, accepted_export_package
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CQResult,
     CompetencyQuestion,
     ExpectedAnswer,

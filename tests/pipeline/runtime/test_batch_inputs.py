@@ -10,7 +10,7 @@ from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
-from datamodel_workflow.ontology_design.proposals import CQProposal
+from datamodel_workflow.datamodel.design.proposals import CQProposal
 from datamodel_workflow.pipeline.models import Recipe
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.routes.thread_batches import (
@@ -368,7 +368,10 @@ async def test_model_draft_uses_exact_recorded_revision_and_rejects_conflicting_
     frozen = await prepared(REGISTRY)
     producer, thread = await stored_run(frozen, database=database)
     from datamodel_workflow.annotation.models import AnnotationDraft
-    from datamodel_workflow.ontology_design.proposals import ModelProposal, PlanProposal
+    from datamodel_workflow.datamodel.design.proposals import (
+        ModelProposal,
+        PlanProposal,
+    )
 
     payloads = (
         ("annotations", AnnotationDraft(header=(), subentries=())),

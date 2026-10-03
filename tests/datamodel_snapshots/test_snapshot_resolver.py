@@ -12,17 +12,17 @@ from collections.abc import Mapping
 import pytest
 
 from datamodel_workflow.runtime.snapshot_content_cache import MongoSnapshotCache
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
-from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel.snapshots.models import (
     ModuleSource,
     PinnedSource,
     git_blob_sha,
 )
-from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel.snapshots.builder import build_snapshot
 from datamodel_workflow.core.errors import IntegrityViolation
-from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel.snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel.snapshots.models import (
     ArtifactRequest,
     ModuleRequest,
     SourceRequest,
@@ -198,7 +198,7 @@ def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped(
 
 
 def test_resolver_uses_independent_structural_ports_without_source_cache():
-    from datamodel_workflow.datamodel_snapshots.ports import (
+    from datamodel_workflow.datamodel.snapshots.ports import (
         HttpRdfResponse,
         LinkedDataPolicy,
         ResolvedRef,

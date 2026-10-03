@@ -20,9 +20,7 @@ from datamodel_workflow.core.context import (
     RunContext,
 )
 from datamodel_workflow.routes.ontology_branches import create_ontology_branches_router
-from datamodel_workflow.ontology.ontology_source_reads import (
-    read_ontology_files,
-)
+from datamodel_workflow.datamodel.sources.reads import read_ontology_files
 
 
 def test_source_read_requires_selector_before_fetch_and_pins_both_files():

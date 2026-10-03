@@ -14,7 +14,7 @@ from datamodel_workflow.runtime.snapshot_content_cache import (
     MONGO_DOCUMENT_BUDGET,
     frozen_blob_document,
 )
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotIntegrityError
 from datamodel_workflow.core.errors import InvalidRequest
 from tests.support.snapshots import cache, pinned
 

@@ -6,8 +6,8 @@ import pytest
 import requests
 from httpx import ASGITransport, AsyncClient
 
-from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from datamodel_workflow.datamodel_snapshots.errors import SnapshotSourceError
+from datamodel_workflow.datamodel.snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel.snapshots.errors import SnapshotSourceError
 from tests.support.prompt_routes import app_with_git
 
 

@@ -29,6 +29,7 @@ from ..projects.permissions import Permission
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime.ontology_source import read_manifest_processed_ontology_contents
 from ..runtime.io_failures import SOURCE_FAILURES
+from ..runtime.merge_debug import FileMergeDebugWriter
 from ..http_transport.request_payloads import (
     OntologyMergeAboxUpdateRequest,
     OntologyMergePrepareRequest,
@@ -37,7 +38,7 @@ from ..http_transport.request_payloads import (
 )
 from ..http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.core.errors import IntegrityViolation
-from ..ontology_merge_review import (
+from datamodel_workflow.datamodel.merge.review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
@@ -45,7 +46,9 @@ from ..ontology_merge_review import (
 from ..i18n import tr as _tr
 
 
-from ..ontology.generated_data import build_generated_data_from_entry
+from datamodel_workflow.datamodel.views.generated_data import (
+    build_generated_data_from_entry,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +172,7 @@ async def prepare_ontology_merge(
                 generated_tbox=str(ontology_entry.tbox or ""),
                 generated_abox=str(ontology_entry.abox or ""),
                 target_context=target_context,
+                debug_writer=FileMergeDebugWriter(),
             )
             if merge_result.response["status"] == "conflicts":
                 return OntologyMergeConflictsResponse.model_validate(

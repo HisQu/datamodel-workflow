@@ -347,6 +347,7 @@ def _recording_reference(
 
 
 _STATUS = {
+    "changes_requested": "needs_input",
     "draft": "needs_input",
     "paused": "needs_review",
     "complete": "completed",
@@ -378,6 +379,11 @@ def _last_reason(thread: RecipeThread) -> str | None:
 
 def public_thread(thread: RecipeThread) -> PublicThreadView:
     stamp = datetime.fromisoformat(thread.created_at)
+    status = (
+        thread.terminal_outcome
+        if thread.status == "complete" and thread.terminal_outcome is not None
+        else thread.status
+    )
     return PublicThreadView.model_validate(
         {
             "_id": thread.thread_id,
@@ -386,7 +392,7 @@ def public_thread(thread: RecipeThread) -> PublicThreadView:
             "task": LEGACY_TASKS.get(thread.recipe_id, "datamodel"),
             "branch": thread.branch,
             "documents": thread.documents,
-            "status": _STATUS.get(thread.status, thread.status),
+            "status": _STATUS.get(status, status),
             "lane": "batch" if thread.batch_id else "interactive",
             "revision": thread.revision,
             "current_draft": None,
@@ -423,7 +429,7 @@ def _completed_status(
     if thread.status != "complete":
         return _STATUS.get(thread.status, thread.status)
     outcome = thread.terminal_outcome or completion_outcome(checkpoint, registry)
-    return "needs_input" if outcome == "changes_requested" else outcome
+    return _STATUS.get(outcome, outcome)
 
 
 def _current_draft(

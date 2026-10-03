@@ -18,12 +18,12 @@ from datamodel_workflow.core.text_references import (
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.prompts import PromptMessage, PromptSource
-from datamodel_workflow.ontology_design.checking import (
+from datamodel_workflow.datamodel.design.checking import (
     DraftEditScope,
     EvidenceRequirements,
 )
-from datamodel_workflow.ontology_design.model_checks import check_candidate
-from datamodel_workflow.ontology_design.proposals import (
+from datamodel_workflow.datamodel.design.model_checks import check_candidate
+from datamodel_workflow.datamodel.design.proposals import (
     CQProposal,
     ModelProposal,
     PlanProposal,
@@ -41,7 +41,7 @@ from datamodel_workflow.steps.kinds.context import (
 )
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import StepServices
-from datamodel_workflow.validation.models import (
+from datamodel_workflow.datamodel.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,
     RdfInput,

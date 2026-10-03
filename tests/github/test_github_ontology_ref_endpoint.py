@@ -9,7 +9,7 @@ from datamodel_workflow.http_transport.auth_dependencies import (
     get_authorized_user,
     get_current_user,
 )
-from datamodel_workflow.ontology.ontology_defaults import (
+from datamodel_workflow.datamodel.sources.defaults import (
     ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW,
 )

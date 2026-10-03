@@ -5,8 +5,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 from .ontology_responses import OntologyViewerModel
-from ..ontology_file_manifest import OntologyFileManifestEntry
-from ..ontology.ontology_references import OntologyRef
+from datamodel_workflow.datamodel.sources.file_manifest import OntologyFileManifestEntry
+from datamodel_workflow.datamodel.sources.references import OntologyRef
 
 
 class OntologyManifestView(BaseModel):
