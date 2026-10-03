@@ -9,6 +9,7 @@ import ThreadContinuation from "./ThreadContinuation";
 import ThreadIntentForm from "./ThreadIntentForm";
 import ResultView from "./ResultView";
 import { continuation, events, nodes, pendingNode, publicThread, recording, reviewStep, starters, target, thread } from "./threadFixtures.testSupport";
+import { projection } from "../ontology/modelReview.testSupport";
 
 vi.hoisted(() => vi.stubEnv("VITE_API_BASE", "http://localhost"));
 vi.mock("../auth", async () => { const { account } = await import("./threadFixtures.testSupport"); return { useAuth: () => ({ account }) }; });
@@ -24,6 +25,30 @@ function json(payload: unknown, status = 200) { return Response.json(payload, { 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("ThreadChat recorded state and canonical commands", () => {
+  it.each(["exact", "recorded"])("opens a %s model term with its exact candidate and closure", async mode => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    const reference = mode === "exact" ? { ...target.reference, origin: { ...target.reference.origin!, attempt_id: "historical-run", item_id: "historical-item" } } : target.reference;
+    const data = projection(reference);
+    data.graph.entities.classes = [{ iri: "urn:Person", type: "classes", label: [{ value: "Person" }], definition: [], children: [], parents: [], domain: [], range: [] }];
+    const open = vi.fn();
+    mockHttp(request => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/results/read") return json({ ...target, reference });
+      if (path === "/api/results/model-review") return json(data);
+      if (path === "/api/runs/thread") return json(thread);
+      if (path.endsWith("/events")) return json(events);
+      if (path.endsWith("/nodes")) return json(nodes);
+      if (path.endsWith("/recording")) return json(recording);
+      if (path === "/api/steps") return json([reviewStep]);
+      throw new Error(`Unexpected request ${request.url}`);
+    });
+    mount(<ThreadChat threadId="thread" resultReference={mode === "exact" ? reference : undefined} onOpenReference={vi.fn()} onOpenPipeline={vi.fn()} onOpenOntology={open} />);
+    const summary = await screen.findByText("Model review and frozen candidate");
+    const details = summary.closest("details")!;
+    details.open = true; fireEvent(details, new Event("toggle"));
+    fireEvent.click(await screen.findByRole("button", { name: "Person" }));
+    expect(open).toHaveBeenCalledWith({ view: "ontology", result_reference: reference, release_sha256: data.snapshot.closure_sha256, term_iri: "urn:Person" });
+  });
   it("opens canonical model review for the exact selected historical reference", async () => {
     const reference = { ...target.reference, origin: { ...target.reference.origin!, attempt_id: "historical-run", item_id: "historical-item" } };
     let reviewBody: unknown;

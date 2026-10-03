@@ -15,12 +15,16 @@ button:disabled { cursor: default; opacity: .5; }
 .workspace-split, .pane-split { height: 100%; }
 .workspace-split > div, .pane-split > div { min-height: 0; overflow: hidden; }
 .workspace-pane { height: 100%; min-width: 0; display: flex; flex-direction: column; }
+.pane-single-left, .pane-single-right { grid-template-columns: minmax(0, 1fr) !important; }
+.pane-single-left > [role="separator"], .pane-single-left > :last-child,
+.pane-single-right > [role="separator"], .pane-single-right > :first-child { display: none; }
 .pane-header { border-bottom: 1px solid var(--app-border); padding: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; }
 .pane-header nav { display: flex; gap: .2rem; }
 .pane-header button { padding: .35rem .5rem; border-radius: var(--app-radius-sm); font-size: .85rem; }
 .pane-header button[aria-selected="true"] { background: var(--app-nav-active-bg); color: var(--app-nav-active-text); }
 .pane-actions { display: flex; }
 .pane-content { padding: 1rem; overflow: auto; min-height: 0; flex: 1; }
+.pane-view { min-height: 100%; }
 .pane-empty { padding: 2rem; color: var(--app-text-muted); }
 .ontology-pane { min-height: 100%; }
 .thread-bar { display: flex; flex-direction: column; height: 100%; min-width: 0; gap: .5rem; padding: .75rem; border-left: 1px solid var(--app-border); background: var(--app-surface); overflow: auto; }

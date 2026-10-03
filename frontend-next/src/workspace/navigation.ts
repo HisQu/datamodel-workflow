@@ -42,6 +42,7 @@ function target(value: unknown): PaneTarget | undefined {
       branch: typeof row.branch === "string" ? row.branch : undefined,
       release_sha256: typeof row.release_sha256 === "string" ? row.release_sha256 : undefined,
       term_iri: typeof row.term_iri === "string" ? row.term_iri : undefined,
+      result_reference: artifactReference(row.result_reference),
     };
     case "pipeline":
       if (typeof row.recipe_id === "string") return {

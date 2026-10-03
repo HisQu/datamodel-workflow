@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, test, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
 import type { PublicationReadiness, RecipeThread, ArtifactRef, PublicationPreparation, PreparePublication, PublishPublication, PublicationReceipt } from "./types";
 
@@ -34,6 +34,37 @@ async function reviewCurrentQuestion() {
   await waitFor(() => expect(screen.getByLabelText("threads.confirmShapeReview")).not.toBeDisabled());
   fireEvent.click(screen.getByLabelText("threads.confirmShapeReview"));
 }
+
+test("two prepared publication instances keep version labels local while preserving wire question IDs", async () => {
+  const firstPrepare = vi.fn().mockResolvedValue(preparation), secondPrepare = vi.fn().mockResolvedValue(preparation);
+  const view = (name: string, onPrepare: typeof firstPrepare) => <div data-testid={name}><ThreadPublicationPanel modelReference={model} thread={thread}
+    shapeReviewText="shape source" onReadiness={async () => readiness} onPrepare={onPrepare} onPublish={vi.fn()} /></div>;
+  render(<>{view("first", firstPrepare)}{view("second", secondPrepare)}</>);
+  for (const name of ["first", "second"]) {
+    const panel = within(screen.getByTestId(name));
+    fireEvent.click(panel.getByRole("button", { name: "threads.publicationCheck" }));
+    await panel.findByText("Is X?");
+    fireEvent.change(panel.getByLabelText("threads.reviewedAnswer"), { target: { value: "true" } });
+    fireEvent.click(panel.getByRole("button", { name: "threads.confirmReviewedAnswer" }));
+    fireEvent.click(panel.getByText("threads.proposedShapes"));
+    await waitFor(() => expect(panel.getByLabelText("threads.confirmShapeReview")).not.toBeDisabled());
+    fireEvent.click(panel.getByLabelText("threads.confirmShapeReview"));
+    fireEvent.click(panel.getByRole("button", { name: "threads.preparePublication" }));
+    await panel.findByText("threads.publicationChecks");
+  }
+  screen.getByTestId("first").hidden = true;
+  const second = screen.getByTestId("second");
+  const version = within(second).getByLabelText("threads.publicationVersion");
+  const label = second.querySelector<HTMLLabelElement>(`label[for="${version.id}"]`)!;
+  expect(label.control).toBe(version);
+  expect(document.getElementById(version.id)).toBe(version);
+  const ids = [...document.querySelectorAll("[id]")].map(element => element.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  fireEvent.change(version, { target: { value: "1.2.3" } });
+  expect(within(screen.getByTestId("first")).getByLabelText("threads.publicationVersion")).toHaveValue("");
+  expect(firstPrepare.mock.calls[0][0].reviewed_cqs[0].question_id).toBe(readiness.questions[0].question_id);
+  expect(secondPrepare.mock.calls[0][0].reviewed_cqs[0].question_id).toBe(readiness.questions[0].question_id);
+});
 
 test("publish uses the acknowledged preparation hash and canonical selectors; version changes need a fresh acknowledgement", async () => {
   const receipt: PublicationReceipt = { tag: "1.2.3", commit_sha: "a".repeat(40), candidate_sha256: preparation.candidate_sha256 };

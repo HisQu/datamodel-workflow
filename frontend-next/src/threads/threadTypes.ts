@@ -3,6 +3,7 @@ import type { Readable, Writable } from "openapi-typescript-helpers";
 
 export type ArtifactRef = components["schemas"]["ArtifactRef"];
 export type DocumentRef = components["schemas"]["DocumentRef"];
+export type OntologyPin = components["schemas"]["OntologyPin"];
 export type Thread = components["schemas"]["RecipeThread"];
 export type ThreadItem = Readable<components["schemas"]["PublicThreadItemView"]>;
 export type RecordedRun = components["schemas"]["RecordedRunView"];

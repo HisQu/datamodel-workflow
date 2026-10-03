@@ -386,16 +386,14 @@ export default function AnnotationTextEditor({
     annotation: SpannedAnnotationEntity<EditableAnnotationEntity>
   ) => {
     event.stopPropagation();
-    if (editable) {
-      onSelectAnnotation?.(annotation.id);
-    }
+    onSelectAnnotation?.(annotation.id);
   };
 
   const selectMostSpecificAnnotation = (
     event: React.MouseEvent,
     annotations: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>
   ) => {
-    if (!editable || annotations.length === 0) {
+    if (!onSelectAnnotation || annotations.length === 0) {
       return;
     }
 
@@ -484,7 +482,7 @@ export default function AnnotationTextEditor({
         data-annotation-control="true"
         title={annotation.type}
         onClick={(event) => selectAnnotation(event, annotation)}
-        disabled={!editable}
+        disabled={!editable && !onSelectAnnotation}
         style={{
           left: `${anchorPercent}%`,
           top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
@@ -494,7 +492,7 @@ export default function AnnotationTextEditor({
         className={classNames(
           "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
           selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
-          !editable && "cursor-default"
+          !editable && !onSelectAnnotation && "cursor-default"
         )}
       >
         {displayName}
@@ -564,7 +562,7 @@ export default function AnnotationTextEditor({
                   onClick={(event) => selectMostSpecificAnnotation(event, segment.annotations)}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
-                    editable && "cursor-pointer",
+                    (editable || onSelectAnnotation) && "cursor-pointer",
                     selectedAnnotation &&
                       "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",
                   )}
@@ -589,7 +587,7 @@ export default function AnnotationTextEditor({
                       type="button"
                       data-annotation-control="true"
                       aria-label={annotation.type}
-                      disabled={!editable}
+                      disabled={!editable && !onSelectAnnotation}
                       onClick={(event) => selectAnnotation(event, annotation)}
                       /**
                        * Vertically stack the annotation bars based on their assigned lane, with a fixed offset for the first lane and a gap between subsequent lanes. The top position is calculated in rem units to ensure consistent spacing
@@ -604,7 +602,7 @@ export default function AnnotationTextEditor({
                         startsRange && "rounded-l-sm",
                         endsRange && "rounded-r-sm",
                         selected && "shadow-sm ring-1 ring-blue-500",
-                        editable ? "cursor-pointer" : "cursor-default"
+                        editable || onSelectAnnotation ? "cursor-pointer" : "cursor-default"
                       )}
                     />
                   );

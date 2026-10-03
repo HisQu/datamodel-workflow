@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
-import type { RecordedRun, Reference, Thread } from "./threadTypes";
+import type { OntologyPin, RecordedRun, Reference, Thread } from "./threadTypes";
 import ResultView from "./ResultView";
 import SendToDesign from "./SendToDesign";
+import { annotationClassLinks } from "./annotationClassLinks";
 
-export function RecordedResults({ recording, ordinal, onOpenReference, thread, onSaved, onOpenThread }: {
+export function RecordedResults({ recording, ordinal, onOpenReference, thread, onSaved, onOpenThread, onOpenOntology }: {
   recording: RecordedRun; ordinal?: number; onOpenReference: (reference: Reference) => void;
   thread?: Thread; onSaved?: () => Promise<void>; onOpenThread?: (id: string) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const checkpoints = recording.checkpoints.filter(checkpoint => ordinal === undefined || checkpoint.ordinal === ordinal);
   return <>{checkpoints.map(checkpoint => <article key={`${checkpoint.run_id}-${checkpoint.ordinal}`} className="thread-checkpoint">
@@ -18,14 +20,15 @@ export function RecordedResults({ recording, ordinal, onOpenReference, thread, o
         <details><summary>Message details</summary><pre>{JSON.stringify(message, null, 2)}</pre></details>
       </section>)}
     </details>}
-    {checkpoint.result ? <ResultView result={checkpoint.result} source={recording.prepared.documents.length === 1 ? recording.prepared.documents[0] : undefined} onOpenReference={onOpenReference} /> : <p>No result was produced. {checkpoint.report.issues?.map(issue => issue.message).join(" ")}</p>}
+    {checkpoint.result ? <ResultView result={checkpoint.result} source={recording.prepared.documents.length === 1 ? recording.prepared.documents[0] : undefined} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} {...annotationClassLinks(recording, checkpoint)} /> : <p>No result was produced. {checkpoint.report.issues?.map(issue => issue.message).join(" ")}</p>}
     {checkpoint.turns.length > 0 && <details><summary>Recorded model turns</summary><pre>{JSON.stringify(checkpoint.turns, null, 2)}</pre></details>}
     {thread && onSaved && <SendToDesign thread={thread} recording={recording} checkpoint={checkpoint} onSaved={onSaved} onOpenThread={onOpenThread} onOpenReference={onOpenReference} />}
   </article>)}</>;
 }
 
-export default function HistoricalRecording({ threadId, runId, ordinal, accountId, onOpenReference }: {
+export default function HistoricalRecording({ threadId, runId, ordinal, accountId, onOpenReference, onOpenOntology }: {
   threadId: string; runId: string; ordinal?: number | null; accountId: string; onOpenReference: (reference: Reference) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const recording = useQuery({
     queryKey: ["thread-chat", accountId, threadId, "history", runId],
@@ -33,5 +36,5 @@ export default function HistoricalRecording({ threadId, runId, ordinal, accountI
   });
   if (recording.isPending) return <p>Loading recorded run…</p>;
   if (recording.error) return <p role="alert">{recording.error.message}</p>;
-  return <RecordedResults recording={recording.data} ordinal={ordinal ?? undefined} onOpenReference={onOpenReference} />;
+  return <RecordedResults recording={recording.data} ordinal={ordinal ?? undefined} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />;
 }

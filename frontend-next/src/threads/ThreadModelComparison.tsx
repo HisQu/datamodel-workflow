@@ -3,11 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import ModelReview from "../ontology/ModelReview";
 import ReferenceChip from "./ReferenceChip";
 import { currentAcceptedModels, recordedModelDrafts } from "./threadModelComparisonEvidence";
-import type { ArtifactRef, DocumentRef, RecordedRun, Reference, Thread } from "./threadTypes";
+import type { ArtifactRef, DocumentRef, OntologyPin, RecordedRun, Reference, Thread } from "./threadTypes";
 
 /** Review a recorded draft against an explicitly chosen current accepted result. */
-export default function ThreadModelComparison({ thread, recording, accountId, onOpenReference }: {
+export default function ThreadModelComparison({ thread, recording, accountId, onOpenReference, onOpenOntology }: {
   thread: Thread; recording: RecordedRun; accountId: string; onOpenReference: (reference: Reference) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState("");
@@ -24,13 +25,14 @@ export default function ThreadModelComparison({ thread, recording, accountId, on
         </option>)}
       </select></label>
       {model && <ComparisonSelection key={JSON.stringify([accountId, thread.project_id, thread.branch, model.reference])}
-        accountId={accountId} branch={thread.branch} documents={documents} model={model.reference} onOpenReference={onOpenReference} />}
+        accountId={accountId} branch={thread.branch} documents={documents} model={model.reference} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
     </div>}
   </details>;
 }
 
-function ComparisonSelection({ accountId, branch, documents, model, onOpenReference }: {
+function ComparisonSelection({ accountId, branch, documents, model, onOpenReference, onOpenOntology }: {
   accountId: string; branch: string; documents: DocumentRef[]; model: ArtifactRef; onOpenReference: (reference: Reference) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const [selected, setSelected] = useState("");
   const current = useQuery({ queryKey: ["current-accepted-model-comparisons", accountId, branch, documents, model],
@@ -47,7 +49,7 @@ function ComparisonSelection({ accountId, branch, documents, model, onOpenRefere
     </select></label>}
     {comparison && <><ReferenceChip reference={comparison.result.reference} onOpen={onOpenReference} />
       <p>Acceptance operation: {comparison.receipt.operation_id} · {comparison.receipt.actor_id}</p>
-      <ModelReview reference={model} accountId={accountId} comparison={comparison.result.reference} />
+      <ModelReview reference={model} accountId={accountId} comparison={comparison.result.reference} onOpenOntology={onOpenOntology} />
     </>}
   </>;
 }

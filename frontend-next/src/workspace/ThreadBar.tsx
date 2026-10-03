@@ -1,5 +1,5 @@
 import { Suspense, lazy, useDeferredValue, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
 import { useAuth } from "../auth";
 import type { ThreadChatProps } from "../threads/ThreadChat";
@@ -23,11 +23,11 @@ function badge(thread: Thread): { symbol: string; className: string } {
   }
 }
 
-export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew, onCandidateReady, onReleased }: {
+export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew, onCandidateReady, onReleased, onOpenOntology }: {
   projectId: string; branch: string; active?: string;
   onSelect: (id?: string) => void; onOpenReference: (reference: OpenReference) => void;
   onOpenPipeline: (id: string, runId?: string) => void; onNew: () => void;
-} & Pick<ThreadChatProps, "onCandidateReady" | "onReleased">) {
+} & Pick<ThreadChatProps, "onCandidateReady" | "onReleased" | "onOpenOntology">) {
   const { account } = useAuth();
   const { current, save } = usePreferences(projectId);
   const [search, setSearch] = useState("");
@@ -36,15 +36,17 @@ export default function ThreadBar({ projectId, branch, active, onSelect, onOpenR
   const deferred = useDeferredValue(search);
   const preferences = current.data?.preferences;
   const sort = preferences?.thread_sort ?? "date";
+  async function loadPage(cursor?: string, status?: "needs_attention", signal?: AbortSignal) {
+    const result = await api.GET("/api/threads", {
+      params: { query: { branch, search: deferred || undefined, recipe_id: recipe || undefined, sort,
+        status, cursor } }, signal,
+    });
+    return { items: requireData(result), cursor: result.response.headers.get("X-Next-Cursor") ?? undefined };
+  }
   const threads = useInfiniteQuery({
     queryKey: ["threads", account?.id, projectId, branch, deferred, recipe, sort, needsYou], initialPageParam: undefined as string | undefined,
-    queryFn: async ({ signal, pageParam }) => {
-      const result = await api.GET("/api/threads", {
-        params: { query: { branch, search: deferred || undefined, recipe_id: recipe || undefined, sort,
-          status: needsYou ? "needs_review" : undefined, cursor: pageParam } }, signal,
-      });
-      return { items: requireData(result), cursor: result.response.headers.get("X-Next-Cursor") ?? undefined };
-    }, getNextPageParam: page => page.cursor, refetchInterval: 5000,
+    queryFn: ({ signal, pageParam }) => loadPage(pageParam, needsYou ? "needs_attention" : undefined, signal),
+    getNextPageParam: page => page.cursor, refetchInterval: 5000,
   });
   const starters = useQuery({ queryKey: ["pipeline-starters", branch],
     queryFn: async () => requireData(await api.GET("/api/pipelines/starters")) });
@@ -54,13 +56,19 @@ export default function ThreadBar({ projectId, branch, active, onSelect, onOpenR
     if (preferences && !save.isPending) save.mutate({ ...preferences,
       read_revisions: { ...preferences.read_revisions, [thread._id]: thread.revision } });
   }
-  async function next() {
-    const refreshed = await threads.refetch();
-    const pending = refreshed.data?.pages.flatMap(page => page.items)
-      .filter(thread => thread._id !== active && (thread.status === "needs_review" || thread.status === "needs_input")) ?? [];
-    const following = pending[0];
-    if (following) select(following);
-  }
+  const next = useMutation({
+    mutationFn: async () => {
+      let cursor: string | undefined;
+      do {
+        const page = await loadPage(cursor, "needs_attention");
+        const following = page.items.find(thread => thread._id !== active);
+        if (following) return following;
+        cursor = page.cursor;
+      } while (cursor);
+      return undefined;
+    },
+    onSuccess: following => { if (following) select(following); },
+  });
   function keyboard(event: React.KeyboardEvent<HTMLElement>) {
     if (event.target instanceof HTMLElement && (event.target.matches("input,textarea,select") || event.target.isContentEditable)) return;
     if (event.key !== "j" && event.key !== "k") return;
@@ -79,8 +87,10 @@ export default function ThreadBar({ projectId, branch, active, onSelect, onOpenR
           className={`status-${status.className}`} onClick={() => select(thread)}>{status.symbol}</button>;
       })}</nav>
       <Suspense fallback={<p>Loading thread…</p>}><ThreadChat threadId={active} onOpenReference={onOpenReference}
-        onOpenPipeline={onOpenPipeline} onOpenThread={onSelect} onDecision={next}
+        onOpenPipeline={onOpenPipeline} onOpenThread={onSelect} onDecision={() => { if (needsYou && !next.isPending) next.mutate(); }}
+        onOpenOntology={onOpenOntology}
         onCandidateReady={onCandidateReady} onReleased={onReleased} /></Suspense>
+      {next.error && <p role="alert">{next.error.message}</p>}
     </div> : <>
       <input className="app-input" aria-label="Search threads" placeholder="Search threads" value={search} onChange={event => setSearch(event.target.value)} />
       <div className="thread-filters">

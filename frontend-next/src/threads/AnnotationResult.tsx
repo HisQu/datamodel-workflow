@@ -3,8 +3,9 @@ import { createAnnotationLabelOptions } from "../annotation/annotationLabels";
 import { annotationSections, codepointOffset, utf16Offset } from "./annotationPayload";
 import type { AnnotationDraft, SourceDocument } from "./annotationPayload";
 
-export default function AnnotationResult({ draft, source, onChange }: {
+export default function AnnotationResult({ draft, source, onChange, onSelectLabel }: {
   draft: AnnotationDraft; source: SourceDocument; onChange?: (draft: AnnotationDraft) => void;
+  onSelectLabel?: (label: string) => void;
 }) {
   const sections = annotationSections(draft, source);
   function update(sectionIndex: number, entities: AnnotationDraft["header"]) {
@@ -21,6 +22,10 @@ export default function AnnotationResult({ draft, source, onChange }: {
     return <div key={section.id}>
       <AnnotationTextEditor title={section.id} text={section.text} entities={spans} editable={Boolean(onChange)} labelOptions={labels}
         selectLabel="Select annotation" addLabel="Add annotation" deleteLabel="Delete annotation"
+        onSelectAnnotation={id => {
+          const entity = id === null ? undefined : section.entities[Number(id)];
+          if (entity) onSelectLabel?.(entity.type);
+        }}
         onAddAnnotation={entity => update(sectionIndex, [...section.entities, { ...entity, start: codepointOffset(section.text, entity.start), end: codepointOffset(section.text, entity.end) }])}
         onUpdateAnnotationType={(id, type) => update(sectionIndex, section.entities.map((entity, index) => index === Number(id) ? { ...entity, type } : entity))}
         onDeleteAnnotation={id => update(sectionIndex, section.entities.filter((_, index) => index !== Number(id)))} />

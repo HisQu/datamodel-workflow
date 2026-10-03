@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../auth";
 import AppButton from "../ui/AppButton";
-import type { ArtifactRef, DocumentRef, Reference, ThreadItem } from "./threadTypes";
+import type { ArtifactRef, DocumentRef, OntologyPin, Reference, ThreadItem } from "./threadTypes";
 import { inputResult } from "./threadTypes";
 import { useThreadChat } from "./useThreadChat";
 import PendingHumanInput from "./PendingHumanInput";
@@ -15,8 +15,9 @@ import ThreadPublicationWorkflow from "./ThreadPublicationWorkflow";
 import ThreadModelComparison from "./ThreadModelComparison";
 import type { ExtractionRelease, ReleasePreparation } from "../publication";
 
-function HistoryItem({ item, ownerId, accountId, onOpenReference }: {
+function HistoryItem({ item, ownerId, accountId, onOpenReference, onOpenOntology }: {
   item: ThreadItem; ownerId: string; accountId: string; onOpenReference: (reference: Reference) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const actor = item.type === "recorded_event" ? item.body.actor_id : item.type === "user_message" ? ownerId : null;
@@ -30,7 +31,7 @@ function HistoryItem({ item, ownerId, accountId, onOpenReference }: {
       <details><summary>Recorded event</summary><pre>{JSON.stringify(item.body.event, null, 2)}</pre></details>
     </> : item.type === "run_recording" ? <details onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary>Recorded run {item.body.run_id}{item.body.ordinal === undefined || item.body.ordinal === null ? "" : ` · checkpoint ${item.body.ordinal}`}</summary>
-      {expanded && <HistoricalRecording threadId={item.thread_id} accountId={accountId} runId={item.body.run_id} ordinal={item.body.ordinal} onOpenReference={onOpenReference} />}
+      {expanded && <HistoricalRecording threadId={item.thread_id} accountId={accountId} runId={item.body.run_id} ordinal={item.body.ordinal} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
     </details> : <details><summary>{item.type === "accepted" ? "Accepted evidence" : item.type === "draft" ? "Recorded draft" : "Recorded details"}</summary><pre>{JSON.stringify(item.body, null, 2)}</pre></details>}
   </article>;
 }
@@ -39,6 +40,7 @@ export interface ThreadChatProps {
   threadId: string; onOpenReference: (reference: ArtifactRef | DocumentRef) => void;
   onOpenPipeline: (threadId: string, runId?: string) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
   resultReference?: ArtifactRef;
+  onOpenOntology?: (pin: OntologyPin) => void;
   onCandidateReady?: (candidate: ReleasePreparation) => void;
   onReleased?: (release: ExtractionRelease) => void;
 }
@@ -46,11 +48,11 @@ export interface ThreadChatProps {
 export default function ThreadChat(props: ThreadChatProps) {
   const { account } = useAuth();
   if (!account) return <p>Sign in to view this thread.</p>;
-  if (props.resultReference) return <ExactResultView key={JSON.stringify(props.resultReference)} reference={props.resultReference} accountId={account.id} onOpenReference={props.onOpenReference} onOpenPipeline={props.onOpenPipeline} />;
+  if (props.resultReference) return <ExactResultView key={JSON.stringify(props.resultReference)} reference={props.resultReference} accountId={account.id} onOpenReference={props.onOpenReference} onOpenPipeline={props.onOpenPipeline} onOpenOntology={props.onOpenOntology} />;
   return <LiveThreadChat {...props} />;
 }
 
-function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread, onCandidateReady, onReleased }: ThreadChatProps) {
+function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread, onCandidateReady, onReleased, onOpenOntology }: ThreadChatProps) {
   const { account } = useAuth();
   const state = useThreadChat(threadId, account?.id);
   if (!account) return <p>Sign in to view this thread.</p>;
@@ -74,16 +76,16 @@ function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision,
       {node.output && <ReferenceChip reference={node.output} onOpen={onOpenReference} />}
     </li>)}</ol></section>}
     <section aria-label="Event history">
-      {uniqueItems.map(item => <HistoryItem key={item.item_id} item={item} accountId={account.id} ownerId={thread.owner_id} onOpenReference={onOpenReference} />)}
+      {uniqueItems.map(item => <HistoryItem key={item.item_id} item={item} accountId={account.id} ownerId={thread.owner_id} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />)}
       {state.events.isPending && <p>Loading event history…</p>}
       {state.events.error && <p role="alert">{state.events.error.message}</p>}
       {state.events.hasNextPage && <AppButton disabled={state.events.isFetchingNextPage} onClick={() => void state.events.fetchNextPage()}>Load more recorded events</AppButton>}
     </section>
-    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
+    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
     {state.recording.data && <ThreadPublicationWorkflow key={`publication-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`} thread={thread} recording={state.recording.data} accountId={account.id}
       onOpenReference={onOpenReference} onCandidateReady={onCandidateReady} onReleased={onReleased} />}
     {state.recording.data && <ThreadModelComparison key={`comparison-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`}
-      thread={thread} recording={state.recording.data} accountId={account.id} onOpenReference={onOpenReference} />}
+      thread={thread} recording={state.recording.data} accountId={account.id} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
     {pending && step && <PendingHumanInput key={`${thread.prepared?.run_id}-${pending.id}`} thread={thread} node={pending} step={step} accountId={account.id} target={target} source={targetSource}
       onRefresh={state.refresh} onSaved={async () => { await state.refresh(); onDecision?.(); }} />}
     {thread.status === "paused" && !pending && <p>{state.nodes.data?.reason ?? "This run is paused. Open the pipeline for its recorded state."}</p>}

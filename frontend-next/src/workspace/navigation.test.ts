@@ -53,3 +53,12 @@ test("an ontology term link retains the release closure while the other pane sta
   expect(selected.left).toEqual(left);
   expect(restoredPane(storedPane(selected.right))?.target).toEqual(target);
 });
+
+test("candidate ontology links retain the original result on URL and preference restoration", () => {
+  const reference = { kind: "model", producer_id: "model", sha256: "a".repeat(64),
+    origin: { thread_id: "original-thread", attempt_id: "old-run", item_id: "item", stage_id: "model", sha256: "a".repeat(64) } };
+  const target = { view: "ontology" as const, release_sha256: "b".repeat(64), term_iri: "urn:Person", result_reference: reference };
+  const selected = parseWorkspaceSearch({ right: { view: "ontology", target, pinned: true } });
+  expect(selected.right?.target).toEqual(target);
+  expect(restoredPane(storedPane(selected.right))?.target).toEqual(target);
+});

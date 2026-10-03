@@ -1,40 +1,23 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import type { components } from "../api/schema.generated";
-import { api, requireData } from "../api/client";
 import { useUiTranslation } from "../i18n/useUiTranslation";
-import { sameResultReference } from "../threads/exactResult";
-import OntologyViewer from "./viewer/OntologyViewer";
-import type { OntologyDisplayMode, OntologyViewerPane } from "./viewer/types";
 import { OntologyMatchReview } from "./review/OntologyReviewPanel";
+import { useModelReview } from "./useModelReview";
+import CandidateOntology from "./CandidateOntology";
 
 type ArtifactRef = components["schemas"]["ArtifactRef"];
 type Ready = components["schemas"]["ModelReviewReady"];
-type Graph = Ready["graph"];
 
 export interface ModelReviewProps {
   reference: ArtifactRef;
   accountId: string;
   comparison?: ArtifactRef;
+  onOpenOntology?: (pin: components["schemas"]["OntologyPin"]) => void;
 }
 
 /** Exact read projection; human edits and decisions stay with the run controls. */
-export default function ModelReview({ reference, accountId, comparison }: ModelReviewProps) {
+export default function ModelReview({ reference, accountId, comparison, onOpenOntology }: ModelReviewProps) {
   const { t } = useUiTranslation();
-  const review = useQuery({
-    queryKey: ["model-review", accountId, reference, comparison ?? null],
-    enabled: reference.kind === "model",
-    queryFn: async ({ signal }) => {
-      const data = requireData(await api.POST("/api/results/model-review", {
-        body: { reference, ...(comparison ? { comparison } : {}) }, signal,
-      }));
-      if (!sameResultReference(data.reference, reference)
-        || (comparison ? !data.comparison || !sameResultReference(data.comparison.reference, comparison) : data.comparison !== null)) {
-        throw new Error(t("modelReview.identityError"));
-      }
-      return data;
-    },
-  });
+  const review = useModelReview(reference, accountId, comparison);
   if (reference.kind !== "model") return null;
   const data = review.data;
   return <section aria-label={t("modelReview.title")} className="space-y-4">
@@ -48,7 +31,7 @@ export default function ModelReview({ reference, accountId, comparison }: ModelR
       {data.check_evidence && <Code title={t("modelReview.checkEvidence")} value={JSON.stringify(data.check_evidence, null, 2)} />}
       {data.status === "unavailable"
         ? <><p role="status">{t(`modelReview.unavailable.${data.reason}`)}</p><Proposal proposal={data.proposal} /></>
-        : <ReadyReview key={JSON.stringify(data.reference)} data={data} />}
+        : <ReadyReview key={JSON.stringify(data.reference)} data={data} onOpenOntology={onOpenOntology} />}
       {data.comparison && <section aria-label={t("modelReview.comparison")}>
         <h4>{t(data.comparison.authority === "accepted_result" ? "modelReview.acceptedComparison" : "modelReview.draftComparison")}</h4>
         <p className="break-all">{data.comparison.reference.sha256}</p>
@@ -60,12 +43,12 @@ export default function ModelReview({ reference, accountId, comparison }: ModelR
   </section>;
 }
 
-function ReadyReview({ data }: { data: Ready }) {
+function ReadyReview({ data, onOpenOntology }: { data: Ready; onOpenOntology?: ModelReviewProps["onOpenOntology"] }) {
   const { t } = useUiTranslation();
   return <>
     <p className="break-all">{t("modelReview.snapshot", { hash: data.snapshot.closure_sha256 })}</p>
     <p>{t("modelReview.target", { path: data.target_module_path })}</p>
-    <GraphReview graph={data.graph} reference={data.reference} />
+    <CandidateOntology graph={data.graph} reference={data.reference} snapshot={data.snapshot} onOpenOntology={onOpenOntology} />
     <section aria-label={t("modelReview.files")}>
       <h4>{t("modelReview.files")}</h4>
       {data.files.map(file => <details key={`${file.kind}:${file.path}`}>
@@ -94,19 +77,6 @@ function ReadyReview({ data }: { data: Ready }) {
     <OntologyMatchReview rows={data.rows} t={t} />
     <Proposal proposal={data.proposal} />
   </>;
-}
-
-function GraphReview({ graph, reference }: { graph: Graph; reference: ArtifactRef }) {
-  const { t } = useUiTranslation();
-  const [displayMode, setDisplayMode] = useState<OntologyDisplayMode>("structured");
-  const [entityType, setEntityType] = useState<OntologyViewerPane>("classes");
-  const [selected, setSelected] = useState<string | null>(null);
-  return <OntologyViewer model={{ entitiesByType: graph.entities }} rawTtl={graph.content}
-    warnings={graph.warnings} title={t("modelReview.candidate")}
-    sourceLabel={t("modelReview.candidateSource", { hash: graph.sha256 })}
-    displayMode={displayMode} entityType={entityType} selectedEntityIri={selected}
-    storageScope={`model-review:${JSON.stringify(reference)}`} onDisplayModeChange={setDisplayMode}
-    onEntityTypeChange={setEntityType} onSelectEntity={setSelected} t={t} />;
 }
 
 function Proposal({ proposal }: { proposal: components["schemas"]["ModelProposal"] }) {

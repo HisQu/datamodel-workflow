@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
-import type { ArtifactRef, Reference } from "./threadTypes";
+import type { ArtifactRef, OntologyPin, Reference } from "./threadTypes";
 import { exactCheckpoint, sameResultReference } from "./exactResult";
 import ResultView from "./ResultView";
 import { RecordedResults } from "./RecordedResults";
 import ReferenceChip from "./ReferenceChip";
 import AppButton from "../ui/AppButton";
 
-export default function ExactResultView({ reference, accountId, onOpenReference, onOpenPipeline }: {
+export default function ExactResultView({ reference, accountId, onOpenReference, onOpenPipeline, onOpenOntology }: {
   reference: ArtifactRef; accountId: string; onOpenReference: (reference: Reference) => void; onOpenPipeline: (threadId: string, runId?: string) => void;
+  onOpenOntology?: (pin: OntologyPin) => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const result = useQuery({
@@ -32,13 +33,13 @@ export default function ExactResultView({ reference, accountId, onOpenReference,
     {reference.origin && <AppButton onClick={() => onOpenPipeline(reference.origin!.thread_id, reference.origin!.attempt_id)}>Open recorded pipeline</AppButton>}
     {result.isPending && <p>Loading exact result…</p>}
     {result.error && <p role="alert">{result.error.message}</p>}
-    {result.data && <ResultView result={result.data} onOpenReference={onOpenReference} />}
+    {result.data && <ResultView result={result.data} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
     {reference.origin && <details onToggle={event => setShowHistory(event.currentTarget.open)}><summary>Recorded producer history</summary>
       {showHistory && history.isPending && <p>Loading exact producer history…</p>}
       {history.error && <p role="alert">{history.error.message}</p>}
       {history.data && <>
         {history.data.recording.prepared.documents.map(source => <ReferenceChip key={source.source_id} reference={source.document} onOpen={onOpenReference} />)}
-        <RecordedResults recording={history.data.recording} ordinal={history.data.checkpoint.ordinal} onOpenReference={onOpenReference} />
+        <RecordedResults recording={history.data.recording} ordinal={history.data.checkpoint.ordinal} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />
       </>}
     </details>}
   </section>;

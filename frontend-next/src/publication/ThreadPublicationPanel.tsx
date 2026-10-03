@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import type { PreparePublication, PublicationPreparation, PublicationReadiness, ReviewedCQ, ReviewedFixtureCQ, RecipeThread, ArtifactRef, PublishPublication, PublicationReceipt } from "./types";
 import AppButton from "../ui/AppButton";
@@ -49,6 +49,7 @@ import { publicationIdentity } from "./publicationIdentity";
 
 export default function ThreadPublicationPanel({ thread, modelReference, shapeReviewText, onReadiness, onPrepare, onPublish, onPublished }: Props) {
   const { t } = useUiTranslation();
+  const versionId = `${useId()}-publication-version`;
   const [open, setOpen] = useState(false);
   const [readiness, setReadiness] = useState<PublicationReadiness | null>(null);
   const [answers, setAnswers] = useState<Record<string, AskDecision>>({});
@@ -262,8 +263,8 @@ export default function ThreadPublicationPanel({ thread, modelReference, shapeRe
       <label><input type="checkbox" checked={acknowledged} disabled={!ownedSourceOpened}
         onChange={event => setAcknowledged(event.target.checked)} />
         {t("threads.acknowledgePublication")}</label>
-      <label className={FORM_LABEL_CLASS} htmlFor="threads-publication-version">{t("threads.publicationVersion")}</label>
-      <input id="threads-publication-version" className={FORM_CONTROL_CLASS} placeholder="1.0.0" value={version}
+      <label className={FORM_LABEL_CLASS} htmlFor={versionId}>{t("threads.publicationVersion")}</label>
+      <input id={versionId} className={FORM_CONTROL_CLASS} placeholder="1.0.0" value={version}
         onChange={event => { setVersion(event.target.value); setAcknowledged(false); }} />
       <AppButton variant="primary" onClick={() => void publish()} disabled={busy || !acknowledged || exactPreparation.report.blocking ||
         !/^\d+\.\d+\.\d+$/.test(version)}>{t("threads.publish")}</AppButton>

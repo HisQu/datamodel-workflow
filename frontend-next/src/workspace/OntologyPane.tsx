@@ -4,10 +4,33 @@ import { api, requireData } from "../api/client";
 import OntologyViewer from "../ontology/viewer/OntologyViewer";
 import type { OntologyDisplayMode, OntologyViewerPane } from "../ontology/viewer/types";
 import { useUiTranslation } from "../i18n/useUiTranslation";
+import { useAuth } from "../auth";
+import type { ArtifactRef } from "../threads/threadTypes";
+import CandidateOntology from "../ontology/CandidateOntology";
+import { useModelReview } from "../ontology/useModelReview";
 
-export default function OntologyPane({ projectId, closure, term, onTerm }: {
-  projectId: string; closure?: string; term?: string; onTerm: (iri: string) => void;
-}) {
+type Props = {
+  projectId: string; closure?: string; term?: string; reference?: ArtifactRef; onTerm: (iri: string) => void;
+};
+
+export default function OntologyPane(props: Props) {
+  return props.reference ? <CandidatePane {...props} reference={props.reference} /> : <BaselinePane {...props} />;
+}
+
+function CandidatePane({ reference, closure, term, onTerm }: Props & { reference: ArtifactRef }) {
+  const { account } = useAuth();
+  const { t } = useUiTranslation();
+  const preview = useModelReview(reference, account?.id ?? "");
+  if (reference.kind !== "model") return <p role="alert">{t("modelReview.identityError")}</p>;
+  if (preview.isPending) return <p>{t("common.loading")}</p>;
+  if (preview.error) return <p role="alert">{preview.error.message}</p>;
+  if (preview.data.status !== "ready") return <p role="alert">{t(`modelReview.unavailable.${preview.data.reason}`)}</p>;
+  if (closure && closure !== preview.data.snapshot.closure_sha256) return <p role="alert">{t("modelReview.identityError")}</p>;
+  return <CandidateOntology graph={preview.data.graph} reference={preview.data.reference}
+    snapshot={preview.data.snapshot} selectedIri={term} onSelect={onTerm} />;
+}
+
+function BaselinePane({ projectId, closure, term, onTerm }: Props) {
   const { t } = useUiTranslation();
   const [mode, setMode] = useState<OntologyDisplayMode>("structured");
   const [kind, setKind] = useState<OntologyViewerPane>("classes");
