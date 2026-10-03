@@ -68,6 +68,11 @@ class PublicThreadView(ThreadScope):
     continuation_incomplete: bool = False
     retry_at: datetime | None = None
     last_error: str | None = None
+    recipe_id: str | None = None
+    name: str | None = None
+    result_types: tuple[str, ...] = ()
+    read_revision: int | None = Field(default=None, ge=0)
+    unread: bool | None = None
 
     @field_validator("documents", mode="before")
     @classmethod

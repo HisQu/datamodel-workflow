@@ -354,7 +354,16 @@ async def run(
             raise IntegrityViolation("Result type has no check")
         return await codec.check(codec.decode(result), _live_sources(original, ports))
 
-    services = replace(ports.services, result_check=check_result)
+    def encode_result(target: StepResult, payload: dict[str, JsonValue]) -> StepResult:
+        codec = ports.registry.codec(target.reference.kind)
+        value = codec.schema.model_validate_json(json.dumps(payload))
+        return codec.encode(
+            target.reference.producer_id, value, StageReport(valid=False)
+        )
+
+    services = replace(
+        ports.services, result_check=check_result, result_encode=encode_result
+    )
     for ordinal, step in enumerate(prepared.steps[len(resume) :], len(resume)):
         spec = ports.registry.get(step.kind)
         bound = _inputs(step, results)

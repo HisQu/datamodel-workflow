@@ -1,6 +1,7 @@
 """Recipe defaults and explicit run overrides share preparation and preview."""
 
 from types import SimpleNamespace
+from dataclasses import replace
 
 import pytest
 from fastapi import FastAPI
@@ -11,6 +12,7 @@ from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.ontology_branches import BranchNotFoundError
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
+from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
@@ -23,12 +25,16 @@ from tests.pipeline.fixtures import Database, SCOPE, SOURCE, prepared, source_do
 @pytest.mark.parametrize(
     "override", [None, AutomationPolicy(), AutomationPolicy(human_steps=("annotate",))]
 )
-async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, override):
+@pytest.mark.parametrize("execution_policy", (None, "extraction"))
+async def test_single_and_batch_preview_resolve_identical_policy(
+    monkeypatch, override, execution_policy
+):
     baseline = await prepared(REGISTRY, name="annotation")
     authored = AutomationPolicy(automatic_acceptance=True, human_steps=("annotate",))
     recipe = baseline.recipe.model_copy(update={"automation": authored})
     contexts = baseline.steps[0].context
     received_intents = []
+    received_policies = []
     branches = []
 
     async def resolve_branch(branch):
@@ -40,6 +46,7 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
 
     async def context(*args, **kwargs):
         received_intents.append(kwargs["intent"])
+        received_policies.append(kwargs["validation_policy"])
 
         def provider(value):
             async def provide(request):
@@ -84,7 +91,15 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
         lambda reference, value: value,
     )
     runtime = PipelineRuntime.__new__(PipelineRuntime)
-    runtime.registry = REGISTRY
+    runtime.registry = StepRegistry(
+        {
+            **REGISTRY.specs,
+            "annotate": replace(
+                REGISTRY.get("annotate"), execution_policy=execution_policy
+            ),
+        },
+        REGISTRY.external_codecs,
+    )
     runtime.store = PipelineStore(Database())
     from datamodel_workflow.runtime.settings.application import ApplicationSettings
 
@@ -95,6 +110,19 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
             "feedback_limit": 0,
             "request_token_budget": 100000,
             "worker": {"run_timeout_seconds": 60},
+            "extraction": {
+                "prompt_source": {
+                    "repository": SOURCE.repository,
+                    "ref_type": "commit",
+                    "ref_name": SOURCE.commit_sha,
+                    "path": SOURCE.path,
+                },
+                "feedback_limit": 0,
+                "request_token_budget": 90000,
+                "max_output_tokens": 500,
+                "max_total_estimated_tokens": 91000,
+                "deadline_seconds": 45,
+            },
         }
     )
 
@@ -163,6 +191,10 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
         }
     )
     single = await runtime._prepare_for(thread, command)
+    policy = runtime.settings.workflow.extraction
+    assert received_policies[-1] == (policy.policy if execution_policy else None)
+    assert single.limits.request_token_budget == (90000 if execution_policy else 100000)
+    assert single.limits.deadline_seconds == (45 if execution_policy else 60)
     assert received_intents[-1] == "Reviewed correction\n\nLater instruction"
     assert single.steps[0].context["instruction"]["intent"] == received_intents[-1]
     await runtime._prepare_for(

@@ -155,4 +155,5 @@ SPEC = StepSpec(
     ResultCodec("extraction", ExtractionProposal, "urn:dmw:Extraction"),
     check,
     parse=parse,
+    execution_policy="extraction",
 )

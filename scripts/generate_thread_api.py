@@ -1,4 +1,4 @@
-"""Generate concrete thread HTTP contracts without starting the application."""
+"""Generate the mounted application's HTTP contracts without starting services."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path, PurePath
 from tempfile import TemporaryDirectory
-from typing import Never, cast
-from unittest.mock import patch
+from typing import Literal, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "frontend/src/threads/api.generated.ts"
+NEXT_OUTPUT = ROOT / "frontend-next/src/api/schema.generated.ts"
 # Match the existing isolated npm compiler execution, without changing CRA peers.
 GENERATOR = "openapi-typescript@7.13.0"
 COMPILER = "typescript@5.9.3"
@@ -53,8 +53,8 @@ def owner_source(source: PurePath | None, root: PurePath, module: str) -> str:
     return f"<external:{module}>"
 
 
-def mounted_endpoints() -> list[dict[str, object]]:
-    """Inspect the actual application mounts in an isolated, unstarted process."""
+def _inspect_application(mode: Literal["routes", "schema"]) -> object:
+    """Import once in an isolated process, preserving no application credentials."""
     code = """
 import inspect, json, os, sys
 from pathlib import Path
@@ -69,9 +69,17 @@ def deny_io(event, args):
 sys.addaudithook(deny_io)
 with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
     from datamodel_workflow.runtime.settings.application import ApplicationSettings
-    with patch('datamodel_workflow.runtime.settings.bootstrap.load_application_runtime', return_value=ApplicationSettings()):
+    settings = ApplicationSettings()
+    if sys.argv[2] == 'schema':
+        # Describe optional publication commands as well as the offline default.
+        # This fixture enables mounts only; no service is started or called.
+        settings = settings.model_copy(update={'workflow': settings.workflow.model_copy(update={'publication_repository': 'HisQu/schema'})})
+    with patch('datamodel_workflow.runtime.settings.bootstrap.load_application_runtime', return_value=settings):
         from datamodel_workflow.app import app
     from fastapi.routing import APIRoute, APIWebSocketRoute, iter_route_contexts
+    if sys.argv[2] == 'schema':
+        print(json.dumps(app.openapi(), sort_keys=True))
+        sys.exit(0)
     rows = []
     for context in iter_route_contexts(app.routes):
         route = context.original_route
@@ -87,7 +95,7 @@ with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
     print(json.dumps(sorted(rows, key=lambda row: (row['path'], row['method']))))
 """
     result = subprocess.run(
-        [sys.executable, "-c", code, str(ROOT)],
+        [sys.executable, "-c", code, str(ROOT), mode],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -96,10 +104,20 @@ with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
     )
     if result.returncode:
         raise RuntimeError(
-            f"Mounted-route inventory child failed (exit {result.returncode}):\n"
+            f"Application {mode} inspection failed (exit {result.returncode}):\n"
             f"{result.stderr.strip()}"
         )
-    return cast(list[dict[str, object]], json.loads(result.stdout))
+    return json.loads(result.stdout)
+
+
+def mounted_endpoints() -> list[dict[str, object]]:
+    """Inspect actual mounts rather than duplicating the composition root."""
+    return cast(list[dict[str, object]], _inspect_application("routes"))
+
+
+def application_schema() -> dict[str, object]:
+    """Export every mounted API, without startup, credentials or network access."""
+    return cast(dict[str, object], _inspect_application("schema"))
 
 
 def _path(value: str) -> str:
@@ -383,7 +401,11 @@ def route_inventory(
     ):
         for file in sorted((root / directory).rglob("*.py")):
             references.extend(_python_references(file, root, kind))
-    for file in sorted((root / "frontend/src").rglob("*")):
+    for file in sorted(
+        file
+        for directory in ("frontend/src", "frontend-next/src")
+        for file in (root / directory).rglob("*")
+    ):
         if (
             file.suffix not in {".ts", ".tsx"}
             or ".generated." in file.name
@@ -458,113 +480,6 @@ def route_inventory(
     }
 
 
-async def unavailable(*args: object, **kwargs: object) -> Never:
-    raise AssertionError("Schema generation must not execute application services")
-
-
-def unavailable_sync(*args: object, **kwargs: object) -> Never:
-    raise AssertionError("Schema generation must not execute application services")
-
-
-class UnavailableGit:
-    head = commit = advance = tag = create_tag = staticmethod(unavailable_sync)
-
-
-def thread_schema() -> dict[str, object]:
-    # Vendor imports otherwise discover .env files. Schema defaults and metadata
-    # must not depend on local application settings or credentials.
-    with patch.dict(os.environ, isolated_environment(os.environ), clear=True):
-        sys.path.insert(0, str(ROOT / "src"))
-        from fastapi import FastAPI, Response
-        from fastapi.routing import APIRoute
-        from datamodel_workflow.routes.pipeline import create_pipeline_router
-        from datamodel_workflow.routes.recipe_editor import create_recipe_editor_router
-        from datamodel_workflow.routes.cq_capture import create_cq_capture_router
-        from datamodel_workflow.routes.researchspace import create_researchspace_router
-        from datamodel_workflow.routes.result_grants import create_result_grants_router
-        from datamodel_workflow.routes.project_settings import (
-            create_project_settings_router,
-        )
-        from datamodel_workflow.http_transport.auth_dependencies import get_current_user
-        from datamodel_workflow.projects.config import ProjectConfig
-        from datamodel_workflow.routes.thread_batches import create_batch_router
-        from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
-        from datamodel_workflow.routes.thread_publishing import PublicationTarget
-        from datamodel_workflow.routes.threads import create_thread_router
-
-        app = FastAPI(title="Thread API", version="1")
-        app.include_router(
-            create_thread_router(
-                project_id="schema",
-                service_factory=unavailable,
-                check_branch=unavailable,
-                publication=PublicationTarget(
-                    repository="schema",
-                    git=UnavailableGit(),
-                    operations_factory=unavailable_sync,
-                ),
-                export_service_factory=unavailable,
-            )
-        )
-        app.include_router(
-            create_batch_router(
-                project_id="schema",
-                service_factory=unavailable,
-                check_branch=unavailable,
-            )
-        )
-        app.include_router(
-            create_pipeline_router(
-                service_factory=unavailable,
-                scope=thread_scope_dependency(project_id="schema"),
-            )
-        )
-        app.include_router(
-            create_recipe_editor_router(
-                service_factory=unavailable,
-                layout_factory=unavailable,
-                scope=thread_scope_dependency(project_id="schema"),
-            )
-        )
-        app.include_router(
-            create_cq_capture_router(project_id="schema", service_factory=unavailable)
-        )
-        app.include_router(
-            create_researchspace_router(
-                projects={"schema": ProjectConfig(project_id="schema")},
-                exports=unavailable,
-            )
-        )
-        app.include_router(
-            create_result_grants_router(
-                service_factory=unavailable,
-                scope=thread_scope_dependency(project_id="schema"),
-            )
-        )
-        app.include_router(
-            create_project_settings_router(
-                service_factory=unavailable, authenticated=get_current_user
-            )
-        )
-        for route in app.routes:
-            if isinstance(route, APIRoute) and route.response_model is None:
-                if route.response_class is not Response:
-                    raise AssertionError(
-                        f"Missing concrete response model: {route.path}"
-                    )
-                binary = (
-                    route.responses.get(200, {})
-                    .get("content", {})
-                    .get("application/zip", {})
-                    .get("schema")
-                )
-                if binary != {"type": "string", "format": "binary"}:
-                    raise AssertionError(
-                        f"Missing binary response contract: {route.path}"
-                    )
-        return app.openapi()
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -585,7 +500,9 @@ def main() -> int:
     with TemporaryDirectory(prefix="dmw-thread-api-") as temporary:
         schema = Path(temporary) / "schema.json"
         generated = Path(temporary) / "api.generated.ts"
-        schema.write_text(json.dumps(thread_schema(), sort_keys=True), encoding="utf-8")
+        schema.write_text(
+            json.dumps(application_schema(), sort_keys=True), encoding="utf-8"
+        )
         subprocess.run(
             [
                 npm,
@@ -606,17 +523,23 @@ def main() -> int:
             check=True,
         )
         content = generated.read_text(encoding="utf-8")
+    outputs = (OUTPUT, NEXT_OUTPUT) if NEXT_OUTPUT.parent.parent.exists() else (OUTPUT,)
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
+        if any(
+            not output.exists() or output.read_text(encoding="utf-8") != content
+            for output in outputs
+        ):
             print(
-                "Thread API types drifted; run python scripts/generate_thread_api.py",
+                "Application API types drifted; run python scripts/generate_thread_api.py",
                 file=sys.stderr,
             )
             return 1
-        print("Thread API types match mounted FastAPI contracts")
+        print("Application API types match mounted FastAPI contracts")
     else:
-        OUTPUT.write_text(content, encoding="utf-8")
-        print(f"Generated {OUTPUT.relative_to(ROOT)}")
+        for output in outputs:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(content, encoding="utf-8")
+            print(f"Generated {output.relative_to(ROOT)}")
     return 0
 
 

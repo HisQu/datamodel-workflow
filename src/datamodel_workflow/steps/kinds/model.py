@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from pydantic import BaseModel
+from datamodel_workflow.knowledge.examples import format_model_example
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.validation.check_outcome import CheckEvidence, CheckOutcome
@@ -120,7 +121,12 @@ SPEC = StepSpec(
         "prior_model": InputPort(("model",)),
     },
     ("sources", "ontology", "policy", "instruction", "examples", "guidelines"),
-    ResultCodec("model", ModelProposal, "urn:dmw:Model"),
+    ResultCodec(
+        "model",
+        ModelProposal,
+        "urn:dmw:Model",
+        example_formatter=format_model_example,
+    ),
     check,
     parse=parse,
     binding_check=binding_check,

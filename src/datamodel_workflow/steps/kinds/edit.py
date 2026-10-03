@@ -1,7 +1,7 @@
 """Edits remain immutable new results and run the result type's own checker."""
 
-from pydantic import BaseModel
-from datamodel_workflow.core.errors import IntegrityViolation
+from pydantic import BaseModel, ValidationError
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
@@ -10,13 +10,20 @@ from datamodel_workflow.steps.kinds.human import (
     EditedResult,
     RESULT_TYPES,
     human,
-    parse_human_payload,
 )
 
 
 async def produce(frame: StepFrame) -> BaseModel:
     request = human(frame)
-    result = parse_human_payload(frame, StepResult)
+    if frame.services.result_encode is None:
+        raise IntegrityViolation("editing requires the result type encoder")
+    try:
+        result = frame.services.result_encode(frame.inputs["target"], request.payload)
+    except ValidationError:
+        raise InvalidRequest(
+            "Human action payload does not match its declared result",
+            code="pipeline.human_payload",
+        ) from None
     return EditedResult(
         target=frame.inputs["target"].reference,
         result=result,

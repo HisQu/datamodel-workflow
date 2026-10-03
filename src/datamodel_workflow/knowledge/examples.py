@@ -19,19 +19,14 @@ from datamodel_workflow.core.text_references import TextSha256
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.limits import MAX_ACCEPTED_EXAMPLES
 
-ExampleTask = Literal["annotation", "datamodel", "cq"]
-EXAMPLE_TASKS: tuple[ExampleTask, ...] = ("annotation", "datamodel", "cq")
-EXAMPLE_RESULT_TYPES: dict[ExampleTask, str] = {
-    "annotation": "annotations",
-    "datamodel": "model",
-    "cq": "cqs",
-}
+ExampleResultType = Literal["annotations", "model", "cqs"]
+EXAMPLE_TYPES: tuple[ExampleResultType, ...] = ("annotations", "model", "cqs")
 
 
 class ExampleSlot(FrozenModel):
     """Accepted, similarity-ranked examples under the selected run's exact revisions."""
 
-    result_type: Literal["annotations", "model", "cqs"]
+    result_type: ExampleResultType
     ontology_revision: Literal["run"] | TextSha256 = "run"
     guideline_revision: Literal["run"] | TextSha256 = "run"
     max_count: int = Field(ge=0, le=MAX_ACCEPTED_EXAMPLES)
@@ -70,11 +65,11 @@ class AcceptedResultRevision(BaseModel):
 
 
 class AcceptedExampleGroup(BaseModel):
-    """One task's accepted examples, selection receipt and frozen output bytes."""
+    """One result type's accepted examples and frozen selection receipt."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    task: ExampleTask
+    result_type: ExampleResultType
     examples: tuple[Example, ...] = Field(max_length=MAX_ACCEPTED_EXAMPLES)
     requested_count: int | None = Field(default=None, ge=0, le=MAX_ACCEPTED_EXAMPLES)
     selection_reason: str = Field(min_length=1, max_length=500)
@@ -96,7 +91,7 @@ class AcceptedExampleGroup(BaseModel):
             self.requested_count is not None
             and len(self.examples) > self.requested_count
         ):
-            raise ValueError("accepted examples exceed the requested task count")
+            raise ValueError("accepted examples exceed the requested count")
         return self
 
 
@@ -192,15 +187,4 @@ def format_cq_example(index: int, example: Example) -> str:
         f"[SOURCE TEXT]\n{example.source_text}\n\n"
         f"[REVIEWED PROPOSED QUESTIONS]\n{json.dumps(dict(example.accepted_output), ensure_ascii=False)}\n"
         f"--- END CQ EXAMPLE {index} ---"
-    )
-
-
-def format_example(task: ExampleTask, index: int, example: Example) -> str:
-    """One public-content renderer for frozen markers and preparation validation."""
-    if task == "annotation":
-        from datamodel_workflow.annotation.parsing import format_annotation_example
-
-        return format_annotation_example(index, example)
-    return {"datamodel": format_model_example, "cq": format_cq_example}[task](
-        index, example
     )

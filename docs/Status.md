@@ -4,6 +4,23 @@
 
 ## Where the core stands
 
+- **Frontend design foundation and backend MVP: ready for independent re-check.**
+  The binding `docs/design/` brief is merged. Neutral document reads expose exact
+  source versions and accepted results by type; node progress and graph input nodes
+  share frozen run references. The inbox has scoped text/recipe/result filters,
+  per-user ordering, unread revisions and revisioned workspace preferences. Project
+  configuration supplies corpus display words. Human edits submit authored content
+  through the registry's existing codecs and checker; the server records identity,
+  validation and provenance. Configured/personal starter recipes retain their source.
+  Canonical batch routes share existing handlers while old callers remain.
+  The new React shell and ported viewers compile and pass their tests, but exact-link
+  integration and designer journeys J1/J2 are still being checked in the fictional
+  demo. This is not evidence of a completed frontend MVP or real-model quality.
+  Current local verification: 2,216 offline tests, 185 disposable-Mongo tests,
+  132 Connect tests, 385 existing-frontend tests and 91 new-frontend tests pass.
+  Strict types, lint, formatting, architecture/complexity guards, generated API
+  checks and builds pass. The sandbox lease test passes locally after replacing a
+  scheduler-sensitive burst with paired contention waves; cloud re-check remains.
 - **One pipeline (M1-M3).** Recipes share preparation, execution, checkpoints, human steps, acceptance and symbolic provenance. Scripted tests cover NER & OPA on one document and a batch of three, review/resume without repeating calls, and released extraction. The old workflow-family middle is deleted.
 - **Designer baseline.** The isolated fictional demo, activated login and seven API/worker states are ready for independent re-check. GTA is pinned to `c7667e1`; its factory owns API transport and shared limiting, with DMW metering/access wrappers.
 - **Maintainability remains open.** Johannes reauthorized Part C continuation. The broader size, root-module and under-9,000 runtime targets remain unmet; current measurements and per-commit deletions are in the PR. Shared strict JSON decoding and immutable-byte reads replace duplicate implementations; no coverage was cut to manufacture savings.

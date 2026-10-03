@@ -60,6 +60,10 @@ class StarterComponent(BaseModel):
 
 class PromptStarter(BaseModel):
     id: str
+    recipe_id: str
+    name: str
+    source: PromptSource
+    result_types: tuple[str, ...]
     display_name: str
     description: str
     last_changed_at: str | None

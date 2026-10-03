@@ -22,12 +22,11 @@ from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.knowledge.examples import (
-    EXAMPLE_TASKS,
-    EXAMPLE_RESULT_TYPES,
+    EXAMPLE_TYPES,
     AcceptedExampleGroup,
     AcceptedResultRevision,
     Example,
-    ExampleTask,
+    ExampleResultType,
     document_vector_id,
 )
 from datamodel_workflow.generation.prompts import placeholders
@@ -58,10 +57,12 @@ def _cq_output(result: StepResult, source: Any) -> dict[str, Any]:
     return dict(result.payload)
 
 
-_EXAMPLE_OUTPUTS: dict[ExampleTask, Callable[[StepResult, Any], dict[str, Any]]] = {
-    "annotation": _annotation_output,
-    "datamodel": _model_output,
-    "cq": _cq_output,
+_EXAMPLE_OUTPUTS: dict[
+    ExampleResultType, Callable[[StepResult, Any], dict[str, Any]]
+] = {
+    "annotations": _annotation_output,
+    "model": _model_output,
+    "cqs": _cq_output,
 }
 
 
@@ -85,11 +86,15 @@ def _requested_counts(
         for marker, count in placeholders(message.template):
             if marker != "examples" and not marker.startswith("examples."):
                 continue
-            name = "annotation" if marker == "examples" else marker[9:]
+            name = (
+                REGISTRY.get(request.step.kind).output.name
+                if marker == "examples"
+                else marker[9:]
+            )
             rule = request.step.example_slots.get(name)
-            if name not in EXAMPLE_TASKS and rule is None:
+            if name not in EXAMPLE_TYPES and rule is None:
                 raise InvalidRequest(
-                    "Unknown example result family", code="pipeline.example_type"
+                    "Unknown example result type", code="pipeline.example_type"
                 )
             requested = (
                 (rule.max_count if rule else default) if count is None else count
@@ -233,14 +238,14 @@ class _Selection:
 
     async def example(
         self,
-        task: ExampleTask,
+        result_type: ExampleResultType,
         reference: DocumentRef,
         row: Any,
         evidence: tuple[DocumentRef, ...],
         sections: tuple[str, ...],
         score: float,
     ) -> Example:
-        result_type, project = EXAMPLE_RESULT_TYPES[task], _EXAMPLE_OUTPUTS[task]
+        project = _EXAMPLE_OUTPUTS[result_type]
         content = await self.blobs.get_blob(row["payload_sha256"])
         if content is None:
             raise IntegrityViolation("Accepted example bytes are missing")
@@ -270,7 +275,10 @@ class _Selection:
         )
 
     async def group(
-        self, task: ExampleTask, count: int, guideline_revision: str | None = None
+        self,
+        result_type: ExampleResultType,
+        count: int,
+        guideline_revision: str | None = None,
     ) -> AcceptedExampleGroup:
         examples: list[Example] = []
         warnings: tuple[str, ...] = ()
@@ -280,7 +288,7 @@ class _Selection:
             reason = "missing_index"
         else:
             by_reference, current = await self.candidates(
-                EXAMPLE_RESULT_TYPES[task], guideline_revision
+                result_type, guideline_revision
             )
             # Only current results whose evidence the owner can still read compete.
             visible = set(
@@ -308,7 +316,7 @@ class _Selection:
                 row, evidence = by_reference[reference]
                 examples.append(
                     await self.example(
-                        task,
+                        result_type,
                         reference,
                         row,
                         evidence,
@@ -324,7 +332,7 @@ class _Selection:
                 else ", ".join(reasons) or "no_ranked_accepted_examples"
             )
         return AcceptedExampleGroup(
-            task=task,
+            result_type=result_type,
             examples=tuple(examples),
             requested_count=count,
             selection_reason=reason,
@@ -337,16 +345,15 @@ async def _groups(
 ) -> list[JsonValue]:
     """Equivalent selectors share candidate retrieval, ranking and frozen bytes."""
     selectors = {}
-    maxima: dict[tuple[ExampleTask, str | None], int] = {}
+    maxima: dict[tuple[ExampleResultType, str | None], int] = {}
     for alias, count in counts.items():
         rule = selection.request.step.example_slots.get(alias)
-        task = next(
-            task
-            for task, kind in EXAMPLE_RESULT_TYPES.items()
-            if (rule is not None and rule.result_type == kind)
-            or (rule is None and alias == task)
-        )
-        key = (task, pins.get(alias))
+        result_type = rule.result_type if rule is not None else alias
+        if result_type not in EXAMPLE_TYPES:
+            raise InvalidRequest(
+                "Unknown example result type", code="pipeline.example_type"
+            )
+        key = (result_type, pins.get(alias))
         selectors[alias] = key
         maxima[key] = max(maxima.get(key, 0), count)
     selected = {
@@ -385,8 +392,8 @@ async def load_example_context(
 ) -> JsonValue:
     counts = _requested_counts(settings, request, context_choice)
     pins = _resolved_slots(request, guidelines)
-    if counts.get("annotation", 0) and "annotation" not in pins:
-        pins["annotation"] = _require_guideline_revision(guidelines)
+    if counts.get("annotations", 0) and "annotations" not in pins:
+        pins["annotations"] = _require_guideline_revision(guidelines)
     if not counts:
         return {"groups": []}
     from MongoDBAPI.database_connector import get_db

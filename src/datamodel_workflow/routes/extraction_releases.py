@@ -70,6 +70,7 @@ class ExtractionReleaseView(PublicReference):
     authority: Literal["released"]
     release_authorized: Literal[True]
     release: ExtractionReleaseRef
+    result_reference: ArtifactRef
     review: ScientificReview | None = None
     approved_at: datetime | None = None
     cqs: list[CQReviewQuestion] | None = None
@@ -165,6 +166,7 @@ def create_extraction_release_router(
                     authority="released",
                     release_authorized=True,
                     release=release_reference(existing),
+                    result_reference=service.result_reference(existing),
                 )
             prepared = await service.prepare_release(
                 owner, body.publication_operation_id, body.branch
@@ -191,6 +193,7 @@ def create_extraction_release_router(
                 authority="released",
                 release_authorized=True,
                 release=release_reference(release),
+                result_reference=service.result_reference(release),
             )
 
     @router.get(
@@ -209,6 +212,7 @@ def create_extraction_release_router(
                 authority="released",
                 release_authorized=True,
                 release=release_reference(release),
+                result_reference=service.result_reference(release),
                 review=release.review,
                 approved_at=release.approved_at,
                 cqs=cq_review_questions(release.candidate.contract.cqs),

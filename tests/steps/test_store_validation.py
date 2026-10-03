@@ -195,12 +195,8 @@ async def test_edit_rechecks_model_with_same_selected_service(monkeypatch):
         }
     )
     value = await prepared(REGISTRY, recipe=recipe)
-    edited = REGISTRY.codec("model").encode(
-        "edit",
-        ModelProposal.model_validate_json(json.dumps(model_response())).model_copy(
-            update={"summary": "Reviewed wording"}
-        ),
-        StageReport(valid=True),
+    edited = ModelProposal.model_validate_json(json.dumps(model_response())).model_copy(
+        update={"summary": "Reviewed wording"}
     )
 
     async def save(_checkpoint):
@@ -228,6 +224,14 @@ async def test_edit_rechecks_model_with_same_selected_service(monkeypatch):
     assert result.status == "invalid"
     assert result.checkpoints[-1].step_id == "edit"
     assert not result.checkpoints[-1].report.valid
+    assert result.checkpoints[-1].result.report == result.checkpoints[-1].report
+    assert result.checkpoints[-1].result.reference.producer_id == "edit"
+    assert result.checkpoints[-1].check_evidence is not None
+    assert (
+        result.checkpoints[-1].result.check_evidence
+        == result.checkpoints[-1].check_evidence
+    )
+    assert result.checkpoints[-1].check_evidence.dataset_report is not None
     assert any(
         issue.code == "contract_check_failed"
         for issue in result.checkpoints[-1].report.issues

@@ -7,7 +7,15 @@ from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.routes.prompts import create_prompt_router
 
 
-def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reader=None):
+def app_with_git(
+    reader,
+    writer,
+    *,
+    write_branch="main",
+    lister=None,
+    date_reader=None,
+    installed_sources=(),
+):
     app = FastAPI()
 
     async def authorized(x_test_owner: str = Header(default="alice")):
@@ -29,6 +37,7 @@ def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reade
                 "prompts/modelling.yaml",
             ),
             write_branch=write_branch,
+            installed_sources=installed_sources,
             reader=reader,
             writer=writer,
             **({"lister": lister} if lister is not None else {}),

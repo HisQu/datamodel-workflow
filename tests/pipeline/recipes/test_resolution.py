@@ -1,6 +1,7 @@
 """Recipe contracts reject invalid bindings before execution and preserve text."""
 
 import pytest
+from dataclasses import replace
 from pydantic import BaseModel
 
 from datamodel_workflow.core.errors import InvalidRequest
@@ -63,6 +64,34 @@ def registry():
             ),
         }
     )
+
+
+def test_execution_policy_uses_step_metadata_and_rejects_conflicts(registry):
+    configured = StepRegistry(
+        {
+            **registry.specs,
+            "configured": replace(
+                registry.get("create"), kind="configured", execution_policy="first"
+            ),
+            "other": replace(
+                registry.get("create"), kind="other", execution_policy="second"
+            ),
+        }
+    )
+    assert configured.execution_policy(("create", "finish")) is None
+    assert (
+        configured.execution_policy(("create", "configured", "configured")) == "first"
+    )
+    with pytest.raises(InvalidRequest) as rejected:
+        configured.execution_policy(("configured", "other"))
+    assert rejected.value.code == "recipe.execution_policy_conflict"
+
+
+@pytest.mark.parametrize("kind", ("extract", "map"))
+def test_installed_extraction_producers_declare_same_policy(kind):
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
+
+    assert REGISTRY.execution_policy((kind, "verify_abox", "accept")) == "extraction"
 
 
 def test_recipe_resolves_shared_text_and_typed_order(source, registry):
@@ -394,14 +423,14 @@ def test_wildcard_input_accepts_arbitrary_registered_result(source):
     assert resolve(recipe, registry)[0].inputs == {"target": "external.saved"}
 
 
-def test_followups_freeze_context_and_preserve_exact_text():
+def test_followups_freeze_context_and_preserve_exact_text(registry):
     step = RecipeStep(
         id="create",
         kind="create",
         feedback=(PromptMessage(role="user", template="  {intent}\n{issues}  "),),
         finish=(PromptMessage(role="user", template=" {intent} "),),
     )
-    frozen = _freeze_messages(step, {"intent": "Use {source}"}, {})
+    frozen = _freeze_messages(step, {"intent": "Use {source}"}, {}, registry)
     prepared = PreparedStep(**frozen.model_dump(), context={})
     assert render_feedback(prepared, ())[0].content == "  Use {source}\n  "
     assert render_finish(prepared)[0].content == " Use {source} "
@@ -413,13 +442,16 @@ def test_only_authored_recipe_steps_are_loaded(source):
     assert rejected.value.code == "recipe.invalid_yaml"
 
 
-def test_counted_example_markers_select_exact_prefix(registry):
+@pytest.mark.parametrize("marker", ("{examples.reference:1}", "{examples:1}"))
+@pytest.mark.parametrize("formatter", ("installed", "custom", "missing"))
+def test_counted_example_markers_select_exact_prefix(registry, marker, formatter):
     from datamodel_workflow.core.text_references import document_reference
     from datamodel_workflow.knowledge.examples import (
         AcceptedExampleGroup,
         AcceptedResultRevision,
         Example,
     )
+    from datamodel_workflow.steps.kinds.installed import REGISTRY
 
     reference = document_reference(
         project_id="project",
@@ -448,17 +480,45 @@ def test_counted_example_markers_select_exact_prefix(registry):
         for label in ("First accepted", "Second accepted")
     )
     group = AcceptedExampleGroup(
-        task="datamodel", examples=examples, selection_reason="ranked"
+        result_type="model",
+        slot_id="reference",
+        examples=examples,
+        selection_reason="ranked",
     ).model_dump(mode="json")
     step = RecipeStep(
         id="create",
-        kind="create",
-        messages=(PromptMessage(role="user", template="{examples.datamodel:1}"),),
+        kind="model",
+        messages=(PromptMessage(role="user", template=marker),),
     )
-    frozen = _freeze_messages(step, {}, {"examples": {"groups": [group]}})
+    selected = REGISTRY
+    if formatter != "installed":
+        callback = (
+            (
+                lambda index, example: (
+                    f"Registered {index}: {example.accepted_output['explanation']}"
+                )
+            )
+            if formatter == "custom"
+            else None
+        )
+        selected = replace(
+            REGISTRY,
+            external_codecs={
+                **REGISTRY.external_codecs,
+                "model": replace(REGISTRY.codec("model"), example_formatter=callback),
+            },
+        )
+    if formatter == "missing":
+        with pytest.raises(InvalidRequest) as rejected:
+            _freeze_messages(step, {}, {"examples": {"groups": [group]}}, selected)
+        assert rejected.value.code == "recipe.example_formatter"
+        return
+    frozen = _freeze_messages(step, {}, {"examples": {"groups": [group]}}, selected)
     content = render(PreparedStep(**frozen.model_dump()), {})[0].content
     assert "First accepted" in content
     assert "Second accepted" not in content
+    if formatter == "custom":
+        assert content == "Registered 1: First accepted"
 
 
 def test_wildcard_external_type_is_checked_after_binding(source, registry):

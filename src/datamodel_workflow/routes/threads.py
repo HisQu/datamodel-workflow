@@ -8,7 +8,9 @@ from datamodel_workflow.connections.usage_policy import build_resource_scopes
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.core.reports import StageReport
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
+from datamodel_workflow.runtime.user_preferences import build_user_preferences_service
+from datamodel_workflow.threads.thread_queries import ThreadListQuery, ThreadSort
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES
 from datamodel_workflow.pipeline.models import PreparedRun
@@ -189,30 +191,60 @@ def create_thread_router(
 
     @router.get("", response_model=list[PublicThreadView])
     async def listing(
+        response: Response,
         branch: str | None = None,
-        task: str | None = None,
         document_id: str | None = None,
         recipe_id: str | None = None,
+        result_type: str | None = None,
+        search: str | None = None,
+        sort: ThreadSort | None = None,
         status: str | None = None,
         before: str | None = None,
+        cursor: str | None = None,
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadView]:
         with domain_errors(map_pipeline_error):
             service = await service_factory()
-            recipe = recipe_id or (BUILTIN_RECIPES.get(task) if task else None)
-            if task is not None and task not in BUILTIN_RECIPES:
-                raise InvalidRequest("Unknown task", code="thread.unknown_task")
-            rows = await service.store.list(
+            preference_service = build_user_preferences_service(
+                service.settings, service.store.database, service.store.thread_revisions
+            )
+            preferences = (await preference_service.read(owner)).preferences
+            selected_sort = sort or preferences.thread_sort
+            page = await service.store.list_page(
                 owner,
-                limit=limit,
-                branch=branch,
-                recipe_id=recipe,
-                document_id=document_id,
-                status=status,
+                ThreadListQuery(
+                    limit=limit,
+                    branch=branch,
+                    recipe_id=recipe_id,
+                    document_id=document_id,
+                    result_type=result_type,
+                    search=search,
+                    status=status,
+                    sort=selected_sort,
+                    manual_order=preferences.thread_order
+                    if selected_sort == "manual"
+                    else (),
+                ),
+                preferences=preferences,
+                policy=preference_service.policy,
+                cursor=cursor,
                 before=before,
             )
-            return [await public_view(service, row) for row in rows]
+            if page.next_cursor is not None:
+                response.headers["X-Next-Cursor"] = page.next_cursor
+            return [
+                (await public_view(service, entry.thread)).model_copy(
+                    update={
+                        "recipe_id": entry.thread.recipe_id,
+                        "name": entry.name,
+                        "result_types": entry.result_types,
+                        "read_revision": entry.read_revision,
+                        "unread": entry.unread,
+                    }
+                )
+                for entry in page.entries
+            ]
 
     async def prepare(
         thread_id: str, body: RunAnnotation | RunModel, owner: ThreadScope

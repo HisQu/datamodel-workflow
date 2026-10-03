@@ -77,7 +77,7 @@ async def test_index_gaps_remain_truthful_for_each_query(
 
     monkeypatch.setattr(fixture.value.ranker, "similar", similar)
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
-    group = await fixture.value.group("cq", 1)
+    group = await fixture.value.group("cqs", 1)
     assert bool(group.examples) == has_hit
     assert group.selection_reason == expected
     assert group.selection_warnings == tuple(
@@ -186,7 +186,7 @@ async def test_produced_accepted_annotations_keep_their_consumed_guideline(monke
     )
     fixture.value.request.snapshot = frozen.snapshot
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
-    group = await fixture.value.group("annotation", 2, guidelines.revision_sha256)
+    group = await fixture.value.group("annotations", 2, guidelines.revision_sha256)
     assert [example.document for example in group.examples] == [documents[0]]
     assert (
         group.examples[0].accepted.guideline_revision_sha256

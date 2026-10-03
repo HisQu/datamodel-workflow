@@ -44,6 +44,7 @@ class CheckpointBody(FrozenModel):
     ordinal: int
     item_id: str
     payload_sha256: str
+    result_type: str | None = None
 
 
 class HumanBody(FrozenModel):
@@ -192,6 +193,7 @@ class RecipeThread(ThreadScope):
     claim_token: str | None = None
     pending_step_id: str | None = None
     terminal_outcome: TerminalOutcome | None = None
+    result_types: tuple[str, ...] = ()
 
 
 def new_thread(
@@ -442,6 +444,11 @@ class PipelineWorker:
         async def checkpoint(value: Checkpoint) -> None:
             nonlocal current
             address = await self.store.blobs.put_blob(value.model_dump_json().encode())
+            result_type = (
+                ports.registry.codec(value.result.reference.kind).name
+                if value.result is not None
+                else None
+            )
             current = await self.store.append(
                 current,
                 CheckpointBody(
@@ -449,8 +456,19 @@ class PipelineWorker:
                     ordinal=value.ordinal,
                     item_id=f"{value.run_id}:{value.step_id}",
                     payload_sha256=address,
+                    result_type=result_type,
                 ),
                 actor_id=value.actor_id,
+                changes={
+                    "result_types": list(
+                        dict.fromkeys(
+                            (
+                                *current.result_types,
+                                *((result_type,) if result_type else ()),
+                            )
+                        )
+                    )
+                },
             )
 
         async def needs_input(error: RunNeedsInput) -> RunResult:

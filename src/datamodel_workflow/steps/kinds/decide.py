@@ -25,9 +25,10 @@ from datamodel_workflow.ontology_design.proposals import (
 )
 from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.steps.kinds.context import OntologyContext
+from datamodel_workflow.steps.kinds.cq import SPEC as CQ
 from datamodel_workflow.steps.kinds.human import CQDecision, human, parse_human_payload
 from datamodel_workflow.steps.models import StepFrame
-from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
+from datamodel_workflow.steps.registry import InputPort, StepSpec
 
 
 @dataclass(frozen=True)
@@ -270,7 +271,7 @@ SPEC = StepSpec(
     "human",
     {"target": InputPort(("cqs", "plan"))},
     ("ontology",),
-    ResultCodec("cqs", CQProposal, "urn:dmw:CQs"),
+    CQ.output,
     check,
     produce=produce,
     task_permission=Permission.RESULT_REVIEW,

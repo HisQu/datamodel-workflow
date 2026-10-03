@@ -4,13 +4,13 @@ import pytest
 from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
-from datamodel_workflow.steps.kinds import decide, edit, review
+from datamodel_workflow.steps.kinds import decide, review
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.steps.models import StepFrame, StepServices
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("module", [review, edit, decide])
+@pytest.mark.parametrize("module", [review, decide])
 async def test_human_payload_validation_has_stable_rule(module):
     target = StepResult(
         reference=artifact_ref("plan", "plan", {}),

@@ -182,9 +182,9 @@ sys.addaudithook(deny_effects)
 with patch.object(application_settings, 'get_jwt_settings', forbidden_jwt):
     from datamodel_workflow.runtime import authentication as auth
     from datamodel_workflow.http_transport import auth_routes, auth_dependencies
-    from scripts.generate_thread_api import thread_schema
+    from scripts.generate_thread_api import application_schema
     assert auth_routes.router.routes
-    assert thread_schema()['paths']
+    assert application_schema()['paths']
     assert 'datamodel_workflow.app' not in sys.modules
     assert 'datamodel_workflow.runtime.settings.bootstrap' not in sys.modules
 """

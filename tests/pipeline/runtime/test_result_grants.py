@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
-from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
@@ -92,7 +91,7 @@ async def shared_edit_fixture(results, grant):
                 step_id="edit",
                 actor_id=RECIPIENT.owner_id,
                 reason="Keep the exact shared annotations",
-                payload=selected.model_dump(mode="json"),
+                payload=selected.payload,
             )
         },
     )
@@ -154,10 +153,9 @@ async def test_shared_edit_uses_original_context_and_checks_supplied_spans(
     payloads = {
         "annotate": {"header": [], "subentries": []},
         "review-local": {"decision": "accept"},
-        "edit": annotations("Alice").model_dump(mode="json"),
+        "edit": annotations("Alice").payload,
     }
-    payloads["edit"]["payload"]["header"][0].update(offsets)
-    payloads["edit"]["reference"]["sha256"] = json_sha256(payloads["edit"]["payload"])
+    payloads["edit"]["header"][0].update(offsets)
     outcome, _runtime, _thread = await execute_recorded(
         consumer,
         StepServices(run_bounded, result_check=results.checker(RECIPIENT)),

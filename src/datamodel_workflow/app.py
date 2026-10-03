@@ -92,6 +92,11 @@ from .routes.corpus import create_corpus_router
 from .routes.connections import create_connections_router
 from .routes.model_catalog import create_model_catalog_router
 from .routes.project_settings import create_project_settings_router
+from .routes.documents import create_documents_router
+from .routes.user_preferences import create_user_preferences_router
+from .runtime.documents import Documents
+from .runtime.user_preferences import build_user_preferences_service
+from .projects.user_preferences import UserPreferencesService
 from .http_transport.auth_dependencies import get_current_user
 from .runtime.project_settings import (
     MongoProjectStore,
@@ -299,6 +304,7 @@ app.include_router(
         corpus_search_policy=configured_modelling.corpus_search
         if configured_modelling
         else None,
+        installed_sources=application_settings.workflow.recipe_sources,
     )
 )
 
@@ -329,6 +335,36 @@ async def _export_service() -> ExportService:
 
 async def _pipeline_runtime() -> PipelineRuntime:
     return await build_pipeline_runtime(application_settings)
+
+
+async def _documents() -> Documents:
+    runtime = await _pipeline_runtime()
+    return Documents(await _corpus_service(), current_corpus_access, runtime.results)
+
+
+async def _user_preferences() -> UserPreferencesService:
+    runtime = await _pipeline_runtime()
+    return build_user_preferences_service(
+        application_settings, runtime.store.database, runtime.store.thread_revisions
+    )
+
+
+app.include_router(
+    create_documents_router(
+        service_factory=_documents,
+        scope=thread_scope_dependency(
+            project_id=application_settings.project.project_id,
+            corpus_policy=current_corpus_access.allows_read,
+        ),
+    )
+)
+app.include_router(
+    create_user_preferences_router(
+        project_id=application_settings.project.project_id,
+        service_factory=_user_preferences,
+        corpus_policy=current_corpus_access.allows_read,
+    )
+)
 
 
 async def _recipe_layouts() -> RecipeLayouts:

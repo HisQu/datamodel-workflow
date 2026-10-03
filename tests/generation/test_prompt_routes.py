@@ -5,6 +5,8 @@ from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.runtime.prompt_repository import (
     BranchPrompt,
@@ -168,3 +170,120 @@ async def test_starters_are_exact_configured_git_recipes(monkeypatch):
     assert {
         item["prompt_set"]["source"]["repository"] for item in response.json()["items"]
     } == {"HisQu/Prompts", "HisQu/Models"}
+
+
+@pytest.mark.asyncio
+async def test_canonical_starters_include_every_installed_source_and_authored_blocks(
+    monkeypatch,
+):
+    extra = SourceRequest("HisQu/Extraction", "commit", "e" * 40, "recipe.yaml")
+    content = (
+        "schema_version: 3\nid: extraction-run\n"
+        "blocks: {instruction: 'Keep exact evidence'}\n"
+        "external_inputs: {model: release}\n"
+        "steps:\n- id: extract\n  kind: extract\n  inputs: {model: external.model}\n"
+        "  messages:\n  - role: user\n    template: '{block.instruction}'\n"
+    )
+    reads = []
+    dates = []
+
+    def read(source):
+        reads.append(source)
+        return content if source.repository == extra.repository else RECIPE
+
+    def date(source):
+        dates.append(source)
+        return "2026-10-03T12:00:00Z"
+
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", read)
+    app = app_with_git(
+        lambda *_: None,
+        lambda *_: None,
+        installed_sources=(extra, extra),
+        date_reader=date,
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/api/pipelines/starters")
+        legacy = await client.get("/api/prompt-sets/starters?task=datamodel")
+    assert response.status_code == legacy.status_code == 200
+    assert response.json() == legacy.json()
+    items = response.json()["items"]
+    assert len(items) == 3
+    selected = next(item for item in items if item["recipe_id"] == "extraction-run")
+    assert selected["name"] == selected["id"] == "extraction-run"
+    assert selected["source"]["commit_sha"] == "e" * 40
+    assert PromptSource.model_validate(
+        selected["source"]
+    ) == PromptSource.model_validate(selected["prompt_set"]["source"])
+    assert selected["result_types"] == ["extraction"]
+    assert selected["prompt_set"]["blocks"] == {"instruction": "Keep exact evidence"}
+    assert selected["components"][0]["prompt_sha256"] == utf8_sha256(content)
+    assert selected["last_changed_at"] == "2026-10-03T12:00:00Z"
+    assert reads == dates and len(reads) == 6
+    parameters = app.openapi()["paths"]["/api/pipelines/starters"]["get"].get(
+        "parameters", []
+    )
+    assert all(item["name"] != "task" for item in parameters)
+
+
+@pytest.mark.asyncio
+async def test_canonical_personal_save_selects_installed_repository_before_io():
+    reads, writes = [], []
+    extra = SourceRequest("HisQu/Extraction", "commit", "e" * 40, "recipe.yaml")
+
+    def reader(repo, branch, path):
+        reads.append((repo, branch, path))
+        return BranchPrompt("a" * 40, None, None)
+
+    def writer(repo, branch, path, content, expected):
+        writes.append((repo, branch, path, content, expected))
+        return PromptWriteReceipt("b" * 40, git_blob_sha(content.encode()))
+
+    app = app_with_git(reader, writer, installed_sources=(extra,))
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        denied = await client.put(
+            "/api/pipelines/personal/custom?repository=Other/Repo",
+            json={"content": RECIPE},
+        )
+        assert denied.status_code == 422
+        assert denied.json()["detail"]["code"] == "recipe.repository_unavailable"
+        assert reads == writes == []
+        saved = await client.put(
+            "/api/pipelines/personal/custom?repository=HisQu/Extraction",
+            json={"content": RECIPE},
+        )
+    assert saved.status_code == 200
+    assert saved.json()["source"]["repository"] == extra.repository
+    assert saved.json()["source"]["commit_sha"] == "b" * 40
+    assert reads == [(extra.repository, "main", "prompts/personal/alice/custom.yaml")]
+    assert writes == [(*reads[0], RECIPE, None)]
+
+
+@pytest.mark.asyncio
+async def test_canonical_personal_save_preserves_blob_cas_and_write_ceiling():
+    reads, writes = [], []
+
+    def reader(*args):
+        reads.append(args)
+        return BranchPrompt("a" * 40, RECIPE, git_blob_sha(RECIPE.encode()))
+
+    def writer(*args):
+        writes.append(args)
+        return PromptWriteReceipt("b" * 40, git_blob_sha(RECIPE.encode()))
+
+    for branch in (None, "main"):
+        app = app_with_git(reader, writer, write_branch=branch)
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.put(
+                "/api/pipelines/personal/custom?repository=HisQu/Models",
+                json={"content": RECIPE, "expected_blob_sha": "d" * 40},
+            )
+        assert response.status_code == 409
+    assert reads == [("HisQu/Models", "main", "prompts/personal/alice/custom.yaml")]
+    assert writes == []

@@ -27,4 +27,5 @@ SPEC = StepSpec(
     EXTRACTION.output,
     check,
     produce=produce,
+    execution_policy=EXTRACTION.execution_policy,
 )

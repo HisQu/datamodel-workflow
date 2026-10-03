@@ -1,8 +1,8 @@
 """Public snapshot closure and read-only core preview projections."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from .ontology_responses import OntologyViewerModel
 from ..datamodel_snapshots.models import SnapshotManifest
@@ -46,6 +46,6 @@ class CorePreviewEnabled(BaseModel):
     selected: CorePreviewSelection
 
 
-type CorePreviewResponse = Annotated[
-    CorePreviewEnabled | CorePreviewDisabled, Field(discriminator="enabled")
-]
+# OpenAPI discriminator mappings use strings. Keep the wire's literal boolean
+# as a union discriminant rather than generating the string "True"/"False".
+type CorePreviewResponse = CorePreviewEnabled | CorePreviewDisabled

@@ -25,8 +25,8 @@ from tests.support.accepted_examples import (
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("marker", ["examples", "examples.annotation"])
-async def test_legacy_annotation_markers_select_current_guideline_revision(
+@pytest.mark.parametrize("marker", ["examples", "examples.annotations"])
+async def test_annotation_result_markers_select_current_guideline_revision(
     monkeypatch, marker
 ):
     guidelines = []
@@ -97,10 +97,10 @@ async def test_legacy_annotation_markers_select_current_guideline_revision(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("marker", ["examples", "examples.annotation"])
+@pytest.mark.parametrize("marker", ["examples", "examples.annotations"])
 @pytest.mark.parametrize("guidelines", [None, GuidelinesContext()])
 @pytest.mark.parametrize("count", [0, 1])
-async def test_legacy_annotation_guidelines_are_required_only_when_enabled(
+async def test_annotation_guidelines_are_required_only_when_enabled(
     monkeypatch, marker, guidelines, count
 ):
     fixture = Selection([], {}, {}, visible=set(), scores={})
@@ -155,7 +155,7 @@ async def test_ranked_examples_are_current_visible_accepted_and_scoped(monkeypat
         scores=scores,
     )
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
-    group = await fixture.value.group("cq", 2)
+    group = await fixture.value.group("cqs", 2)
     assert [example.document.document_id for example in group.examples] == [
         "best",
         "other",
@@ -186,13 +186,13 @@ async def test_stored_bytes_must_match_the_acceptance_receipt(monkeypatch):
     )
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
     with pytest.raises(IntegrityViolation):
-        await fixture.value.group("cq", 1)
+        await fixture.value.group("cqs", 1)
 
 
 @pytest.mark.asyncio
 async def test_missing_index_and_zero_count_are_reported_not_guessed():
     fixture = Selection([], {}, {}, visible=set(), scores={})
-    disabled = await fixture.value.group("cq", 0)
+    disabled = await fixture.value.group("cqs", 0)
     assert (disabled.examples, disabled.selection_reason) == ((), "examples_disabled")
     unindexed = await pipeline_examples._Selection(
         *(
@@ -200,7 +200,7 @@ async def test_missing_index_and_zero_count_are_reported_not_guessed():
             for name in ("settings", "request", "branch", "database", "access", "blobs")
         ),
         None,
-    ).group("cq", 2)
+    ).group("cqs", 2)
     assert (unindexed.examples, unindexed.selection_reason) == ((), "missing_index")
     assert fixture.queries == []
 
@@ -310,12 +310,12 @@ def test_named_and_default_markers_keep_their_own_counts_and_global_bound():
         kind="cq_propose",
         example_slots={"chosen": ExampleSlot(result_type="cqs", max_count=2)},
         messages=(
-            PromptMessage(role="user", template="{examples.chosen} {examples.cq:1}"),
+            PromptMessage(role="user", template="{examples.chosen} {examples.cqs:1}"),
         ),
     )
     assert pipeline_examples._requested_counts(
         SETTINGS, fixture.value.request, None
-    ) == {"chosen": 2, "cq": 1}
+    ) == {"chosen": 2, "cqs": 1}
     fixture.value.request.step = fixture.value.request.step.model_copy(
         update={
             "messages": (PromptMessage(role="user", template="{examples.chosen:1}"),)
@@ -327,13 +327,13 @@ def test_named_and_default_markers_keep_their_own_counts_and_global_bound():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("task", ["cq", "datamodel"])
+@pytest.mark.parametrize("result_type", ["cqs", "model"])
 async def test_default_group_preserves_shape_and_does_not_require_guidelines(
-    monkeypatch, task
+    monkeypatch, result_type
 ):
     fixture = Selection([], {}, {}, visible=set(), scores={})
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
-    groups = await pipeline_examples._groups(fixture.value, {task: 1}, {})
+    groups = await pipeline_examples._groups(fixture.value, {result_type: 1}, {})
     assert "slot_id" not in groups[0]
     assert "rule" not in groups[0]
     assert "ontology_revision_sha256" not in groups[0]

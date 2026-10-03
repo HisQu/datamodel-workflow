@@ -270,6 +270,31 @@ def prepare_runtime(profile: LauncherProfile | None = None) -> str:
             yaml.safe_dump(
                 load_application_settings(
                     overrides={
+                        "project": {
+                            "corpus_presentation": {
+                                "default_locale": "de",
+                                "locales": {
+                                    "en": {
+                                        "corpus_name": "Repertorium Germanicum",
+                                        "document_singular": "Regest",
+                                        "document_plural": "Regests",
+                                        "sections": {
+                                            "first": "Header",
+                                            "following": "Subentry",
+                                        },
+                                    },
+                                    "de": {
+                                        "corpus_name": "Repertorium Germanicum",
+                                        "document_singular": "Petentenvita",
+                                        "document_plural": "Petentenviten",
+                                        "sections": {
+                                            "first": "Kopfzeile",
+                                            "following": "Untereintrag",
+                                        },
+                                    },
+                                },
+                            }
+                        },
                         "snapshot_catalog": json.loads(
                             (
                                 ROOT
@@ -278,7 +303,7 @@ def prepare_runtime(profile: LauncherProfile | None = None) -> str:
                                 / "knowledge"
                                 / "core-catalog.json"
                             ).read_text(encoding="utf-8")
-                        )
+                        ),
                     },
                     config_files=[],
                 ).model_dump(mode="json")

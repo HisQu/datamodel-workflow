@@ -91,6 +91,22 @@ class WorkflowConfig(BaseModel):
     max_examples: int = Field(default=5, ge=1, le=MAX_ACCEPTED_EXAMPLES)
     example_candidate_limit: int = Field(default=1000, ge=1, le=10000)
 
+    @property
+    def recipe_sources(self) -> tuple[SourceRequest, ...]:
+        """Every actual configured recipe source, in installed selection order."""
+        return tuple(
+            dict.fromkeys(
+                source
+                for source in (
+                    self.prompt_source,
+                    self.modelling.prompt_source if self.modelling else None,
+                    self.extraction.prompt_source if self.extraction else None,
+                    self.extraction.mapping_recipe_source if self.extraction else None,
+                )
+                if source is not None
+            )
+        )
+
     @model_validator(mode="after")
     def extraction_fits_worker(self) -> WorkflowConfig:
         if (

@@ -22,9 +22,7 @@ from datamodel_workflow.generation.context import Message
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.corpus.applicability import require_applicable_sources
 from datamodel_workflow.knowledge.examples import (
-    EXAMPLE_RESULT_TYPES,
     AcceptedExampleGroup,
-    format_example,
 )
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.steps.kinds.context import OntologyContext
@@ -146,40 +144,60 @@ def _workflow_values(context: Mapping[str, JsonValue]) -> dict[str, str]:
     return values
 
 
+def _render_examples(
+    step: RecipeStep,
+    source: str,
+    count: int | None,
+    context: Mapping[str, JsonValue],
+    registry: StepRegistry,
+) -> str:
+    """Render an exact example slot with its registered result formatter."""
+    examples = context.get("examples", {})
+    groups = examples.get("groups", []) if isinstance(examples, dict) else []
+    selected = (
+        [
+            AcceptedExampleGroup.model_validate_json(json.dumps(group))
+            for group in groups
+        ]
+        if isinstance(groups, list)
+        else []
+    )
+    slot = source[9:] if source.startswith("examples.") else None
+    result_type = registry.get(step.kind).output.name
+    group = next(
+        (
+            group
+            for group in selected
+            if (group.slot_id or group.result_type) == slot
+            or (slot is None and group.result_type == result_type)
+        ),
+        None,
+    )
+    if group is None or not group.examples[:count]:
+        return f"(No accepted {slot or result_type} examples provided)"
+    formatter = registry.codec(group.result_type).example_formatter
+    if formatter is None:
+        raise InvalidRequest(
+            "Result type has no example formatter", code="recipe.example_formatter"
+        )
+    return "\n\n".join(
+        formatter(index, example)
+        for index, example in enumerate(group.examples[:count], 1)
+    )
+
+
 def _freeze_messages(
-    step: RecipeStep, values: Mapping[str, str], context: Mapping[str, JsonValue]
+    step: RecipeStep,
+    values: Mapping[str, str],
+    context: Mapping[str, JsonValue],
+    registry: StepRegistry,
 ) -> RecipeStep:
     def replace(source: str, count: int | None, original: str) -> str:
         if source.startswith(("input.", "stage.")) or source == "issues":
             return original
         if source == "examples" or source.startswith("examples."):
-            task = "annotation" if source == "examples" else source[9:]
-            examples = context.get("examples", {})
-            groups = examples.get("groups", []) if isinstance(examples, dict) else []
-            selected = (
-                [
-                    AcceptedExampleGroup.model_validate_json(json.dumps(group))
-                    for group in groups
-                ]
-                if isinstance(groups, list)
-                else []
-            )
-            text = next(
-                (
-                    "\n\n".join(
-                        format_example(group.task, index, example)
-                        for index, example in enumerate(group.examples[:count], 1)
-                    )
-                    for group in selected
-                    if (group.slot_id or group.task) == task
-                ),
-                "",
-            )
-            return (
-                (text or f"(No accepted {task} examples provided)")
-                .replace("{", "{{")
-                .replace("}", "}}")
-            )
+            text = _render_examples(step, source, count, context, registry)
+            return text.replace("{", "{{").replace("}", "}}")
         try:
             value = values[source]
         except KeyError as error:
@@ -266,7 +284,7 @@ async def prepare(
                 spec.output.schema.model_json_schema()
             ),
         )
-        frozen = _freeze_messages(step, static, context)
+        frozen = _freeze_messages(step, static, context, registry)
         steps.append(PreparedStep(**frozen.model_dump(), context=context))
     recipe_sha256 = json_sha256(recipe.model_dump(mode="json"))
     prepared = PreparedRun(
@@ -445,7 +463,7 @@ def _check_slot_context(
         group = slots[alias]
         if (
             group.rule != rule
-            or EXAMPLE_RESULT_TYPES[group.task] != rule.result_type
+            or group.result_type != rule.result_type
             or group.ontology_revision_sha256 != snapshot.closure_sha256
             or rule.ontology_revision not in {"run", snapshot.closure_sha256}
             or group.guideline_revision_sha256 != revision

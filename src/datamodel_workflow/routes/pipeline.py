@@ -13,12 +13,17 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.validation.check_outcome import CheckEvidence
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.models import PreparedRun, SoftwareRevision
+from datamodel_workflow.pipeline.run_projection import RunNodes, project_run_nodes
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
 from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
 
 from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import RequestModel
+from datamodel_workflow.threads.run_events import (
+    recorded_run_events,
+    recorded_run_prefix,
+)
 from .thread_item_responses import (
     PublicReference,
     TranscriptMessageView,
@@ -138,6 +143,25 @@ def create_pipeline_router(
             service = await service_factory()
             return RecordedRunView.model_validate(
                 await service.recording(thread_id, owner, run_id)
+            )
+
+    @router.get("/runs/{thread_id}/nodes", response_model=RunNodes)
+    async def nodes(
+        thread_id: str, run_id: str | None = None, owner: ThreadScope = Depends(scope)
+    ) -> RunNodes:
+        with domain_errors(map_pipeline_error):
+            service = await service_factory()
+            thread = await service.store.get(thread_id, owner)
+            selected_run = run_id or (
+                thread.prepared.run_id if thread.prepared else None
+            )
+            recorded = recorded_run_prefix(
+                thread, await service.recording(thread_id, owner, selected_run)
+            )
+            return project_run_nodes(
+                recorded,
+                service.registry,
+                recorded_run_events(thread, recorded.prepared.run_id),
             )
 
     @router.post(

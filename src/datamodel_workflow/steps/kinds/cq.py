@@ -1,6 +1,7 @@
 """Independent question proposals never imply reviewed expectations."""
 
 from pydantic import BaseModel
+from datamodel_workflow.knowledge.examples import format_cq_example
 from datamodel_workflow.core.reports import Issue
 from datamodel_workflow.ontology_design.proposals import CQProposal, parse_cqs
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
@@ -17,7 +18,12 @@ SPEC = StepSpec(
     "ai",
     {"cqs": InputPort(("cqs",)), "prior_model": InputPort(("model",))},
     ("sources", "ontology", "policy", "instruction", "examples", "guidelines"),
-    ResultCodec("cqs", CQProposal, "urn:dmw:CQs"),
+    ResultCodec(
+        "cqs",
+        CQProposal,
+        "urn:dmw:CQs",
+        example_formatter=format_cq_example,
+    ),
     valid,
     parse=parse,
 )

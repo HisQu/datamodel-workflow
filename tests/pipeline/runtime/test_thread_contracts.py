@@ -32,6 +32,7 @@ from tests.pipeline.fixtures import Collection, Database, prepared, source_docum
 
 
 SCOPE = ThreadScope(project_id="project", owner_id="owner")
+pytest_plugins = ("tests.support.mongo",)
 
 
 @pytest.mark.asyncio
@@ -226,9 +227,11 @@ class QueryCollection(Collection):
 
 
 @pytest.mark.asyncio
-async def test_store_filters_before_limit_and_history_is_scoped_and_bounded():
-    database = Database()
-    database["threads"] = QueryCollection()
+@pytest.mark.integration
+async def test_store_filters_before_limit_and_history_is_scoped_and_bounded(
+    disposable_mongo,
+):
+    database = disposable_mongo
     store = PipelineStore(database)
     service = PipelineService(store)
     for identity, owner, branch in (
@@ -358,7 +361,7 @@ async def test_document_link_retry_preserves_selected_revisions_and_newer_links(
 
 
 @pytest.mark.asyncio
-async def test_http_filters_and_note_replays_use_the_durable_store():
+async def test_http_note_replays_use_the_durable_store():
     database = Database()
     database["threads"] = QueryCollection()
     store = PipelineStore(database)
@@ -392,9 +395,6 @@ async def test_http_filters_and_note_replays_use_the_durable_store():
     )
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "owner"}
     with TestClient(app) as http:
-        listing = http.get("/api/threads", params={"branch": "chosen", "limit": 1})
-        assert listing.status_code == 200, listing.text
-        assert [value["_id"] for value in listing.json()] == ["a"]
         body = {"expected_revision": 1, "message_id": "note", "text": "Keep q1 open"}
         first = http.post("/api/threads/a/messages", json=body)
         assert first.status_code == 200, first.text

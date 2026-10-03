@@ -22,9 +22,9 @@ from ..annotation.guidelines import GuidelinesContext, guideline_lookup
 from datamodel_workflow.core.text_references import require_document_text
 from ..validation.models import CompetencyQuestion
 from datamodel_workflow.knowledge.examples import (
-    EXAMPLE_TASKS,
+    EXAMPLE_TYPES,
     AcceptedExampleGroup,
-    ExampleTask,
+    ExampleResultType,
 )
 from datamodel_workflow.core.source import SourceDocument
 
@@ -196,7 +196,7 @@ def tool_definitions(
                 "maximum": 3 if name == "similar_examples" else 10,
             }
         if name == "similar_examples":
-            properties["task"] = {"type": "string", "enum": list(EXAMPLE_TASKS)}
+            properties["result_type"] = {"type": "string", "enum": list(EXAMPLE_TYPES)}
         definitions.append(
             ToolDefinition(
                 name=name,
@@ -276,10 +276,10 @@ class RequestToolContext:
 
     def _validate_examples(self) -> None:
         """Check each frozen example and its evidence against this pinned scope."""
-        if len({group.task for group in self.example_groups}) != len(
+        if len({group.result_type for group in self.example_groups}) != len(
             self.example_groups
         ):
-            raise ToolContextError("request example tasks must be unique")
+            raise ToolContextError("request example result types must be unique")
         for example in (
             example for group in self.example_groups for example in group.examples
         ):
@@ -353,35 +353,37 @@ def _similar_examples(
     arguments: Mapping[str, Any],
     context: RequestToolContext,
 ) -> dict[str, Any]:
-    """Select one frozen task group and return its deterministic bounded ranking."""
-    requested_task: ExampleTask | None = None
-    if "task" in arguments:
-        raw_task = arguments["task"]
-        if raw_task not in EXAMPLE_TASKS:
-            raise ToolInputError("example task is unavailable")
-        requested_task = cast(ExampleTask, raw_task)
-        arguments = {key: value for key, value in arguments.items() if key != "task"}
+    """Select one frozen result group and return its deterministic bounded ranking."""
+    requested_type: ExampleResultType | None = None
+    if "result_type" in arguments:
+        raw_type = arguments["result_type"]
+        if raw_type not in EXAMPLE_TYPES:
+            raise ToolInputError("example result type is unavailable")
+        requested_type = cast(ExampleResultType, raw_type)
+        arguments = {
+            key: value for key, value in arguments.items() if key != "result_type"
+        }
     _, limit = _args(arguments, None, limit=True, max_limit=3)
     groups = context.example_groups
-    if requested_task is None:
+    if requested_type is None:
         if len(groups) != 1:
             raise ToolInputError(
-                "example task is required when the frozen group is ambiguous"
+                "example result type is required when the frozen group is ambiguous"
             )
         group = groups[0]
     else:
         selected_group = next(
-            (item for item in groups if item.task == requested_task), None
+            (item for item in groups if item.result_type == requested_type), None
         )
         if selected_group is None:
-            raise ToolInputError("example task is absent from this frozen run")
+            raise ToolInputError("example result type is absent from this frozen run")
         group = selected_group
     ranked_examples = sorted(
         group.examples,
         key=lambda item: (-item.score, item.document.document_id),
     )
     return {
-        "task": group.task,
+        "result_type": group.result_type,
         "reason": group.selection_reason,
         "examples": [
             {

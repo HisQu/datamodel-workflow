@@ -2,12 +2,13 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 
-def test_thread_schema_is_isolated_and_preserves_concrete_wire_contracts():
+def test_application_schema_is_isolated_and_preserves_concrete_wire_contracts():
     root = Path(__file__).resolve().parents[2]
     code = """
 import json
@@ -22,10 +23,10 @@ def deny_effects(event, args):
 
 sys.addaudithook(deny_effects)
 before = dict(os.environ)
-from scripts.generate_thread_api import thread_schema
-schema = thread_schema()
+from scripts.generate_thread_api import application_schema
+schema = application_schema()
 assert dict(os.environ) == before
-assert schema == thread_schema()
+assert schema == application_schema()
 assert "datamodel_workflow.app" not in sys.modules
 assert "datamodel_workflow.runtime.settings.bootstrap" not in sys.modules
 assert "PRIVATE_SCHEMA_SENTINEL" not in json.dumps(schema)
@@ -131,13 +132,32 @@ print(json.dumps(schema))
     assert models["CheckpointView"]["properties"]["stage"] == {
         "$ref": "#/components/schemas/StageView"
     }
-    public_fields = {
-        name for model in models.values() for name in model.get("properties", {})
-    }
+    # Privacy applies to public thread responses. Auth/key request schemas
+    # legitimately name credentials, so cannot share this field-name check.
+    pending = ["PublicThreadView", "PublicThreadItemView"]
+    visited = set()
+    public_fields = set()
+    while pending:
+        name = pending.pop()
+        if name in visited:
+            continue
+        visited.add(name)
+        model = models[name]
+        public_fields.update(model.get("properties", {}))
+        for reference in re.findall(
+            r'"\$ref": "#/components/schemas/([^"/]+)"', json.dumps(model)
+        ):
+            pending.append(reference)
     assert public_fields.isdisjoint(
         {"provider_state", "session_state", "api_key", "private_key", "access_token"}
     )
     paths = schema["paths"]
+    assert "/auth/login" in paths
+    assert "/api/corpus/documents" in paths
+    assert models["CorePreviewEnabled"]["properties"]["enabled"]["const"] is True
+    assert models["CorePreviewDisabled"]["properties"]["enabled"]["const"] is False
+    preview_union = models["CorePreviewResponse"]
+    assert "discriminator" not in preview_union
     settings = paths["/api/projects/{project_id}/settings"]
     for method in ("get", "put"):
         assert {

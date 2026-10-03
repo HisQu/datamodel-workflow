@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, cast
+from typing import Annotated, Self, cast
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -14,6 +14,7 @@ from pydantic import (
     ValidationError,
     ValidatorFunctionWrapHandler,
     field_validator,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -46,6 +47,57 @@ RepositoryName = Annotated[
 # Installed code, not import paths supplied by configuration. Future adapters must
 # be installed and explicitly added here before a project can select them.
 INSTALLED_CORPUS_ADAPTERS = frozenset({"rg", "versioned"})
+
+PresentationLabel = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\r\n]+$"
+    ),
+]
+PresentationLocale = Annotated[
+    str,
+    StringConstraints(pattern=r"^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$", max_length=35),
+]
+
+
+class SectionVocabulary(BaseModel):
+    """Names for the first and following ordered source sections, without templates."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
+
+    first: PresentationLabel = "Segment"
+    following: PresentationLabel = "Segment"
+
+
+class CorpusVocabulary(BaseModel):
+    """Project words for one locale; labels never replace canonical references."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
+
+    corpus_name: PresentationLabel = "Corpus"
+    document_singular: PresentationLabel = "Document"
+    document_plural: PresentationLabel = "Documents"
+    sections: SectionVocabulary = Field(default_factory=SectionVocabulary)
+
+
+class CorpusPresentationConfig(BaseModel):
+    """Localized corpus vocabulary, separate from global application translations."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
+
+    default_locale: PresentationLocale = "en"
+    locales: dict[PresentationLocale, CorpusVocabulary] = Field(
+        default_factory=lambda: {"en": CorpusVocabulary()}, min_length=1, max_length=16
+    )
+
+    @model_validator(mode="after")
+    def default_is_available(self) -> Self:
+        if self.default_locale not in self.locales:
+            raise PydanticCustomError(
+                "project.config.presentation_locale",
+                "default locale must have corpus vocabulary",
+            )
+        return self
 
 
 class DatamodelSourceConfig(BaseModel):
@@ -150,6 +202,9 @@ class ProjectConfig(BaseModel):
     project_id: StableId = "rg"
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"
+    corpus_presentation: CorpusPresentationConfig = Field(
+        default_factory=CorpusPresentationConfig
+    )
     corpus_policy: CorpusPolicy = Field(default_factory=CorpusPolicy)
     connection_policy: ConnectionRoutingPolicy = Field(
         default_factory=ConnectionRoutingPolicy

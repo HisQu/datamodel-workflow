@@ -129,6 +129,17 @@ def prepare_demo_sources(root: Path) -> dict[str, Any]:
             "project_id": "fictional-demo",
             "corpus_id": "fictional-demo",
             "corpus_adapter": "versioned",
+            "corpus_presentation": {
+                "default_locale": "en",
+                "locales": {
+                    "en": {"corpus_name": "Fictional demo"},
+                    "de": {
+                        "corpus_name": "Fiktive Beispiele",
+                        "document_singular": "Dokument",
+                        "document_plural": "Dokumente",
+                    },
+                },
+            },
             "connection_policy": {
                 "allowed_routes": ["installation", "personal", "local"]
             },

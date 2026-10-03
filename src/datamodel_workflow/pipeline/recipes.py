@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.request_tools import validate_recipe_tools
-from datamodel_workflow.knowledge.examples import EXAMPLE_TASKS
+from datamodel_workflow.knowledge.examples import EXAMPLE_TYPES
 from datamodel_workflow.generation.prompts import (
     MAX_PROMPT_BYTES,
     PromptSource,
@@ -194,7 +194,7 @@ def _check_messages(step: RecipeStep, spec: StepSpec) -> None:
 
 
 def _check_template_selections(step: RecipeStep, spec: StepSpec) -> None:
-    if set(step.example_slots) & set(EXAMPLE_TASKS):
+    if set(step.example_slots) & set(EXAMPLE_TYPES):
         raise InvalidRequest(
             "Example slot uses a reserved name", code="recipe.example_slot_reserved"
         )
@@ -216,7 +216,7 @@ def _check_template_selections(step: RecipeStep, spec: StepSpec) -> None:
 def _example_slot_marker(
     step: RecipeStep, marker: str, count: int | None
 ) -> str | None:
-    if not marker.startswith("examples.") or marker[9:] in EXAMPLE_TASKS:
+    if not marker.startswith("examples.") or marker[9:] in EXAMPLE_TYPES:
         return None
     alias = marker[9:]
     rule = step.example_slots.get(alias)

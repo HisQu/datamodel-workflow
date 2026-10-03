@@ -38,6 +38,9 @@ class StepServices:
     )
 
     store_selection: StoreSelection | None = None
+    result_encode: Callable[[StepResult, dict[str, JsonValue]], StepResult] | None = (
+        None
+    )
 
 
 @dataclass(frozen=True)

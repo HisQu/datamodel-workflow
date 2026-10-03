@@ -312,6 +312,14 @@ class PipelineRelease:
             mapping_recipe_source=mapping_source,
         )
 
+    def result_reference(self, release: ExtractionRelease) -> ArtifactRef:
+        """Encode the verified release as the exact reusable pipeline input."""
+        return (
+            self.results.registry.codec("release")
+            .encode("released_model", release, StageReport(valid=True))
+            .reference
+        )
+
     async def load_result(
         self, reference: ArtifactRef, scope: ThreadScope
     ) -> StoredResult:
@@ -752,7 +760,7 @@ class PipelineRelease:
             "branch": branch,
             "request_sha256": request_sha256,
             "release_sha256": release.release_sha256,
-            "result_sha256": json_sha256(release.model_dump(mode="json")),
+            "result_sha256": self.result_reference(release).sha256,
             "envelope": release.model_dump_json(),
             "pilot_thread_id": pilot_thread_id,
         }

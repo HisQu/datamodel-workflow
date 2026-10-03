@@ -49,10 +49,10 @@ def selected_recipe(template="{examples.reviewed}", **selections):
             "recipe.example_slot_count",
         ),
         (
-            "{examples.annotation}",
+            "{examples.annotations}",
             {
                 "example_slots": {
-                    "annotation": ExampleSlot(result_type="annotations", max_count=1)
+                    "annotations": ExampleSlot(result_type="annotations", max_count=1)
                 }
             },
             "recipe.example_slot_reserved",
@@ -75,6 +75,16 @@ def test_invalid_selection_markers_fail_during_recipe_resolution(
     with pytest.raises(InvalidRequest) as rejected:
         resolve(selected_recipe(template, **selections), REGISTRY)
     assert rejected.value.code == code
+
+
+def test_authored_example_slot_names_have_no_task_alias_meaning():
+    recipe = selected_recipe(
+        template="{examples.annotation}",
+        example_slots={"annotation": ExampleSlot(result_type="model", max_count=1)},
+    )
+    assert (
+        resolve(recipe, REGISTRY)[0].example_slots["annotation"].result_type == "model"
+    )
 
 
 @pytest.mark.parametrize(
@@ -125,7 +135,7 @@ async def test_slot_bytes_rules_and_identities_survive_source_and_example_change
     candidate = source_document("example")
     base = await prepared(REGISTRY, name="annotation")
     group = AcceptedExampleGroup(
-        task="datamodel",
+        result_type="model",
         slot_id="reviewed",
         rule=rule,
         ontology_revision_sha256=base.snapshot.closure_sha256,
@@ -187,7 +197,7 @@ async def test_unavailable_guideline_identity_is_not_inferred_for_strict_slots()
     base = await prepared(REGISTRY, name="annotation")
     recipe = selected_recipe(example_slots={"reviewed": rule})
     group = AcceptedExampleGroup(
-        task="datamodel",
+        result_type="model",
         slot_id="reviewed",
         rule=rule,
         ontology_revision_sha256=base.snapshot.closure_sha256,
@@ -214,7 +224,7 @@ async def test_slot_context_cannot_substitute_another_revision():
     rule = ExampleSlot(result_type="model", max_count=0)
     base = await prepared(REGISTRY, name="annotation")
     group = AcceptedExampleGroup(
-        task="datamodel",
+        result_type="model",
         slot_id="reviewed",
         rule=rule,
         ontology_revision_sha256=base.snapshot.closure_sha256,

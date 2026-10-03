@@ -21,6 +21,7 @@ class RecipeEditor:
         scope: ThreadScope,
         personal_commit: str | None = None,
         content: str | None = None,
+        repository: str | None = None,
     ) -> RecipeGraph:
         try:
             choice = (
@@ -38,7 +39,11 @@ class RecipeEditor:
                 code="prompt.personal_identity_invalid",
             ) from None
         source = await asyncio.to_thread(
-            self.runtime.recipe_source_for, choice, recipe_id, scope=scope
+            self.runtime.recipe_source_for,
+            choice,
+            recipe_id,
+            scope=scope,
+            repository=repository,
         )
         recipe = load_recipe(
             content

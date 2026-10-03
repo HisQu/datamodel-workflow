@@ -6,7 +6,6 @@ from rdflib.namespace import PROV, RDF
 
 from datamodel_workflow.annotation.models import AnnotationDraft, AnnotationEntity
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.steps.kinds.installed import REGISTRY
@@ -17,22 +16,14 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 
 def edit_payload(**fields):
-    return (
-        REGISTRY.codec("annotations")
-        .encode(
-            "edit",
-            AnnotationDraft(
-                header=(
-                    AnnotationEntity(
-                        type="Place", value="Alice", start=0, end=5
-                    ).model_copy(update=fields),
-                ),
-                subentries=(),
+    return AnnotationDraft(
+        header=(
+            AnnotationEntity(type="Place", value="Alice", start=0, end=5).model_copy(
+                update=fields
             ),
-            StageReport(valid=True),
-        )
-        .model_dump(mode="json")
-    )
+        ),
+        subentries=(),
+    ).model_dump(mode="json")
 
 
 @pytest.mark.parametrize("alias", ["runs", "threads"])
@@ -114,6 +105,9 @@ async def test_checked_edit_review_accept_preserve_source_and_record_human_prove
     recorded = recording.json()["checkpoints"]
     assert recorded[0]["result"]["payload"] == original.result.payload
     assert recorded[1]["action"]["reason"] == "Historian checked edit"
+    assert recorded[1]["action"]["payload"] == edit_payload()
+    assert recorded[1]["result"]["report"] == recorded[1]["report"]
+    assert edited_result.reference.producer_id == "edit"
 
 
 @pytest.mark.parametrize(
@@ -124,9 +118,7 @@ async def test_checked_edit_review_accept_preserve_source_and_record_human_prove
         ({"start": -1, "end": 999}, "missing_exact_span"),
     ],
 )
-async def test_edited_payload_claiming_validity_is_rechecked_before_acceptance(
-    human_http, fields, issue
-):
+async def test_authored_edit_is_rechecked_before_acceptance(human_http, fields, issue):
     journey = human_http
     first = await journey.advance()
     assert (await journey.submit("edit", edit_payload(**fields))).status_code == 202

@@ -290,8 +290,9 @@ async def test_generic_recipe_graph_pause_resume_records_multi_source_consolidat
         result("plan", question("two"), plan=True),
     )
     graph = recipe_graph(recipe, REGISTRY)
-    assert graph.nodes[0].inputs["other"].types == ("cqs", "plan")
-    assert graph.nodes[0].additional_inputs.types == ("cqs", "plan")
+    decision_node = next(node for node in graph.nodes if node.id == "decide")
+    assert decision_node.inputs["other"].types == ("cqs", "plan")
+    assert decision_node.additional_inputs.types == ("cqs", "plan")
     frozen = await prepared(
         REGISTRY,
         name="consolidate",

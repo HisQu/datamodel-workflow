@@ -68,12 +68,12 @@ blocks:
     '
   annotation_examples: 'Reviewed examples:
 
-    {examples.annotation:1}
+    {examples.annotations:1}
 
     '
   datamodel_examples: 'Reviewed examples:
 
-    {examples.datamodel:1}
+    {examples.model:1}
 
     '
   source_context: 'Intent: {intent}

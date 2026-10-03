@@ -100,7 +100,7 @@ def request_tool_context() -> RequestToolContext:
         sources=(source,),
         example_groups=(
             AcceptedExampleGroup(
-                task="annotation",
+                result_type="annotations",
                 examples=(example,),
                 selection_reason="selected",
             ),

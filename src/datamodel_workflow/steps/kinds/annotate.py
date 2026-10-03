@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.annotation.parsing import (
+    format_annotation_example,
     parse_annotation,
     validate_annotation,
 )
@@ -61,7 +62,12 @@ SPEC = StepSpec(
     "ai",
     {},
     ("sources", "guidelines", "ontology", "policy", "instruction", "examples"),
-    ResultCodec("annotations", AnnotationDraft, "urn:dmw:Annotations"),
+    ResultCodec(
+        "annotations",
+        AnnotationDraft,
+        "urn:dmw:Annotations",
+        example_formatter=format_annotation_example,
+    ),
     check,
     parse=parse,
 )

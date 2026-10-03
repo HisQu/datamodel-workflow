@@ -193,6 +193,7 @@ def create_batch_router(
     router = APIRouter(tags=["recipe batches"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
+    @router.post("/api/batches/preview", response_model=DatamodelBatchPreview)
     @router.post("/api/thread-batches/preview", response_model=DatamodelBatchPreview)
     async def preview(
         body: BatchRequest, owner: ThreadScope = Depends(scope)
@@ -240,6 +241,7 @@ def create_batch_router(
             )
             return batch_view(rows)
 
+    @router.get("/api/batches", response_model=list[ThreadBatchView])
     @router.get("/api/thread-batches", response_model=list[ThreadBatchView])
     async def listing(
         branch: str | None = None, owner: ThreadScope = Depends(scope)
@@ -269,6 +271,7 @@ def create_batch_router(
             raise ResourceNotFound("Batch not found")
         return rows
 
+    @router.get("/api/batches/{batch_id}/usage", response_model=UsageSummary)
     @router.get("/api/thread-batches/{batch_id}/usage", response_model=UsageSummary)
     async def usage(batch_id: str, owner: ThreadScope = Depends(scope)) -> UsageSummary:
         with domain_errors(map_pipeline_error):
@@ -277,6 +280,7 @@ def create_batch_router(
             await check_branch(rows[0].branch)
             return await usage_summary(service, owner, rows[0], "batch")
 
+    @router.get("/api/batches/{batch_id}", response_model=ThreadBatchView)
     @router.get("/api/thread-batches/{batch_id}", response_model=ThreadBatchView)
     async def status(
         batch_id: str, owner: ThreadScope = Depends(scope)

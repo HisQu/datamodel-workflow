@@ -321,10 +321,11 @@ def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
         )
 
     monkeypatch.setattr(runtime, "read_pinned_prompt", read)
-    workflow = SimpleNamespace(
+    from datamodel_workflow.threads.config import WorkflowConfig
+
+    workflow = WorkflowConfig(
         prompt_source=configured("annotation"),
-        modelling=SimpleNamespace(prompt_source=configured("ner_opa")),
-        extraction=None,
+        modelling={"target_module_id": "core", "prompt_source": configured("ner_opa")},
     )
     service = runtime.PipelineRuntime(
         PipelineStore(Database()), SimpleNamespace(workflow=workflow), REGISTRY

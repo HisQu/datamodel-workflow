@@ -275,6 +275,7 @@ class PipelineRuntime(PipelineService):
         *,
         scope: ThreadScope | None = None,
         settings: ApplicationSettings | None = None,
+        repository: str | None = None,
     ) -> PromptSource:
         """Pin a configured recipe at a commit; with an ID, pick the one providing it."""
         if (
@@ -283,16 +284,16 @@ class PipelineRuntime(PipelineService):
             and choice.owner_id != scope.owner_id
         ):
             raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
-        workflow = (settings or self.settings).workflow
-        configured = [
-            source
-            for source in (
-                workflow.prompt_source,
-                workflow.modelling.prompt_source if workflow.modelling else None,
-                workflow.extraction.prompt_source if workflow.extraction else None,
+        configured = (settings or self.settings).workflow.recipe_sources
+        if repository is not None:
+            configured = tuple(
+                source for source in configured if source.repository == repository
             )
-            if source is not None
-        ]
+            if not configured:
+                raise InvalidRequest(
+                    "Select an installed recipe repository",
+                    code="recipe.repository_unavailable",
+                )
         if not configured:
             raise InvalidRequest(
                 "Recipe source is unconfigured", code="recipe.source_unconfigured"
@@ -635,7 +636,7 @@ class PipelineRuntime(PipelineService):
             previous_reports=context.reports,
             previous_decisions=context.decisions,
         )
-        extraction = self._extraction_configuration(settings, recipe)
+        execution = self._execution_configuration(settings, recipe)
         snapshot, providers = await build_context(
             settings,
             scope,
@@ -646,7 +647,7 @@ class PipelineRuntime(PipelineService):
             branch=thread.branch,
             instruction=instruction,
             release=release,
-            validation_policy=extraction.policy if extraction else None,
+            validation_policy=execution.policy if execution else None,
         )
         for alias, stored in recorded.items():
             inputs[alias] = await resolver.resolve(
@@ -663,7 +664,7 @@ class PipelineRuntime(PipelineService):
                 stored.documents,
             )
         limits, temperature = generation_choices(
-            command, self._configured_limits(settings, extraction), release
+            command, self._configured_limits(settings, execution), release
         )
         prepared = await prepare(
             recipe,
@@ -688,16 +689,21 @@ class PipelineRuntime(PipelineService):
             )
         return prepared
 
-    def _extraction_configuration(
+    def _execution_configuration(
         self, settings: ApplicationSettings, recipe: Recipe
     ) -> ExtractionConfig | None:
-        """Select the installed result policy through the registry's output contract."""
-        if any(
-            self.registry.get(step.kind).output.name == "extraction"
-            for step in recipe.steps
-        ):
-            return settings.workflow.extraction
-        return None
+        """Map the registry's declared policy to the pinned project settings."""
+        policy = self.registry.execution_policy(step.kind for step in recipe.steps)
+        if policy is None:
+            return None
+        configured = {"extraction": settings.workflow.extraction}
+        try:
+            return configured[policy]
+        except KeyError:
+            raise InvalidRequest(
+                "Execution policy is not configured",
+                code="recipe.execution_policy_unconfigured",
+            ) from None
 
     def _configured_limits(
         self, settings: ApplicationSettings, extraction: ExtractionConfig | None

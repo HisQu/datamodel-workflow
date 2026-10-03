@@ -84,11 +84,13 @@ def test_only_prepared_sources_and_accepted_examples_are_visible() -> None:
         ) == frozen_state
 
 
-def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() -> None:
+def test_similar_examples_requires_explicit_result_type_when_two_groups_are_frozen() -> (
+    None
+):
     prepared = request_tool_context()
     annotation = prepared.example_groups[0]
     model = AcceptedExampleGroup(
-        task="datamodel",
+        result_type="model",
         examples=(
             annotation.examples[0].__class__(
                 document=annotation.examples[0].document,
@@ -106,12 +108,12 @@ def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() ->
         execute_request_tool("similar_examples", {}, both)
     assert type(failure.value) is ToolInputError
     assert (both.sources, both.example_groups, both.enabled_tools) == frozen_state
-    reply = execute_request_tool("similar_examples", {"task": "datamodel"}, both)
-    assert reply["task"] == "datamodel"
+    reply = execute_request_tool("similar_examples", {"result_type": "model"}, both)
+    assert reply["result_type"] == "model"
     assert "Plan" in reply["examples"][0]["accepted_output"]["text"]
     frozen_state = (prepared.sources, prepared.example_groups, prepared.enabled_tools)
     with pytest.raises(ToolInputError) as failure:
-        execute_request_tool("similar_examples", {"task": "datamodel"}, prepared)
+        execute_request_tool("similar_examples", {"result_type": "model"}, prepared)
     assert type(failure.value) is ToolInputError
     assert (
         prepared.sources,
@@ -119,10 +121,10 @@ def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() ->
         prepared.enabled_tools,
     ) == frozen_state
     definition = tool_definitions(("similar_examples",))[0]
-    assert definition.parameters["properties"]["task"]["enum"] == [
-        "annotation",
-        "datamodel",
-        "cq",
+    assert definition.parameters["properties"]["result_type"]["enum"] == [
+        "annotations",
+        "model",
+        "cqs",
     ]
     frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.project_id)
     with pytest.raises(ToolContextError) as failure:
@@ -165,11 +167,11 @@ def test_similar_examples_projects_the_selected_frozen_cq_group() -> None:
     }
     example = replace(context.example_groups[0].examples[0], accepted_output=collection)
     group = AcceptedExampleGroup(
-        task="cq", examples=(example,), selection_reason="selected"
+        result_type="cqs", examples=(example,), selection_reason="selected"
     )
     prepared = replace(context, example_groups=(*context.example_groups, group))
-    reply = execute_request_tool("similar_examples", {"task": "cq"}, prepared)
-    assert reply["task"] == "cq"
+    reply = execute_request_tool("similar_examples", {"result_type": "cqs"}, prepared)
+    assert reply["result_type"] == "cqs"
     assert json.loads(reply["examples"][0]["accepted_output"]["text"]) == collection
     assert prepared.example_groups[-1] == group
 

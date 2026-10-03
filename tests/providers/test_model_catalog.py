@@ -78,16 +78,12 @@ async def test_installation_environment_keys_cannot_expose_billable_models(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "use_case,label", [("ner", "annotations"), ("ontology", "ontology")]
-)
-async def test_no_connections_preserves_explicit_free_test_mode(
-    catalogue, use_case, label
-):
+@pytest.mark.parametrize("use_case", ("ner", "ontology"))
+async def test_no_connections_preserves_explicit_free_test_mode(catalogue, use_case):
     result = await model_catalog.build_model_catalog(use_case=use_case)
     assert catalogue == []
     assert len(result["models"]) == 1
-    assert result["models"][0]["display_name"] == f"Test mode (dummy {label})"
+    assert result["models"][0]["display_name"] == "Test mode (scripted results)"
     assert result["default_model"] == result["default_provider"] == "test"
 
 

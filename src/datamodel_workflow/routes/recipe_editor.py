@@ -26,6 +26,7 @@ from .thread_contracts import RequestModel
 class ValidateRecipe(RequestModel):
     content: str = Field(min_length=1, max_length=MAX_PROMPT_BYTES)
     personal_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    repository: str | None = Field(default=None, min_length=1, max_length=200)
 
 
 class SaveLayout(RequestModel):
@@ -51,11 +52,12 @@ def create_recipe_editor_router(
     async def read_graph(
         recipe_id: str,
         personal_commit: str | None = None,
+        repository: str | None = None,
         owner: ThreadScope = Depends(scope),
     ) -> RecipeGraph:
         with domain_errors(map_pipeline_error):
             return await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit
+                recipe_id, owner, personal_commit, repository=repository
             )
 
     @router.post("/recipes/{recipe_id}/validate", response_model=RecipeGraph)
@@ -64,18 +66,19 @@ def create_recipe_editor_router(
     ) -> RecipeGraph:
         with domain_errors(map_pipeline_error):
             return await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, body.personal_commit, body.content
+                recipe_id, owner, body.personal_commit, body.content, body.repository
             )
 
     @router.get("/recipes/{recipe_id}/layout", response_model=LayoutRevision)
     async def read_layout(
         recipe_id: str,
         personal_commit: str | None = None,
+        repository: str | None = None,
         owner: ThreadScope = Depends(scope),
     ) -> LayoutRevision:
         with domain_errors(map_pipeline_error):
             selected = await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit
+                recipe_id, owner, personal_commit, repository=repository
             )
             return await (await layout_factory()).read(owner, selected)
 
@@ -84,11 +87,12 @@ def create_recipe_editor_router(
         recipe_id: str,
         body: SaveLayout,
         personal_commit: str | None = None,
+        repository: str | None = None,
         owner: ThreadScope = Depends(scope),
     ) -> LayoutRevision:
         with domain_errors(map_pipeline_error):
             selected = await RecipeEditor(await service_factory()).graph(
-                recipe_id, owner, personal_commit
+                recipe_id, owner, personal_commit, repository=repository
             )
             return await (await layout_factory()).save(
                 owner,

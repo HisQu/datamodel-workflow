@@ -160,9 +160,7 @@ async def build_model_catalog(
                 "provider": synthetic.provider,
                 "connection_id": synthetic.connection_id,
                 "connection_label": "Installation",
-                "display_name": "Test mode (dummy annotations)"
-                if use_case == "ner"
-                else "Test mode (dummy ontology)",
+                "display_name": "Test mode (scripted results)",
                 "context_window_tokens": None,
                 "max_output_tokens": None,
                 "supports_tools": False,

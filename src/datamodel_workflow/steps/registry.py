@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -16,6 +16,7 @@ from datamodel_workflow.core.reports import Issue, StageReport
 
 from datamodel_workflow.steps.models import StepFrame, StepResult
 from datamodel_workflow.projects.permissions import Permission
+from datamodel_workflow.knowledge.examples import Example
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class ResultCodec:
     provenance_type: str
     check: Callable[[BaseModel, StepFrame], Awaitable[StageReport]] | None = None
     verify: Callable[[BaseModel], None] | None = None
+    example_formatter: Callable[[int, Example], str] | None = None
 
     def decode(self, result: StepResult) -> BaseModel:
         if result.reference.kind != self.name:
@@ -87,6 +89,7 @@ class StepSpec:
     output_from: str | None = None
     project: Callable[[BaseModel, StepFrame], StepResult] | None = None
     additional_inputs: InputPort | None = None
+    execution_policy: str | None = None
 
     def input_port(self, name: str) -> InputPort | None:
         return self.inputs.get(name, self.additional_inputs)
@@ -137,3 +140,17 @@ class StepRegistry:
             }
             for spec in self.specs.values()
         )
+
+    def execution_policy(self, kinds: Iterable[str]) -> str | None:
+        """Resolve the policy declared by a recipe's actual step implementations."""
+        policies = {
+            policy
+            for kind in kinds
+            if (policy := self.get(kind).execution_policy) is not None
+        }
+        if len(policies) > 1:
+            raise InvalidRequest(
+                "Steps require conflicting execution policies",
+                code="recipe.execution_policy_conflict",
+            )
+        return next(iter(policies), None)

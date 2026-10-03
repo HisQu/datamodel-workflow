@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
@@ -10,7 +11,11 @@ from uuid import uuid4
 from pymongo import ReturnDocument
 from pydantic import JsonValue
 
-from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    ResourceNotFound,
+    InvalidRequest,
+)
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
@@ -29,6 +34,17 @@ from datamodel_workflow.threads.pipeline import (
     replayed_operation,
 )
 from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.projects.user_preferences import (
+    UserWorkspacePreferences,
+    UserWorkspacePreferencesPolicy,
+)
+from datamodel_workflow.threads.thread_queries import (
+    ThreadListQuery,
+    ThreadInboxEntry,
+    ThreadInboxPage,
+    ThreadPageCursor,
+    thread_name,
+)
 
 
 class PipelineStore:
@@ -74,6 +90,24 @@ class PipelineStore:
         )
         return thread
 
+    async def thread_revisions(
+        self, scope: ThreadScope, identities: tuple[str, ...]
+    ) -> dict[str, int]:
+        if not identities:
+            return {}
+        rows = await self.threads.find(
+            {
+                "owner_id": scope.owner_id,
+                "project_id": scope.project_id,
+                "_id": {"$in": list(identities)},
+            },
+            {"_id": 1, "revision": 1},
+        ).to_list(length=len(identities))
+        revisions = {row["_id"]: row["revision"] for row in rows}
+        if set(revisions) != set(identities):
+            raise ResourceNotFound("A referenced private thread does not exist")
+        return revisions
+
     async def list(
         self,
         scope: ThreadScope,
@@ -85,43 +119,215 @@ class PipelineStore:
         status: str | None = None,
         before: str | None = None,
     ) -> tuple[RecipeThread, ...]:
-        query: dict[str, Any] = {
+        page = await self.list_page(
+            scope,
+            ThreadListQuery(
+                limit=limit,
+                branch=branch,
+                recipe_id=recipe_id,
+                document_id=document_id,
+                status=status,
+            ),
+            before=before,
+        )
+        return tuple(entry.thread for entry in page.entries)
+
+    @staticmethod
+    def _inbox_selection(scope: ThreadScope, query: ThreadListQuery) -> dict[str, Any]:
+        selection: dict[str, Any] = {
             "owner_id": scope.owner_id,
             "project_id": scope.project_id,
             "recipe_id": {"$exists": True},
         }
-        query.update(
+        selection.update(
             {
-                key: value
-                for key, value in (
-                    ("branch", branch),
-                    ("recipe_id", recipe_id),
-                    ("document_ids", document_id),
+                name: value
+                for name, value in (
+                    ("branch", query.branch),
+                    ("recipe_id", query.recipe_id),
+                    ("document_ids", query.document_id),
+                    ("result_types", query.result_type),
                 )
                 if value is not None
             }
         )
-        if status is not None:
-            if status == "needs_input":
-                query["status"] = {"$in": ["draft", "invalid"]}
-            elif status == "needs_review":
-                query["status"] = "paused"
+        if query.status is not None:
+            if query.status == "needs_input":
+                selection["status"] = {"$in": ["draft", "invalid"]}
+            elif query.status == "needs_review":
+                selection["status"] = "paused"
             else:
-                query[
+                selection[
                     "terminal_outcome"
-                    if status
+                    if query.status
                     in {"completed", "accepted", "rejected", "changes_requested"}
                     else "status"
-                ] = status
-        if before is not None:
-            query["_id"] = {"$lt": before}
-        rows = (
-            await self.threads.find(query, {"items": {"$slice": 1}})
-            .sort("_id", -1)
-            .limit(limit)
-            .to_list(limit)
+                ] = query.status
+        if query.search and query.search.strip():
+            selection["$or"] = [
+                {name: {"$regex": re.escape(query.search.strip()), "$options": "i"}}
+                for name in ("intent", "recipe_id", "document_ids", "thread_id")
+            ]
+        return selection
+
+    @staticmethod
+    def _inbox_fields(order: tuple[str, ...], name_limit: int) -> dict[str, Any]:
+        initial_name = {
+            "$let": {
+                "vars": {"first": {"$arrayElemAt": ["$items", 0]}},
+                "in": {
+                    "$ifNull": [
+                        "$$first.body.intent",
+                        {
+                            "$ifNull": [
+                                "$$first.body.context.intent",
+                                {"$ifNull": ["$$first.body.reason", "$recipe_id"]},
+                            ]
+                        },
+                    ]
+                },
+            }
+        }
+        rank = {"$indexOfArray": [{"$literal": list(order)}, "$thread_id"]}
+        return {
+            "_display_name": {
+                "$substrCP": [
+                    {
+                        "$arrayElemAt": [
+                            {
+                                "$split": [
+                                    {
+                                        "$cond": [
+                                            {"$eq": [initial_name, ""]},
+                                            "$recipe_id",
+                                            initial_name,
+                                        ]
+                                    },
+                                    "\n",
+                                ]
+                            },
+                            0,
+                        ]
+                    },
+                    0,
+                    name_limit,
+                ]
+            },
+            "_manual_rank": {"$cond": [{"$gte": [rank, 0]}, rank, len(order)]},
+        }
+
+    @staticmethod
+    def _inbox_order(query: ThreadListQuery) -> dict[str, int]:
+        first = (
+            {"_name": 1}
+            if query.sort == "name"
+            else {"_manual_rank": 1}
+            if query.sort == "manual"
+            else {}
         )
-        return tuple(self._decode(row) for row in rows)
+        return {**first, "updated_at": -1, "_id": -1}
+
+    @staticmethod
+    def _inbox_after(
+        cursor: ThreadPageCursor, query: ThreadListQuery
+    ) -> dict[str, Any]:
+        values = {
+            "_name": cursor.name,
+            "_manual_rank": cursor.manual_rank,
+            "updated_at": cursor.updated_at,
+            "_id": cursor.thread_id,
+        }
+        prefix: dict[str, Any] = {}
+        alternatives = []
+        for name, direction in PipelineStore._inbox_order(query).items():
+            alternatives.append(
+                {**prefix, name: {"$gt" if direction > 0 else "$lt": values[name]}}
+            )
+            prefix[name] = values[name]
+        return {"$or": alternatives}
+
+    async def list_page(
+        self,
+        scope: ThreadScope,
+        query: ThreadListQuery,
+        *,
+        preferences: UserWorkspacePreferences = UserWorkspacePreferences(),
+        policy: UserWorkspacePreferencesPolicy = UserWorkspacePreferencesPolicy(),
+        cursor: str | None = None,
+        before: str | None = None,
+    ) -> ThreadInboxPage:
+        query.require_bounds(policy)
+        if cursor is not None and len(cursor) > policy.max_cursor_characters:
+            raise InvalidRequest(
+                "Thread cursor is too long", code="thread.cursor_invalid"
+            )
+        if cursor is not None and before is not None:
+            raise InvalidRequest(
+                "Use one thread pagination cursor", code="thread.cursor_invalid"
+            )
+        boundary = ThreadPageCursor.decode(cursor, query, scope) if cursor else None
+        if before is not None:
+            anchor = await self.get(before, scope)
+            boundary = ThreadPageCursor(
+                query_sha256=query.identity(scope),
+                thread_id=anchor.thread_id,
+                name=thread_name(anchor)[: policy.max_thread_name_characters].lower(),
+                updated_at=anchor.updated_at,
+                manual_rank=query.manual_order.index(anchor.thread_id)
+                if anchor.thread_id in query.manual_order
+                else len(query.manual_order),
+            )
+        stages: list[dict[str, Any]] = [
+            {"$match": self._inbox_selection(scope, query)},
+            {
+                "$set": self._inbox_fields(
+                    query.manual_order, policy.max_thread_name_characters
+                )
+            },
+            {"$set": {"_name": {"$toLower": "$_display_name"}}},
+        ]
+        if boundary is not None:
+            stages.append({"$match": self._inbox_after(boundary, query)})
+        stages.extend(
+            [
+                {"$sort": self._inbox_order(query)},
+                {"$limit": query.limit + 1},
+                {"$set": {"items": {"$slice": ["$items", 1]}}},
+            ]
+        )
+        rows = await (await self.threads.aggregate(stages)).to_list(
+            length=query.limit + 1
+        )
+        entries = tuple(
+            self._inbox_entry(row, preferences) for row in rows[: query.limit]
+        )
+        next_cursor = None
+        if len(rows) > query.limit:
+            last = rows[query.limit - 1]
+            next_cursor = ThreadPageCursor(
+                query_sha256=query.identity(scope),
+                thread_id=last["_id"],
+                name=last["_name"],
+                updated_at=last["updated_at"],
+                manual_rank=last["_manual_rank"],
+            ).encode()
+        return ThreadInboxPage(entries=entries, next_cursor=next_cursor)
+
+    @classmethod
+    def _inbox_entry(
+        cls, row: dict[str, Any], preferences: UserWorkspacePreferences
+    ) -> ThreadInboxEntry:
+        thread = cls._decode(
+            {key: value for key, value in row.items() if not key.startswith("_")}
+        )
+        read_revision = preferences.read_revisions.get(thread.thread_id, 0)
+        return ThreadInboxEntry(
+            thread=thread,
+            name=row["_display_name"],
+            result_types=thread.result_types,
+            read_revision=read_revision,
+            unread=thread.revision > read_revision,
+        )
 
     async def history(
         self,
