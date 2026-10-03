@@ -130,6 +130,13 @@ def map_export_error(error: Exception) -> HTTPException | None:
 
 
 def map_domain_error(error: Exception) -> HTTPException | None:
+    from ..projects.administration import ProjectAccessDenied, ProjectConflict
+
+    if isinstance(error, (ProjectAccessDenied, ProjectConflict)):
+        return HTTPException(
+            403 if isinstance(error, ProjectAccessDenied) else 409,
+            detail={"code": error.code, "message": str(error)},
+        )
     if isinstance(error, InvalidRequest):
         return invalid_request(error)
     if isinstance(error, ResourceNotFound):

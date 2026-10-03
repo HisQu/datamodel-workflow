@@ -27,6 +27,7 @@ def export_service(
     config: Callable[[], ExportConfig],
     check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]],
     environ: Mapping[str, str] | None = None,
+    authorize_write: Callable[[ThreadScope], Awaitable[None]] | None = None,
 ) -> ExportService:
     """Only explicit configured token references are resolved at the I/O boundary."""
 
@@ -64,4 +65,5 @@ def export_service(
         load_accepted=releases.load_accepted,
         destination=destination,
         bounded_executor=run_bounded,
+        authorize_write=authorize_write,
     )

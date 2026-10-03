@@ -45,6 +45,10 @@ def thread_schema() -> dict[str, object]:
         from datamodel_workflow.routes.cq_capture import create_cq_capture_router
         from datamodel_workflow.routes.researchspace import create_researchspace_router
         from datamodel_workflow.routes.result_grants import create_result_grants_router
+        from datamodel_workflow.routes.project_settings import (
+            create_project_settings_router,
+        )
+        from datamodel_workflow.http_transport.auth_dependencies import get_current_user
         from datamodel_workflow.projects.config import ProjectConfig
         from datamodel_workflow.routes.thread_batches import create_batch_router
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
@@ -98,6 +102,11 @@ def thread_schema() -> dict[str, object]:
             create_result_grants_router(
                 service_factory=unavailable,
                 scope=thread_scope_dependency(project_id="schema"),
+            )
+        )
+        app.include_router(
+            create_project_settings_router(
+                service_factory=unavailable, authenticated=get_current_user
             )
         )
         for route in app.routes:

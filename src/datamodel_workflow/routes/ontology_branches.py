@@ -6,6 +6,11 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation.label_selection import (
@@ -85,11 +90,16 @@ async def import_ontology_branch_examples(
             raise
 
 
-def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRouter:
+def create_ontology_branches_router(
+    *, legacy_publication: bool = True, authorize: ProjectAuthorizer | None = None
+) -> APIRouter:
     router = APIRouter()
 
     @router.get(
         "/api/github_ontology/branches",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ],
         response_model=OntologyBranchesResponse,
         response_model_exclude_unset=True,
     )
@@ -110,6 +120,9 @@ def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRo
 
     @router.post(
         "/api/github_ontology/annotation-label-options",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ],
         response_model=OntologyLabelOptionsResponse,
         response_model_exclude_unset=True,
     )
@@ -162,6 +175,11 @@ def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRo
 
     @router.post(
         "/api/github_ontology/branches",
+        dependencies=[
+            Depends(
+                project_permission_dependency(Permission.ONTOLOGY_PUBLISH, authorize)
+            )
+        ],
         response_model=OntologyBranchCreatedResponse,
         response_model_exclude_unset=True,
     )
@@ -235,8 +253,17 @@ def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRo
                     502, detail=_tr(http_request, "common.internal_server_error")
                 ) from None
 
+    async def require_import_enabled() -> None:
+        require_legacy_publication(legacy_publication)
+
     router.post(
         "/api/github_ontology/branches/import",
+        dependencies=[
+            Depends(
+                project_permission_dependency(Permission.ONTOLOGY_PUBLISH, authorize)
+            ),
+            Depends(require_import_enabled),
+        ],
         response_model=OntologyBranchImportResponse,
         response_model_exclude_unset=True,
     )(import_ontology_branch_examples)

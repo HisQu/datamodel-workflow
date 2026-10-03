@@ -34,6 +34,76 @@ from datamodel_workflow.routes.ontology_responses import OntologyViewerModel
 from datamodel_workflow.runtime.ontology_viewer import build_ontology_viewer_model
 
 
+@pytest.mark.parametrize("dynamic", [False, True])
+def test_ontology_read_source_supports_direct_and_current_configuration(
+    monkeypatch, dynamic
+):
+    from datamodel_workflow.projects.config import ProjectConfig, DatamodelSourceConfig
+    from datamodel_workflow.runtime.settings.application import ApplicationSettings
+    from datamodel_workflow.runtime.ontology_source import OntologyReadSource
+    from datamodel_workflow.runtime import ontology_source
+
+    calls = []
+
+    def read_file(repo, path, **kwargs):
+        calls.append((repo, path))
+        return "@prefix : <https://example.org/> .", "a" * 40, "b" * 40
+
+    monkeypatch.setattr(ontology_source, "read_github_file_at_ref", read_file)
+    first = OntologyReadSource(
+        ApplicationSettings(
+            project=ProjectConfig(
+                datamodel_source=DatamodelSourceConfig(
+                    repository="first", raw_path="first.ttl"
+                )
+            )
+        )
+    )
+    second = OntologyReadSource(
+        ApplicationSettings(
+            project=ProjectConfig(
+                datamodel_source=DatamodelSourceConfig(
+                    repository="second", raw_path="second.ttl"
+                )
+            )
+        )
+    )
+    foreign = OntologyReadSource(
+        ApplicationSettings(project=ProjectConfig(project_id="other"))
+    )
+    reader = AsyncMock(side_effect=[first, second, foreign])
+    app = FastAPI()
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "reader",
+        "permission_level": 1,
+    }
+    app.include_router(
+        ontology.create_ontology_router(source=reader if dynamic else first)
+    )
+    with TestClient(app) as client:
+        for expected in ("first", "second" if dynamic else "first"):
+            response = client.get(
+                "/api/github_ontology/files/by-ref",
+                params={"ref_type": "branch", "ref_name": "main"},
+            )
+            assert response.status_code == 200
+            assert response.json()["files"]["ttl_raw"]["path"] == f"{expected}.ttl"
+            assert calls[-2][0] == expected
+        if dynamic:
+            calls.clear()
+            assert (
+                client.get(
+                    "/api/github_ontology/files/by-ref",
+                    params={"ref_type": "branch", "ref_name": "main"},
+                ).status_code
+                == 403
+            )
+            assert calls == []
+            assert reader.await_count == 3
+        else:
+            reader.assert_not_awaited()
+
+
 def test_all_retained_json_endpoints_declare_response_models():
     app = FastAPI()
     for router in [

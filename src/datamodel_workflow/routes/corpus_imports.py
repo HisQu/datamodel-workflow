@@ -107,27 +107,35 @@ def create_import_router(
     config: CorpusImportConfig,
     reader: Callable[..., Any],
     editor: Callable[..., Any],
-    can_edit: Callable[[dict[str, Any]], bool],
+    can_edit: Callable[[dict[str, Any]], Awaitable[bool]],
+    config_reader: Callable[[], Awaitable[CorpusImportConfig]] | None = None,
     mongo_reader: MongoReader = read_installed_mongo,
 ) -> APIRouter:
     router = APIRouter()
     Reader = Annotated[dict[str, Any], Depends(reader)]
 
-    def importer(user: Annotated[dict[str, Any], Depends(editor)]) -> dict[str, Any]:
-        if not config.enabled:
+    async def importer(
+        user: Annotated[dict[str, Any], Depends(editor)],
+    ) -> dict[str, Any]:
+        if not (await current_config()).enabled:
             raise HTTPException(403, "Source imports are disabled")
         return user
 
     Importer = Annotated[dict[str, Any], Depends(importer)]
 
+    async def current_config() -> CorpusImportConfig:
+        return await config_reader() if config_reader is not None else config
+
     async def services() -> tuple[CorpusService[CorpusRepository], ImportService]:
         corpus = await service_factory()
-        return corpus, ImportService(corpus.repository, config.limits)
+        return corpus, ImportService(corpus.repository, (await current_config()).limits)
 
     async def scan_services() -> tuple[CorpusService[CorpusRepository], ScanService]:
         corpus, imports = await services()
         return corpus, ScanService(
-            imports, connections=config.connections, reader=mongo_reader
+            imports,
+            connections=(await current_config()).connections,
+            reader=mongo_reader,
         )
 
     @router.get(
@@ -168,7 +176,7 @@ def create_import_router(
     )
     async def capabilities(user: Reader) -> ImportCapabilities:
         return ImportCapabilities.model_validate(
-            import_capabilities(config, can_edit(user))
+            import_capabilities(await current_config(), await can_edit(user))
         )
 
     @router.post(
@@ -178,9 +186,10 @@ def create_import_router(
         response_model_exclude_unset=True,
     )
     async def upload(request: Request, user: Importer) -> ImportPreview:
+        selected = await current_config()
         bounded = bounded_request(
             request,
-            max_bytes=config.limits.max_bytes + 64 * 1024,
+            max_bytes=selected.limits.max_bytes + 64 * 1024,
             detail="Upload exceeds the installed byte limit",
         )
         with domain_errors(map_import_error):
@@ -229,11 +238,11 @@ def create_import_router(
                     filename = valid_id(
                         PureWindowsPath(file.filename or "").name, "filename"
                     )
-                raw = await file.read(config.limits.max_bytes + 1)
-                if len(raw) > config.limits.max_bytes:
+                raw = await file.read(selected.limits.max_bytes + 1)
+                if len(raw) > selected.limits.max_bytes:
                     raise HTTPException(413, "Upload exceeds the installed byte limit")
                 parsed = await run_in_threadpool(
-                    parse_import_bytes, raw, recipe, config.limits
+                    parse_import_bytes, raw, recipe, selected.limits
                 )
             corpus, imports = await services()
             # Resolve existing adapter-backed IDs before deciding whether an
@@ -275,7 +284,7 @@ def create_import_router(
             connection = next(
                 (
                     item
-                    for item in config.connections
+                    for item in (await current_config()).connections
                     if item.source_id == body.connection_id
                 ),
                 None,

@@ -38,6 +38,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members */
+        get: operations["members_api_projects__project_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Member */
+        put: operations["put_member_api_projects__project_id__members__user_id__put"];
+        post?: never;
+        /** Delete Member */
+        delete: operations["delete_member_api_projects__project_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/members/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Candidates */
+        get: operations["candidates_api_projects__project_id__members_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Permissions */
+        get: operations["permissions_api_projects__project_id__permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/researchspace/connection": {
         parameters: {
             query?: never;
@@ -64,6 +133,41 @@ export interface paths {
         };
         /** Entity Link */
         get: operations["entity_link_api_projects__project_id__researchspace_entity_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_projects__project_id__settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_projects__project_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/settings/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_projects__project_id__settings_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1242,6 +1346,15 @@ export interface components {
             /** Release Sha256 */
             release_sha256: string;
         };
+        /** AccountView */
+        AccountView: {
+            /** Activated */
+            activated: boolean;
+            /** Id */
+            id: string;
+            /** Username */
+            username: string;
+        };
         /** AddMessage */
         AddMessage: {
             /** Expected Revision */
@@ -1809,6 +1922,20 @@ export interface components {
             status: "ready" | "configuration_missing" | "permission_denied" | "unavailable";
         };
         /**
+         * ConnectionRoutingPolicy
+         * @description Routes explicitly permitted by the installed project; never fallback order.
+         */
+        ConnectionRoutingPolicy: {
+            /**
+             * Allowed Routes
+             * @default [
+             *       "local",
+             *       "personal"
+             *     ]
+             */
+            allowed_routes?: ("personal" | "installation" | "local")[];
+        };
+        /**
          * ContinuationContext
          * @description Frozen instructions and explicitly bound results; history stays untouched.
          */
@@ -1887,6 +2014,38 @@ export interface components {
             expected_revision: number;
             /** New Thread Id */
             new_thread_id: string;
+        };
+        /** CorpusImportConfig */
+        CorpusImportConfig: {
+            /**
+             * Connections
+             * @default []
+             */
+            connections?: components["schemas"]["MongoConnection"][];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            limits?: components["schemas"]["ImportLimits"];
+            scans?: components["schemas"]["ScanPolicy"];
+        };
+        /** CorpusPolicy */
+        CorpusPolicy: {
+            /** Edit User Ids */
+            edit_user_ids?: string[] | null;
+            /**
+             * Max Characters
+             * @default 200000
+             */
+            max_characters?: number;
+            /**
+             * Max Sections
+             * @default 1000
+             */
+            max_sections?: number;
+            /** Read User Ids */
+            read_user_ids?: string[] | null;
         };
         /**
          * CorpusSearchPolicy
@@ -2221,6 +2380,45 @@ export interface components {
              * @constant
              */
             kind?: "snapshot";
+        };
+        /**
+         * DatamodelSourceConfig
+         * @description The existing three-file RG source reader; not an import-closure manifest.
+         *
+         *     The retained GitHub adapter serves repositories owned by HisQu. Namespaces
+         *     default to no edit authority; the resolved snapshot establishes ownership.
+         */
+        DatamodelSourceConfig: {
+            /**
+             * Default Ref
+             * @default main
+             */
+            default_ref?: string;
+            /**
+             * Guidelines Path
+             * @default files/guidelines/rg_annotation_guidelines.md
+             */
+            guidelines_path?: string;
+            /**
+             * Owned Namespaces
+             * @default []
+             */
+            owned_namespaces?: string[];
+            /**
+             * Processed Path
+             * @default files/processed/rg_ontology.ttl
+             */
+            processed_path?: string;
+            /**
+             * Raw Path
+             * @default files/raw/rg_ontology.ttl
+             */
+            raw_path?: string;
+            /**
+             * Repository
+             * @default Ontology-Development
+             */
+            repository?: string;
         };
         /** DatasetCheckReport */
         DatasetCheckReport: {
@@ -2783,6 +2981,72 @@ export interface components {
             expected_revision: number;
             input: components["schemas"]["HumanInput"];
         };
+        /**
+         * ImportLimits
+         * @description Shared upload/page budget; callers may set smaller installation limits.
+         */
+        ImportLimits: {
+            /**
+             * Max Bytes
+             * @default 10000000
+             */
+            max_bytes?: number;
+            /**
+             * Max Metadata Characters
+             * @default 10000
+             */
+            max_metadata_characters?: number;
+            /**
+             * Max Records
+             * @default 10000
+             */
+            max_records?: number;
+            /**
+             * Max Sections
+             * @default 1000
+             */
+            max_sections?: number;
+            /**
+             * Max Text Characters
+             * @default 200000
+             */
+            max_text_characters?: number;
+        };
+        /**
+         * ImportRecipe
+         * @description Declarative selection of external IDs, exact text and metadata fields.
+         */
+        ImportRecipe: {
+            /**
+             * Csv Delimiter
+             * @default ,
+             */
+            csv_delimiter?: string;
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "json" | "text";
+            /** Id Field */
+            id_field?: string | null;
+            /**
+             * Metadata Fields
+             * @default []
+             */
+            metadata_fields?: string[];
+            /**
+             * Text Fields
+             * @default []
+             */
+            text_fields?: string[];
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
         /** InputPortView */
         InputPortView: {
             /** Required */
@@ -2840,6 +3104,23 @@ export interface components {
             repository: string;
             /** Sha256 */
             sha256: string;
+        };
+        /** MemberMutation */
+        MemberMutation: {
+            /** Expected Revision */
+            expected_revision: number;
+            member: components["schemas"]["ProjectMember"];
+            /** Operation Id */
+            operation_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** MembersView */
+        MembersView: {
+            /** Members */
+            members: components["schemas"]["ProjectMember"][];
+            /** Revision */
+            revision: number;
         };
         /** MessageBody */
         MessageBody: {
@@ -2977,6 +3258,23 @@ export interface components {
             /** Reviewer Id */
             reviewer_id: string;
         };
+        /** MongoConnection */
+        MongoConnection: {
+            /** Collection */
+            collection: string;
+            /** Database */
+            database: string;
+            /** Label */
+            label: string;
+            limits: components["schemas"]["ImportLimits"];
+            /** Max Time Ms */
+            max_time_ms: number;
+            recipe: components["schemas"]["ImportRecipe"];
+            /** Source Id */
+            source_id: string;
+            /** Uri Env */
+            uri_env: string;
+        };
         /** NodePosition */
         NodePosition: {
             /** X */
@@ -3064,6 +3362,18 @@ export interface components {
             estimated_output_tokens?: number | null;
             /** Max Output Tokens */
             max_output_tokens: number | null;
+        };
+        /**
+         * Permission
+         * @enum {string}
+         */
+        Permission: "corpus.read" | "corpus.edit" | "workflow.run" | "result.review" | "result.accept" | "ontology.publish" | "project.manage";
+        /** PermissionsView */
+        PermissionsView: {
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            /** Roles */
+            roles: components["schemas"]["RoleView"][];
         };
         /** PersonalPromptChoice */
         PersonalPromptChoice: {
@@ -3185,6 +3495,7 @@ export interface components {
             /** Input Sha256 */
             input_sha256: string;
             limits: components["schemas"]["RunLimits"];
+            project_configuration?: components["schemas"]["ProjectConfigurationRef"] | null;
             recipe: components["schemas"]["Recipe"];
             /** Recipe Sha256 */
             recipe_sha256: string;
@@ -3392,6 +3703,75 @@ export interface components {
             status: "ready" | "awaiting_output";
             /** Tools */
             tools?: string[] | null;
+        };
+        /** ProjectCommand */
+        ProjectCommand: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Operation Id */
+            operation_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ProjectConfig
+         * @description Installed project configuration; selecting an ID never grants data access.
+         */
+        ProjectConfig: {
+            connection_policy?: components["schemas"]["ConnectionRoutingPolicy"];
+            /**
+             * Corpus Adapter
+             * @default rg
+             */
+            corpus_adapter?: string;
+            /**
+             * Corpus Id
+             * @default rg
+             */
+            corpus_id?: string;
+            corpus_imports?: components["schemas"]["CorpusImportConfig"];
+            corpus_policy?: components["schemas"]["CorpusPolicy"];
+            datamodel_source?: components["schemas"]["DatamodelSourceConfig"];
+            /**
+             * Project Id
+             * @default rg
+             */
+            project_id?: string;
+            researchspace?: components["schemas"]["ResearchSpaceConfig"] | null;
+            store_check?: components["schemas"]["StoreCheckConfig"] | null;
+            usage_limits?: components["schemas"]["ResourceUsagePolicy"];
+        };
+        /** ProjectConfigurationRef */
+        ProjectConfigurationRef: {
+            /** Project Id */
+            project_id: string;
+            /** Revision */
+            revision: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** ProjectMember */
+        ProjectMember: {
+            /** Permissions */
+            permissions?: components["schemas"]["Permission"][] | null;
+            role: components["schemas"]["ProjectRole"];
+            /** User Id */
+            user_id: string;
+        };
+        /**
+         * ProjectRole
+         * @enum {string}
+         */
+        ProjectRole: "reader" | "researcher" | "reviewer" | "curator" | "admin";
+        /** ProjectSettingsView */
+        ProjectSettingsView: {
+            config: components["schemas"]["ProjectConfig"];
+            /** Project Id */
+            project_id: string;
+            /** Revision */
+            revision: number;
+            /** Sha256 */
+            sha256: string | null;
         };
         /** PromptMessage */
         PromptMessage: {
@@ -4221,6 +4601,13 @@ export interface components {
             /** Refresh Document Ids */
             refresh_document_ids?: string[];
         };
+        /** ResearchSpaceConfig */
+        ResearchSpaceConfig: {
+            /** Base Url */
+            base_url: string;
+            /** Destination Id */
+            destination_id: string;
+        };
         /** ResolvedArtifactCQSource */
         ResolvedArtifactCQSource: {
             collection: components["schemas"]["CQQuestionCollection"];
@@ -4349,6 +4736,15 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /**
+         * ResourceUsagePolicy
+         * @description Installed call/token allowances; these are not monetary/provider quotas.
+         */
+        ResourceUsagePolicy: {
+            batch?: components["schemas"]["UsagePolicy"] | null;
+            project?: components["schemas"]["UsagePolicy"] | null;
+            thread?: components["schemas"]["UsagePolicy"] | null;
+        };
         /** ResultDiffRequest */
         ResultDiffRequest: {
             after: components["schemas"]["ArtifactRef"];
@@ -4466,6 +4862,32 @@ export interface components {
         RevisionRequest: {
             /** Expected Revision */
             expected_revision: number;
+        };
+        /** RevisionView */
+        RevisionView: {
+            /** Actor Id */
+            actor_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Operation Id */
+            operation_id: string;
+            /** Parent Sha256 */
+            parent_sha256: string | null;
+            /** Reason */
+            reason: string;
+            /** Revision */
+            revision: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** RoleView */
+        RoleView: {
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            role: components["schemas"]["ProjectRole"];
         };
         /** RunAnnotation */
         RunAnnotation: {
@@ -4698,6 +5120,27 @@ export interface components {
             /** Semantic Sha256 */
             semantic_sha256: string;
         };
+        /**
+         * ScanPolicy
+         * @description Bound one installed-source page within its durable claim lease.
+         */
+        ScanPolicy: {
+            /**
+             * Lease Seconds
+             * @default 180
+             */
+            lease_seconds?: number;
+            /**
+             * Max Concurrent Pages
+             * @default 1
+             */
+            max_concurrent_pages?: number;
+            /**
+             * Page Timeout Seconds
+             * @default 120
+             */
+            page_timeout_seconds?: number;
+        };
         /** ScientificReview */
         ScientificReview: {
             /**
@@ -4830,6 +5273,16 @@ export interface components {
              * @enum {string}
              */
             type: "sent_to_design";
+        };
+        /** SettingsMutation */
+        SettingsMutation: {
+            config: components["schemas"]["ProjectConfig"];
+            /** Expected Revision */
+            expected_revision: number;
+            /** Operation Id */
+            operation_id: string;
+            /** Reason */
+            reason: string;
         };
         /** SHACLProposal */
         SHACLProposal: {
@@ -5095,6 +5548,23 @@ export interface components {
             needs: string[];
             /** Output */
             output: string;
+        };
+        /**
+         * StoreCheckConfig
+         * @description An installed draft-check endpoint; credentials stay in the environment.
+         */
+        StoreCheckConfig: {
+            /** Bearer Token Env */
+            bearer_token_env?: string | null;
+            /** Profile */
+            profile: string;
+            /**
+             * Require Reasoning
+             * @default false
+             */
+            require_reasoning?: boolean;
+            /** Url */
+            url: string;
         };
         /** StoreEvidence */
         StoreEvidence: {
@@ -5592,6 +6062,185 @@ export interface operations {
             };
         };
     };
+    members_api_projects__project_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_member_api_projects__project_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberMutation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_member_api_projects__project_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidates_api_projects__project_id__members_candidates_get: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    permissions_api_projects__project_id__permissions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     connection_api_projects__project_id__researchspace_connection_get: {
         parameters: {
             query?: never;
@@ -5648,6 +6297,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntityLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_projects__project_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_projects__project_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsMutation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_projects__project_id__settings_history_get: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionView"][];
                 };
             };
             /** @description Validation Error */

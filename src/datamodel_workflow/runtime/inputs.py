@@ -28,24 +28,30 @@ from ..runtime.corpus.sources import (
     normalize_source_document_id,
 )
 from ..projects.config import ProjectConfig
+from .project_settings import load_current_project
 from datamodel_workflow.core.text_references import DocumentRef, segment_reference
 from datamodel_workflow.core.scopes import ThreadScope
 
 
 @dataclass(frozen=True)
 class CurrentCorpusAccess:
-    """Re-read only the current grant from the approved pre-bootstrap settings source."""
+    """Re-read the persisted grant against the trusted installation identity."""
 
     settings: ApplicationSettings
     database: Any | None = None
 
     @property
     def installed(self) -> ProjectConfig:
-        return self.settings.project
+        return self.settings.installation.project
 
-    def current_policy(self) -> CorpusPolicy:
+    async def current_policy(self) -> CorpusPolicy:
+        database = self.database
+        if database is None:
+            from MongoDBAPI.database_connector import get_db
+
+            database = await get_db(load_database_settings().name)
         try:
-            current = self.settings.current().project
+            current = await load_current_project(self.settings, database)
         except (SettingsError, ValidationError) as error:
             raise CorpusReadAccessDenied(
                 "current corpus read policy is unavailable"
@@ -58,16 +64,18 @@ class CurrentCorpusAccess:
             raise CorpusReadAccessDenied("corpus read access denied")
         return current.corpus_policy
 
-    def require_read(self, owner_id: str, project_id: str, corpus_id: str) -> None:
+    async def require_read(
+        self, owner_id: str, project_id: str, corpus_id: str
+    ) -> None:
         if (project_id, corpus_id) != (
             self.installed.project_id,
             self.installed.corpus_id,
-        ) or not self.current_policy().allows_read(owner_id):
+        ) or not (await self.current_policy()).allows_read(owner_id):
             raise CorpusReadAccessDenied("corpus read access denied")
 
-    def allows_read(self, owner_id: str) -> bool:
+    async def allows_read(self, owner_id: str) -> bool:
         try:
-            self.require_read(
+            await self.require_read(
                 owner_id, self.installed.project_id, self.installed.corpus_id
             )
         except CorpusReadAccessDenied:
@@ -80,7 +88,9 @@ class CurrentCorpusAccess:
         references: Sequence[DocumentRef],
     ) -> set[DocumentRef]:
         """Return exact visible revisions in one batch under the current grant."""
-        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        await self.require_read(
+            owner_id, self.installed.project_id, self.installed.corpus_id
+        )
         from .corpus.repository import CorpusRepository
 
         if self.database is None:
@@ -133,7 +143,9 @@ class CurrentCorpusAccess:
         references: Sequence[DocumentRef],
     ) -> None:
         """Check the same live grant and published pins without source recovery writes."""
-        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        await self.require_read(
+            owner_id, self.installed.project_id, self.installed.corpus_id
+        )
         from .corpus.repository import CorpusRepository
 
         if self.database is None:
@@ -160,7 +172,9 @@ class CurrentCorpusAccess:
         policy: CorpusSearchPolicy,
     ) -> CurrentSearchPage:
         """Search only the installed corpus under a freshly checked read grant."""
-        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        await self.require_read(
+            owner_id, self.installed.project_id, self.installed.corpus_id
+        )
         if self.database is None:
             raise RuntimeError("current corpus access has no source repository")
         source = installed_corpus_source(self.installed, self.database)
@@ -200,11 +214,12 @@ async def load_thread_documents(
         )
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
-    if not settings.project.corpus_policy.allows_read(scope.owner_id):
-        raise HTTPException(403, "Corpus read access denied")
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(load_database_settings().name)
+    await CurrentCorpusAccess(settings, database).require_read(
+        scope.owner_id, scope.project_id, settings.project.corpus_id
+    )
     source = _runtime_corpus_source(settings, database)
     loaded = await load_current_documents(
         source,
@@ -227,14 +242,12 @@ async def load_reference_materials(
     """Freeze only extra published exact revisions named by the pinned recipe."""
     if not references:
         return ()
-    if (
-        scope.project_id != settings.project.project_id
-        or not settings.project.corpus_policy.allows_read(scope.owner_id)
-    ):
-        raise HTTPException(403, "Corpus read access denied")
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(load_database_settings().name)
+    await CurrentCorpusAccess(settings, database).require_read(
+        scope.owner_id, scope.project_id, settings.project.corpus_id
+    )
     repository = _runtime_corpus_source(settings, database).repository
     corpus_scope = CorpusScope(scope.project_id, settings.project.corpus_id)
     selected = {item.document for item in primary}

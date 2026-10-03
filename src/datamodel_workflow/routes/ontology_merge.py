@@ -17,6 +17,11 @@ from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime.ontology_source import read_manifest_processed_ontology_contents
@@ -251,8 +256,14 @@ async def prepare_ontology_merge(
             ) from exc
 
 
-def create_ontology_merge_router() -> APIRouter:
-    router = APIRouter()
+def create_ontology_merge_router(
+    *, authorize: ProjectAuthorizer | None = None
+) -> APIRouter:
+    router = APIRouter(
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_REVIEW, authorize))
+        ]
+    )
     router.post(
         "/api/ontology/merge-review",
         response_model=OntologyMergeReviewResponse,

@@ -15,6 +15,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RunResult
+from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.pipeline.runner import RunPorts, run
 
@@ -405,8 +406,17 @@ class PipelineWorker:
 
 
 class PipelineService:
-    def __init__(self, store: PipelineStore) -> None:
-        self.store = store
+    def __init__(
+        self,
+        store: PipelineStore,
+        *,
+        authorize: Callable[[str, Permission], Awaitable[None]] | None = None,
+    ) -> None:
+        self.store, self.authorize = store, authorize
+
+    async def _require(self, owner_id: str, permission: Permission) -> None:
+        if self.authorize is not None:
+            await self.authorize(owner_id, permission)
 
     async def create(
         self,
@@ -418,6 +428,7 @@ class PipelineService:
         document_ids: tuple[str, ...],
         intent: str,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = new_thread(
             scope,
             thread_id,
@@ -436,6 +447,7 @@ class PipelineService:
         expected_revision: int,
         prepared: PreparedRun,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -482,6 +494,7 @@ class PipelineService:
         message_id: str,
         text: str,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -511,6 +524,7 @@ class PipelineService:
         operation_id: str | None = None,
         compact: bool = False,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -555,6 +569,7 @@ class PipelineService:
         recipe_id: str,
     ) -> RecipeThread:
         """Open a linked design thread for one exact result and the owner's reason."""
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -583,6 +598,7 @@ class PipelineService:
     async def retry(
         self, thread_id: str, scope: ThreadScope, expected_revision: int
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -601,6 +617,7 @@ class PipelineService:
     async def cancel(
         self, thread_id: str, scope: ThreadScope, expected_revision: int, reason: str
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.CORPUS_READ)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()

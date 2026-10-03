@@ -20,7 +20,8 @@ from ..projects.config import ProjectConfig
 
 def create_researchspace_router(
     *,
-    projects: Mapping[str, ProjectConfig],
+    projects: Mapping[str, ProjectConfig]
+    | Callable[[str], Awaitable[ProjectConfig | None]],
     exports: Callable[[str], Awaitable[ExportService]],
     reader: ResearchSpaceReader | None = None,
 ) -> APIRouter:
@@ -28,10 +29,15 @@ def create_researchspace_router(
         prefix="/api/projects/{project_id}/researchspace", tags=["ResearchSpace"]
     )
 
-    def scoped_project(
+    async def scoped_project(
         project_id: str, user: Annotated[dict[str, Any], Depends(get_authorized_user)]
-    ) -> ThreadScope:
-        project = projects.get(project_id)
+    ) -> tuple[ThreadScope, ProjectConfig]:
+        with domain_errors():
+            project = (
+                await projects(project_id)
+                if callable(projects)
+                else projects.get(project_id)
+            )
         if project is None or project.project_id != project_id:
             raise HTTPException(
                 404,
@@ -49,7 +55,7 @@ def create_researchspace_router(
                     "message": "Project read access denied.",
                 },
             )
-        return ThreadScope(project_id=project_id, owner_id=owner_id)
+        return ThreadScope(project_id=project_id, owner_id=owner_id), project
 
     def map_error(error: Exception) -> HTTPException | None:
         if isinstance(error, ResearchSpaceError):
@@ -61,21 +67,21 @@ def create_researchspace_router(
 
     @router.get("/connection", response_model=ConnectionCheck)
     async def connection(
-        scope: Annotated[ThreadScope, Depends(scoped_project)],
+        selected: Annotated[tuple[ThreadScope, ProjectConfig], Depends(scoped_project)],
     ) -> ConnectionCheck:
+        scope, project = selected
         with domain_errors():
-            return await check_connection(
-                scope, projects[scope.project_id].researchspace, reader
-            )
+            return await check_connection(scope, project.researchspace, reader)
 
     @router.get("/entity-link", response_model=EntityLink)
     async def entity_link(
-        scope: Annotated[ThreadScope, Depends(scoped_project)],
+        selected: Annotated[tuple[ThreadScope, ProjectConfig], Depends(scoped_project)],
         operation_id: Annotated[str, Query(min_length=1, max_length=160)],
         entity_iri: Annotated[str, Query(min_length=1, max_length=4096)],
     ) -> EntityLink:
+        scope, project = selected
         with domain_errors(map_error):
-            config = projects[scope.project_id].researchspace
+            config = project.researchspace
             if config is None or reader is None:
                 raise ResearchSpaceError(
                     "researchspace.unavailable",

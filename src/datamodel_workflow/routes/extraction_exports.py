@@ -24,7 +24,7 @@ class StartExport(ReleaseModel):
 
 def create_extraction_export_router(
     *,
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
     service_factory: Callable[[], Awaitable[ExportService]],
     check_branch: Callable[[str], Awaitable[None]],
 ) -> APIRouter:

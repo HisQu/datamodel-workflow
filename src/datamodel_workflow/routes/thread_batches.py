@@ -135,7 +135,7 @@ def create_batch_router(
     project_id: str,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
     check_branch: Callable[[str], Awaitable[None]],
-    corpus_policy: Callable[[str], bool] | None = None,
+    corpus_policy: Callable[[str], Awaitable[bool]] | None = None,
 ) -> APIRouter:
     router = APIRouter(tags=["recipe batches"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)

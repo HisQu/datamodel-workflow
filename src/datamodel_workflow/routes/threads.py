@@ -97,7 +97,7 @@ def create_thread_router(
     project_id: str,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
     check_branch: Callable[[str], Awaitable[None]],
-    corpus_policy: Callable[[str], bool] | None = None,
+    corpus_policy: Callable[[str], Awaitable[bool]] | None = None,
     publication: PublicationTarget | None = None,
     export_service_factory: Callable[[], Awaitable[ExportService]] | None = None,
 ) -> APIRouter:

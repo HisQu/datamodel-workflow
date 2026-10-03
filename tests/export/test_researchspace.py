@@ -52,7 +52,7 @@ class FixtureReader:
         return self.exists
 
 
-def setup():
+def setup(*, dynamic=False):
     reader = FixtureReader()
     projects, services, loaders, journals = {}, {}, {}, {}
     for name in ("a", "b"):
@@ -91,13 +91,18 @@ def setup():
         services[name], loaders[name], journals[name] = service, loader, journal
         journal.command.return_value = command
     factory = AsyncMock(side_effect=lambda project: services[project])
+    project_reader = AsyncMock(side_effect=lambda project: projects.get(project))
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = lambda: {
         "_id": "alice",
         "permission_level": 1,
     }
     app.include_router(
-        create_researchspace_router(projects=projects, exports=factory, reader=reader)
+        create_researchspace_router(
+            projects=project_reader if dynamic else projects,
+            exports=factory,
+            reader=reader,
+        )
     )
     return SimpleNamespace(
         reader=reader,
@@ -106,9 +111,40 @@ def setup():
         loaders=loaders,
         journals=journals,
         factory=factory,
+        project_reader=project_reader,
         app=app,
         client=TestClient(app),
     )
+
+
+def test_dynamic_project_selected_once_and_revocation_precedes_store_access():
+    from datamodel_workflow.corpus.config import CorpusPolicy
+
+    installed = setup(dynamic=True)
+    endpoint = "/api/projects/a/researchspace/connection"
+    assert installed.client.get(endpoint).json() == {"status": "ready"}
+    installed.project_reader.assert_awaited_once_with("a")
+    installed.projects["a"] = installed.projects["a"].model_copy(
+        update={"corpus_policy": CorpusPolicy(read_user_ids=())}
+    )
+    installed.reader.calls.clear()
+    assert installed.client.get(endpoint).status_code == 403
+    assert installed.reader.calls == []
+    assert installed.project_reader.await_count == 2
+
+
+def test_dynamic_project_configuration_used_for_same_scoped_request():
+    installed = setup(dynamic=True)
+    selected = installed.projects["a"]
+    installed.project_reader.side_effect = [
+        selected,
+        selected.model_copy(update={"researchspace": None}),
+    ]
+    endpoint = "/api/projects/a/researchspace/connection"
+    assert installed.client.get(endpoint).json() == {"status": "ready"}
+    assert installed.client.get(endpoint).json() == {"status": "configuration_missing"}
+    assert installed.project_reader.await_count == 2
+    assert installed.reader.calls == [("a", "same-destination")]
 
 
 @pytest.fixture

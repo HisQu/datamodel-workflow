@@ -3,6 +3,11 @@
 from __future__ import annotations
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 from ..http_transport.request_payloads import OntologyRejectRequest
 from ..http_transport.auth_dependencies import (
     get_authorized_user,
@@ -63,12 +68,22 @@ async def delete_ontology(
     return await _reject_ontology_impl(request, http_request)
 
 
-def create_ontology_review_router() -> APIRouter:
+def create_ontology_review_router(
+    *, authorize: ProjectAuthorizer | None = None
+) -> APIRouter:
     router = APIRouter()
-    router.post("/api/ontology/reject", response_model=SuccessMessageResponse)(
-        reject_ontology
-    )
-    router.post("/api/ontology/delete", response_model=SuccessMessageResponse)(
-        delete_ontology
-    )
+    router.post(
+        "/api/ontology/reject",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_REVIEW, authorize))
+        ],
+        response_model=SuccessMessageResponse,
+    )(reject_ontology)
+    router.post(
+        "/api/ontology/delete",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_ACCEPT, authorize))
+        ],
+        response_model=SuccessMessageResponse,
+    )(delete_ontology)
     return router

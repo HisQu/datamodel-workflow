@@ -110,7 +110,7 @@ class Selection:
                 return self.blobs.get(key)
 
         class Access:
-            def require_read(inner, owner_id, project_id, corpus_id):
+            async def require_read(inner, owner_id, project_id, corpus_id):
                 pass
 
             async def visible_frozen_sources(inner, owner_id, references):

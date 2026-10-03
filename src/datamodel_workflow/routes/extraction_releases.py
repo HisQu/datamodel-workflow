@@ -97,7 +97,7 @@ def preparation_view(prepared: ReleasePreparation) -> ReleasePreparationView:
 
 def create_extraction_release_router(
     *,
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
     service_factory: Callable[[], Awaitable[PipelineRelease]],
     check_branch: Callable[[str], Awaitable[None]],
 ) -> APIRouter:

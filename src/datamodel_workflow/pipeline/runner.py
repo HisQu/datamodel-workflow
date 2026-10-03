@@ -59,6 +59,9 @@ class RunPorts:
     origin: Callable[[PreparedStep, str], SavedArtifactOrigin] | None = None
     discovered_sources: Callable[[], tuple[SourceDocument, ...]] | None = None
     software: SoftwareRevision | None = None
+    before_step: Callable[[PreparedStep, HumanInput | None], Awaitable[None]] | None = (
+        None
+    )
 
 
 @dataclass(frozen=True)
@@ -351,6 +354,8 @@ async def run(
                     pending_step_id=step.id,
                 )
             context["human"] = request.model_dump(mode="json")
+        if ports.before_step is not None:
+            await ports.before_step(step, request)
         if ports.execution.before_sensitive_use is not None:
             await ports.execution.before_sensitive_use()
         frame = _live_sources(StepFrame(bound, context, services), ports)

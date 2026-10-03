@@ -283,6 +283,13 @@ async def test_thin_grant_routes_read_only_selected_result_and_revoke():
 async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_transport(
     monkeypatch, revocation
 ):
+    async def permitted(*args):
+        pass
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.require_project_permission", permitted
+    )
+
     import json
     from gta.completion import (
         CompletionResponse,

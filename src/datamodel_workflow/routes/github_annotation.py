@@ -4,6 +4,11 @@ import asyncio
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 
 from ..http_transport.auth_dependencies import get_current_user
 from datamodel_workflow.runtime import ontology_branches as branch_storage
@@ -68,8 +73,14 @@ def _unavailable_label_payload(ref_name: str) -> AnnotationLabelsResponse:
     )
 
 
-def create_github_annotation_router() -> APIRouter:
-    router = APIRouter()
+def create_github_annotation_router(
+    *, authorize: ProjectAuthorizer | None = None
+) -> APIRouter:
+    router = APIRouter(
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ]
+    )
 
     @router.get(
         "/api/github_annotation/labels",

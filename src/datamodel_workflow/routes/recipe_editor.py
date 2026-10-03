@@ -43,7 +43,7 @@ def create_recipe_editor_router(
     *,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
     layout_factory: Callable[[], Awaitable[RecipeLayouts]],
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
 ) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["recipe editor"])
 

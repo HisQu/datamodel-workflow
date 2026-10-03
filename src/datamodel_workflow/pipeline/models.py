@@ -71,7 +71,16 @@ class PreparedStep(RecipeStep):
     context: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+class ProjectConfigurationRef(FrozenModel):
+    project_id: str
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    revision: int = Field(ge=1)
+
+
 class PreparedRun(FrozenModel):
+    project_configuration: ProjectConfigurationRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     run_id: str
     scope: ThreadScope
     recipe: Recipe

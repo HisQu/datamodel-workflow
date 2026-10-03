@@ -27,10 +27,12 @@ def create_model_catalog_router(
     connections: Callable[[], Awaitable[ConnectionService]],
     runners: Callable[[], Awaitable[RunnerService]],
     routing_policy: ConnectionRoutingPolicy | None = None,
+    routing_policy_reader: Callable[[], Awaitable[ConnectionRoutingPolicy]]
+    | None = None,
     installation_credentials: InstallationCredentials | None = None,
 ) -> APIRouter:
     router = APIRouter(tags=["model catalogue"])
-    policy = routing_policy or ConnectionRoutingPolicy()
+    installed_policy = routing_policy or ConnectionRoutingPolicy()
 
     @router.get(
         "/api/models/catalog",
@@ -44,6 +46,12 @@ def create_model_catalog_router(
         connection_mode: Literal["api", "local"] = "api",
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> ModelCatalogue:
+        with domain_errors():
+            policy = (
+                await routing_policy_reader()
+                if routing_policy_reader is not None
+                else installed_policy
+            )
         if (
             connection_mode == "local"
             or connection_id != "installation"

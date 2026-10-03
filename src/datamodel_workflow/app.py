@@ -23,7 +23,7 @@ install_global_log_redaction()
 application_environment = capture_application_environment()
 application_settings = load_application_runtime(environ=application_environment)
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -91,6 +91,20 @@ from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
 from .routes.connections import create_connections_router
 from .routes.model_catalog import create_model_catalog_router
+from .routes.project_settings import create_project_settings_router
+from .http_transport.auth_dependencies import get_current_user
+from .runtime.project_settings import (
+    MongoProjectStore,
+    build_project_service,
+    load_current_project,
+    require_project_permission,
+)
+from .projects.permissions import Permission
+from .http_transport.project_access import project_permission_dependency
+from .projects.config import ProjectConfig
+from .projects.service import ProjectService
+from .core.usage import ConnectionRoutingPolicy
+from .corpus.imports.config import CorpusImportConfig
 from .routes.runners import create_runners_router
 from .routes.profile_portrait import create_profile_portrait_router
 from datamodel_workflow.runtime.connections import (
@@ -137,6 +151,7 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure_sandbox(application_settings.sandbox)
         await require_transactions(await get_db(DB_NAME))
         await auth_runtime.ensure_auth_indexes()
+        await MongoProjectStore(await get_db(DB_NAME)).ensure_indexes()
         await branch_storage.ensure_main_branch()
         await ImportService(
             (await _corpus_service()).repository,
@@ -193,19 +208,58 @@ async def _runner_service() -> RunnerService:
     )
 
 
+async def _project_service() -> ProjectService:
+    return build_project_service(application_settings, await get_db(DB_NAME))
+
+
+async def _current_project() -> ProjectConfig:
+    return await load_current_project(application_settings, await get_db(DB_NAME))
+
+
+async def _current_routing_policy() -> ConnectionRoutingPolicy:
+    return (await _current_project()).connection_policy
+
+
+async def _current_import_config() -> CorpusImportConfig:
+    return (await _current_project()).corpus_imports
+
+
+async def _current_ontology_source() -> OntologyReadSource:
+    return OntologyReadSource(
+        application_settings.with_project(await _current_project())
+    )
+
+
+async def _authorize_project(owner_id: str, permission: Permission) -> None:
+    await require_project_permission(
+        application_settings, await get_db(DB_NAME), owner_id, permission
+    )
+
+
+app.include_router(
+    create_project_settings_router(
+        service_factory=_project_service, authenticated=get_current_user
+    )
+)
+
+
 app.include_router(create_runners_router(service_factory=_runner_service))
 app.include_router(
     create_model_catalog_router(
         connections=_personal_connections,
         runners=_runner_service,
         routing_policy=application_settings.project.connection_policy,
+        routing_policy_reader=_current_routing_policy,
         installation_credentials=installed_provider_credentials,
     )
 )
 
 
 async def _corpus_service() -> CorpusService[CorpusRepository]:
-    return installed_corpus_source(application_settings.project, await get_db(DB_NAME))
+    database = await get_db(DB_NAME)
+    return installed_corpus_source(
+        await load_current_project(application_settings, database), database
+    )
 
 
 app.include_router(
@@ -214,6 +268,7 @@ app.include_router(
         policy=application_settings.project.corpus_policy,
         policy_reader=current_corpus_access.current_policy,
         imports=application_settings.project.corpus_imports,
+        imports_reader=_current_import_config,
     )
 )
 
@@ -254,6 +309,10 @@ async def _check_export_sources(
     await current_corpus_access.require_frozen_sources(scope.owner_id, references)
 
 
+async def _check_export_write(scope: ThreadScope) -> None:
+    await _authorize_project(scope.owner_id, Permission.ONTOLOGY_PUBLISH)
+
+
 def _current_export_config() -> ExportConfig:
     return application_settings.current().exports
 
@@ -264,6 +323,7 @@ async def _export_service() -> ExportService:
         project_id=application_settings.project.project_id,
         config=_current_export_config,
         check_sources=_check_export_sources,
+        authorize_write=_check_export_write,
     )
 
 
@@ -281,11 +341,15 @@ async def _researchspace_exports(project_id: str) -> ExportService:
     return await _export_service()
 
 
+async def _researchspace_project(project_id: str) -> ProjectConfig | None:
+    if project_id != application_settings.project.project_id:
+        return None
+    return await _current_project()
+
+
 app.include_router(
     create_researchspace_router(
-        projects={
-            application_settings.project.project_id: application_settings.project
-        },
+        projects=_researchspace_project,
         exports=_researchspace_exports,
     )
 )
@@ -435,13 +499,14 @@ async def handle_request_validation_error(
 app.add_exception_handler(RequestValidationError, handle_request_validation_error)
 
 app.include_router(
-    create_ner_router(),
+    create_ner_router(authorize=_authorize_project),
     tags=["ner"],
 )
 app.include_router(
     create_ontology_router(
         legacy_publication=legacy_ontology_publication_allowed(application_settings),
-        source=OntologyReadSource(application_settings),
+        source=_current_ontology_source,
+        authorize=_authorize_project,
     ),
     tags=["ontology"],
 )
@@ -453,9 +518,14 @@ app.include_router(
         source_factory=get_snapshot_source,
     ),
     tags=["ontology"],
+    dependencies=[
+        Depends(
+            project_permission_dependency(Permission.CORPUS_READ, _authorize_project)
+        )
+    ],
 )
 app.include_router(
-    create_github_annotation_router(),
+    create_github_annotation_router(authorize=_authorize_project),
     tags=["github-annotation"],
 )
 app.include_router(
@@ -468,6 +538,7 @@ app.include_router(
         raw_collection_name=RAW_COLLECTION_NAME,
         annotated_collection_name=ANNOTATED_COLLECTION_NAME,
         ontology_collection_name=ONTOLOGY_COLLECTION_NAME,
+        authorize=_authorize_project,
     ),
     tags=["regests"],
 )

@@ -36,7 +36,15 @@ def test_corpus_validation_never_logs_private_source_inputs():
     ]
 
 
-@pytest.mark.parametrize("path", ["/auth/login", "/api/runners/pairings/exchange"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/auth/login",
+        "/api/runners/pairings/exchange",
+        "/api/projects/rg/settings",
+        "/api/projects/rg/members/user",
+    ],
+)
 def test_request_body_is_omitted_for_sensitive_routes(path):
     payload = (
         b'{"login":"user@example.org","password":"secret","code":"pairing-secret"}'

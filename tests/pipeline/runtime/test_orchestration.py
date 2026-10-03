@@ -70,6 +70,7 @@ async def test_cancel_and_message_are_scoped_audited_commands():
 @pytest.mark.parametrize("direct_accept", [False, True])
 async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
     direct_accept,
+    monkeypatch,
 ):
     from datamodel_workflow.core.artifacts import SavedArtifactOrigin
     from datamodel_workflow.runtime.pipeline import PipelineRuntime
@@ -126,6 +127,13 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
     assert outcome.checkpoints[-1].calls_used == 1
     current = await store.get(thread.thread_id, value.scope)
     if direct_accept:
+
+        async def permitted(*args):
+            pass
+
+        monkeypatch.setattr(
+            "datamodel_workflow.runtime.pipeline.require_project_permission", permitted
+        )
         runtime = PipelineRuntime(store, SimpleNamespace(), REGISTRY)
         with pytest.raises(InvalidRequest, match="selector differs"):
             await runtime.approve_result(

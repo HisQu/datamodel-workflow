@@ -409,6 +409,7 @@ new frontend work. The current harness aliases remain until the design team deci
 
 | Resource | Main mounted endpoints | Screen responsibility |
 |---|---|---|
+| Project administration | `GET/PUT /api/projects/{project_id}/settings`; `GET /settings/history`, `/members`, `/members/candidates`, `/permissions`; `PUT/DELETE /members/{user_id}` | Project settings and administrator-managed task roles; validated, auditable changes |
 | Corpus | `/api/corpus/source`, `/history`, `/revisions`, `/records/search`; `/api/corpus/imports/upload`, `/imports/{import_id}/activate`, `/derivatives`, `/derivative`; `POST /api/corpus/captures/cq-manager` | Source browsing, correction, import and explicit project-shared evidence capture |
 | Recipes | `/api/prompt-sets/default`, `/starters`, `/stage-types`, personal recipe reads/writes and preview; `GET /api/recipes/{recipe_id}/graph`, `POST /validate`, `GET/PUT /layout` | Choose/edit versioned recipes, validate typed bindings without running, save presentation separately |
 | Steps | `GET /api/steps` | Registry-derived step palette |
@@ -429,6 +430,39 @@ run human input. `task` fields on retained harness requests select a recipe only
 the stored run/batch has no task family. `/api/batches` and `/api/thread-batches`
 share one batch service. Publication, release and export are capabilities, not
 alternate workflow engines. Authentication uses `/auth/login` and `/auth/me`.
+
+### Project settings and task permissions
+
+The installed project has a read/save contract, not just a YAML file. Saves reuse
+`ProjectConfig` validation and installation ceilings. Project identity and installed
+network/credential choices remain deployment-owned; API keys are never project
+settings. Administrators can reduce limits, select installed options and configure
+source paths, namespaces and task permissions. Invalid changes do not become active.
+
+`projects/` owns permission decisions, configuration constraints and the revisioned
+administration service. `runtime/project_settings.py` owns Mongo persistence and
+current policy lookup; `routes/project_settings.py` translates HTTP. Configuration
+and membership share one atomic revision, with expected revision, operation ID,
+actor, timestamp, reason and content hash. Retries preserve the original revision;
+conflicting edits return 409. Historical revisions remain immutable.
+
+Roles are reader, researcher, reviewer, curator and admin. Non-admin roles can use
+explicit task permissions for corpus reading/editing, workflow execution, reviewing,
+accepting and publishing. Admins alone manage project settings/membership; the last
+admin cannot be removed. Site activation and global privileges remain separate.
+An installation root can bootstrap administration; existing activated accounts
+retain their prior rights as curators, including installed edit restrictions, until
+an admin deliberately narrows them. Inactive accounts cannot gain task privileges
+through a project role. Membership does not expose other users' private threads.
+
+API factories resolve saved policy per request. Managed runs pin the exact project
+configuration bytes by reference in the existing content store and bind that reference
+to their input hash. Resumes retain those settings, while access/task permissions
+are checked against current membership before sensitive work. Fresh installation
+ceilings can block a retired endpoint or unsafe policy; they never silently rewrite
+a run. The administration read API remains available to authorized admins to repair
+configuration that no longer fits installation policy. Without saved project policy,
+the existing installed configuration remains the baseline.
 
 ---
 

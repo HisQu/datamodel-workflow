@@ -32,6 +32,8 @@ from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
 from datamodel_workflow.steps.kinds.human import AcceptedRecord, SupersededAcceptance
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.steps.models import StepResult
+from datamodel_workflow.projects.permissions import Permission
+from datamodel_workflow.runtime.project_settings import require_project_permission
 
 
 def build_result_resolver(
@@ -89,6 +91,7 @@ class PipelineAcceptance:
             branch,
             thread_id,
         )
+        self.access = access
         self.accepted = database["accepted_results"]
         self.operations = database["acceptance_operations"]
         self.blobs = AsyncSnapshotBlobs(database)
@@ -99,6 +102,10 @@ class PipelineAcceptance:
     async def __call__(
         self, result: StepResult, actor_id: str, operation_id: str
     ) -> AcceptedRecord:
+        if self.access.settings is not None:
+            await require_project_permission(
+                self.access.settings, self.database, actor_id, Permission.RESULT_ACCEPT
+            )
         if actor_id != self.prepared.scope.owner_id or not result.report.valid:
             raise InvalidRequest(
                 "Acceptance requires owner and passing checks",

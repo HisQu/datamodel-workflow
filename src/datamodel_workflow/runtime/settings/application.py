@@ -30,6 +30,7 @@ from pydantic_settings import (
 )
 
 from ...projects.config import ProjectConfig
+from ...projects.administration import ProjectAdministrationPolicy
 from ...corpus.cq_capture import CQManagerCaptureConfig
 from ...datamodel_snapshots.config import SnapshotCatalog
 from ...threads.config import WorkflowConfig
@@ -71,6 +72,9 @@ class ApplicationSettings(BaseSettings):
     )
 
     project: ProjectConfig = Field(default_factory=ProjectConfig)
+    project_administration: ProjectAdministrationPolicy = Field(
+        default_factory=ProjectAdministrationPolicy
+    )
     cq_capture: CQManagerCaptureConfig = Field(default_factory=CQManagerCaptureConfig)
     snapshot_catalog: SnapshotCatalog | None = None
     workflow: WorkflowConfig = Field(default_factory=WorkflowConfig)
@@ -81,9 +85,23 @@ class ApplicationSettings(BaseSettings):
     _configuration_source: _ApplicationConfigurationSource | None = PrivateAttr(
         default=None
     )
+    _installation: ApplicationSettings | None = PrivateAttr(default=None)
+
+    @property
+    def installation(self) -> ApplicationSettings:
+        """Trusted deployment policy; saved project settings never become ceilings."""
+        return self._installation or self
+
+    def with_project(self, project: ProjectConfig) -> ApplicationSettings:
+        """Resolve a project snapshot without mutating deployment configuration."""
+        resolved = self.model_copy(update={"project": project})
+        resolved._installation = self.installation
+        return resolved
 
     def current(self) -> ApplicationSettings:
         """Re-read selected YAML with captured precedence, or retain direct injection."""
+        if self._installation is not None:
+            return self._installation.current().with_project(self.project)
         return (
             self._configuration_source.resolve()
             if self._configuration_source is not None

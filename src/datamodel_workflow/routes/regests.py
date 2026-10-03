@@ -5,6 +5,11 @@ from collections.abc import Sequence
 from typing import Any, NotRequired, TypedDict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 from .regest_responses import (
     RegestResponse,
     RandomRegestResponse,
@@ -278,12 +283,17 @@ async def _select_regest_versions(
 
 def create_regests_router(
     *,
+    authorize: ProjectAuthorizer | None = None,
     db_name: str,
     raw_collection_name: str,
     annotated_collection_name: str,
     ontology_collection_name: str,
 ) -> APIRouter:
-    router = APIRouter()
+    router = APIRouter(
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ]
+    )
 
     @router.get(
         "/api/regest/{regest_id}",

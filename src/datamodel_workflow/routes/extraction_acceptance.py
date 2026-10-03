@@ -66,7 +66,7 @@ class ExtractionAcceptancePreview(ExtractionAcceptanceState):
 
 def create_extraction_acceptance_router(
     *,
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
     check_branch: Callable[[str], Awaitable[None]],
 ) -> APIRouter:

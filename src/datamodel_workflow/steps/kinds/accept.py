@@ -1,6 +1,7 @@
 """Acceptance delegates to the sole persistence policy after a passing result check."""
 
 from pydantic import BaseModel
+from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
@@ -77,6 +78,7 @@ SPEC = StepSpec(
     ResultCodec("accepted", AcceptedRecord, "urn:dmw:AcceptedRecord"),
     check,
     produce=produce,
+    task_permission=Permission.RESULT_ACCEPT,
     terminal=True,
     accepts_automatically=True,
 )

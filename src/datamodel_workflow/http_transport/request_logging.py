@@ -7,7 +7,13 @@ from datamodel_workflow.runtime.settings.deployment import load_http_settings
 
 
 http_settings = load_http_settings()
-SENSITIVE_PATH_PREFIXES = ("/auth", "/api/corpus", "/api/connections", "/api/runners")
+SENSITIVE_PATH_PREFIXES = (
+    "/auth",
+    "/api/corpus",
+    "/api/connections",
+    "/api/runners",
+    "/api/projects",
+)
 
 _REDACTED = "***REDACTED***"
 _SENSITIVE_KEY_MARKERS = (

@@ -80,16 +80,31 @@ async def test_single_and_batch_preview_resolve_identical_policy(monkeypatch, ov
     runtime = PipelineRuntime.__new__(PipelineRuntime)
     runtime.registry = REGISTRY
     runtime.store = SimpleNamespace(database=None)
-    runtime.settings = SimpleNamespace(
-        project=SimpleNamespace(connection_policy=None),
-        workflow=SimpleNamespace(
-            max_batch_documents=3,
-            max_output_tokens=None,
-            estimated_output_tokens=1000,
-            feedback_limit=0,
-            request_token_budget=100000,
-            worker=SimpleNamespace(run_timeout_seconds=60),
-        ),
+    from datamodel_workflow.runtime.settings.application import ApplicationSettings
+
+    runtime.settings = ApplicationSettings(
+        workflow={
+            "max_batch_documents": 3,
+            "estimated_output_tokens": 1000,
+            "feedback_limit": 0,
+            "request_token_budget": 100000,
+            "worker": {"run_timeout_seconds": 60},
+        }
+    )
+
+    async def permitted(*args):
+        pass
+
+    runtime.authorize = permitted
+
+    async def unmanaged(*args):
+        return None
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.require_project_permission", permitted
+    )
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.load_current_project_revision", unmanaged
     )
     monkeypatch.setattr(
         "datamodel_workflow.runtime.pipeline.require_selection_route",

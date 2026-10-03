@@ -1,7 +1,7 @@
 """Bounded CQ-Manager reads saved through the installed corpus revision authority."""
 
 import asyncio
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 import os
 import time
 from typing import Any
@@ -41,7 +41,7 @@ class CQManagerCapture:
         corpus: CorpusService[Any],
         *,
         config: Callable[[], CQManagerCaptureConfig],
-        policy: Callable[[], CorpusPolicy],
+        policy: Callable[[], Awaitable[CorpusPolicy]],
         token: Callable[[], SecretStr | None],
         session: requests.Session | None = None,
     ) -> None:
@@ -58,7 +58,7 @@ class CQManagerCapture:
     ) -> CQCaptureResult:
         config = self.config()
         require_capture_access(
-            config, self.policy(), scope, self.corpus.scope.project_id
+            config, await self.policy(), scope, self.corpus.scope.project_id
         )
         document_id = capture_document_id(request, scope)
         previous = await self.corpus.repository.read_operation_revision(
@@ -88,7 +88,7 @@ class CQManagerCapture:
         # Policy may have changed while the remote response was being read.
         current = self.config()
         require_capture_access(
-            current, self.policy(), scope, self.corpus.scope.project_id
+            current, await self.policy(), scope, self.corpus.scope.project_id
         )
         if (current.base_url, current.remote_project_id) != (
             config.base_url,

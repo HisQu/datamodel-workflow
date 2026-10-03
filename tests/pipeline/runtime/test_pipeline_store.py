@@ -149,6 +149,7 @@ async def test_continuing_into_a_new_thread_is_one_atomic_change(disposable_mong
 @pytest.mark.asyncio
 async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
     disposable_mongo,
+    monkeypatch,
 ):
     from types import SimpleNamespace
 
@@ -182,6 +183,13 @@ async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
 
     outcome = await PipelineWorker(store, ports).execute(claimed)
     source = await store.get(claimed.thread_id, run.scope)
+
+    async def permitted(*args):
+        pass
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.pipeline.require_project_permission", permitted
+    )
     runtime = PipelineRuntime(store, SimpleNamespace(), REGISTRY)
     with pytest.raises(InvalidRequest):
         await runtime.send_selected_to_design(

@@ -86,7 +86,7 @@ class PublicationTarget:
 
 def create_publishing_router(
     *,
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
     check_branch: Callable[[str], Awaitable[None]],
     target: PublicationTarget,
@@ -214,7 +214,10 @@ def create_publishing_router(
             thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
             candidate, evidence = await PipelinePublication(
-                service.store, git, operations_factory(service)
+                service.store,
+                git,
+                operations_factory(service),
+                settings=service.settings,
             ).prepare(
                 thread_id,
                 owner,
@@ -270,7 +273,10 @@ def create_publishing_router(
                     code="publication.acknowledgement.stale",
                 )
             commit = await PipelinePublication(
-                service.store, git, operations_factory(service)
+                service.store,
+                git,
+                operations_factory(service),
+                settings=service.settings,
             ).publish(
                 thread_id,
                 owner,

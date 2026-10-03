@@ -91,15 +91,16 @@ def create_corpus_router(
     service_factory: Callable[[], Awaitable[CorpusService[CorpusRepository]]],
     policy: CorpusPolicy,
     imports: CorpusImportConfig | None = None,
-    policy_reader: Callable[[], CorpusPolicy] | None = None,
+    imports_reader: Callable[[], Awaitable[CorpusImportConfig]] | None = None,
+    policy_reader: Callable[[], Awaitable[CorpusPolicy]] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/corpus", tags=["source revisions"])
 
-    def current_policy() -> CorpusPolicy:
+    async def current_policy() -> CorpusPolicy:
         if policy_reader is None:
             return policy
         try:
-            return policy_reader()
+            return await policy_reader()
         except CorpusReadAccessDenied:
             raise HTTPException(
                 403,
@@ -109,22 +110,24 @@ def create_corpus_router(
                 },
             ) from None
 
-    def reader(
+    async def reader(
         user: Annotated[dict[str, Any], Depends(get_current_user)],
     ) -> dict[str, Any]:
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
-        if not current_policy().allows_read(str(user["_id"])):
+        if not (await current_policy()).allows_read(str(user["_id"])):
             raise HTTPException(403, "Corpus read access denied")
         return user
 
-    def can_edit(user: dict[str, Any]) -> bool:
-        return int(
-            user.get("permission_level") or 0
-        ) >= 1 and current_policy().allows_edit(str(user["_id"]))
+    async def can_edit(user: dict[str, Any]) -> bool:
+        return int(user.get("permission_level") or 0) >= 1 and (
+            await current_policy()
+        ).allows_edit(str(user["_id"]))
 
-    def editor(user: Annotated[dict[str, Any], Depends(reader)]) -> dict[str, Any]:
-        if not can_edit(user):
+    async def editor(
+        user: Annotated[dict[str, Any], Depends(reader)],
+    ) -> dict[str, Any]:
+        if not await can_edit(user):
             raise HTTPException(403, "Corpus edit access denied")
         return user
 
@@ -142,7 +145,7 @@ def create_corpus_router(
             document_id,
             revision,
         )
-        editable = can_edit(user)
+        editable = await can_edit(user)
         if not activated and not editable:
             raise HTTPException(404, "source revision not found")
         return SourceView(
@@ -343,6 +346,7 @@ def create_corpus_router(
         create_import_router(
             service_factory=service_factory,
             config=imports or CorpusImportConfig(),
+            config_reader=imports_reader,
             reader=reader,
             editor=editor,
             can_edit=can_edit,

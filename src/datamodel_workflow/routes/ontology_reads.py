@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 from pydantic import TypeAdapter
 from ..core.content_hash import utf8_sha256
@@ -35,6 +36,10 @@ from .ontology_read_responses import (
 )
 
 logger = logging.getLogger(__name__)
+
+type OntologySourceProvider = (
+    OntologyReadSource | Callable[[], Awaitable[OntologyReadSource]]
+)
 
 
 def _viewer_module_payload(
@@ -99,7 +104,7 @@ async def _build_ontology_viewer_response(*, tag: str, branch: str) -> dict[str,
 
 
 class _OntologyReadEndpoints:
-    def __init__(self, source: OntologyReadSource) -> None:
+    def __init__(self, source: OntologySourceProvider) -> None:
         self.source = source
 
     async def get_ontology_files_by_ref(
@@ -124,7 +129,8 @@ class _OntologyReadEndpoints:
                     ref_name=ref_name,
                     base_ref_name=base_ref_name,
                 )
-            selected_project = self.source.project_id
+            source = await self.source() if callable(self.source) else self.source
+            selected_project = source.project_id
             if project_id is not None:
                 with request_data_errors(
                     "Select a valid project ID.", code="ontology.project_id.invalid"
@@ -134,7 +140,7 @@ class _OntologyReadEndpoints:
                     )
             return OntologyFilesView.model_validate(
                 await asyncio.to_thread(
-                    self.source.read_files,
+                    source.read_files,
                     selector=selector,
                     project_id=selected_project,
                     user_id=str(current_user["_id"]),
@@ -220,7 +226,9 @@ class _OntologyReadEndpoints:
                 raise
 
 
-def create_ontology_reads_router(source: OntologyReadSource | None = None) -> APIRouter:
+def create_ontology_reads_router(
+    source: OntologySourceProvider | None = None,
+) -> APIRouter:
     router = APIRouter()
     endpoints = _OntologyReadEndpoints(source or default_ontology_read_source())
     router.get(

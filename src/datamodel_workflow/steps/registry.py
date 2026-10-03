@@ -15,6 +15,7 @@ from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.reports import Issue, StageReport
 
 from datamodel_workflow.steps.models import StepFrame, StepResult
+from datamodel_workflow.projects.permissions import Permission
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,7 @@ class StepSpec:
     parse: Parse | None = None
     produce: Produce | None = None
     binding_check: BindingCheck | None = None
+    task_permission: Permission | None = None
     terminal: bool = False
     accepts_automatically: bool = False
     output_from: str | None = None

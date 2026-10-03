@@ -104,13 +104,14 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
         AsyncMock(return_value=SimpleNamespace(store=service)),
     )
     monkeypatch.setattr(application, "ExportRepository", Mock(return_value=service))
+    monkeypatch.setattr(application, "MongoProjectStore", Mock(return_value=service))
     monkeypatch.setattr(application, "close_snapshot_source", Mock())
     monkeypatch.setattr(application, "close_mongo_client", AsyncMock())
 
     async with application.app.router.lifespan_context(application.app):
         assert get_jwt_settings().secret.get_secret_value() == secret
         database.command.assert_awaited_once_with("hello")
-        assert indexes.await_count == 8
+        assert indexes.await_count == 9
 
     application.configure_sandbox.assert_called_once_with(
         application.application_settings.sandbox

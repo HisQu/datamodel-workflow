@@ -137,6 +137,15 @@ print(json.dumps(schema))
         {"provider_state", "session_state", "api_key", "private_key", "access_token"}
     )
     paths = schema["paths"]
+    settings = paths["/api/projects/{project_id}/settings"]
+    for method in ("get", "put"):
+        assert {
+            (parameter["name"], parameter["in"])
+            for parameter in settings[method]["parameters"]
+        } == {("project_id", "path"), ("Authorization", "header")}
+    assert settings["put"]["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/SettingsMutation"
+    }
     assert "/api/thread-batches/preview" in paths
     assert "/api/threads/{thread_id}/publication/prepare" in paths
     assert paths["/api/threads"]["get"]["responses"]["200"]["content"][

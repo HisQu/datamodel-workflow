@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, cast
 from uuid import uuid4
 
@@ -68,6 +69,7 @@ from datamodel_workflow.pipeline.models import (
     Checkpoint,
     PreparedRun,
     PreparedStep,
+    ProjectConfigurationRef,
     Recipe,
     RecordedRun,
 )
@@ -77,6 +79,14 @@ from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.runner import RunPorts, requires_provider
 from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.permissions import Permission
+from datamodel_workflow.projects.administration import validate_configuration
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.runtime.project_settings import (
+    effective_application_settings,
+    load_current_project_revision,
+    require_project_permission,
+)
 from datamodel_workflow.runtime.runner_dispatch import (
     DispatchStore,
     RemoteCompletionAdapter,
@@ -138,7 +148,10 @@ class PipelineRuntime(PipelineService):
         settings: ApplicationSettings,
         registry: StepRegistry,
     ) -> None:
-        super().__init__(store)
+        super().__init__(
+            store,
+            authorize=partial(require_project_permission, settings, store.database),
+        )
         self.settings, self.registry = settings, registry
         self.results, self.release = build_result_resolver(
             store, registry, CurrentCorpusAccess(settings, store.database)
@@ -184,6 +197,7 @@ class PipelineRuntime(PipelineService):
         recipe_id: str | None = None,
         *,
         scope: ThreadScope | None = None,
+        settings: ApplicationSettings | None = None,
     ) -> PromptSource:
         """Pin a configured recipe at a commit; with an ID, pick the one providing it."""
         if (
@@ -192,7 +206,7 @@ class PipelineRuntime(PipelineService):
             and choice.owner_id != scope.owner_id
         ):
             raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
-        workflow = self.settings.workflow
+        workflow = (settings or self.settings).workflow
         configured = [
             source
             for source in (
@@ -251,6 +265,7 @@ class PipelineRuntime(PipelineService):
         document_ids: tuple[str, ...],
         intent: str,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         documents = (
             await load_thread_documents(document_ids, scope, self.settings)
             if document_ids
@@ -275,6 +290,7 @@ class PipelineRuntime(PipelineService):
         expected_revision: int,
         document_ids: tuple[str, ...],
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.WORKFLOW_RUN)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -299,6 +315,26 @@ class PipelineRuntime(PipelineService):
                 ],
             },
         )
+
+    async def human(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        supplied: HumanInput,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        prepared = await self.store.prepared_for(thread)
+        step = next(
+            (step for step in prepared.steps if step.id == supplied.step_id), None
+        )
+        if step is None:
+            raise InvalidRequest("Human step is missing", code="thread.human_input")
+        permission = (
+            self.registry.get(step.kind).task_permission or Permission.WORKFLOW_RUN
+        )
+        await self._require(scope.owner_id, permission)
+        return await super().human(thread_id, scope, expected_revision, supplied)
 
     async def selected_checkpoint(
         self, thread: RecipeThread, draft_item_id: str, draft_revision: int
@@ -360,6 +396,7 @@ class PipelineRuntime(PipelineService):
         operation_id: str,
         acceptance_payload: dict[str, JsonValue] | None = None,
     ) -> RecipeThread:
+        await self._require(scope.owner_id, Permission.RESULT_ACCEPT)
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise PipelineConflict()
@@ -382,6 +419,9 @@ class PipelineRuntime(PipelineService):
         actions = []
         for step in prepared.steps[position:]:
             spec = self.registry.get(step.kind)
+            await self._require(
+                scope.owner_id, spec.task_permission or Permission.WORKFLOW_RUN
+            )
             payload = policies.get(spec.output.name)
             if spec.mode != "human" or payload is None:
                 break
@@ -423,11 +463,30 @@ class PipelineRuntime(PipelineService):
         from .pipeline_context import build_context
 
         await resolve_branch_context(thread.branch)
+        await self._require(thread.owner_id, Permission.WORKFLOW_RUN)
+        base = self.settings.installation.current()
+        revision = await load_current_project_revision(
+            self.settings, self.store.database
+        )
+        settings = base.with_project(
+            revision.state.config if revision else base.project
+        )
+        configuration = None
+        if revision is not None:
+            validate_configuration(settings.project, base.project, settings.project)
+            address = await self.store.blobs.put_blob(
+                settings.project.model_dump_json().encode()
+            )
+            configuration = ProjectConfigurationRef(
+                project_id=settings.project.project_id,
+                sha256=address,
+                revision=revision.revision,
+            )
         scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
         source = command.recipe_source
         if source is None:
             source = await asyncio.to_thread(
-                self.recipe_source_for, None, thread.recipe_id
+                self.recipe_source_for, None, thread.recipe_id, settings=settings
             )
         require_recipe_source_owner(source, scope)
         recipe = load_recipe(
@@ -451,13 +510,13 @@ class PipelineRuntime(PipelineService):
                 )
             validate_selection(command.selection)
             require_selection_route(
-                command.selection, self.settings.project.connection_policy
+                command.selection, settings.project.connection_policy
             )
         if documents is None:
             documents = tuple(
                 source_document(reference, sections)
                 for reference, sections in await load_thread_documents(
-                    command.document_ids or thread.document_ids, scope, self.settings
+                    command.document_ids or thread.document_ids, scope, settings
                 )
             )
         linked = {document.document_id: document for document in thread.documents}
@@ -469,7 +528,7 @@ class PipelineRuntime(PipelineService):
                 "Source revision changed; refresh linked documents first",
                 code="thread.sources_changed",
             )
-        access = CurrentCorpusAccess(self.settings, self.store.database)
+        access = CurrentCorpusAccess(settings, self.store.database)
         resolver, _ = build_result_resolver(self.store, self.registry, access)
         context = preparation_context(
             thread,
@@ -483,7 +542,7 @@ class PipelineRuntime(PipelineService):
         }
         inputs = {alias: stored.result for alias, stored in recorded.items()}
         snapshot, providers = await build_context(
-            self.settings,
+            settings,
             scope,
             documents,
             intent=context.intent,
@@ -500,15 +559,15 @@ class PipelineRuntime(PipelineService):
             )
         output = resolve_output_choice(
             command.output_choice,
-            max_output_tokens=self.settings.workflow.max_output_tokens,
-            estimated_output_tokens=self.settings.workflow.estimated_output_tokens,
+            max_output_tokens=settings.workflow.max_output_tokens,
+            estimated_output_tokens=settings.workflow.estimated_output_tokens,
         )
         limits = RunLimits(
-            feedback_limit=self.settings.workflow.feedback_limit,
-            request_token_budget=self.settings.workflow.request_token_budget,
+            feedback_limit=settings.workflow.feedback_limit,
+            request_token_budget=settings.workflow.request_token_budget,
             max_output_tokens=output.max_output_tokens,
             estimated_output_tokens=output.estimated_output_tokens,
-            deadline_seconds=self.settings.workflow.worker.run_timeout_seconds,
+            deadline_seconds=settings.workflow.worker.run_timeout_seconds,
         )
         prepared = await prepare(
             recipe,
@@ -522,6 +581,7 @@ class PipelineRuntime(PipelineService):
             providers,
             registry=self.registry,
             temperature=command.temperature,
+            project_configuration=configuration,
         )
         if (
             command.expected_prepared_sha256 is not None
@@ -705,41 +765,42 @@ class PipelineExecutor:
             raise InvalidRequest(
                 "Pipeline database is unavailable", code="pipeline.database"
             )
-        references = frozen_source_references(prepared)
+        project = await pinned_project_configuration(
+            prepared, PipelineStore(database), self.project
+        )
+        if (
+            prepared.project_configuration is not None
+            and self.access.settings is not None
+        ):
+            validate_configuration(
+                project, self.access.settings.installation.current().project, project
+            )
         results, _ = build_result_resolver(
             PipelineStore(database), self.registry, self.access
         )
 
         async def check_access() -> None:
-            try:
-                await results.check_bound_results(prepared)
-            except (ResultGrantUnavailable, CorpusReadAccessDenied) as error:
-                raise RunNeedsInput("result_unavailable") from error
-            except InvalidRequest as error:
-                if error.code != "pipeline.grant_disabled":
-                    raise
-                raise RunNeedsInput("result_unavailable") from error
-            await self.access.require_frozen_sources(
-                thread.owner_id, (*references, *tool_builder.discovered)
-            )
-            row = await database["threads"].find_one(
-                {
-                    "_id": thread.thread_id,
-                    "owner_id": thread.owner_id,
-                    "project_id": thread.project_id,
-                    "claim_token": thread.claim_token,
-                    "status": "running",
-                }
-            )
-            if row is None:
-                raise InvalidRequest(
-                    "Run claim is no longer current", code="pipeline.claim_changed"
+            await self._check_access(prepared, thread, tool_builder, results, database)
+
+        async def require_task(permission: Permission) -> None:
+            if self.access.settings is not None:
+                await require_project_permission(
+                    self.access.settings, database, thread.owner_id, permission
                 )
+
+        async def model_access() -> None:
+            await require_task(Permission.WORKFLOW_RUN)
+            await check_access()
+
+        async def before_step(step: PreparedStep, request: HumanInput | None) -> None:
+            spec = self.registry.get(step.kind)
+            permission = spec.task_permission if request is not None else None
+            await require_task(permission or Permission.WORKFLOW_RUN)
 
         await check_access()
         try:
             store = await asyncio.to_thread(
-                configured_store_selection, self.project.store_check, prepared.scope
+                configured_store_selection, project.store_check, prepared.scope
             )
         except InvalidRequest as error:
             raise RunNeedsInput(error.code) from error
@@ -753,7 +814,8 @@ class PipelineExecutor:
                 service, credentials = await self._provider(
                     prepared,
                     thread,
-                    check_access,
+                    model_access,
+                    project=project,
                     completed_calls=resume[-1].calls_used if resume else 0,
                 )
             except ConnectionUnavailable as error:
@@ -778,6 +840,7 @@ class PipelineExecutor:
             ),
             checkpoint,
             software=observed_software_revision(),
+            before_step=before_step,
             tools=(lambda step: (self.tools or tool_builder)(prepared, step)),
             discovered_sources=lambda: (
                 tool_builder.sessions[prepared.run_id].sources
@@ -798,6 +861,40 @@ class PipelineExecutor:
             ),
         )
 
+    async def _check_access(
+        self,
+        prepared: PreparedRun,
+        thread: RecipeThread,
+        tool_builder: Any,
+        results: Any,
+        database: Any,
+    ) -> None:
+        try:
+            await results.check_bound_results(prepared)
+        except (ResultGrantUnavailable, CorpusReadAccessDenied) as error:
+            raise RunNeedsInput("result_unavailable") from error
+        except InvalidRequest as error:
+            if error.code != "pipeline.grant_disabled":
+                raise
+            raise RunNeedsInput("result_unavailable") from error
+        await self.access.require_frozen_sources(
+            thread.owner_id,
+            (*frozen_source_references(prepared), *tool_builder.discovered),
+        )
+        row = await database["threads"].find_one(
+            {
+                "_id": thread.thread_id,
+                "owner_id": thread.owner_id,
+                "project_id": thread.project_id,
+                "claim_token": thread.claim_token,
+                "status": "running",
+            }
+        )
+        if row is None:
+            raise InvalidRequest(
+                "Run claim is no longer current", code="pipeline.claim_changed"
+            )
+
     async def _provider(
         self,
         prepared: PreparedRun,
@@ -805,6 +902,7 @@ class PipelineExecutor:
         check_access: Callable[[], Awaitable[None]],
         *,
         completed_calls: int = 0,
+        project: ProjectConfig | None = None,
     ) -> tuple[CompletionService, Credentials | None]:
         """The run's stored selection names its connection; keys stay here."""
         selection = prepared.selection
@@ -813,7 +911,8 @@ class PipelineExecutor:
                 "AI recipe needs a connection", code="pipeline.selection_required"
             )
         credentials: Credentials | None = None
-        route = require_selection_route(selection, self.project.connection_policy)
+        configuration = project or self.project
+        route = require_selection_route(selection, configuration.connection_policy)
         if self.completion_factory is not None:
             scripted = self.completion_factory(prepared, completed_calls)
             if scripted is not None:
@@ -836,7 +935,11 @@ class PipelineExecutor:
             return AccessCheckedAdapter(
                 MeteredAdapter(
                     adapter,
-                    self.usage,
+                    ConnectionUsageService(
+                        self.usage.database, resource_policy=configuration.usage_limits
+                    )
+                    if prepared.project_configuration is not None
+                    else self.usage,
                     thread.owner_id,
                     selection.connection_id,
                     estimated_output_tokens=prepared.limits.estimated_output_tokens,
@@ -891,6 +994,23 @@ class PipelineExecutor:
         return service, credentials
 
 
+async def pinned_project_configuration(
+    prepared: PreparedRun, store: PipelineStore, fallback: ProjectConfig
+) -> ProjectConfig:
+    reference = prepared.project_configuration
+    if reference is None:
+        return fallback
+    if reference.project_id != prepared.scope.project_id:
+        raise IntegrityViolation("Pinned project differs from run scope")
+    content = await store.blobs.get_blob(reference.sha256)
+    if content is None:
+        raise IntegrityViolation("Pinned project configuration bytes are missing")
+    project = ProjectConfig.model_validate_json(content)
+    if project.project_id != reference.project_id:
+        raise IntegrityViolation("Pinned project configuration identity differs")
+    return project
+
+
 async def build_pipeline_runtime(
     settings: ApplicationSettings, database: Any = None
 ) -> PipelineRuntime:
@@ -905,4 +1025,6 @@ async def build_pipeline_runtime(
         database = await get_db(load_database_settings().name)
     store = PipelineStore(database)
     await store.ensure_indexes()
-    return PipelineRuntime(store, settings, REGISTRY)
+    return PipelineRuntime(
+        store, await effective_application_settings(settings, database), REGISTRY
+    )

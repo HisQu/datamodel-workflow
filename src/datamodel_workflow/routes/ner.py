@@ -1,6 +1,11 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 from pydantic import BaseModel
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
@@ -147,12 +152,15 @@ async def _reject_annotation_impl(
     )
 
 
-def create_ner_router() -> APIRouter:
+def create_ner_router(*, authorize: ProjectAuthorizer | None = None) -> APIRouter:
 
     router = APIRouter()
 
     @router.get(
         "/api/ner/copy-sources/{regest_id}",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ],
         response_model=AnnotationCopySourcesResponse,
         response_model_exclude_unset=True,
     )
@@ -214,6 +222,9 @@ def create_ner_router() -> APIRouter:
 
     @router.get(
         "/api/ner/versions/{regest_id}",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.CORPUS_READ, authorize))
+        ],
         response_model=AnnotationVersionsResponse,
         response_model_exclude_unset=True,
     )
@@ -254,6 +265,9 @@ def create_ner_router() -> APIRouter:
 
     @router.post(
         "/api/ner/copy-draft",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_REVIEW, authorize))
+        ],
         response_model=AnnotationReviewResponse,
         response_model_exclude_unset=True,
     )
@@ -361,6 +375,9 @@ def create_ner_router() -> APIRouter:
 
     @router.post(
         "/api/ner/review",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_REVIEW, authorize))
+        ],
         response_model=AnnotationReviewResponse,
         response_model_exclude_unset=True,
     )
@@ -436,6 +453,9 @@ def create_ner_router() -> APIRouter:
 
     @router.post(
         "/api/ner/accept",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_ACCEPT, authorize))
+        ],
         response_model=SuccessResponse,
         response_model_exclude_unset=True,
     )
@@ -480,6 +500,9 @@ def create_ner_router() -> APIRouter:
 
     @router.post(
         "/api/ner/reject",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_REVIEW, authorize))
+        ],
         response_model=SuccessMessageResponse,
         response_model_exclude_unset=True,
     )
@@ -496,6 +519,9 @@ def create_ner_router() -> APIRouter:
 
     @router.post(
         "/api/ner/delete",
+        dependencies=[
+            Depends(project_permission_dependency(Permission.RESULT_ACCEPT, authorize))
+        ],
         response_model=SuccessMessageResponse,
         response_model_exclude_unset=True,
     )

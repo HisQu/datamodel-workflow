@@ -51,6 +51,8 @@ from datamodel_workflow.extraction.release import (
     verify_publication_sources,
 )
 from datamodel_workflow.pipeline.models import PreparedRun
+from datamodel_workflow.projects.permissions import Permission
+from datamodel_workflow.runtime.project_settings import require_project_permission
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.steps.models import StepServices
@@ -278,6 +280,10 @@ class PipelineRelease:
         candidate_sha256: str,
         references: tuple[ArtifactRef, ...],
     ) -> dict[str, Any]:
+        if self.settings is not None:
+            await require_project_permission(
+                self.settings, self.database, scope.owner_id, Permission.WORKFLOW_RUN
+            )
         if not references:
             raise InvalidRequest(
                 "Pilot needs recorded results", code="pipeline.pilot_empty"
@@ -415,6 +421,10 @@ class PipelineRelease:
         pilot_id: str,
         review: ScientificReview,
     ) -> ExtractionRelease:
+        if self.settings is not None:
+            await require_project_permission(
+                self.settings, self.database, scope.owner_id, Permission.RESULT_ACCEPT
+            )
         pilot = await self.database["extraction_pilots"].find_one(
             {
                 "_id": json_sha256((scope.model_dump(), pilot_thread_id, pilot_id)),

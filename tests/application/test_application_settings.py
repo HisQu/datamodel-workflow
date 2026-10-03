@@ -16,6 +16,31 @@ from datamodel_workflow.runtime.settings.application import (
 from datamodel_workflow.projects.config import ProjectConfig
 
 
+def test_resolved_project_keeps_its_snapshot_and_trusted_installation(tmp_path):
+    path = tmp_path / "project.yml"
+    path.write_text(
+        "project: {corpus_policy: {max_characters: 200000}}\n", encoding="utf-8"
+    )
+    installed = load_application_settings(environ={}, config_files=[path])
+    project = installed.project.model_copy(
+        update={
+            "corpus_policy": installed.project.corpus_policy.model_copy(
+                update={"max_characters": 1000}
+            )
+        }
+    )
+    resolved = installed.with_project(project)
+    assert installed.project.corpus_policy.max_characters == 200000
+    assert resolved.current().project == project
+    assert resolved.installation is installed
+    path.write_text(
+        "project: {corpus_policy: {max_characters: 500}}\n", encoding="utf-8"
+    )
+    assert resolved.current().project == project
+    assert resolved.installation.current().project.corpus_policy.max_characters == 500
+    assert "_installation" not in resolved.model_dump()
+
+
 def test_foundation_defaults_need_no_future_credentials():
     settings = load_application_settings(environ={})
 

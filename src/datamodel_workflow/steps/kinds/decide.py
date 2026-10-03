@@ -2,6 +2,7 @@
 
 import json
 from pydantic import BaseModel
+from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.ontology_design.proposals import CQProposal, PlanProposal
 from datamodel_workflow.steps.registry import InputPort, ResultCodec, StepSpec
@@ -102,4 +103,5 @@ SPEC = StepSpec(
     ResultCodec("cqs", CQProposal, "urn:dmw:CQs"),
     check,
     produce=produce,
+    task_permission=Permission.RESULT_REVIEW,
 )

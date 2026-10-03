@@ -9,7 +9,7 @@ not implement compare-and-swap and cannot enforce a checked target revision.
 from datamodel_workflow.core.execution import BoundedExecutor
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 
@@ -95,11 +95,17 @@ class ExportService:
         load_accepted: AcceptedLoader,
         destination: DestinationResolver,
         bounded_executor: BoundedExecutor,
+        authorize_write: Callable[[ThreadScope], Awaitable[None]] | None = None,
     ) -> None:
         self.bounded_executor = bounded_executor
         self.repository = repository
         self.load_accepted = load_accepted
         self.destination = destination
+        self.authorize_write = authorize_write
+
+    async def _require_write(self, scope: ThreadScope) -> None:
+        if self.authorize_write is not None:
+            await self.authorize_write(scope)
 
     async def _accepted(
         self,
@@ -144,6 +150,7 @@ class ExportService:
         )
 
     async def export(self, command: ExportCommand) -> ExportProgress:
+        await self._require_write(command)
         # Resolve configured server destination; request bodies contain no URLs,
         # credentials, graph names, or claim that pre-GET followed by PUT is CAS.
         sink = self.destination(command.destination_id, command)
@@ -171,6 +178,7 @@ class ExportService:
         for graph in package.graphs:
             if graph.descriptor.graph_iri in progress.completed_graphs:
                 continue
+            await self._require_write(command)
             await sink.replace(graph)
             await self.repository.graph_completed(
                 command.operation_id, command, graph.descriptor.graph_iri
@@ -182,7 +190,7 @@ class ExportService:
         )
         results = tuple(
             [
-                await sink.check_cq(cq, view, accepted.validation_contract.policy)
+                await self._check_cq(command, sink, cq, view, accepted)
                 for cq in questions
             ]
         )
@@ -202,6 +210,17 @@ class ExportService:
             graph_count=len(package.graphs),
             cq_results=result_facts,
         )
+
+    async def _check_cq(
+        self,
+        scope: ThreadScope,
+        sink: ExportDestination,
+        cq: CompetencyQuestion,
+        graph_iri: str,
+        accepted: AcceptedExtraction,
+    ) -> CQResult:
+        await self._require_write(scope)
+        return await sink.check_cq(cq, graph_iri, accepted.validation_contract.policy)
 
     async def retry(self, operation_id: str, scope: ThreadScope) -> ExportProgress:
         return await self.export(await self.repository.command(operation_id, scope))

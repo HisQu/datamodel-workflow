@@ -371,11 +371,12 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
-Project configuration save boundary (2026-10-03): W16-AC2 says validation happens
-on save, but the retained configuration surface is installed YAML, validated on
-load/reload; no save API exists. These guards are tested, not a literal save path.
-Proposal: name activation as the boundary, or specify a configuration-authoring
-surface. Johannes decides; no unused writer or extra endpoint is added meanwhile.
+Project configuration save boundary (resolved by Johannes, 2026-10-03): retain
+validation on save and expose backend project settings plus administrator-managed
+roles/task permissions. Use one versioned project aggregate; installed capabilities
+and credentials stay deployment-owned. Saved policy is consumed by runtime and
+managed runs pin configuration while current permissions remain live. The frontend
+panel is designed against this contract, not a new backend configuration mechanism.
 
 Recipe frontend contract (2026-10-03): the retained editor still models schema-2
 `stages`, while the backend supplies schema-3 `steps`. Its old-shape fixtures mask

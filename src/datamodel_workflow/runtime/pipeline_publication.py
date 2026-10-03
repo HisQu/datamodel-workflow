@@ -54,6 +54,9 @@ from datamodel_workflow.validation.models import (
 
 from .bounded_execution import run_bounded
 from .pipeline_storage import PipelineStore
+from .project_settings import require_project_permission
+from .settings.application import ApplicationSettings
+from datamodel_workflow.projects.permissions import Permission
 
 
 @dataclass(frozen=True)
@@ -357,9 +360,15 @@ def build_candidate(
 
 class PipelinePublication:
     def __init__(
-        self, store: PipelineStore, git: GitPublisher, operations: PublicationOperations
+        self,
+        store: PipelineStore,
+        git: GitPublisher,
+        operations: PublicationOperations,
+        *,
+        settings: ApplicationSettings | None = None,
     ) -> None:
         self.store, self.git, self.operations = store, git, operations
+        self.settings = settings
 
     async def prepare(
         self,
@@ -373,6 +382,13 @@ class PipelinePublication:
         expected_head: str,
         reviews: PublicationReviews,
     ) -> tuple[PublicationCandidate, PublicationEvidence]:
+        if self.settings is not None:
+            await require_project_permission(
+                self.settings,
+                self.store.database,
+                scope.owner_id,
+                Permission.RESULT_REVIEW,
+            )
         thread = await self.store.get(thread_id, scope)
         if thread.revision != expected_revision:
             raise InvalidRequest(
@@ -474,6 +490,13 @@ class PipelinePublication:
         tag: str,
         version: str,
     ) -> str:
+        if self.settings is not None:
+            await require_project_permission(
+                self.settings,
+                self.store.database,
+                scope.owner_id,
+                Permission.ONTOLOGY_PUBLISH,
+            )
         row = await self.store.database["publication_preparations"].find_one(
             {
                 "_id": acknowledgement,

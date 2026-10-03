@@ -165,8 +165,10 @@ def service(content=None, *, config=None, policy=None, status=200):
     capture = CQManagerCapture(
         corpus,
         config=lambda: configured() if config is None else config,
-        policy=lambda: (
-            CorpusPolicy(edit_user_ids=("editor",)) if policy is None else policy
+        policy=AsyncMock(
+            return_value=(
+                CorpusPolicy(edit_user_ids=("editor",)) if policy is None else policy
+            )
         ),
         token=lambda: SecretStr("opaque-accessToken"),
         session=session,
@@ -246,18 +248,20 @@ async def test_capture_replay_preserves_raw_evidence_and_ordinary_materials(
     assert session.trust_env is False
     assert "rationale" not in json.loads(repo.saves[0]["sections"][1])
 
+    from datamodel_workflow.runtime.settings.application import ApplicationSettings
+    from datamodel_workflow.projects.config import ProjectConfig
     from datamodel_workflow.runtime.inputs import load_reference_materials
     from MongoDBAPI import database_connector
     import datamodel_workflow.runtime.inputs as inputs
 
-    settings = SimpleNamespace(
-        project=SimpleNamespace(
-            project_id="project", corpus_id="corpus", corpus_policy=CorpusPolicy()
-        ),
-        workflow=SimpleNamespace(max_source_characters=200_000),
+    settings = ApplicationSettings(
+        project=ProjectConfig(project_id="project", corpus_id="corpus"),
     )
     monkeypatch.setattr(database_connector, "get_db", AsyncMock(return_value=object()))
     monkeypatch.setattr(inputs, "_runtime_corpus_source", lambda *_args: capture.corpus)
+    monkeypatch.setattr(
+        inputs, "load_current_project", AsyncMock(return_value=settings.project)
+    )
     materials = await load_reference_materials(
         {"selected_cq": first.document}, (), SCOPE, settings
     )
@@ -290,7 +294,7 @@ async def test_current_editor_revocation_during_remote_read_prevents_save():
 
     def revoked(*args, **kwargs):
         response = original(*args, **kwargs)
-        capture.policy = lambda: CorpusPolicy(edit_user_ids=())
+        capture.policy = AsyncMock(return_value=CorpusPolicy(edit_user_ids=()))
         return response
 
     session.get = revoked

@@ -29,7 +29,7 @@ def provenance_response(result: RdfInput) -> ProvenanceView:
 
 def create_thread_provenance_router(
     *,
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
 ) -> APIRouter:
     router = APIRouter()

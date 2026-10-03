@@ -20,6 +20,20 @@ from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 
 
+@pytest.fixture(autouse=True)
+def selected_configuration_only(monkeypatch):
+    async def current_project(settings, database):
+        return settings.current().project
+
+    async def database(_name):
+        return object()
+
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.inputs.load_current_project", current_project
+    )
+    monkeypatch.setattr("MongoDBAPI.database_connector.get_db", database)
+
+
 @pytest.mark.parametrize(
     ("project", "code"),
     [
@@ -47,7 +61,7 @@ from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 def test_selected_project_file_rejects_invalid_configuration_before_use(
     tmp_path, project, code
 ):
-    """Installed YAML is the config boundary; there is no project-save HTTP API."""
+    """Installed configuration is validated before use, independently of saved policy."""
     path = tmp_path / "project.yml"
     path.write_text("project: {}\n", encoding="utf-8")
     previous = load_application_settings(environ={}, config_files=[path])
@@ -100,7 +114,10 @@ def test_grant_owner_preserves_none_and_empty_deny_semantics():
     assert rejected.value.errors()[0]["type"] == "project.config.grant_invalid"
 
 
-def test_current_preserves_explicit_grant_instead_of_broader_defaults(monkeypatch):
+@pytest.mark.asyncio
+async def test_current_preserves_explicit_grant_instead_of_broader_defaults(
+    monkeypatch,
+):
     settings = load_application_settings(
         environ={},
         overrides={
@@ -108,15 +125,16 @@ def test_current_preserves_explicit_grant_instead_of_broader_defaults(monkeypatc
         },
     )
     access = CurrentCorpusAccess(settings)
-    assert access.allows_read("alice")
+    assert await access.allows_read("alice")
     assert not settings.project.corpus_policy.allows_read("bob")
     monkeypatch.setenv("DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS", '["bob"]')
-    assert not access.allows_read("bob")
+    assert not await access.allows_read("bob")
     with pytest.raises(CorpusReadAccessDenied):
-        access.require_read("bob", "rg", "rg")
+        await access.require_read("bob", "rg", "rg")
 
 
-def test_current_preserves_copied_override_and_process_inputs():
+@pytest.mark.asyncio
+async def test_current_preserves_copied_override_and_process_inputs():
     overrides = {
         "project": {
             "project_id": "equipment",
@@ -133,12 +151,13 @@ def test_current_preserves_copied_override_and_process_inputs():
     environment["DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY"] = "Changed"
     assert settings.current().model_dump() == original
     access = CurrentCorpusAccess(settings)
-    access.require_read("alice", "equipment", "archive")
-    assert not access.allows_read("bob")
+    await access.require_read("alice", "equipment", "archive")
+    assert not await access.allows_read("bob")
     assert "_configuration_source" not in settings.model_dump()
 
 
-def test_direct_settings_retain_injected_project_without_loading_ambient_sources(
+@pytest.mark.asyncio
+async def test_direct_settings_retain_injected_project_without_loading_ambient_sources(
     monkeypatch,
 ):
     settings = ApplicationSettings(
@@ -159,11 +178,12 @@ def test_direct_settings_retain_injected_project_without_loading_ambient_sources
     )
     assert settings.current() is settings
     access = CurrentCorpusAccess(settings)
-    access.require_read("alice", "equipment", "archive")
-    assert not access.allows_read("bob")
+    await access.require_read("alice", "equipment", "archive")
+    assert not await access.allows_read("bob")
 
 
-def test_current_preserves_typed_model_overrides_with_immutable_catalogue_mappings():
+@pytest.mark.asyncio
+async def test_current_preserves_typed_model_overrides_with_immutable_catalogue_mappings():
     project = ProjectConfig(
         project_id="equipment",
         corpus_id="archive",
@@ -193,11 +213,12 @@ def test_current_preserves_typed_model_overrides_with_immutable_catalogue_mappin
     assert settings.current().model_dump(mode="json") == settings.model_dump(
         mode="json"
     )
-    assert CurrentCorpusAccess(settings).allows_read("alice")
-    assert not CurrentCorpusAccess(settings).allows_read("bob")
+    assert await CurrentCorpusAccess(settings).allows_read("alice")
+    assert not await CurrentCorpusAccess(settings).allows_read("bob")
 
 
-def test_explicit_empty_files_keep_environment_file_selection_disabled(tmp_path):
+@pytest.mark.asyncio
+async def test_explicit_empty_files_keep_environment_file_selection_disabled(tmp_path):
     ignored = tmp_path / "ignored.yml"
     ignored.write_text(
         "project:\n  corpus_policy:\n    read_user_ids: [bob]\n", encoding="utf-8"
@@ -208,10 +229,11 @@ def test_explicit_empty_files_keep_environment_file_selection_disabled(tmp_path)
     )
     ignored.write_text("project: [", encoding="utf-8")
     assert settings.current().model_dump() == settings.model_dump()
-    assert CurrentCorpusAccess(settings).allows_read("alice")
+    assert await CurrentCorpusAccess(settings).allows_read("alice")
 
 
-def test_current_keeps_file_order_and_partial_override_precedence_when_grants_change(
+@pytest.mark.asyncio
+async def test_current_keeps_file_order_and_partial_override_precedence_when_grants_change(
     tmp_path,
 ):
     base = tmp_path / "base.yml"
@@ -238,7 +260,7 @@ def test_current_keeps_file_order_and_partial_override_precedence_when_grants_ch
     )
     file_settings = load_application_settings(environ={}, config_files=[base, selected])
     access = CurrentCorpusAccess(settings)
-    access.require_read("alice", "equipment", "archive")
+    await access.require_read("alice", "equipment", "archive")
     selected.write_text(
         "project:\n  corpus_policy:\n    read_user_ids: []\n"
         "  datamodel_source:\n    repository: RevisedDeployment\n",
@@ -252,11 +274,12 @@ def test_current_keeps_file_order_and_partial_override_precedence_when_grants_ch
         == "RevisedDeployment"
     )
     assert current.project.datamodel_source.raw_path == "approved/raw.ttl"
-    assert not access.allows_read("alice")
+    assert not await access.allows_read("alice")
 
 
 @pytest.mark.parametrize("selection", ["environment", "file_list"])
-def test_current_reloads_only_absolute_selected_paths_after_cwd_and_environment_change(
+@pytest.mark.asyncio
+async def test_current_reloads_only_absolute_selected_paths_after_cwd_and_environment_change(
     tmp_path,
     monkeypatch,
     selection,
@@ -284,9 +307,9 @@ def test_current_reloads_only_absolute_selected_paths_after_cwd_and_environment_
     monkeypatch.chdir(ambient)
     monkeypatch.setenv("DMW_PROJECT_CONFIG", str(replacement))
     access = CurrentCorpusAccess(settings)
-    assert access.allows_read("alice")
-    assert not access.allows_read("bob")
+    assert await access.allows_read("alice")
+    assert not await access.allows_read("bob")
     selected.write_text(
         "project:\n  corpus_policy:\n    read_user_ids: []\n", encoding="utf-8"
     )
-    assert not access.allows_read("alice")
+    assert not await access.allows_read("alice")

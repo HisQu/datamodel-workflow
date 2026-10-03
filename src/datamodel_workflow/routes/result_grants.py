@@ -28,7 +28,7 @@ class ReadResult(RequestModel):
 def create_result_grants_router(
     *,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
 ) -> APIRouter:
     router = APIRouter(prefix="/api/results", tags=["result sharing"])
 

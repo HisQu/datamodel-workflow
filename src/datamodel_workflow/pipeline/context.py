@@ -36,7 +36,14 @@ from datamodel_workflow.generation.prompts import (
 from datamodel_workflow.validation.identity import report_identity
 from datamodel_workflow.validation.models import ValidationInput
 
-from .models import AutomationPolicy, PreparedRun, PreparedStep, Recipe, RecipeStep
+from .models import (
+    AutomationPolicy,
+    PreparedRun,
+    PreparedStep,
+    ProjectConfigurationRef,
+    Recipe,
+    RecipeStep,
+)
 from datamodel_workflow.steps.models import StepResult
 from .recipes import resolve
 from datamodel_workflow.steps.registry import StepRegistry, StepSpec
@@ -209,6 +216,7 @@ async def prepare(
     context_schemas: Mapping[str, type] | None = None,
     run_id: str | None = None,
     temperature: float | None = None,
+    project_configuration: ProjectConfigurationRef | None = None,
 ) -> PreparedRun:
     """Prepare the identical immutable plan consumed by preview and execution."""
     automation = recipe.automation if automation is None else automation
@@ -260,6 +268,7 @@ async def prepare(
         steps.append(PreparedStep(**frozen.model_dump(), context=context))
     recipe_sha256 = json_sha256(recipe.model_dump(mode="json"))
     prepared = PreparedRun(
+        project_configuration=project_configuration,
         run_id=run_id or str(uuid4()),
         scope=scope,
         recipe=recipe,
@@ -454,24 +463,37 @@ def _check_slot_context(
 
 
 def _input_facts(prepared: PreparedRun) -> dict[str, Any]:
-    return {
-        name: getattr(prepared, name).model_dump(mode="json")
-        for name in ("scope", "snapshot", "limits", "automation")
-    } | {
-        "documents": [
-            document.model_dump(mode="json") for document in prepared.documents
-        ],
-        "steps": [step.model_dump(mode="json") for step in prepared.steps],
-        "bound_inputs": {
-            key: value.model_dump(mode="json")
-            for key, value in prepared.bound_inputs.items()
-        },
-        "selection": prepared.selection.model_dump(mode="json")
-        if prepared.selection is not None
-        else None,
-        "temperature": prepared.temperature,
-        "recipe_sha256": prepared.recipe_sha256,
-    }
+    configuration = (
+        {
+            "project_configuration": prepared.project_configuration.model_dump(
+                mode="json"
+            )
+        }
+        if prepared.project_configuration is not None
+        else {}
+    )
+    return (
+        configuration
+        | {
+            name: getattr(prepared, name).model_dump(mode="json")
+            for name in ("scope", "snapshot", "limits", "automation")
+        }
+        | {
+            "documents": [
+                document.model_dump(mode="json") for document in prepared.documents
+            ],
+            "steps": [step.model_dump(mode="json") for step in prepared.steps],
+            "bound_inputs": {
+                key: value.model_dump(mode="json")
+                for key, value in prepared.bound_inputs.items()
+            },
+            "selection": prepared.selection.model_dump(mode="json")
+            if prepared.selection is not None
+            else None,
+            "temperature": prepared.temperature,
+            "recipe_sha256": prepared.recipe_sha256,
+        }
+    )
 
 
 def verify_prepared(prepared: PreparedRun) -> None:

@@ -18,6 +18,11 @@ from types import MappingProxyType
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ..http_transport.project_access import (
+    ProjectAuthorizer,
+    project_permission_dependency,
+)
+from ..projects.permissions import Permission
 from ..rdf.graphs import RdfParseError, parse_rdf_syntax
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
@@ -321,8 +326,15 @@ def require_legacy_publication(allowed: bool) -> None:
 def create_ontology_publication_router(
     *,
     legacy_publication: bool = True,
+    authorize: ProjectAuthorizer | None = None,
 ) -> APIRouter:
-    router = APIRouter()
+    router = APIRouter(
+        dependencies=[
+            Depends(
+                project_permission_dependency(Permission.ONTOLOGY_PUBLISH, authorize)
+            )
+        ]
+    )
 
     @router.post(
         "/api/github_ontology/upload",

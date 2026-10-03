@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, HTTPException
@@ -36,18 +36,18 @@ from datamodel_workflow.core.scopes import ThreadScope
 def thread_scope_dependency(
     *,
     project_id: str,
-    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
-) -> Callable[..., ThreadScope]:
+    corpus_policy: CorpusPolicy | Callable[[str], Awaitable[bool]] | None = None,
+) -> Callable[..., Awaitable[ThreadScope]]:
     """Authorize the whole thread HTTP boundary before any route source I/O."""
 
-    def scope(
+    async def scope(
         user: Annotated[dict[str, Any], Depends(get_authorized_user)],
     ) -> ThreadScope:
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
         owner_id = str(user["_id"])
         if corpus_policy is not None and not (
-            corpus_policy(owner_id)
+            await corpus_policy(owner_id)
             if callable(corpus_policy)
             else corpus_policy.allows_read(owner_id)
         ):

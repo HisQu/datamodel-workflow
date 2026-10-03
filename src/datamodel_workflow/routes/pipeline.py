@@ -83,7 +83,7 @@ class RecordedRunView(PublicReference):
 def create_pipeline_router(
     *,
     service_factory: Callable[[], Awaitable[PipelineRuntime]],
-    scope: Callable[..., ThreadScope],
+    scope: Callable[..., Awaitable[ThreadScope]],
 ) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["recipe runs"])
 

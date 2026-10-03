@@ -376,7 +376,7 @@ async def load_example_context(
 
     database = await get_db(load_database_settings().name)
     access = CurrentCorpusAccess(settings, database)
-    access.require_read(
+    await access.require_read(
         request.scope.owner_id, request.scope.project_id, settings.project.corpus_id
     )
     selection = _Selection(

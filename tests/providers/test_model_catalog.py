@@ -462,6 +462,43 @@ def test_installation_discovery_requires_authorized_account_when_enabled(monkeyp
     assert called == []
 
 
+def test_dynamic_policy_revocation_precedes_installation_discovery(monkeypatch):
+    from datamodel_workflow.core.usage import ConnectionRoutingPolicy
+
+    policy_reader = AsyncMock(
+        side_effect=[
+            ConnectionRoutingPolicy(allowed_routes=("installation",)),
+            ConnectionRoutingPolicy(allowed_routes=()),
+        ]
+    )
+    discovery = AsyncMock(
+        return_value=[
+            ModelCapabilities("fixture-model", "openai", None, None, False, "unknown")
+        ]
+    )
+    monkeypatch.setattr(model_catalog, "list_registered_model_capabilities", discovery)
+    app = FastAPI()
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "alice",
+        "permission_level": 1,
+    }
+    app.include_router(
+        create_model_catalog_router(
+            connections=AsyncMock(),
+            runners=AsyncMock(),
+            routing_policy_reader=policy_reader,
+            installation_credentials={"openai": Credentials(api_key="fixture")},
+        )
+    )
+    with TestClient(app) as client:
+        assert client.get("/api/models/catalog").status_code == 200
+        discovery.assert_awaited_once()
+        discovery.reset_mock()
+        assert client.get("/api/models/catalog").status_code == 200
+        discovery.assert_not_awaited()
+    assert policy_reader.await_count == 2
+
+
 @pytest.mark.asyncio
 async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_worker_key(
     monkeypatch, catalogue
