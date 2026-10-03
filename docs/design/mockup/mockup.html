@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Regest Viewer · mockup v8</title>
+<style>
+/* tokens: frontend/src/theme/themes/light.css */
+:root {
+  --bg: #f4f5f8; --surface: #fff; --muted: #f6f8fb;
+  --text: #1f2937; --text-2: #4b5563; --text-3: #6b7280;
+  --line: #d8dee8; --line-2: #b9c2d1;
+  --accent: #4f6f9a; --accent-2: #3f5d86; --accent-soft: #e8eef6;
+  --danger: #9f3a3a; --danger-soft: #fae8e8; --ok: #2f6b52; --ok-soft: #e6f2eb;
+  --warn: #b7791f; --warn-soft: #fbf1dc; --info: #2f547a; --info-soft: #e6eef8;
+  --topbar: #2c4465; --radius: 10px;
+  --ai: #5b4bb0; --computed: #2f547a; --human: #8c6a24;
+  --run: #2f6fd0; --err: #8b1e1e;
+  --c-corpus: #2f6b52; --c-ex: #7a4fb0; --c-onto: #2f547a; --c-guide: #8c6a24; --c-instr: #6b7280;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; color: var(--text); background: var(--bg); overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+.grow { flex: 1; }
+
+/* ---------- top bar: Patrick's, unchanged except Split → layout toggle ---------- */
+.topbar { height: 64px; background: var(--topbar); color: #f8fafc; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+.hamb { width: 40px; height: 40px; border-radius: 8px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 18px; }
+.topbar h1 { font-size: 20px; font-weight: 600; margin: 0 0 0 6px; }
+.seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14); }
+.seg a { color: #eef2f7; padding: 3px 9px; border-radius: 6px; font-size: 14px; border: 1px solid transparent; position: relative; }
+.seg a.on { background: rgba(255,255,255,.22); border-color: rgba(255,255,255,.3); }
+.seg a .sidemark { font-size: 10px; font-weight: 700; margin-left: 5px; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.25); }
+.tctl { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.18); color: #f8fafc; border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.tctl.light { background: rgba(255,255,255,.2); }
+.ico { opacity: .9; font-size: 14px; }
+.profile { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border-radius: 10px; background: rgba(255,255,255,.14); font-size: 14px; }
+.profile i { width: 26px; height: 26px; border-radius: 50%; background: #fff; }
+.layout { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(255,255,255,.12); }
+.layout span { width: 30px; height: 26px; display: grid; place-items: center; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.layout span.on { background: rgba(255,255,255,.25); }
+
+/* ---------- shell ---------- */
+.shell { display: flex; height: calc(100vh - 64px); }
+.sides { flex: 1; min-width: 0; display: flex; }
+.side { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+.side + .gutter + .side { border-left: 0; }
+.gutter { width: 5px; flex: none; background: var(--line); cursor: col-resize; }
+.side.focus .shead { box-shadow: inset 0 3px 0 var(--accent); }
+.shead { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--muted); }
+.shead .vname { font-weight: 700; font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.shead .ctx { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shead .tool { color: var(--text-3); padding: 3px 7px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.shead .tool:hover { background: var(--accent-soft); }
+.shead .follow { font-size: 12px; color: var(--text-3); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; background: var(--surface); }
+.sbody { flex: 1; min-height: 0; overflow: auto; }
+
+/* ---------- building blocks (existing look) ---------- */
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 13px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 14px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.sm { padding: 3px 10px; font-size: 13px; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--text-2); font-weight: 500; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chip { display: inline-flex; gap: 5px; align-items: center; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--muted); font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 0 8px; font-size: 12px; border: 1px solid; white-space: nowrap; line-height: 20px; }
+.b-ok { color: var(--ok); border-color: #a6cdb9; background: var(--ok-soft); }
+.b-bad { color: var(--danger); border-color: #dcaaaa; background: var(--danger-soft); }
+.b-new { color: var(--ok); border-color: #a6cdb9; background: var(--ok-soft); }
+.b-chg { color: var(--warn); border-color: #e2c48a; background: var(--warn-soft); }
+.b-ex { color: var(--text-2); border-color: var(--line-2); background: var(--muted); }
+.ctl { border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 6px 10px; width: 100%; }
+.lab { display: block; font-size: 13px; font-weight: 600; color: #374151; margin: 12px 0 5px; }
+.hint { color: var(--text-3); font-size: 13px; }
+h2 { font-size: 20px; margin: 0; font-weight: 700; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; }
+.sechead { display: flex; align-items: center; gap: 8px; margin: 22px 0 8px; }
+.divider { border-top: 1px solid var(--line); }
+.seg2 { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg2 span { padding: 2px 10px; font-size: 13px; cursor: pointer; background: var(--surface); color: var(--text-2); }
+.seg2 span.on { background: var(--accent); color: #fff; font-weight: 600; }
+.lnk { color: var(--accent-2); cursor: pointer; }
+.lnk:hover { text-decoration: underline; }
+
+/* ---------- document view (today's Regest view) ---------- */
+.doc { padding: 18px 24px 30px; }
+.doc .title { display: flex; align-items: center; gap: 10px; }
+.doc .title .chip { font-weight: 600; }
+.rev { padding: 9px 14px; margin-top: 14px; display: flex; gap: 10px; align-items: center; }
+.seglabel { font-size: 13px; color: var(--text-3); font-weight: 600; margin: 14px 0 4px; }
+.atext { font-size: 15.5px; line-height: 2.2; }
+mark { border-radius: 4px; padding: 1px 3px; cursor: pointer; }
+mark sup { font-size: 10.5px; font-weight: 700; margin-left: 3px; opacity: .85; }
+mark.p { background: #dbe8fb; color: #13396b; } mark.o { background: #dff3e1; color: #1b5021; } mark.b { background: #f6e3c8; color: #6b3d06; } mark.d { background: #ece6f8; color: #43307a; }
+mark.linked { outline: 2px solid var(--accent); outline-offset: 1px; }
+mark.miss { background: none; color: inherit; text-decoration: underline wavy var(--danger); text-underline-offset: 5px; }
+mark .num { display: inline-block; min-width: 15px; height: 15px; line-height: 15px; border-radius: 4px; background: var(--accent); color: #fff; font-size: 10px; text-align: center; margin-left: 3px; vertical-align: 2px; }
+.dthreads { margin-top: 24px; }
+.trow { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.trow:hover { background: var(--muted); }
+
+/* ---------- ontology view (today's viewer) ---------- */
+.onto { display: flex; flex-direction: column; height: 100%; }
+.onto .bar { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.pills { display: flex; gap: 6px; }
+.pills span { border: 1px solid var(--line); padding: 3px 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.pills span.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.onto .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 5px 1fr; }
+.tree { overflow: auto; padding: 10px 8px; font-size: 14px; }
+.tree div { padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.tree div.on { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
+.tree .i1 { padding-left: 22px; } .tree .i2 { padding-left: 38px; }
+.ent { overflow: auto; padding: 14px 18px; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv > span:first-child { color: var(--text-3); font-weight: 600; font-size: 13px; }
+
+/* ---------- pipeline view ---------- */
+.pipe { display: flex; flex-direction: column; height: 100%; }
+.pbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.pbar select.wf { border: 0; background: transparent; font-size: 15px; font-weight: 700; }
+.strip { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.sn { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 13px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.sn .w { font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 999px; }
+.w-ai { color: var(--ai); background: color-mix(in srgb, var(--ai) 12%, transparent); }
+.w-hu { color: var(--human); background: color-mix(in srgb, var(--human) 15%, transparent); }
+.w-c { color: var(--computed); background: color-mix(in srgb, var(--computed) 12%, transparent); }
+.sn.done { color: var(--ok); } .sn.bad { color: var(--danger); border-color: #dcaaaa; }
+.sn.open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); color: var(--text); font-weight: 600; }
+.strip i { color: var(--text-3); font-style: normal; }
+.node-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.np-body { flex: 1; overflow: auto; padding: 14px 18px; }
+.np-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.issue { border: 1px solid #dcaaaa; background: var(--danger-soft); border-radius: 10px; padding: 10px 14px; font-size: 14.5px; }
+.issue b { color: var(--danger); }
+.diffsum { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+.stmts { list-style: none; margin: 0; padding: 0; }
+.stmts li { display: grid; grid-template-columns: 24px 1fr auto auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; font-size: 14.5px; }
+.stmts li:hover { background: var(--accent-soft); }
+.stmts .n { width: 18px; height: 18px; border-radius: 4px; background: var(--accent); color: #fff; font-size: 11px; display: grid; place-items: center; font-weight: 700; }
+.stmts .p { color: var(--text-3); }
+.stmts li.drop { background: var(--danger-soft); }
+.stmts li.drop .n { background: var(--danger); }
+.stmts li.drop s { color: var(--text-3); }
+.cqs { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+.cqs li { padding: 3px 8px; }
+.cqs .bad { color: var(--danger); font-weight: 600; }
+details.fold { border-top: 1px solid var(--line); padding: 8px 0 0; margin-top: 10px; }
+details.fold summary { cursor: pointer; color: var(--text-2); font-size: 13.5px; }
+.decide { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--surface); }
+
+/* pipeline design canvas */
+.design { flex: 1; min-height: 0; display: flex; }
+.canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; background: radial-gradient(circle, var(--line) 1px, transparent 1px) 0 0 / 20px 20px, var(--bg); }
+.stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.stage svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.node { position: absolute; width: 196px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; font-size: 14px; box-shadow: 0 2px 6px rgba(20,30,45,.07); }
+.node .t { display: flex; align-items: center; gap: 8px; padding: 8px 12px 2px; font-weight: 600; font-size: 15px; }
+.node .t .w { margin-left: auto; font-size: 11px; }
+.node .v { padding: 0 12px 9px; font-size: 13px; color: var(--text-2); }
+.node.ai { border-top: 3px solid var(--ai); }
+.node.hu { border-top: 3px solid var(--human); background: color-mix(in srgb, var(--human) 6%, var(--surface)); }
+.node.in { border-left: 4px solid var(--c); }
+.node.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.node .outs { padding: 0 12px 8px; font-size: 12px; color: var(--text-2); text-align: right; }
+.elabel { font-size: 12.5px; fill: var(--text-2); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
+.legend { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; }
+.legend i { display: inline-block; width: 20px; border-top: 2px solid var(--text-3); vertical-align: middle; margin-right: 5px; }
+.legend i.c { border-top-color: var(--c-onto); }
+.cpanel { position: absolute; top: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px; }
+.editor-pane { width: 460px; flex: none; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.etabs { display: flex; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.etabs span { padding: 10px 0; font-size: 14px; color: var(--text-3); cursor: pointer; }
+.etabs span.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.ebody { flex: 1; overflow: auto; padding: 14px 16px; }
+.msgbox { border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+.msgbox .role { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: var(--muted); border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-2); }
+.msgbox .ed { padding: 10px 12px; font-family: Consolas, Menlo, monospace; font-size: 13px; line-height: 1.65; white-space: pre-wrap; outline: none; }
+.slot { display: inline-block; padding: 0 5px; border-radius: 4px; font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.6; border: 1px solid var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
+.efoot { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.stepper button { border: 0; background: var(--muted); width: 30px; height: 30px; }
+.stepper b { width: 38px; text-align: center; }
+.exm { border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.exm summary { list-style: none; display: flex; gap: 8px; align-items: center; padding: 7px 10px; cursor: pointer; }
+.exm[open] { border-color: var(--accent); }
+.exm .ex-body { padding: 0 10px 10px; }
+
+/* ---------- thread bar (T3 Code) ---------- */
+.tbar { width: 270px; flex: none; display: flex; background: var(--surface); border-left: 1px solid var(--line); }
+.tlist { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tl-head { display: flex; align-items: center; gap: 6px; padding: 12px 12px 8px; }
+.tl-head b { font-size: 15px; }
+.tl-tool { color: var(--text-3); padding: 2px 6px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.tl-tool:hover { background: var(--accent-soft); }
+.tl-sort { padding: 0 12px 6px; display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--text-3); }
+.tl-sort select { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; background: var(--surface); }
+.titem { display: grid; grid-template-columns: 16px 1fr auto; gap: 0 8px; align-items: center; padding: 7px 12px; cursor: pointer; border-left: 3px solid transparent; }
+.titem:hover { background: var(--muted); }
+.titem.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.titem b { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titem time { font-size: 12px; color: var(--text-3); }
+.titem .sub { grid-column: 2 / 4; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st { width: 14px; height: 14px; display: grid; place-items: center; font-size: 11px; font-weight: 800; border-radius: 50%; }
+.st.done { color: var(--ok); } .st.done::before { content: "✓"; }
+.st.muted { color: var(--text-3); } .st.muted::before { content: "✓"; }
+.st.work { border: 2px solid var(--run); border-right-color: transparent; width: 12px; height: 12px; }
+.st.you { background: var(--warn); }
+.st.err { color: var(--err); font-size: 14px; } .st.err::before { content: "!"; }
+/* opened thread: other threads become symbols */
+.symbols { width: 46px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; background: var(--muted); }
+.symbols .st { width: 18px; height: 18px; font-size: 13px; cursor: pointer; }
+.symbols .st.work { width: 15px; height: 15px; }
+.symbols .st.you { width: 14px; height: 14px; }
+.symbols .back { color: var(--text-3); cursor: pointer; font-size: 15px; margin-bottom: 4px; }
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chead { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.chead .row { display: flex; gap: 6px; align-items: center; }
+.chead b { font-size: 14.5px; }
+.cbody { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.m-you { align-self: flex-end; max-width: 92%; background: var(--accent-soft); border: 1px solid #c9d6e8; border-radius: 12px 12px 4px 12px; padding: 8px 11px; font-size: 13.5px; }
+.m-you .who { font-size: 11.5px; font-weight: 700; color: var(--accent-2); margin-bottom: 2px; }
+.m-ai { font-size: 13.5px; }
+.m-ai .who { font-size: 11.5px; font-weight: 700; color: var(--ai); margin-bottom: 2px; }
+.m-ev { font-size: 12.5px; color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+.dchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.dchip { display: inline-flex; gap: 5px; align-items: center; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--text-2); cursor: pointer; }
+.dchip:hover { border-color: var(--accent); }
+.dchip i { font-style: normal; color: var(--text-3); }
+.dchip.open { border-color: var(--accent); background: var(--accent-soft); }
+.chipview { border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-top: 6px; background: var(--surface); font-size: 13.5px; line-height: 1.9; }
+.needs { border: 1px solid #e2c48a; background: var(--warn-soft); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+.composer { border-top: 1px solid var(--line); padding: 10px 12px; }
+.composer textarea { width: 100%; border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; resize: none; font-size: 13.5px; }
+.composer .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.tbar.open { width: 460px; }
+.tbar.sym { width: 46px; }
+body.wide .tbar.open { width: 760px; }
+.tdrag { width: 5px; flex: none; cursor: col-resize; background: var(--line); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="hamb" aria-label="Menu">☰</button>
+  <h1>Regest Viewer</h1>
+  <span class="grow"></span>
+  <nav class="seg" id="seg"><a data-v="doc">Regest</a><a data-v="onto">Ontology</a><a data-v="pipe">Pipelines</a><a data-v="thread">Thread</a></nav>
+  <span class="layout" title="One side or two"><span id="l1">▯</span><span id="l2" class="on">◫</span></span>
+  <span class="tctl">Main ⌄</span><span class="ico">🌐</span><span class="tctl light">EN ⌄</span><span class="ico">✱</span><span class="tctl light">Light ⌄</span>
+  <span class="profile"><i></i>Profile</span>
+</header>
+
+<div class="shell">
+  <div class="sides" id="sides"></div>
+  <aside class="tbar" id="tbar"></aside>
+</div>
+
+<!-- ======================= templates ======================= -->
+<template id="t-doc">
+  <div class="doc">
+    <div class="title"><h2>Regest regest-1</h2><span class="chip">Annotated</span><span class="grow"></span><button class="btn sm">Start with a pipeline ▾</button></div>
+    <div class="card rev"><span>▸</span><b>Source revisions</b><span class="hint">v3 · current</span></div>
+
+    <div class="sechead"><h3>Annotations</h3><span class="grow"></span>
+      <span class="seg2 layer"><span class="L-acc">Accepted</span><span class="L-draft">This thread</span></span>
+      <button class="btn sm">Guidelines core 1.4.2 ⌄</button></div>
+    <div class="divider"></div>
+    <div class="seglabel">Header</div>
+    <div class="atext A-acc"><mark class="p">Petrus Lutke<sup>Person</sup></mark> cler. <mark class="o">Monast.<sup>Ort</sup></mark> dioc. de <mark class="b X-link">can. et preb. eccl. s. Martini Monast.<sup>Pfründe</sup></mark> (4 m. arg.) vac. p.o. <mark class="p">Johannis Smet<sup>Person</sup></mark> extra R/ cur. defunct.</div>
+    <div class="atext A-draft"><mark class="p">Petrus Lutke<span class="num">1</span></mark> cler. <mark class="miss">Monast. dioc.</mark> de <mark class="b">can. et preb. eccl. s. Martini Monast.<span class="num">2</span></mark> (4 m. arg.) vac. p.o. <mark class="p">Johannis Smet<span class="num">3</span></mark> extra R/ cur. defunct.</div>
+    <div class="seglabel">Subentry 1</div>
+    <div class="atext"><mark class="d">S 462 47v</mark> <mark class="d">3. mai. 1452<sup>Datum</sup></mark></div>
+    <div class="seglabel">Subentry 2</div>
+    <div class="atext">m. dec. s. Pauli <mark class="o">Monast.<sup>Ort</sup></mark> et offic. <mark class="o">Monast.<sup>Ort</sup></mark></div>
+
+    <div class="sechead"><h3>Ontology</h3><span class="grow"></span><button class="btn sm">Labellist</button></div>
+    <div class="divider"></div>
+    <p class="hint" style="margin:8px 0 0">Accepted model: none yet · draft in 1 thread</p>
+
+    <div class="dthreads"><div class="sechead" style="margin-top:0"><h3>Threads</h3></div>
+      <div class="trow"><span class="st you"></span>Provision of Petrus Lutke<span class="grow"></span><span class="hint">2m</span></div>
+      <div class="trow"><span class="st done"></span>Annotation regest-1<span class="grow"></span><span class="hint">10/2</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-onto">
+  <div class="onto">
+    <div class="bar"><select class="ctl" style="width:auto"><option>Core ontology · core 1.4.2</option></select>
+      <span class="seg2"><span class="on">Structured</span><span>Raw TTL</span></span><span class="grow"></span>
+      <div class="pills"><span class="on">Classes</span><span>Object Properties</span><span>Data Properties</span><span>CQs</span></div></div>
+    <div class="cols">
+      <div class="tree">
+        <div>owl:Thing</div>
+        <div class="i1">Person</div>
+        <div class="i1">Place</div>
+        <div class="i1">Event</div>
+        <div class="i2">Provision</div>
+        <div class="i1">Office</div>
+        <div class="i2 on">Pfründe</div>
+        <div class="i2">Dignity</div>
+        <div class="i1">Institution</div>
+      </div>
+      <div class="gutter"></div>
+      <div class="ent">
+        <div style="display:flex;gap:10px;align-items:center"><h2 style="font-size:19px">Pfründe</h2><span class="chip">core 1.4.2</span></div>
+        <div class="hint" style="font-family:Consolas,monospace;margin-top:2px">https://hisqu.de/rgo#Benefice</div>
+        <div class="kv" style="margin-top:12px"><span>Labels</span><span>Pfründe (de) · Benefice (en)</span></div>
+        <div class="kv"><span>Definitions</span><span>An ecclesiastical office with an income attached: canonry, prebend, parish church, vicarage.</span></div>
+        <div class="kv"><span>Parents</span><span><a class="lnk">Office</a></span></div>
+        <div class="kv"><span>Children</span><span><a class="lnk">Canonry</a> · <a class="lnk">Prebend</a> · <a class="lnk">Parish church</a> · <a class="lnk">Vicarage</a></span></div>
+        <div class="kv"><span>Incoming</span><span><a class="lnk">Provision</a> → benefice</span></div>
+        <div class="kv"><span>Annotation label</span><span>Pfründe · labellist core 1.4.2</span></div>
+        <div class="kv"><span>Used by</span><span><a class="lnk">212 accepted annotations</a> · <a class="lnk">1 open draft</a></span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="t-run">
+  <div class="pipe">
+    <div class="pbar"><b style="font-size:15px">NER &amp; OPA</b><span class="chip">2.3.0 · frozen for this thread</span><span class="grow"></span><button class="btn sm ghost">⤢ Graph</button><button class="btn sm ghost">Edit pipeline</button></div>
+    <div class="strip">
+      <span class="sn done">✓ annotate <span class="w w-ai">AI</span></span><i>›</i>
+      <span class="sn done">✓ plan <span class="w w-ai">AI</span></span><i>›</i>
+      <span class="sn bad">! model <span class="w w-ai">AI</span></span><i>›</i>
+      <span class="sn open">● review <span class="w w-hu">you</span></span><i>›</i>
+      <span class="sn">accept <span class="w w-hu">you</span></span>
+    </div>
+    <div class="node-panel">
+      <div class="np-body">
+        <div class="np-head"><h3>review</h3><span class="hint">model · draft 2</span><span class="grow"></span><span class="seg2"><span class="on">Changes</span><span>Turtle</span></span></div>
+        <div class="issue"><b>Question 3 not answered:</b> Which diocese is the clerk from? The correction round removed statement 4.</div>
+        <div class="diffsum"><span class="badge b-new">new 1</span><span class="badge b-chg">changed 0</span><span class="badge b-ex">existing 4</span><span class="badge b-bad">removed 1</span></div>
+        <ol class="stmts">
+          <li><span class="n">1</span><span>Provision <span class="p">→ recipient →</span> Petrus Lutke</span><span class="badge b-ex">existing</span><span></span></li>
+          <li><span class="n">2</span><span>Provision <span class="p">→ benefice →</span> <a class="lnk">Pfründe</a>: canonry of St. Martin</span><span class="badge b-ex">existing</span><span></span></li>
+          <li><span class="n">3</span><span>Provision <span class="p">→ vacated by →</span> Johannis Smet</span><span class="badge b-new">new</span><span></span></li>
+          <li class="drop"><span class="n">4</span><span><s>Petrus Lutke → diocese → Münster</s></span><span class="badge b-bad">removed</span><button class="btn sm">Restore</button></li>
+        </ol>
+        <div class="sechead" style="margin:16px 0 4px"><h3 style="font-size:14px">Questions</h3></div>
+        <ul class="cqs"><li>✓ Who received the benefice, from which vacancy?</li><li>✓ Whose death opened the vacancy?</li><li class="bad">✕ Which diocese is the clerk from?</li></ul>
+        <details class="fold"><summary>Checks · 5 of 6 passed</summary></details>
+        <details class="fold"><summary>Run details · 2 calls · 11 s · 2,410 tokens</summary></details>
+      </div>
+      <div class="decide"><button class="btn" title="Writes your request in the thread">Request changes</button><button class="btn">Edit model</button><span class="grow"></span><button class="btn ghost" style="color:var(--danger)">Reject</button><button class="btn primary" disabled title="Question 3 is required">Mark reviewed</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-design">
+  <div class="pipe">
+    <div class="design">
+      <div class="canvas" id="canvas">
+        <div class="cpanel" style="left:12px"><select class="wf" style="border:0;background:transparent;font-size:15px;font-weight:700"><option>NER &amp; OPA</option></select><span class="chip">2.3.0 · working copy</span></div>
+        <div class="cpanel" style="right:12px"><button class="btn sm">＋ Add</button><button class="btn sm">Validate</button><button class="btn sm">Run ▾</button><button class="btn sm primary">Publish 2.4.0</button></div>
+        <div class="stage" id="stage">
+          <svg id="edges"></svg>
+          <div class="node in" data-n="corpus" style="left:0;top:40px;--c:var(--c-corpus)"><div class="t">Corpus</div><div class="v">RG · current revisions</div></div>
+          <div class="node in" data-n="req" style="left:0;top:170px;--c:var(--c-instr)"><div class="t">Request</div><div class="v">from the thread</div></div>
+          <div class="node in" data-n="onto" style="left:0;top:300px;--c:var(--c-onto)"><div class="t">Ontology release</div><div class="v"><b>core 1.4.2</b></div><div class="outs"><span data-o="guidelines">guidelines</span><br><span data-o="terms">terms</span></div></div>
+          <div class="node in" data-n="ex1" style="left:0;top:470px;--c:var(--c-ex)"><div class="t">Examples</div><div class="v"><b>3</b> annotations · core 1.x</div></div>
+          <div class="node in" data-n="ex2" style="left:0;top:600px;--c:var(--c-ex)"><div class="t">Examples</div><div class="v"><b>2</b> models · core 1.x</div></div>
+          <div class="node ai" data-n="annotate" style="left:240px;top:210px"><div class="t">annotate<span class="w w-ai">AI</span></div><div class="v">gemma-4-31b-it</div></div>
+          <div class="node ai" data-n="plan" style="left:470px;top:90px"><div class="t">plan<span class="w w-ai">AI</span></div><div class="v">gemma-4-31b-it</div></div>
+          <div class="node ai" data-n="model" style="left:700px;top:330px"><div class="t">model<span class="w w-ai">AI</span></div><div class="v">gemma-4-31b-it · 2 tools</div></div>
+          <div class="node hu" data-n="review" style="left:930px;top:330px"><div class="t">review<span class="w w-hu">person</span></div><div class="v">pauses the run</div></div>
+          <div class="node hu" data-n="accept" style="left:930px;top:540px"><div class="t">accept<span class="w w-hu">person</span></div><div class="v">or automatic in a batch when fully valid</div></div>
+        </div>
+        <div class="legend"><span><i></i>result, labelled with its type</span><span><i class="c"></i>input</span><span><span class="w w-ai">AI</span> model works</span><span><span class="w w-hu">person</span> you work</span></div>
+      </div>
+      <div class="editor-pane">
+        <div class="E-model" style="display:contents">
+          <div class="etabs"><span class="on">Prompt</span><span>Inputs</span><span>Checks</span><span>Tools</span></div>
+          <div class="ebody">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><h3>model</h3><span class="w w-ai" style="font-size:11px;font-weight:700;padding:0 6px;border-radius:999px">AI</span><span class="grow"></span><select class="ctl" style="width:auto;padding:3px 8px"><option>Preview with regest-1</option></select></div>
+            <div class="msgbox"><div class="role">System</div><div class="ed" contenteditable="true" spellcheck="false">You design RDF datamodels for historical records. Use only the ontology terms given, or new terms in the project namespace. Every statement needs an exact evidence span.</div></div>
+            <div class="msgbox"><div class="role">User</div><div class="ed" contenteditable="true" spellcheck="false">Plan:
+<span class="slot" style="--c:var(--text-2)" contenteditable="false">input.plan</span>
+
+Ontology terms:
+<span class="slot" style="--c:var(--c-onto)" contenteditable="false">ontology</span>
+
+Accepted examples:
+<span class="slot" style="--c:var(--c-ex)" contenteditable="false">examples.models</span>
+
+Document:
+<span class="slot" style="--c:var(--c-corpus)" contenteditable="false">sources</span>
+
+Return Turtle only.</div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="slot" style="--c:var(--c-corpus)">sources</span><span class="slot" style="--c:var(--c-onto)">ontology</span><span class="slot" style="--c:var(--c-ex)">examples.models</span><span class="slot" style="--c:var(--text-2)">input.plan</span><span class="slot" style="--c:var(--c-instr)">request</span></div>
+          </div>
+          <div class="efoot"><button class="btn sm">Test on regest-1</button><span class="grow"></span><span class="hint">2,410 tokens</span></div>
+        </div>
+        <div class="E-ex" style="display:none">
+          <div class="etabs"><span class="on">Selection</span><span>Used by</span></div>
+          <div class="ebody">
+            <div style="display:flex;gap:8px;align-items:center"><h3>Examples</h3><span class="hint">→ annotate</span></div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end">
+              <div><label class="lab">Made under</label><select class="ctl"><option>core 1.x</option><option>core 1.4.x</option><option>exactly core 1.4.2</option><option>any release</option></select></div>
+              <div><label class="lab">How many</label><span class="stepper"><button>−</button><b>3</b><button>+</button></span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div><label class="lab">From</label><select class="ctl"><option>Accepted annotations</option><option>A saved selection</option></select></div>
+              <div><label class="lab">Order</label><select class="ctl"><option>Most similar</option><option>Newest</option></select></div>
+            </div>
+            <div class="sechead" style="margin:16px 0 4px"><h3 style="font-size:14px">For regest-1</h3><span class="grow"></span><span class="hint">3 of 41 · 0.3 s</span></div>
+            <details class="exm" open><summary><b>regest-2</b><span class="chip">core 1.4.0</span><span class="grow"></span><span class="hint">0.82</span></summary>
+              <div class="ex-body"><div class="atext" style="font-size:14px;line-height:2"><mark class="p">Johannes de Bocholt<sup>Person</sup></mark> presb. <mark class="o">Traiect.<sup>Ort</sup></mark> dioc. de <mark class="b">par. eccl. in Bocholt<sup>Pfründe</sup></mark> vac. p. resign. <mark class="p">Henrici Kock<sup>Person</sup></mark></div>
+                <div style="display:flex;gap:6px;align-items:center;margin-top:4px"><span class="hint">accepted by you · 10/2</span><span class="grow"></span><button class="btn sm">Pin</button><button class="btn sm">Exclude</button></div></div></details>
+            <details class="exm"><summary><b>regest-17</b><span class="chip">core 1.3.1</span><span class="grow"></span><span class="hint">0.77</span></summary></details>
+            <details class="exm"><summary><b>regest-8</b><span class="chip">core 1.4.2</span><span class="grow"></span><span class="hint">0.71</span></summary></details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="t-threadview">
+  <div class="chat" style="height:100%"></div>
+</template>
+
+<script>
+/* ---------------- thread bar ---------------- */
+const THREADS = [
+  ["you", "Provision of Petrus Lutke", "regest-1 · NER & OPA", "2m"],
+  ["work", "Benefice vacancies p.o.", "regest-2 · NER & OPA", "now"],
+  ["you", "HYP-001 possession questions", "catalogue · CQ & SHACL", "1h"],
+  ["err", "Mapping of tax lists", "taxes.csv · Mapping", "2h"],
+  ["work", "Batch · 40 documents", "Annotation · 30 of 40", "20m"],
+  ["done", "Annotation regest-1", "regest-1 · Annotation", "10/2"],
+  ["muted", "Untitled request", "regest-invalid · discarded", "10/2"],
+];
+function threadList(active) {
+  return `<div class="tlist">
+    <div class="tl-head"><b>Threads</b><span class="grow"></span><span class="tl-tool" title="Search">⌕</span><span class="tl-tool" title="New thread">＋</span></div>
+    <div class="tl-sort">Sort <select><option>My order</option><option>Date</option><option>Name</option></select></div>
+    ${THREADS.map((t, i) => `<div class="titem ${i === active ? "on" : ""}" draggable="true" title="Drag to reorder"><span class="st ${t[0]}"></span><b>${t[1]}</b><time>${t[3]}</time><span class="sub">${t[2]}</span></div>`).join("")}
+  </div>`;
+}
+function chatHTML(wide) {
+  return `<div class="chead"><div class="row"><span class="st you"></span><b>Provision of Petrus Lutke</b><span class="grow"></span><span class="tl-tool" title="Open as Thread view in a side">⤢</span><span class="tl-tool" title="Collapse">✕</span></div>
+      <div class="dchips" style="margin-top:4px"><span class="dchip"><i>⛭</i>NER &amp; OPA 2.3.0</span><span class="dchip"><i>▤</i>regest-1 v3</span><span class="dchip"><i>▤</i>regest-2 v1</span></div></div>
+    <div class="cbody">
+      <div class="m-you"><div class="who">You · 10:02</div>Model the provision: who receives which benefice, and who vacated it.</div>
+      <div class="m-ev">⛭ Ran NER &amp; OPA 2.3.0 <span class="dchip"><i>◇</i>core 1.4.2</span><span class="dchip"><i>⧉</i>5 examples</span></div>
+      <div class="m-ai"><div class="who">annotate · gemma-4-31b-it</div>Marked 4 spans in regest-1 and 4 in regest-2.<div class="dchips"><span class="dchip ${wide ? "open" : ""}"><i>▣</i>annotations · regest-1</span></div>
+        ${wide ? `<div class="chipview"><mark class="p">Petrus Lutke<sup>Person</sup></mark> cler. <mark class="o">Monast.<sup>Ort</sup></mark> dioc. de <mark class="b">can. et preb. eccl. s. Martini Monast.<sup>Pfründe</sup></mark> vac. p.o. <mark class="p">Johannis Smet<sup>Person</sup></mark></div>` : ""}</div>
+      <div class="m-ai"><div class="who">plan · gemma-4-31b-it</div>Three questions: who received the benefice and from which vacancy; whose death opened it; which diocese the clerk is from.<div class="dchips"><span class="dchip"><i>▣</i>plan</span></div></div>
+      <div class="m-ai"><div class="who">model · gemma-4-31b-it</div>Proposed a provision with recipient, benefice and the vacating person. The clerk's diocese is left out: no term fits a cleric's home diocese.<div class="dchips"><span class="dchip"><i>▣</i>model · draft 2</span><span class="dchip"><i>⌕</i>term search: subclasses of Event</span></div></div>
+      <div class="needs"><span class="st you"></span><span>Your review: question 3 not answered</span><span class="grow"></span><button class="btn sm">Open</button></div>
+    </div>
+    <div class="composer"><textarea rows="${wide ? 3 : 2}" placeholder="Message the agent. @ to reference.">Keep the diocese as a place (Ort), as in @regest-17.</textarea>
+      <div class="row"><span class="tl-tool" title="Reference a document">@</span><span class="tl-tool" title="Save this prompt to a pipeline step">Save to step ▾</span><span class="grow"></span><button class="btn sm primary">Send</button></div></div>`;
+}
+function renderBar(mode) {
+  const bar = document.getElementById("tbar");
+  if (mode === "symbols") { bar.className = "tbar sym"; bar.innerHTML = `<div class="symbols" style="width:100%;border-right:0"><span class="back" title="Show the thread list">☰</span>${THREADS.map(t => `<span class="st ${t[0]}" title="${t[1]}"></span>`).join("")}</div>`; return; }
+  if (mode === "list") { bar.className = "tbar"; bar.innerHTML = threadList(-1); return; }
+  bar.className = "tbar open";
+  const others = THREADS.slice(1).map(t => `<span class="st ${t[0]}" title="${t[1]}"></span>`).join("");
+  bar.innerHTML = `<div class="tdrag" title="Drag to widen"></div><div class="symbols"><span class="back" title="Back to the list">☰</span><span class="st you" style="outline:2px solid var(--accent);outline-offset:3px;border-radius:50%"></span>${others}</div><div class="chat">${chatHTML(mode === "wide")}</div>`;
+}
+
+/* ---------------- sides ---------------- */
+const VNAME = { doc: "Regest", onto: "Ontology", run: "Pipeline", design: "Pipeline", thread: "Thread" };
+const CTX = { doc: "regest-1", onto: "Pfründe · core 1.4.2", run: "Provision of Petrus Lutke · run 2", design: "NER & OPA", thread: "Provision of Petrus Lutke" };
+function side(view, opts = {}) {
+  const tpl = { doc: "t-doc", onto: "t-onto", run: "t-run", design: "t-design", thread: "t-threadview" }[view];
+  const el = document.createElement("section");
+  el.className = "side" + (opts.focus ? " focus" : "");
+  el.innerHTML = `<div class="shead"><span class="tool" title="Back">←</span><span class="vname">${VNAME[view]}</span><span class="ctx">${CTX[view]}</span><span class="grow"></span>${opts.follow ? `<span class="follow" title="Follows the selected thread; click to pin">follows thread</span>` : ""}<span class="tool" title="Close this side">×</span></div><div class="sbody"></div>`;
+  el.querySelector(".sbody").appendChild(document.getElementById(tpl).content.cloneNode(true));
+  if (view === "design" || view === "run" || view === "onto") el.querySelector(".sbody").style.overflow = "hidden";
+  return el;
+}
+function layout(views) {
+  const host = document.getElementById("sides");
+  host.innerHTML = "";
+  views.forEach((v, i) => {
+    if (i) { const g = document.createElement("div"); g.className = "gutter"; host.appendChild(g); }
+    host.appendChild(side(v.view, v));
+  });
+  document.getElementById("l1").classList.toggle("on", views.length === 1);
+  document.getElementById("l2").classList.toggle("on", views.length === 2);
+  const focus = views.find(v => v.focus) || views[0];
+  const seg = { doc: "doc", onto: "onto", run: "pipe", design: "pipe", thread: "thread" };
+  document.querySelectorAll("#seg a").forEach(a => {
+    const shown = views.map((v, i) => seg[v.view] === a.dataset.v ? (views.length > 1 ? (i ? "R" : "L") : "") : null).filter(x => x !== null);
+    a.classList.toggle("on", seg[focus.view] === a.dataset.v);
+    a.innerHTML = a.textContent.replace(/[LR]$/, "") + (shown.length && views.length > 1 ? `<span class="sidemark">${shown.join("")}</span>` : "");
+  });
+}
+
+/* ---------------- pipeline canvas ---------------- */
+const EDGES = [
+  ["corpus", "annotate", null, "--c-corpus"], ["corpus", "plan", null, "--c-corpus"], ["corpus", "model", null, "--c-corpus"],
+  ["req", "plan", null, "--c-instr"],
+  ["onto", "annotate", null, "--c-guide", "guidelines"], ["onto", "plan", null, "--c-onto", "terms"], ["onto", "model", null, "--c-onto", "terms"],
+  ["ex1", "annotate", null, "--c-ex"], ["ex2", "model", null, "--c-ex"],
+  ["annotate", "plan", "annotations"], ["plan", "model", "plan"], ["model", "review", "model"], ["review", "accept", "decision"],
+];
+const W = 1130, H = 700;
+function drawCanvas(selected) {
+  const canvas = document.getElementById("canvas"); if (!canvas) return;
+  const stage = document.getElementById("stage");
+  stage.style.width = W + "px"; stage.style.height = H + "px";
+  stage.querySelectorAll(".node").forEach(n => n.classList.toggle("on", n.dataset.n === selected));
+  const scale = Math.min(1.15, (canvas.clientWidth - 30) / W, (canvas.clientHeight - 110) / H);
+  stage.style.transform = `translate(${(canvas.clientWidth - W * scale) / 2}px, ${62 + (canvas.clientHeight - 110 - H * scale) / 2}px) scale(${scale})`;
+  const node = id => stage.querySelector(`[data-n="${id}"]`);
+  const box = n => ({ l: n.offsetLeft, t: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight });
+  const incoming = {}, pinY = {};
+  for (const e of EDGES) { const a = box(node(e[0])), b = box(node(e[1])); if (b.l >= a.l + a.w) (incoming[e[1]] ??= []).push(e); }
+  for (const [to, list] of Object.entries(incoming)) { const b = box(node(to)); list.sort((x, y) => box(node(x[0])).t - box(node(y[0])).t); list.forEach((e, i) => pinY[e.join()] = b.t + 10 + (b.h - 20) * (i + 1) / (list.length + 1)); }
+  let svg = '<defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="var(--text-3)"/></marker></defs>';
+  for (const e of EDGES) {
+    const [from, to, label, colour, port] = e, a = box(node(from)), b = box(node(to));
+    let d, lx, ly, vertical = b.l < a.l + a.w;
+    if (vertical) { const x = a.l + a.w / 2; d = `M${x},${a.t + a.h} L${x},${b.t - 2}`; lx = x + 8; ly = (a.t + a.h + b.t) / 2; }
+    else {
+      const p = port ? node(from).querySelector(`[data-o="${port}"]`) : null;
+      const x1 = a.l + a.w, y1 = p ? a.t + p.offsetTop + p.offsetHeight / 2 : a.t + a.h / 2, x2 = b.l - 2, y2 = pinY[e.join()];
+      const bend = Math.max(50, (x2 - x1) / 2);
+      d = `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`;
+      lx = (x1 + x2) / 2; ly = (y1 + y2) / 2;
+      if (!label) svg += `<circle cx="${x2 + 2}" cy="${y2}" r="3.5" fill="var(${colour})"/>`;
+    }
+    svg += `<path d="${d}" fill="none" ${label ? 'stroke="var(--text-3)" stroke-width="2" marker-end="url(#ah)"' : `stroke="var(${colour})" stroke-width="1.6" opacity=".85"`}><title>${label ? `${from} passes its ${label} to ${to}` : `${from} is an input of ${to}`}</title></path>`;
+    if (label) svg += `<text x="${lx}" y="${ly - 6}" text-anchor="${vertical ? "start" : "middle"}" class="elabel">${label}</text>`;
+  }
+  const s = document.getElementById("edges"); s.setAttribute("width", W); s.setAttribute("height", H); s.innerHTML = svg;
+}
+
+/* ---------------- screens ---------------- */
+const SCREENS = {
+  "docs-onto": () => { layout([{ view: "doc", focus: true }, { view: "onto" }]); renderBar("list"); mode("acc"); },
+  "thread-review": () => { layout([{ view: "doc", follow: true }, { view: "run", follow: true, focus: true }]); renderBar("open"); mode("draft"); },
+  "thread-wide": () => { document.body.classList.add("wide"); layout([{ view: "doc", follow: true, focus: true }]); renderBar("wide"); mode("draft"); },
+  "pipeline-design": () => { layout([{ view: "design", focus: true }]); renderBar("symbols"); requestAnimationFrame(() => drawCanvas("model")); },
+  "pipeline-examples": () => { layout([{ view: "design", focus: true }]); renderBar("symbols"); document.querySelector(".E-model").style.display = "none"; document.querySelector(".E-ex").style.display = "contents"; requestAnimationFrame(() => drawCanvas("ex1")); },
+};
+function mode(layer) {
+  document.querySelectorAll(".A-acc").forEach(e => e.style.display = layer === "acc" ? "" : "none");
+  document.querySelectorAll(".A-draft").forEach(e => e.style.display = layer === "draft" ? "" : "none");
+  document.querySelectorAll(".L-acc").forEach(e => e.classList.toggle("on", layer === "acc"));
+  document.querySelectorAll(".L-draft").forEach(e => e.classList.toggle("on", layer === "draft"));
+  if (layer === "acc") document.querySelectorAll(".X-link").forEach(e => e.classList.add("linked"));
+}
+(SCREENS[location.hash.slice(1)] || SCREENS["docs-onto"])();
+window.addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
