@@ -16,8 +16,8 @@
   The new React shell and ported viewers compile and pass their tests, but exact-link
   integration and designer journeys J1/J2 are still being checked in the fictional
   demo. This is not evidence of a completed frontend MVP or real-model quality.
-  Current local verification: 2,262 offline tests, 190 disposable-Mongo tests,
-  132 Connect tests, 385 existing-frontend tests and 127 new-frontend tests pass.
+  Current local verification: 2,310 offline tests, 191 disposable-Mongo tests,
+  132 Connect tests, 385 existing-frontend tests and 163 new-frontend tests pass.
   Strict types, lint, formatting, architecture/complexity guards, generated API
   checks and builds pass. The sandbox lease test passes locally after replacing a
   scheduler-sensitive burst with paired contention waves; cloud re-check remains.
@@ -29,9 +29,24 @@
   links and pins retain their recorded identities; late preparation callbacks cannot
   replace a newly selected pane. One canonical pipeline surface prepares runs.
   The existing demo launcher serves the new workspace using Node 24.
-  J1/J2 remain open: canonical model diff, reviewed publication/pilot/release and
-  released extraction still need their complete fictional API/browser journey.
+  The canonical model review reads frozen files, patches and receipt-backed accepted
+  comparisons. The fictional normal API/worker journey now passes model acceptance,
+  real local Git publication, two recorded owner-reviewed pilots, release approval,
+  released single and mixed-batch extraction, and Send to design. It verifies exact
+  provenance and unchanged earlier records. Candidate and release bindings share
+  one authority path; an unapproved candidate cannot authorize dataset acceptance.
+  The new workspace exposes publication, pilot selection, explicit release approval
+  and released batches. J1/J2 browser proof remains open, including exact class links,
+  corrective reruns, retained review state and advancing through the complete queue.
   Legacy aliases remain while the existing harness still calls them.
+- **Fictional source ports: ready for independent re-check.** Real local Git objects,
+  atomic reference updates and the existing snapshot cache replace synthetic commit
+  hashes and the fake snapshot reader. Personal recipe writes and publication use the
+  production ports without contacting GitHub. Completed restarts preserve history;
+  interrupted bootstrap resumes only when the existing head is the exact seed commit.
+  Explicit primary/supporting source choices are authorized, frozen and carried through
+  continuation. Zero requested examples do not touch the index or example database.
+  These fixtures prove software wiring, not historian approval or real-model quality.
 - **One pipeline (M1-M3).** Recipes share preparation, execution, checkpoints, human steps, acceptance and symbolic provenance. Scripted tests cover NER & OPA on one document and a batch of three, review/resume without repeating calls, and released extraction. The old workflow-family middle is deleted.
 - **Designer baseline.** The isolated fictional demo, activated login and seven API/worker states are ready for independent re-check. GTA is pinned to `c7667e1`; its factory owns API transport and shared limiting, with DMW metering/access wrappers.
 - **Maintainability remains open.** Johannes reauthorized Part C continuation. The broader size, root-module and under-9,000 runtime targets remain unmet; current measurements and per-commit deletions are in the PR. Shared strict JSON decoding and immutable-byte reads replace duplicate implementations; no coverage was cut to manufacture savings.
