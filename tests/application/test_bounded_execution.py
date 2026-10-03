@@ -155,6 +155,14 @@ def isolated_pool():
     close_sandbox()
 
 
+@pytest.fixture
+def ready_contract_pool(isolated_pool):
+    """Prepare imports separately from the bounded error-contract assertion."""
+    children = multiprocessing.active_children()
+    run_bounded(_pid, (), seconds=10, label="contract fixture startup")
+    return children
+
+
 def test_bounded_call_returns_value_and_remote_error():
     children = multiprocessing.active_children()
     assert run_bounded(_sum, (2, 3), seconds=5, label="arithmetic") == 5
@@ -193,9 +201,9 @@ def test_bounded_call_denies_network_and_stops_on_timeout():
     ],
 )
 def test_bounded_failure_preserves_domain_contract_and_internal_faults(
-    kind, error_type
+    kind, error_type, ready_contract_pool
 ):
-    children = multiprocessing.active_children()
+    children = ready_contract_pool
     with pytest.raises(error_type) as failure:
         run_bounded(_domain_failure, (kind,), seconds=5, label="domain contract")
     assert type(failure.value) is error_type
@@ -223,7 +231,9 @@ def test_bounded_failure_preserves_domain_contract_and_internal_faults(
     _assert_children_reaped(children)
 
 
-def test_worker_fault_http_log_retains_original_frames_without_private_values(caplog):
+def test_worker_fault_http_log_retains_original_frames_without_private_values(
+    caplog, ready_contract_pool
+):
     with pytest.raises(SandboxFailure) as failure:
         run_bounded(_chained_worker_fault, (), seconds=5, label="checker")
     response = server_failure(failure.value)
