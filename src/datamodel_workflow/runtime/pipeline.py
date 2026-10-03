@@ -26,6 +26,7 @@ from gta.completion.service import CompletionAdapter
 
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.ontology_branches import resolve_branch_context
+from datamodel_workflow.runtime.project_branches import build_project_branches
 from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
 from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.runtime.connection_usage import (
@@ -588,9 +589,14 @@ class PipelineRuntime(PipelineService):
     ) -> PreparedRun:
         from .pipeline_context import build_context, selected_authority
 
-        await resolve_branch_context(thread.branch)
         await self._require(thread.owner_id, Permission.WORKFLOW_RUN)
         base = self.settings.installation.current()
+        if base.workflow.publication_repository is None:
+            await resolve_branch_context(thread.branch)
+        else:
+            await build_project_branches(base, self.store.database).check(
+                thread.project_id, thread.branch
+            )
         revision = await load_current_project_revision(
             self.settings, self.store.database
         )

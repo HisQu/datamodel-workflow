@@ -28,6 +28,7 @@ class DatabaseSettings(RuntimeSettingsModel):
     annotations_collection: str = "annotations"
     ontologies_collection: str = "ontologies"
     branches_collection: str = "ontology_branches"
+    project_branches_collection: str = "project_branches"
     users_collection: str = "users"
 
 
@@ -167,6 +168,7 @@ def load_database_settings(
             ("annotations_collection", "ANNOTATION_COLLECTION"),
             ("ontologies_collection", "ONTOLOGIES_COLLECTION"),
             ("branches_collection", "ONTOLOGY_BRANCHES_COLLECTION"),
+            ("project_branches_collection", "PROJECT_BRANCHES_COLLECTION"),
             ("users_collection", "USERS_COLLECTION"),
         ),
     )

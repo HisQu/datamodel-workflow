@@ -93,6 +93,12 @@ from .routes.corpus import create_corpus_router
 from .routes.connections import create_connections_router
 from .routes.model_catalog import create_model_catalog_router
 from .routes.project_settings import create_project_settings_router
+from .routes.project_branches import create_project_branches_router
+from .runtime.project_branches import (
+    MongoProjectBranchRegistry,
+    ProjectBranches,
+    build_project_branches,
+)
 from .routes.documents import create_documents_router
 from .routes.user_preferences import create_user_preferences_router
 from .runtime.documents import Documents
@@ -158,7 +164,13 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await require_transactions(await get_db(DB_NAME))
         await auth_runtime.ensure_auth_indexes()
         await MongoProjectStore(await get_db(DB_NAME)).ensure_indexes()
-        await branch_storage.ensure_main_branch()
+        if application_settings.workflow.publication_repository is None:
+            await branch_storage.ensure_main_branch()
+        else:
+            await MongoProjectBranchRegistry(
+                await get_db(DB_NAME),
+                collection=database_settings.project_branches_collection,
+            ).ensure_indexes()
         await ImportService(
             (await _corpus_service()).repository,
             limits=application_settings.project.corpus_imports.limits,
@@ -218,6 +230,10 @@ async def _project_service() -> ProjectService:
     return build_project_service(application_settings, await get_db(DB_NAME))
 
 
+async def _project_branches() -> ProjectBranches:
+    return build_project_branches(application_settings, await get_db(DB_NAME))
+
+
 async def _current_project() -> ProjectConfig:
     return await load_current_project(application_settings, await get_db(DB_NAME))
 
@@ -245,6 +261,12 @@ async def _authorize_project(owner_id: str, permission: Permission) -> None:
 app.include_router(
     create_project_settings_router(
         service_factory=_project_service, authenticated=get_current_user
+    )
+)
+
+app.include_router(
+    create_project_branches_router(
+        service_factory=_project_branches, authenticated=get_current_user
     )
 )
 
@@ -410,7 +432,12 @@ app.include_router(
 
 
 async def _check_branch(branch: str) -> None:
-    await branch_storage.resolve_branch_context(branch)
+    if application_settings.current().workflow.publication_repository is None:
+        await branch_storage.resolve_branch_context(branch)
+    else:
+        await (await _project_branches()).check(
+            application_settings.project.project_id, branch
+        )
 
 
 def _publication_target() -> PublicationTarget | None:
@@ -425,7 +452,7 @@ def _publication_target() -> PublicationTarget | None:
         git=get_git_publisher(repository),
         operations_factory=lambda service: MongoPublicationOperations(
             service.store.database,
-            registry_collection=branch_storage.BRANCH_REGISTRY_COLLECTION,
+            registry_collection=database_settings.project_branches_collection,
         ),
     )
 

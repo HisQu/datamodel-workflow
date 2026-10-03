@@ -821,6 +821,12 @@ def test_demo_restart_verifies_unfinished_seed_and_preserves_designer_edits(
     )  # Load provider imports before replacing the test client.
 
     assert demo.DEMO_LOGIN == "demo"
+    from datamodel_workflow.runtime.demo_sources.git import initialized_demo_commit
+
+    demo.prepare_demo_sources(tmp_path / "source")
+    fixture_head = initialized_demo_commit(
+        tmp_path / "source", repository=demo.REPOSITORY
+    )
     completion = tmp_path / "seed-state.json"
     if scenario == "designer-edited":
         completion.write_text('{"seed_version": 1}', encoding="utf-8")
@@ -841,6 +847,14 @@ def test_demo_restart_verifies_unfinished_seed_and_preserves_designer_edits(
             return httpx.Response(200, json={"access_token": "fake-token"})
         if path == "/auth/me":
             return httpx.Response(200, json={"id": "fake-user"})
+        if path == "/api/projects/fictional-demo/branches/import":
+            assert json.loads(request.content) == {
+                "branch_id": "main",
+                "name": "Main",
+                "operation_id": "demo-main-registration-v1",
+                "expected_head_sha": fixture_head,
+            }
+            return httpx.Response(200, json={"registered_head_sha": fixture_head})
         if path == "/api/threads":
             identities = list(expected)[:1] if scenario == "partial" else expected
             return httpx.Response(
@@ -870,9 +884,13 @@ def test_demo_restart_verifies_unfinished_seed_and_preserves_designer_edits(
     monkeypatch.setattr(local_demo_seed.httpx, "Client", lambda **_kwargs: client)
     process = Mock()
     monkeypatch.setattr(local_demo_seed.subprocess, "run", process)
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.demo_sources.git.initialized_demo_commit",
+        lambda _root, *, repository: fixture_head,
+    )
     arguments = {
         "python": Path("python.exe"),
-        "env": {},
+        "env": {"DMW_DEMO_ROOT": str(tmp_path / "source")},
         "runtime": tmp_path,
         "verify_only": True,
     }
@@ -880,6 +898,9 @@ def test_demo_restart_verifies_unfinished_seed_and_preserves_designer_edits(
         local_demo_seed.seed_demo("http://127.0.0.1", **arguments)
         assert completion.is_file()
         assert len([path for path in calls if path.startswith("/api/runs/")]) >= 6
+        assert calls.index(
+            "/api/projects/fictional-demo/branches/import"
+        ) < calls.index("/api/threads")
     else:
         with pytest.raises(RuntimeError):
             local_demo_seed.seed_demo("http://127.0.0.1", **arguments)

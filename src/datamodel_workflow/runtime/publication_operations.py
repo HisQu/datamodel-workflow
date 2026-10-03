@@ -12,6 +12,7 @@ from datamodel_workflow.datamodel.sources.versions import (
     normalize_branch_slug,
     version_sort_key,
 )
+from datamodel_workflow.datamodel.sources.branches import BranchRelease
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
@@ -97,7 +98,7 @@ class MongoPublicationOperations:
             return
         if any(
             not isinstance(stored.get(key), str) or not stored[key]
-            for key in ("branch", "version")
+            for key in ("project", "repository", "branch", "version")
         ):
             raise IntegrityViolation(
                 "publication operation has invalid branch or version"
@@ -106,8 +107,23 @@ class MongoPublicationOperations:
             slug = normalize_branch_slug(stored["branch"])
             version_sort_key(stored["version"])
         version = stored["version"]
+        selector = {
+            "project_id": stored["project"],
+            "repository": stored["repository"],
+            "branch_slug": slug,
+        }
+        changes: dict[str, Any] = {
+            "latest_version": version,
+            "updated_at": datetime.now(UTC),
+        }
+        if stored.get("commit"):
+            with stored_data_errors():
+                release = BranchRelease(
+                    version=version, tag=stored["tag"], commit_sha=stored["commit"]
+                )
+            changes["latest_release"] = release.model_dump(mode="json")
         for _ in range(8):
-            current = await self.registry.find_one({"branch_slug": slug})
+            current = await self.registry.find_one(selector)
             if current is None:
                 raise ResourceNotFound("publication branch registry record is absent")
             prior = current.get("latest_version")
@@ -118,8 +134,8 @@ class MongoPublicationOperations:
             if already_current:
                 break
             result = await self.registry.update_one(
-                {"branch_slug": slug, "latest_version": prior},
-                {"$set": {"latest_version": version, "updated_at": datetime.now(UTC)}},
+                {**selector, "latest_version": prior},
+                {"$set": changes},
             )
             if result.modified_count:
                 break

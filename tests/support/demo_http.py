@@ -18,9 +18,11 @@ import pytest
 from datamodel_workflow.runtime.demo import (
     DEMO_LOGIN,
     DEMO_PASSWORD,
+    REPOSITORY,
     bootstrap_demo_user,
     write_demo_settings,
 )
+from datamodel_workflow.runtime.demo_sources.git import initialized_demo_commit
 
 
 @dataclass
@@ -119,6 +121,18 @@ async def demo_http(database, directory: Path, monkeypatch) -> AsyncIterator[Dem
                 assert response.status_code == 200, response.text
                 assert response.json()["username"] == DEMO_LOGIN
                 assert response.json()["email_verified"] is True
+                response = await client.post(
+                    "/api/projects/fictional-demo/branches/import",
+                    json={
+                        "branch_id": "main",
+                        "name": "Main",
+                        "operation_id": "demo-main-registration-v1",
+                        "expected_head_sha": initialized_demo_commit(
+                            directory / "source", repository=REPOSITORY
+                        ),
+                    },
+                )
+                assert response.status_code == 200, response.text
                 yield DemoHttp(client, environment, directory)
         finally:
             process.terminate()

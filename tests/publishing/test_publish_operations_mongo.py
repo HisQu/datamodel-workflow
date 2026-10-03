@@ -35,6 +35,15 @@ def _payload(*, owner: str = "alice", tag: str = "main_v1.0.0") -> dict[str, str
     }
 
 
+def _branch(version="0.9.0", *, project="project", repository="HisQu/test"):
+    return {
+        "project_id": project,
+        "repository": repository,
+        "branch_slug": "main",
+        "latest_version": version,
+    }
+
+
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_mongo_operation_unique_scope_and_journal_replay(
@@ -76,7 +85,9 @@ async def test_mongo_latest_version_recovery_never_rolls_back_newer(
     disposable_mongo,
 ) -> None:
     registry = disposable_mongo["reviewed_branches"]
-    await registry.insert_one({"branch_slug": "main", "latest_version": "0.9.0"})
+    await registry.insert_one(_branch())
+    await registry.insert_one(_branch("9.0.0", project="foreign"))
+    await registry.insert_one(_branch("8.0.0", repository="HisQu/foreign"))
     operations = MongoPublicationOperations(
         disposable_mongo, registry_collection="reviewed_branches"
     )
@@ -90,6 +101,19 @@ async def test_mongo_latest_version_recovery_never_rolls_back_newer(
     assert (await registry.find_one({"branch_slug": "main"}))[
         "latest_version"
     ] == "1.0.0"
+    assert (await registry.find_one({"project_id": "foreign"}))[
+        "latest_version"
+    ] == "9.0.0"
+    assert (await registry.find_one({"repository": "HisQu/foreign"}))[
+        "latest_version"
+    ] == "8.0.0"
+    assert (
+        await registry.find_one({"project_id": "project", "repository": "HisQu/test"})
+    )["latest_release"] == {
+        "version": "1.0.0",
+        "tag": "main_v1.0.0",
+        "commit_sha": "d" * 40,
+    }
     await registry.update_one(
         {"branch_slug": "main"}, {"$set": {"latest_version": "2.0.0"}}
     )
@@ -113,9 +137,7 @@ async def test_missing_operation_and_invalid_id_do_not_mutate_journal_or_registr
     operations = MongoPublicationOperations(
         disposable_mongo, registry_collection="reviewed_branches"
     )
-    await operations.registry.insert_one(
-        {"branch_slug": "main", "latest_version": "0.9.0"}
-    )
+    await operations.registry.insert_one(_branch())
     with pytest.raises(InvalidRequest) as failure:
         await operations.begin("", _payload())
     assert failure.value.code == "publication.operation.id_required"
@@ -141,9 +163,7 @@ async def test_corrupt_frozen_operation_cannot_advance_registry(
     operations = MongoPublicationOperations(
         disposable_mongo, registry_collection="reviewed_branches"
     )
-    await operations.registry.insert_one(
-        {"branch_slug": "main", "latest_version": "0.9.0"}
-    )
+    await operations.registry.insert_one(_branch())
     await operations.begin("one", _payload())
     await operations.record_tag("one")
     await operations.collection.update_one(

@@ -197,6 +197,37 @@ def validate_initial_states(client: httpx.Client, expected: dict[str, str]) -> N
         raise RuntimeError("Demo initial batch did not reach mixed outcomes")
 
 
+def register_demo_main(client: httpx.Client, root: Path) -> None:
+    """Use the normal contract with the retained initial identity on every restart."""
+    from datamodel_workflow.runtime.demo import REPOSITORY
+    from datamodel_workflow.runtime.demo_sources.git import initialized_demo_commit
+
+    request(
+        client,
+        "POST",
+        "/api/projects/fictional-demo/branches/import",
+        json={
+            "branch_id": "main",
+            "name": "Main",
+            "operation_id": "demo-main-registration-v1",
+            "expected_head_sha": initialized_demo_commit(root, repository=REPOSITORY),
+        },
+    )
+
+
+def authenticate_demo(client: httpx.Client) -> str:
+    from datamodel_workflow.runtime.demo import DEMO_LOGIN, DEMO_PASSWORD
+
+    token = request(
+        client,
+        "POST",
+        "/auth/login",
+        json={"login": DEMO_LOGIN, "password": DEMO_PASSWORD},
+    )
+    client.headers["Authorization"] = "Bearer " + token["access_token"]
+    return str(request(client, "GET", "/auth/me")["id"])
+
+
 def seed_demo(
     base_url: str,
     *,
@@ -221,12 +252,8 @@ def seed_demo(
     with httpx.Client(base_url=base_url, timeout=60) as client:
         call = partial(request, client)
         process = partial(drain, python, env, runtime)
-        token = call(
-            "POST", "/auth/login", json={"login": DEMO_LOGIN, "password": DEMO_PASSWORD}
-        )
-        client.headers["Authorization"] = "Bearer " + token["access_token"]
-        user = call("GET", "/auth/me")
-        actor = user["id"]
+        actor = authenticate_demo(client)
+        register_demo_main(client, Path(env["DMW_DEMO_ROOT"]))
         expected = {
             "demo-annotation-review": "paused",
             "demo-annotation-accepted": "complete",

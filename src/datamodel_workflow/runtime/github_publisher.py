@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TYPE_CHECKING
 from urllib.parse import quote
+import requests
 
 
 from . import github as github_io
-from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    StateConflict,
+)
 from ..github_errors import GitHubPublicationConflictError
 from datamodel_workflow.datamodel.publish.core import PublicationCandidate
-from datamodel_workflow.datamodel.publish.core import GitPublisher
+
+if TYPE_CHECKING:
+    from .demo_sources.git import LocalGitPublisher
 
 
-def get_git_publisher(repository: str) -> GitPublisher:
+def get_git_publisher(repository: str) -> GitHubPublisher | LocalGitPublisher:
     """Select local Git only for an explicitly installed fictional demo."""
     from .demo import demo_root, REPOSITORY
     from .demo_sources.git import LocalGitPublisher
@@ -57,6 +64,27 @@ class GitHubPublisher:
                 "sha"
             ]
         )
+
+    def branch_head(self, repository: str, branch: str) -> str | None:
+        try:
+            return self.head(repository, branch)
+        except requests.HTTPError as error:
+            if error.response is not None and error.response.status_code == 404:
+                return None
+            raise
+
+    def create_branch(self, repository: str, branch: str, commit: str) -> None:
+        try:
+            github_io.create_branch_at_commit(
+                self._repository_name(repository), branch, commit
+            )
+        except requests.HTTPError as error:
+            if error.response is not None and error.response.status_code in {409, 422}:
+                raise StateConflict(
+                    "Git branch already exists or cannot be created",
+                    code="project.branch.create_conflict",
+                ) from None
+            raise
 
     def commit(
         self,

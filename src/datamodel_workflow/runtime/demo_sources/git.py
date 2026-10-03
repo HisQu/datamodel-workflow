@@ -12,6 +12,7 @@ from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     StateConflict,
+    ResourceNotFound,
 )
 from datamodel_workflow.datamodel.publish.core import PublicationCandidate
 from datamodel_workflow.datamodel.snapshots.models import PinnedSource
@@ -25,6 +26,13 @@ from .repository import LocalGitRepository, _ZERO, _path, _sha
 
 _INITIAL_DATE = "2026-01-01T00:00:00Z"
 _FIXTURE_REF = "refs/dmw/fixture"
+
+
+def initialized_demo_commit(root: Path, *, repository: str) -> str:
+    """Read the retained fixture identity without resetting a published branch."""
+    git = LocalGitRepository(root, repository)
+    git.require_repository(repository)
+    return git.object(_FIXTURE_REF)
 
 
 def initialize_demo_repository(
@@ -78,6 +86,22 @@ class LocalGitPublisher:
     def head(self, repository: str, branch: str) -> str:
         self.git.require_repository(repository)
         return self.git.object(self.git.ref("heads", branch))
+
+    def branch_head(self, repository: str, branch: str) -> str | None:
+        self.git.require_repository(repository)
+        try:
+            return self.git.object(self.git.ref("heads", branch))
+        except ResourceNotFound:
+            return None
+
+    def create_branch(self, repository: str, branch: str, commit: str) -> None:
+        self.git.require_repository(repository)
+        self.git.update(
+            self.git.ref("heads", branch),
+            commit,
+            _ZERO,
+            code="project.branch.create_conflict",
+        )
 
     def commit(
         self,
