@@ -10,6 +10,7 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.pipeline.context import verify_prepared
 from datamodel_workflow.pipeline.models import AutomationPolicy
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime import pipeline
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.bounded_execution import run_bounded
@@ -144,7 +145,7 @@ async def continuation_fixture(monkeypatch, mode):
     monkeypatch.setattr(
         "datamodel_workflow.runtime.pipeline_context.build_context", context
     )
-    command = pipeline.PrepareCommand(
+    command = PrepareCommand(
         recipe_id=frozen.recipe.id,
         recipe_source=frozen.recipe.source,
         automation=frozen.automation,

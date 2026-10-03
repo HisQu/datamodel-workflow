@@ -30,7 +30,7 @@ from datamodel_workflow.routes.pipeline import (
 )
 from datamodel_workflow.routes.thread_batches import BatchRequest, create_batch_router
 from datamodel_workflow.runtime import pipeline
-from datamodel_workflow.runtime.pipeline import PrepareCommand
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import SOURCE, model_response, prepared
 from tests.support.pipeline_transport import PipelineRouteService as Service

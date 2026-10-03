@@ -16,6 +16,7 @@ from datamodel_workflow.core.text_references import SegmentRef, document_referen
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.pipeline.results import external_input_aliases
 from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
 from datamodel_workflow.pipeline.models import (
     AutomationPolicy,
@@ -317,3 +318,13 @@ async def test_two_hundred_members_are_all_accounted_for_before_any_start(failin
     results = await service.start_batch(recipe, (document,) * 200, AutomationPolicy())
     assert results == tuple(f"run-{index}" for index in range(200))
     assert started == list(results)
+
+
+def test_alias_normalization_preserves_generic_values_and_rejects_duplicates():
+    assert external_input_aliases({"model": 1, "external.cqs": 2}) == {
+        "external.model": 1,
+        "external.cqs": 2,
+    }
+    with pytest.raises(InvalidRequest) as error:
+        external_input_aliases({"model": 1, "external.model": 2})
+    assert error.value.code == "pipeline.external_input_alias_duplicate"

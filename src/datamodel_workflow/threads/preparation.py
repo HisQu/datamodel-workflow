@@ -3,23 +3,9 @@
 from collections.abc import Mapping
 
 from datamodel_workflow.core.artifacts import ArtifactRef
-from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.pipeline.results import external_input_aliases
 from datamodel_workflow.steps.models import StepResult
 from .pipeline import ContinuedBody, ContinuationContext, MessageBody, RecipeThread
-
-
-def external_input_aliases[T](values: Mapping[str, T]) -> dict[str, T]:
-    """Canonicalize one source before applying precedence across sources."""
-    normalized = {}
-    for alias, value in values.items():
-        canonical = "external." + alias.removeprefix("external.")
-        if canonical in normalized:
-            raise InvalidRequest(
-                "Input source repeats an external alias",
-                code="pipeline.external_input_alias_duplicate",
-            )
-        normalized[canonical] = value
-    return normalized
 
 
 def preparation_context(

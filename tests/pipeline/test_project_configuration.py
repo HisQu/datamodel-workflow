@@ -26,6 +26,7 @@ from datamodel_workflow.projects.administration import (
 )
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.projects.permissions import Permission, ProjectRole
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime import pipeline, project_settings
 from datamodel_workflow.runtime.pipeline import (
     AccessCheckedAdapter,
@@ -302,7 +303,7 @@ async def test_preparation_pins_configuration_bytes_across_configuration_change(
         status="draft",
         items=(),
     )
-    command = pipeline.PrepareCommand(
+    command = PrepareCommand(
         recipe_id=baseline.recipe.id,
         recipe_source=baseline.recipe.source,
         selection=baseline.selection,

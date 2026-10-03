@@ -18,6 +18,7 @@ from datamodel_workflow.pipeline.context import ContextRequest, verify_prepared
 from datamodel_workflow.pipeline.models import RecipeStep
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.pipeline.results import StoredResult
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime import pipeline, pipeline_context
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.steps.kinds.installed import REGISTRY
@@ -64,7 +65,7 @@ async def test_release_recipe_uses_exact_frozen_bytes_without_current_configurat
     runtime, thread, settings, release, expected, configured, reader = (
         released_recipe_boundary
     )
-    command = pipeline.PrepareCommand(
+    command = PrepareCommand(
         recipe_id=expected.id,
         recipe_source=expected.source if explicit_source else None,
     )
@@ -109,7 +110,7 @@ async def test_preparation_resolves_release_before_selecting_the_reviewed_recipe
     )
     monkeypatch.setattr(pipeline_context, "get_snapshot_source", lambda: None)
     monkeypatch.setattr(pipeline_context, "snapshot_resolver", lambda _source: None)
-    command = pipeline.PrepareCommand(
+    command = PrepareCommand(
         recipe_id=expected.id,
         selection=CompletionSelection(provider="test", model="test"),
         bound_inputs={"model": authority},
@@ -139,7 +140,7 @@ async def test_release_recipe_rejects_a_conflicting_explicit_source(
     runtime, thread, settings, release, expected, configured, reader = (
         released_recipe_boundary
     )
-    command = pipeline.PrepareCommand(
+    command = PrepareCommand(
         recipe_id=expected.id,
         recipe_source=expected.source.model_copy(update=changed),
     )

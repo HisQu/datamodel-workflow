@@ -1,6 +1,6 @@
 """Resolve saved typed results through authorized persistence and source ports."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 from datamodel_workflow.core.artifacts import ArtifactRef
@@ -11,6 +11,20 @@ from datamodel_workflow.core.text_references import DocumentRef
 
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
+
+
+def external_input_aliases[T](values: Mapping[str, T]) -> dict[str, T]:
+    """Canonicalize one source before applying precedence across sources."""
+    normalized = {}
+    for alias, value in values.items():
+        canonical = "external." + alias.removeprefix("external.")
+        if canonical in normalized:
+            raise InvalidRequest(
+                "Input source repeats an external alias",
+                code="pipeline.external_input_alias_duplicate",
+            )
+        normalized[canonical] = value
+    return normalized
 
 
 @dataclass(frozen=True)

@@ -17,7 +17,8 @@ from datamodel_workflow.pipeline.run_projection import RunNodes, project_run_nod
 from datamodel_workflow.pipeline.preview import StepPreview, rendered_steps
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.threads.pipeline import RecipeThread
-from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.pipeline.models import PrepareCommand
 
 from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
 from .thread_contracts import RequestModel

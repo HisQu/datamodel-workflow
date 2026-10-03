@@ -7,6 +7,7 @@ import pytest
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime import pipeline
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
@@ -66,14 +67,14 @@ async def test_initial_source_survives_storage_replay_and_moving_configured_defa
     assert stored.recipe_source == stored.items[0].body.recipe_source == SOURCE
     assert stored.intent == stored.items[0].body.intent == ""
     resolved = await service._pinned_recipe(
-        stored, pipeline.PrepareCommand(recipe_id="annotation"), service.settings
+        stored, PrepareCommand(recipe_id="annotation"), service.settings
     )
     assert resolved.source == SOURCE
     assert all(call.args == (SOURCE,) for call in reader.call_args_list)
     changed = SOURCE.model_copy(update={"commit_sha": "b" * 40})
     resolved = await service._pinned_recipe(
         stored,
-        pipeline.PrepareCommand(recipe_id="annotation", recipe_source=changed),
+        PrepareCommand(recipe_id="annotation", recipe_source=changed),
         service.settings,
     )
     assert resolved.source == changed
@@ -175,7 +176,7 @@ async def test_personal_initial_source_is_retained_and_other_recipe_bytes_are_de
     with pytest.raises(InvalidRequest) as failure:
         await service._pinned_recipe(
             thread,
-            pipeline.PrepareCommand(recipe_id="annotation", recipe_source=SOURCE),
+            PrepareCommand(recipe_id="annotation", recipe_source=SOURCE),
             service.settings,
         )
     assert failure.value.code == "thread.recipe_identity"
@@ -201,7 +202,7 @@ async def test_omitted_initial_source_preserves_creation_and_current_default_sel
     select = Mock(return_value=changed)
     monkeypatch.setattr(service, "recipe_source_for", select)
     resolved = await service._pinned_recipe(
-        thread, pipeline.PrepareCommand(recipe_id="annotation"), service.settings
+        thread, PrepareCommand(recipe_id="annotation"), service.settings
     )
     assert resolved.source == changed
     select.assert_called_once()

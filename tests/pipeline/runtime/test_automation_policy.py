@@ -14,7 +14,8 @@ from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.pipeline.models import AutomationPolicy
-from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
 from datamodel_workflow.threads.pipeline import RecipeThread

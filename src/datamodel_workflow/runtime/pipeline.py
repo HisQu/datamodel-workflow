@@ -11,7 +11,7 @@ from functools import partial
 from typing import Any, cast
 from uuid import uuid4
 
-from pydantic import Field, JsonValue
+from pydantic import JsonValue
 from gta.completion import (
     CompletionLimiter,
     CompletionService,
@@ -33,31 +33,22 @@ from datamodel_workflow.runtime.connection_usage import (
     MeteredAdapter,
 )
 from datamodel_workflow.core.usage import UsageContext
-from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.pipeline.result_grants import ResultGrantUnavailable
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.pipeline.result_lineage import ResultLineage
 from datamodel_workflow.datamodel.design.revisions import ProposalDiff
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
-from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.datamodel.snapshots.models import SourceRequest
 from datamodel_workflow.runtime.connection_policy import require_selection_route
-from datamodel_workflow.generation.context import (
-    CompletionSelection,
-    WorkflowContextChoice,
-)
+from datamodel_workflow.generation.context import WorkflowContextChoice
 from datamodel_workflow.generation.execution import ToolRuntime
 from .provider import build_provider_execution, validate_selection
 from .software_revision import observed_software_revision
-from datamodel_workflow.core.limits import (
-    OutputChoice,
-    RunLimits,
-    resolve_output_choice,
-)
+from datamodel_workflow.core.limits import RunLimits, resolve_output_choice
 from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     PromptSource,
@@ -65,17 +56,25 @@ from datamodel_workflow.generation.prompts import (
     require_installed_prompt_source,
 )
 from datamodel_workflow.pipeline.context import prepare
-from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
+from datamodel_workflow.pipeline.batch import (
+    BatchPorts,
+    BatchService,
+    batch_member_command,
+    require_batch_limit,
+    require_batch_members,
+    require_batch_preview,
+)
 from datamodel_workflow.pipeline.models import (
     AutomationPolicy,
     Checkpoint,
     PreparedRun,
+    PrepareCommand,
     PreparedStep,
     ProjectConfigurationRef,
     Recipe,
     RecordedRun,
 )
-from datamodel_workflow.steps.models import HumanInput, StepResult
+from datamodel_workflow.steps.models import HumanInput
 from datamodel_workflow.steps.kinds.context import InstructionContext
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.steps.registry import StepRegistry
@@ -106,10 +105,7 @@ from datamodel_workflow.threads.pipeline import (
     RecipeThread,
 )
 
-from datamodel_workflow.threads.preparation import (
-    external_input_aliases,
-    preparation_context,
-)
+from datamodel_workflow.threads.preparation import preparation_context
 from .bounded_execution import run_bounded
 from .inputs import CurrentCorpusAccess, load_thread_documents, source_document
 from .pipeline_storage import PipelineStore
@@ -128,25 +124,6 @@ from datamodel_workflow.extraction.release import (
 )
 from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.extraction.candidate import require_generation_choices
-
-
-class PrepareCommand(FrozenModel):
-    recipe_id: str
-    selection: CompletionSelection | None = None
-    document_ids: tuple[str, ...] = ()
-    intent: str | None = None
-    recipe_source: PromptSource | None = None
-    recipe: Recipe | None = None
-    input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
-    bound_inputs: dict[str, StepResult] = Field(default_factory=dict)
-    document_bound_inputs: dict[str, dict[str, StepResult]] = Field(
-        default_factory=dict
-    )
-    automation: AutomationPolicy | None = None
-    output_choice: OutputChoice | None = None
-    context_choice: WorkflowContextChoice | None = None
-    expected_prepared_sha256: str | None = None
-    temperature: float | None = None
 
 
 def generation_choices(
@@ -870,20 +847,8 @@ class PipelineRuntime(PipelineService):
         document_ids: tuple[str, ...],
         start: Callable[[PreparedRun], Awaitable[Result]],
     ) -> tuple[Result, ...]:
-        if not 1 <= len(document_ids) <= self.settings.workflow.max_batch_documents:
-            raise InvalidRequest(
-                "Batch exceeds document limit", code="pipeline.batch_limit"
-            )
-        if len(set(document_ids)) != len(document_ids):
-            raise InvalidRequest(
-                "Select distinct batch documents",
-                code="pipeline.batch_documents_duplicate",
-            )
-        if set(command.document_bound_inputs) - set(document_ids):
-            raise InvalidRequest(
-                "Member inputs name documents outside the batch",
-                code="pipeline.batch_member_unknown",
-            )
+        require_batch_limit(document_ids, self.settings.workflow.max_batch_documents)
+        require_batch_members(document_ids, command.document_bound_inputs)
         documents = tuple(
             source_document(reference, sections)
             for reference, sections in await load_thread_documents(
@@ -900,35 +865,13 @@ class PipelineRuntime(PipelineService):
             items=(),
             intent=command.intent or "",
         )
-        per_run = command.model_copy(update={"expected_prepared_sha256": None})
         member_ids = {
             source.document: identifier
             for identifier, source in zip(document_ids, documents, strict=True)
         }
 
-        def document_command(document: SourceDocument) -> PrepareCommand:
-            selected = external_input_aliases(
-                command.document_bound_inputs.get(member_ids[document.document], {})
-            )
-            return per_run.model_copy(
-                update={
-                    "bound_inputs": {
-                        **external_input_aliases(command.bound_inputs),
-                        **selected,
-                    },
-                    "input_references": {
-                        alias: value
-                        for alias, value in external_input_aliases(
-                            command.input_references
-                        ).items()
-                        if alias not in selected
-                    },
-                    "document_bound_inputs": {},
-                }
-            )
-
         first = await self._prepare_for(
-            template, document_command(documents[0]), (documents[0],)
+            template, batch_member_command(command, document_ids[0]), (documents[0],)
         )
         staged = {documents[0].document: first}
 
@@ -941,21 +884,14 @@ class PipelineRuntime(PipelineService):
                 return staged.pop(sources[0].document)
             return await self._prepare_for(
                 template,
-                document_command(sources[0]).model_copy(
-                    update={"recipe": recipe, "automation": automation}
-                ),
+                batch_member_command(
+                    command, member_ids[sources[0].document]
+                ).model_copy(update={"recipe": recipe, "automation": automation}),
                 sources,
             )
 
         async def validate(values: tuple[PreparedRun, ...]) -> None:
-            if (
-                command.expected_prepared_sha256 is not None
-                and batch_input_sha256(values) != command.expected_prepared_sha256
-            ):
-                raise InvalidRequest(
-                    "Batch preparation changed since preview",
-                    code="pipeline.preview_changed",
-                )
+            require_batch_preview(values, command.expected_prepared_sha256)
 
         return await BatchService(
             BatchPorts(prepare_document, start, validate_prepared=validate)
@@ -988,10 +924,6 @@ class PipelineRuntime(PipelineService):
             return await self._batch(
                 scope, command, branch=branch, document_ids=document_ids, start=start
             )
-
-
-def batch_input_sha256(values: tuple[PreparedRun, ...]) -> str:
-    return json_sha256([value.input_sha256 for value in values])
 
 
 @dataclass(frozen=True)

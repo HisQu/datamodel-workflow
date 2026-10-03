@@ -6,12 +6,9 @@ from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES, LEGACY_TASKS
-from datamodel_workflow.pipeline.models import AutomationPolicy
-from datamodel_workflow.runtime.pipeline import (
-    PipelineRuntime,
-    PrepareCommand,
-    batch_input_sha256,
-)
+from datamodel_workflow.pipeline.models import AutomationPolicy, PrepareCommand
+from datamodel_workflow.pipeline.batch import batch_input_sha256, require_batch_members
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from typing import Literal
 from pydantic import Field
 from datamodel_workflow.core.models import FrozenModel
@@ -25,7 +22,7 @@ from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.threads.cq.contracts import ThreadDecisionCQSource
 from datamodel_workflow.threads.pipeline import RecipeThread
-from datamodel_workflow.threads.preparation import external_input_aliases
+from datamodel_workflow.pipeline.results import external_input_aliases
 from .thread_contracts import RequestModel, thread_scope_dependency
 from .pipeline_preview import prepared_preview
 from .thread_responses import (
@@ -103,15 +100,7 @@ async def batch_command(
     owner: ThreadScope,
     expected_prepared_sha256: str | None = None,
 ) -> PrepareCommand:
-    if len(set(body.document_ids)) != len(body.document_ids):
-        raise InvalidRequest(
-            "Select distinct batch documents", code="pipeline.batch_documents_duplicate"
-        )
-    if set(body.member_inputs) - set(body.document_ids):
-        raise InvalidRequest(
-            "Member inputs name documents outside the batch",
-            code="pipeline.batch_member_unknown",
-        )
+    require_batch_members(body.document_ids, body.member_inputs)
     if body.model_draft is not None and (
         body.candidate_sha256 is not None or body.release_sha256 is not None
     ):

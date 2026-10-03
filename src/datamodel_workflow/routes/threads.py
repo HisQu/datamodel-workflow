@@ -20,7 +20,8 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.pipeline.catalogue import BUILTIN_RECIPES
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.steps.models import HumanInput
-from datamodel_workflow.runtime.pipeline import PipelineRuntime, PrepareCommand
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime.pipeline_release import PipelineRelease
 from datamodel_workflow.threads.pipeline import RecipeThread, CheckpointBody
 from .pipeline import HumanStepInput

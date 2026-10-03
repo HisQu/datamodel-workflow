@@ -10,6 +10,7 @@ from datamodel_workflow.core.completion import CallRecord
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.completion import SamplingSettings
 from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.steps.models import HumanInput, StepResult
@@ -23,7 +24,7 @@ from datamodel_workflow.generation.context import (
     Usage,
     WorkflowContextChoice,
 )
-from datamodel_workflow.core.limits import RunLimits
+from datamodel_workflow.core.limits import OutputChoice, RunLimits
 from datamodel_workflow.corpus.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import (
     PromptMessage,
@@ -67,6 +68,25 @@ class Recipe(FrozenModel):
     materials: dict[str, DocumentRef] = Field(default_factory=dict)
     automation: AutomationPolicy = Field(default_factory=AutomationPolicy)
     applicability: RecipeApplicability | None = None
+
+
+class PrepareCommand(FrozenModel):
+    recipe_id: str
+    selection: CompletionSelection | None = None
+    document_ids: tuple[str, ...] = ()
+    intent: str | None = None
+    recipe_source: PromptSource | None = None
+    recipe: Recipe | None = None
+    input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
+    bound_inputs: dict[str, StepResult] = Field(default_factory=dict)
+    document_bound_inputs: dict[str, dict[str, StepResult]] = Field(
+        default_factory=dict
+    )
+    automation: AutomationPolicy | None = None
+    output_choice: OutputChoice | None = None
+    context_choice: WorkflowContextChoice | None = None
+    expected_prepared_sha256: str | None = None
+    temperature: float | None = None
 
 
 class PreparedStep(RecipeStep):

@@ -21,6 +21,7 @@ from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.pipeline.models import RecipeStep, Checkpoint
 from datamodel_workflow.pipeline.recipes import load_recipe
 from datamodel_workflow.pipeline.results import StoredResult
+from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime import pipeline
 from datamodel_workflow.runtime import pipeline_context
 from datamodel_workflow.runtime.bounded_execution import run_bounded
@@ -295,7 +296,7 @@ async def test_canonical_preparation_uses_candidate_before_current_recipe_or_sna
     )
     prepared = await runtime._prepare_for(
         thread,
-        pipeline.PrepareCommand(
+        PrepareCommand(
             recipe_id=recipe.id,
             selection=pipeline.CompletionSelection(provider="test", model="test"),
             input_references={"external.model": result.reference},
@@ -377,6 +378,6 @@ async def test_candidate_honors_initial_exact_personal_recipe_source(monkeypatch
         items=(),
     )
     actual = await runtime._pinned_recipe(
-        thread, pipeline.PrepareCommand(recipe_id="pilot"), settings, release=candidate
+        thread, PrepareCommand(recipe_id="pilot"), settings, release=candidate
     )
     assert actual.id == "pilot" and actual.source == selected

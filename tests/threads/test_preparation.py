@@ -19,10 +19,7 @@ from datamodel_workflow.threads.pipeline import (
     linked_thread,
     new_thread,
 )
-from datamodel_workflow.threads.preparation import (
-    external_input_aliases,
-    preparation_context,
-)
+from datamodel_workflow.threads.preparation import preparation_context
 
 TIMESTAMP = "2026-10-02T10:00:00+00:00"
 
@@ -124,16 +121,6 @@ def test_duplicate_normalized_aliases_within_one_source_are_rejected(draft, sour
             aliases if source == "explicit" else {},
             intent=None,
         )
-    assert error.value.code == "pipeline.external_input_alias_duplicate"
-
-
-def test_alias_normalization_preserves_generic_values_and_rejects_duplicates():
-    assert external_input_aliases({"model": 1, "external.cqs": 2}) == {
-        "external.model": 1,
-        "external.cqs": 2,
-    }
-    with pytest.raises(InvalidRequest) as error:
-        external_input_aliases({"model": 1, "external.model": 2})
     assert error.value.code == "pipeline.external_input_alias_duplicate"
 
 
