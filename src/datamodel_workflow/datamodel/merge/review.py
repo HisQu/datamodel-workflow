@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from typing import Any
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 
 from rdflib import Graph
 from rdflib.exceptions import ParserError
 
 from ontology_merging import transform_abox
 from ontology_merging.apply import apply_patch
+from ontology_merging.conflicts import DanglingReferenceChecker
 from ontology_merging.decision_policy import DecisionPolicy
 from ontology_merging.matching import (
     CandidateMatcher,
@@ -28,7 +30,8 @@ from ontology_merging.similarity import (
     CompositeSimilarity,
     JaroWinklerLexicalSimilarity,
 )
-from ontology_merging.workflow import evaluate_workflow
+from ontology_merging.workflow import WorkflowResult, evaluate_workflow
+from rdflib.term import Node
 
 
 from datamodel_workflow.datamodel.sources.file_manifest import manifest_by_id
@@ -288,17 +291,14 @@ def validate_generated_abox(abox: str) -> None:
     _parse_turtle(abox, label="generated ABox")
 
 
-def evaluate_and_apply_merge(
+def evaluate_merge(
     *,
-    regest_id: str,
-    version: str,
     decisions: Iterable[dict[str, Any]],
     generated_tbox: str,
-    generated_abox: str,
     target_context: TargetOntologyContext,
-    debug_writer: MergeDebugWriter,
-) -> MergeApplyResult:
-    """Evaluate user decisions for merge review, apply changes to target ontology if possible, and return results including any conflicts and a modified snippet graph."""
+    removals_by_document: Mapping[str, set[tuple[Node, Node, Node]]] | None = None,
+) -> tuple[WorkflowResult, list[dict[str, Any]]]:
+    """Evaluate decisions and retained explicit removals without writing artifacts."""
     snippet_document = _build_ontology_document(
         {"snippet": generated_tbox},
         label="generated TBox",
@@ -322,6 +322,26 @@ def evaluate_and_apply_merge(
         decisions=user_decisions,
         operation_scope=target_context.operation_scope,
     )
+    if removals_by_document:
+        removals = {
+            key: set(value)
+            for key, value in workflow_result.patch_plan.staged_removals_by_document.items()
+        }
+        for document_id, triples in removals_by_document.items():
+            removals.setdefault(document_id, set()).update(triples)
+        patch = replace(
+            workflow_result.patch_plan, staged_removals_by_document=removals
+        )
+        checker = DanglingReferenceChecker.from_entity_sets(
+            snippet_entities=extract_document_entities(
+                snippet_document, operation_scope=target_context.operation_scope
+            ),
+            target_entities=target_context.entities,
+            operation_scope=target_context.operation_scope,
+        )
+        workflow_result = replace(
+            workflow_result, patch_plan=patch, conflict_report=checker.check(patch)
+        )
     changed_documents = set(
         workflow_result.patch_plan.staged_additions_by_document
     ) | set(workflow_result.patch_plan.staged_removals_by_document)
@@ -329,6 +349,25 @@ def evaluate_and_apply_merge(
         raise IntegrityViolation(
             "Merge patch would modify a read-only ontology document."
         )
+    return workflow_result, normalized
+
+
+def evaluate_and_apply_merge(
+    *,
+    regest_id: str,
+    version: str,
+    decisions: Iterable[dict[str, Any]],
+    generated_tbox: str,
+    generated_abox: str,
+    target_context: TargetOntologyContext,
+    debug_writer: MergeDebugWriter,
+) -> MergeApplyResult:
+    """Apply the shared pure evaluation, then persist historical debug artifacts."""
+    workflow_result, normalized = evaluate_merge(
+        decisions=decisions,
+        generated_tbox=generated_tbox,
+        target_context=target_context,
+    )
     patch_summary = merge_patch_payload(workflow_result.patch_plan)
     conflicts = [
         merge_conflict_payload(conflict)
@@ -357,7 +396,7 @@ def evaluate_and_apply_merge(
         abox_dropped_triples,
         abox_dropped_subjects,
         abox_transform_skipped,
-    ) = _transform_generated_abox(
+    ) = transform_generated_abox(
         generated_abox=generated_abox,
         patch_plan=workflow_result.patch_plan,
     )
@@ -507,7 +546,7 @@ def _build_ontology_document(
     )
 
 
-def _transform_generated_abox(
+def transform_generated_abox(
     *,
     generated_abox: str,
     patch_plan: Any,

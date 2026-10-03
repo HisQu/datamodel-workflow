@@ -15,10 +15,17 @@ from datamodel_workflow.datamodel.design.proposals import ModelProposal, PlanPro
 from datamodel_workflow.datamodel.validation.check_outcome import CheckEvidence
 from datamodel_workflow.datamodel.validation.models import CompetencyQuestion
 from datamodel_workflow.http_transport.errors import domain_errors, map_pipeline_error
+from datamodel_workflow.http_transport.request_payloads import OntologyMergeDecision
 from datamodel_workflow.runtime.model_review import ModelReviews
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.steps.kinds.human import AcceptedRecord
-from .ontology_responses import MergeReviewRow, OntologyViewerEntities
+from .ontology_responses import (
+    MergeConflict,
+    MergePatch,
+    MergeReviewRow,
+    MergeTargetDocument,
+    OntologyViewerEntities,
+)
 from .thread_contracts import RequestModel
 
 
@@ -74,6 +81,8 @@ class ModelReviewReady(ModelReviewBase):
     snapshot: DatamodelSnapshotRef
     target_module_id: str
     target_module_path: str
+    target_documents: tuple[MergeTargetDocument, ...]
+    review_sha256: TextSha256
     owned_namespaces: tuple[str, ...]
     plan: ModelReviewPlan | None
     plan_availability: Literal["available", "unavailable"]
@@ -89,6 +98,37 @@ class ModelReviewReady(ModelReviewBase):
 
 
 type ModelReviewResponse = ModelReviewReady | ModelReviewUnavailable
+
+
+class ModelMergePreviewRequest(RequestModel):
+    reference: ArtifactRef
+    expected_review_sha256: TextSha256
+    decisions: tuple[OntologyMergeDecision, ...]
+
+
+class ModelMergePreviewBase(BaseModel):
+    reference: ArtifactRef
+    review_sha256: TextSha256
+    patch: MergePatch
+    conflicts: tuple[MergeConflict, ...]
+
+
+class ModelMergeConflicts(ModelMergePreviewBase):
+    status: Literal["conflicts"]
+
+
+class ModelMergeReady(ModelMergePreviewBase):
+    """An authored proposal ready for the ordinary checked edit, without authority."""
+
+    status: Literal["ready"]
+    proposal: ModelProposal
+    proposal_sha256: TextSha256
+    abox_dropped_triples: int
+    abox_dropped_subjects: tuple[str, ...]
+    abox_transform_skipped: bool
+
+
+type ModelMergePreviewResponse = ModelMergeReady | ModelMergeConflicts
 
 
 def create_model_review_router(
@@ -108,5 +148,22 @@ def create_model_review_router(
                 body.reference, owner, body.comparison
             )
             return TypeAdapter(ModelReviewResponse).validate_python(payload)
+
+    @router.post("/model-review/preview", response_model=ModelMergePreviewResponse)
+    async def preview(
+        body: ModelMergePreviewRequest, owner: ThreadScope = Depends(scope)
+    ) -> ModelMergePreviewResponse:
+        with domain_errors(map_pipeline_error):
+            runtime = await service_factory()
+            payload = await ModelReviews(runtime.results, runtime.authorize).preview(
+                body.reference,
+                owner,
+                body.expected_review_sha256,
+                tuple(
+                    decision.model_dump(exclude_none=True)
+                    for decision in body.decisions
+                ),
+            )
+            return TypeAdapter(ModelMergePreviewResponse).validate_python(payload)
 
     return router

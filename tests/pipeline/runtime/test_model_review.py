@@ -1,6 +1,7 @@
 """Exact frozen review is a read projection, never producer-history permission."""
 
 from dataclasses import replace
+from copy import deepcopy
 import json
 from unittest.mock import AsyncMock
 
@@ -18,6 +19,7 @@ from datamodel_workflow.core.errors import (
     ResourceNotFound,
 )
 from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.datamodel.design.proposals import (
     ModelProposal,
     PlanProposal,
@@ -39,6 +41,7 @@ from datamodel_workflow.pipeline.result_grants import (
 )
 from datamodel_workflow.routes.model_review import (
     ModelReviewResponse,
+    ModelMergePreviewResponse,
     create_model_review_router,
 )
 from datamodel_workflow.routes.result_grants import create_result_grants_router
@@ -50,6 +53,9 @@ from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.steps.kinds.human import AcceptedRecord
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import StepServices
+from datamodel_workflow.steps.models import HumanInput
+from datamodel_workflow.projects.administration import ProjectAccessDenied
+from datamodel_workflow.projects.permissions import Permission
 from datamodel_workflow.threads.pipeline import PreparedBody
 from tests.pipeline.fixtures import (
     EX,
@@ -397,3 +403,190 @@ async def test_new_thread_preparation_does_not_retarget_old_model_review():
     data = await ModelReviews(runtime.results).read(result.reference, SCOPE)
     assert data["status"] == "ready" and data["snapshot"] == frozen.snapshot
     assert data["snapshot"] != newer.snapshot
+
+
+@pytest.mark.asyncio
+async def test_mounted_exact_merge_preview_is_read_only_then_ordinary_edit_records_it():
+    runtime, _frozen, result = await fixture()
+    runtime.authorize = AsyncMock()
+
+    async def factory():
+        return runtime
+
+    app = FastAPI()
+    app.include_router(
+        create_model_review_router(service_factory=factory, scope=lambda: SCOPE)
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        read = await client.post(
+            "/api/results/model-review",
+            json={"reference": result.reference.model_dump(mode="json")},
+        )
+        assert read.status_code == 200, read.text
+        view = read.json()
+        assert view["target_documents"] == [
+            {"id": "core.ttl", "label": "core", "filename": "core.ttl"}
+        ]
+        before = deepcopy(
+            {key: value.rows for key, value in runtime.store.database.items()}
+        )
+        body = {
+            "reference": view["reference"],
+            "expected_review_sha256": view["review_sha256"],
+            "decisions": [
+                {
+                    "operation": "add",
+                    "source_iri": EX + "Person",
+                    "target_document": "core.ttl",
+                }
+            ],
+        }
+        response = await client.post("/api/results/model-review/preview", json=body)
+        assert response.status_code == 200, response.text
+        preview = TypeAdapter(ModelMergePreviewResponse).validate_json(response.content)
+        assert preview.status == "ready"
+        assert preview.reference == result.reference
+        assert preview.proposal_sha256 == json_sha256(
+            preview.proposal.model_dump(mode="json")
+        )
+        assert not {"report", "check_evidence", "acceptance"} & response.json().keys()
+        assert {
+            key: value.rows for key, value in runtime.store.database.items()
+        } == before
+        assert (await runtime.results.lookup(result.reference, SCOPE)).result == result
+        assert runtime.authorize.await_args_list[0].args == (
+            SCOPE.owner_id,
+            Permission.WORKFLOW_RUN,
+        )
+        assert runtime.authorize.await_count == 2
+        stale = await client.post(
+            "/api/results/model-review/preview",
+            json={**body, "expected_review_sha256": "0" * 64},
+        )
+        assert (
+            stale.status_code == 409
+            and stale.json()["detail"]["code"] == "result.model_review_stale"
+        )
+        denied_target = await client.post(
+            "/api/results/model-review/preview",
+            json={
+                **body,
+                "decisions": [
+                    {**body["decisions"][0], "target_document": "imports.ttl"}
+                ],
+            },
+        )
+        assert (
+            denied_target.status_code == 422
+            and denied_target.json()["detail"]["code"] == "result.model_merge_target"
+        )
+        runtime.authorize = AsyncMock(
+            side_effect=ProjectAccessDenied("Current role cannot edit")
+        )
+        denied = await client.post("/api/results/model-review/preview", json=body)
+        assert denied.status_code == 403
+
+    recipe = Recipe(
+        id="checked-edit",
+        source=SOURCE,
+        external_inputs={"result": "model"},
+        steps=(
+            RecipeStep(id="edit", kind="edit", inputs={"target": "external.result"}),
+        ),
+    )
+    consumer = await prepared(
+        REGISTRY,
+        name="checked-edit",
+        recipe=recipe,
+        bound_inputs={"external.result": result},
+    )
+    outcome, edited_runtime, _thread = await execute_recorded(
+        consumer,
+        StepServices(run_bounded, result_check=runtime.results.checker(SCOPE)),
+        database=runtime.store.database,
+        human_inputs={
+            "edit": HumanInput(
+                step_id="edit",
+                actor_id="owner",
+                reason="Applied explicit merge choices",
+                payload=preview.proposal.model_dump(mode="json"),
+            )
+        },
+    )
+    assert outcome.status == "invalid"
+    edited = outcome.checkpoints[-1]
+    assert not edited.report.valid
+    assert edited.actor_mode == "person"
+    assert edited.result.reference.origin.attempt_id == consumer.run_id
+    assert edited.result.reference.origin != result.reference.origin
+    assert edited.check_evidence is not None
+    assert edited.check_evidence.dataset_report.catalogue.status == "failed"
+    assert (await runtime.results.lookup(result.reference, SCOPE)).result == result
+    assert await edited_runtime.store.checkpoints(
+        await edited_runtime.store.get(consumer.run_id, SCOPE)
+    )
+
+
+@pytest.mark.asyncio
+async def test_preview_rechecks_current_source_and_edit_access_after_bounded_evaluation():
+    runtime, _frozen, result = await fixture()
+    reviews = ModelReviews(runtime.results)
+    view = await reviews.read(result.reference, SCOPE)
+    runtime.results.readonly_sources.reset_mock()
+    runtime.results.readonly_sources.side_effect = [
+        None,
+        None,
+        CorpusReadAccessDenied("Source was revoked"),
+    ]
+    with pytest.raises(CorpusReadAccessDenied):
+        await reviews.preview(
+            result.reference,
+            SCOPE,
+            view["review_sha256"],
+            (
+                {
+                    "operation": "add",
+                    "source_iri": EX + "Person",
+                    "target_document": "core.ttl",
+                },
+            ),
+        )
+    runtime.results.readonly_sources.side_effect = None
+    authorize = AsyncMock(
+        side_effect=[None, ProjectAccessDenied("Edit permission was revoked")]
+    )
+    with pytest.raises(ProjectAccessDenied):
+        await ModelReviews(runtime.results, authorize).preview(
+            result.reference,
+            SCOPE,
+            view["review_sha256"],
+            (
+                {
+                    "operation": "add",
+                    "source_iri": EX + "Person",
+                    "target_document": "core.ttl",
+                },
+            ),
+        )
+    assert authorize.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_preview_does_not_open_granted_private_checker_context():
+    runtime, _frozen, result = await fixture()
+    recipient = ThreadScope(project_id="project", owner_id="reader")
+    await runtime.results.grant_result(
+        ResultGrant(
+            grant_id="model-preview",
+            reference=result.reference,
+            producer=SCOPE,
+            recipient=recipient,
+        ),
+        SCOPE,
+    )
+    reviews = ModelReviews(runtime.results)
+    with pytest.raises(InvalidRequest) as failure:
+        await reviews.preview(result.reference, recipient, "0" * 64, ())
+    assert failure.value.code == "result.model_review_private"
