@@ -5,6 +5,9 @@ import ReferenceChip from "./ReferenceChip";
 import AnnotationResult from "./AnnotationResult";
 import { annotationDraft } from "./annotationPayload";
 import type { SourceDocument } from "./annotationPayload";
+import { useState } from "react";
+import { useAuth } from "../auth";
+import ModelReview from "../ontology/ModelReview";
 
 export function CQProposalDetails({ questions, unresolved = [] }: {
   questions: components["schemas"]["ProposedQuestion"][];
@@ -22,6 +25,8 @@ export function CodeDetails({ title, value }: { title: string; value: string }) 
 export default function ResultView({ result, source, onOpenReference }: {
   result: StepResult; source?: SourceDocument; onOpenReference: (reference: Reference) => void;
 }) {
+  const { account } = useAuth();
+  const [showModelReview, setShowModelReview] = useState(false);
   const payload = result.payload;
   const kind = result.reference.kind;
   const questionResult = (kind === "cqs" || kind === "plan") && Array.isArray(payload.questions);
@@ -40,6 +45,10 @@ export default function ResultView({ result, source, onOpenReference }: {
     {questionResult && <CQProposalDetails questions={payload.questions as components["schemas"]["ProposedQuestion"][]} unresolved={Array.isArray(payload.unresolved) ? payload.unresolved as string[] : []} />}
     {kind === "annotations" && <><h4>Annotations</h4>{Object.entries(payload).map(([section, entities]) => Array.isArray(entities) && <ul key={section}>{entities.flatMap((value, group) => (Array.isArray(value) ? value : [value]).filter(jsonObject).map((entity, index) => <li key={`${group}-${index}`}><strong>{String(entity.type ?? "")}</strong> {String(entity.value ?? "")} <small>{section}{section === "subentries" ? ` ${group + 1}` : ""}</small></li>))}</ul>)}</>}
     {annotations && source && <AnnotationResult draft={annotations} source={source} />}
+    {kind === "model" && account && <details onToggle={event => setShowModelReview(event.currentTarget.open)}>
+      <summary>Model review and frozen candidate</summary>
+      {showModelReview && <ModelReview reference={result.reference} accountId={account.id} />}
+    </details>}
     {["tbox", "abox", "shapes", "tbox_removals_nt", "shape_removals_nt"].map(field => typeof payload[field] === "string" && <CodeDetails key={field} title={field} value={payload[field] as string} />)}
     {target && <ReferenceChip reference={target} onOpen={onOpenReference} />}
     <ReferenceChip reference={result.reference} onOpen={onOpenReference} />

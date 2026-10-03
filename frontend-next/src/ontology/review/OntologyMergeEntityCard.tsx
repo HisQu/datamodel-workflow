@@ -14,18 +14,20 @@ import { buildMergeFieldsForTarget } from "./ontologyMergeDecisionState";
 
 interface OntologyMergeEntityCardProps {
   row: OntologyMergeReviewRow;
-  decision: OntologyMergeDecisionState;
-  targetDocuments: OntologyMergeTargetDocument[];
-  disabled: boolean;
+  decision?: OntologyMergeDecisionState;
+  targetDocuments?: OntologyMergeTargetDocument[];
+  disabled?: boolean;
+  readOnly?: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
-  onDecisionChange: (decision: OntologyMergeDecisionState) => void;
+  onDecisionChange?: (decision: OntologyMergeDecisionState) => void;
 }
 
 export default function OntologyMergeEntityCard({
   row,
-  decision,
-  targetDocuments,
-  disabled,
+  decision = { operation: "", target_iri: "", fields: {} },
+  targetDocuments = [],
+  disabled = false,
+  readOnly = false,
   t,
   onDecisionChange,
 }: OntologyMergeEntityCardProps) {
@@ -34,7 +36,7 @@ export default function OntologyMergeEntityCard({
   );
   const bestCandidate = row.candidates[0];
   const targetOptions = row.candidates.map((candidate) => candidate.entity);
-  const selectedTarget = targetOptions.find(
+  const selectedTarget = readOnly ? bestCandidate?.entity : targetOptions.find(
     (target) => target.iri === decision.target_iri
   );
   // find selected candidate
@@ -78,7 +80,7 @@ export default function OntologyMergeEntityCard({
       operation === "add"
         ? decision.target_document || targetDocuments[0]?.id || ""
         : "";
-    onDecisionChange({
+    onDecisionChange?.({
       ...decision,
       operation,
       target_iri: targetIri,
@@ -91,7 +93,7 @@ export default function OntologyMergeEntityCard({
   };
 
   const changeField = (predicateIri: string, action: OntologyMergeFieldAction) => {
-    onDecisionChange({
+    onDecisionChange?.({
       ...decision,
       fields: { ...decision.fields, [predicateIri]: action },
     });
@@ -152,6 +154,8 @@ export default function OntologyMergeEntityCard({
         </div>
       </div>
 
+      {readOnly && <p className="app-text-muted text-xs">{row.suggestion.rationale}</p>}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <OntologyEntityBlock
           title={t("ontologyReview.merge.source")}
@@ -163,9 +167,9 @@ export default function OntologyMergeEntityCard({
         />
         <OntologyEntityBlock
           title={t("ontologyReview.merge.target")}
-          entity={decision.operation === "merge" ? selectedTarget : undefined}
+          entity={readOnly || decision.operation === "merge" ? selectedTarget : undefined}
           emptyText={
-            decision.operation === "merge"
+            readOnly ? t("modelReview.noCandidates") : decision.operation === "merge"
               ? t("ontologyReview.merge.chooseTarget")
               : t("ontologyReview.merge.noTargetForOperation")
           }
@@ -175,7 +179,7 @@ export default function OntologyMergeEntityCard({
         />
       </div>
 
-      <label className="block text-xs font-semibold">
+      {!readOnly && <><label className="block text-xs font-semibold">
         {t("ontologyReview.merge.decision")}
         <select
           aria-label={t("ontologyReview.merge.decision")}
@@ -201,7 +205,7 @@ export default function OntologyMergeEntityCard({
               aria-label={t("ontologyReview.merge.addTargetDocument")}
               value={decision.target_document || ""}
               onChange={(event) =>
-                onDecisionChange({
+                onDecisionChange?.({
                   ...decision,
                   target_document: event.target.value,
                 })
@@ -233,7 +237,7 @@ export default function OntologyMergeEntityCard({
               value={decision.target_iri}
               onChange={(event) => {
                 const targetIri = event.target.value;
-                onDecisionChange({
+                onDecisionChange?.({
                   ...decision,
                   target_iri: targetIri,
                   fields: buildMergeFieldsForTarget(row, targetIri),
@@ -328,7 +332,7 @@ export default function OntologyMergeEntityCard({
 
         </div>
       ) : null}
-
+      </>}
     </article>
   );
 }

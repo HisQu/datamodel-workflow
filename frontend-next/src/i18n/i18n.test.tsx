@@ -10,7 +10,7 @@ afterEach(async () => { cleanup(); await setUiLanguage("en"); });
 
 test("viewer resources stay limited to the ported UI and preserve UTF-8 labels", async () => {
   for (const locale of [en, de]) {
-    expect(Object.keys(locale)).toEqual(["common", "ontologyViewer", "ontologyReview"]);
+    expect(Object.keys(locale)).toEqual(["common", "modelReview", "ontologyViewer", "ontologyReview", "threads", "publication"]);
     expect(JSON.stringify(locale)).not.toMatch(/[\u00C3\u00C2\u00E2\uFFFD]/);
   }
   await setUiLanguage("de-DE");

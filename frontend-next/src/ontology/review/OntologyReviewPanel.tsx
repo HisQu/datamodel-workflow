@@ -8,6 +8,7 @@ import {
   OntologyMergeDecisionState,
   OntologyMergeReviewData,
   OntologyMergeTargetDocument,
+  OntologyMergeReviewRow,
 } from "./types";
 import AppButton from "../../ui/AppButton";
 import DialogFooter from "../../ui/DialogFooter";
@@ -66,6 +67,19 @@ export interface OntologyReviewPanelProps {
 }
 
 const MARKDOWN_PANEL_CLASS = "app-markdown-panel prose prose-sm max-w-none break-words";
+
+/** Package suggestions remain facts to inspect; no human decision is invented. */
+export function OntologyMatchReview({ rows, t }: {
+  rows: readonly OntologyMergeReviewRow[];
+  t: OntologyReviewPanelProps["t"];
+}) {
+  return <section aria-label={t("modelReview.matches")} className="space-y-3">
+    <h3>{t("modelReview.matches")}</h3>
+    <p>{t("modelReview.readOnlyMatches")}</p>
+    {rows.length === 0 && <p>{t("modelReview.noMatches")}</p>}
+    {rows.map(row => <OntologyMergeEntityCard key={row.source.iri} row={row} readOnly t={t} />)}
+  </section>;
+}
 
 export default function OntologyReviewPanel({
   t,

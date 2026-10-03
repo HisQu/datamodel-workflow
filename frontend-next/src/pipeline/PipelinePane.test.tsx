@@ -33,7 +33,12 @@ function starters(): Schema['PromptStarterPage'] {
     name: item.recipe.id, display_name: item.recipe.id, description: '', modified_status: 'verified', last_changed_at: null,
     components: [], prompt_set: item.recipe, source: item.recipe.source, result_types: ['model'] })) };
 }
-function json(payload: unknown) { return Response.json(payload); }
+function json(payload: unknown) {
+  if (payload !== null && typeof payload === 'object' && 'run_id' in payload && 'recipe' in payload) {
+    return Response.json({ preview_steps: [], ...payload });
+  }
+  return Response.json(payload);
+}
 function mockHttp(handler?: (request: Request) => Response | undefined | Promise<Response | undefined>) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const request = new Request(input, init);
@@ -64,7 +69,104 @@ async function design() {
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+const authorityGraph: RecipeGraph = { ...graph, external_inputs: { model: '*' }, recipe: { ...graph.recipe,
+  external_inputs: { model: '*' }, steps: [{ ...graph.recipe.steps[0], inputs: { target: 'external.model' } }] } };
+const candidateReference: Schema['ArtifactRef'] = { kind: 'candidate', producer_id: 'published_candidate', sha256: '1'.repeat(64) };
+const released: Schema['ExtractionReleaseView'] = { authority: 'released', release_authorized: true,
+  result_reference: { kind: 'release', producer_id: 'approved_release', sha256: '2'.repeat(64) },
+  release: { release_sha256: '3'.repeat(64), candidate_sha256: '4'.repeat(64), policy_sha256: '5'.repeat(64), mapping_sha256: '6'.repeat(64), publication_commit_sha: '7'.repeat(40) } };
+
+describe('exact publication authority setup', () => {
+  it('requires an explicit candidate binding and invalidates the preview when that authority changes', async () => {
+    let submitted: Schema['RunRecipe'] | undefined;
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/graph')) return json(authorityGraph);
+      if (path === '/api/runs/preview') { submitted = await request.json(); return json(prepared); }
+    });
+    const view = mount({ modelAuthority: candidateReference });
+    fireEvent.click(screen.getByRole('button', { name: 'Design' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bind selected model authority' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Preview frozen inputs' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Bind selected model authority' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview frozen inputs' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start exact preview' })).toBeEnabled());
+    expect(submitted).toMatchObject({ input_references: { 'external.model': candidateReference }, recipe: authorityGraph.recipe,
+      recipe_source: authorityGraph.recipe.source, document_ids: ['letter-7'] });
+    expect(submitted).not.toHaveProperty('task');
+    view.rerender({ modelAuthority: { ...candidateReference, sha256: '8'.repeat(64) } });
+    expect(screen.getByRole('button', { name: 'Start exact preview' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Preview frozen inputs' })).toBeDisabled();
+  });
+
+  it('uses the release reference for a single run and immutable manifest hashes for a released batch without current source bytes', async () => {
+    const commands: Record<string, unknown>[] = [];
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/graph')) return json(authorityGraph);
+      if (path === '/api/threads/capabilities') return json({ max_batch_documents: 10 });
+      if (path === '/api/runs/preview') { commands.push(await request.json()); return json(prepared); }
+      if (path === '/api/batches/preview') { commands.push(await request.json()); return json({ task: 'extraction', prepared_input_sha256: '9'.repeat(64), items: [] }); }
+      if (path === '/api/batches' && request.method === 'POST') { commands.push(await request.json()); return json({ batch_id: 'actual-batch', branch: 'main', task: 'extraction', total: 1, finished: 0, items: [], created_at: '' }); }
+    });
+    mount({ release: released, modelAuthority: released.result_reference });
+    fireEvent.click(screen.getByRole('button', { name: 'Design' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bind selected model authority' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Bind selected model authority' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview frozen inputs' }));
+    await waitFor(() => expect(commands).toHaveLength(1));
+    expect(commands[0]).toMatchObject({ recipe_id: authorityGraph.recipe.id, input_references: { 'external.model': released.result_reference } });
+    expect(commands[0]).not.toHaveProperty('recipe'); expect(commands[0]).not.toHaveProperty('recipe_source');
+    const previewBatch = await screen.findByRole('button', { name: 'Preview batch' });
+    await waitFor(() => expect(previewBatch).toBeEnabled()); fireEvent.click(previewBatch);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start previewed batch' }));
+    await waitFor(() => expect(commands).toHaveLength(3));
+    expect(commands[1]).toMatchObject({ recipe_id: authorityGraph.recipe.id, release_sha256: released.release.release_sha256, candidate_sha256: released.release.candidate_sha256 });
+    expect(commands[1]).not.toHaveProperty('personal_prompt'); expect(commands[1]).not.toHaveProperty('task');
+    expect(commands[2]).toEqual({ ...commands[1], batch_id: expect.stringMatching(/^batch_/), expected_prepared_sha256: '9'.repeat(64) });
+  });
+
+  it('creates a selected recipe journal through the existing endpoint without dispatch or task parameters', async () => {
+    let submitted: Schema['StartIntent'] | undefined;
+    const onOpenThread = vi.fn();
+    const fetch = mockHttp(async request => {
+      if (request.method === 'POST' && new URL(request.url).pathname === '/api/threads') { submitted = await request.json(); return json({ _id: 'actual-created-thread' }); }
+    });
+    mount({ threadId: undefined, onOpenThread });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create thread for selected recipe' })).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Document IDs'), { target: { value: 'selected-primary' } });
+    fireEvent.change(screen.getByLabelText('Run instruction'), { target: { value: 'Review this source' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create thread for selected recipe' }));
+    await waitFor(() => expect(onOpenThread).toHaveBeenCalledWith('actual-created-thread'));
+    expect(submitted).toMatchObject({ recipe_id: graph.recipe.id, recipe_source: graph.recipe.source, document_ids: ['selected-primary'], intent: 'Review this source', branch: 'main' });
+    expect(submitted).not.toHaveProperty('task');
+    expect(fetch.mock.calls.filter(([input]) => (input as Request).method === 'POST')).toHaveLength(1);
+  });
+});
+
 describe('pipeline mutation identity', () => {
+  it('previews a verified supporting reference without adding it to primary document IDs or rewriting the recipe', async () => {
+    const supporting = { ...document, document_id: 'context-letter', revision: 'verified-supporting-revision' };
+    let command: Schema['RunRecipe'] | undefined;
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/corpus/records') return json({ items: [{ document_id: supporting.document_id, current: supporting, preview: 'Supporting text' }], next_after: null });
+      if (path === '/api/corpus/documents') return json({ source: { revision: { document: supporting } } });
+      if (path === '/api/runs/preview') { command = await request.json(); return json(prepared); }
+      return undefined;
+    });
+    mount({ corpusId: 'letters' }); await design();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose supporting documents' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'context-letter' }));
+    await screen.findByRole('button', { name: 'Remove supporting context-letter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview frozen inputs' }));
+    await waitFor(() => expect(command).toBeDefined());
+    expect(command?.document_ids).toEqual(['letter-7']);
+    expect(command?.context_choice?.materials).toEqual({ supporting_1: supporting });
+    expect(command?.recipe).toEqual(graph.recipe);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove supporting context-letter' }));
+    expect(screen.getByRole('button', { name: 'Start exact preview' })).toBeDisabled();
+  });
   it.each(['thread', 'recipe', 'branch', 'inputs'] as const)('ignores a late preview after changing %s', async change => {
     const pending = deferred<Response>();
     let command: unknown;

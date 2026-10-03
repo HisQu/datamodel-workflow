@@ -1,11 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
 import type { DocumentIdentity } from "../sources/references";
 import { referenceKey } from "../sources/references";
 
 /** One query and identity boundary for document panes and accepted source overlays. */
-export function useDocument(reference: DocumentIdentity, branch: string) {
-  return useQuery({
+export function documentQuery(reference: DocumentIdentity, branch: string) {
+  return queryOptions({
     queryKey: ["document", referenceKey(reference), branch],
     queryFn: async ({ signal }) => {
       const view = requireData(await api.GET("/api/corpus/documents", {
@@ -21,4 +21,8 @@ export function useDocument(reference: DocumentIdentity, branch: string) {
       return view;
     },
   });
+}
+
+export function useDocument(reference: DocumentIdentity, branch: string) {
+  return useQuery(documentQuery(reference, branch));
 }

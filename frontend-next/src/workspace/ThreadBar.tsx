@@ -2,6 +2,7 @@ import { Suspense, lazy, useDeferredValue, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
 import { useAuth } from "../auth";
+import type { ThreadChatProps } from "../threads/ThreadChat";
 import { moveThread } from "./navigation";
 import { usePreferences } from "./usePreferences";
 import type { components } from "../api/schema.generated";
@@ -22,11 +23,11 @@ function badge(thread: Thread): { symbol: string; className: string } {
   }
 }
 
-export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew }: {
+export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew, onCandidateReady, onReleased }: {
   projectId: string; branch: string; active?: string;
   onSelect: (id?: string) => void; onOpenReference: (reference: OpenReference) => void;
   onOpenPipeline: (id: string, runId?: string) => void; onNew: () => void;
-}) {
+} & Pick<ThreadChatProps, "onCandidateReady" | "onReleased">) {
   const { account } = useAuth();
   const { current, save } = usePreferences(projectId);
   const [search, setSearch] = useState("");
@@ -78,7 +79,8 @@ export default function ThreadBar({ projectId, branch, active, onSelect, onOpenR
           className={`status-${status.className}`} onClick={() => select(thread)}>{status.symbol}</button>;
       })}</nav>
       <Suspense fallback={<p>Loading thread…</p>}><ThreadChat threadId={active} onOpenReference={onOpenReference}
-        onOpenPipeline={onOpenPipeline} onOpenThread={onSelect} onDecision={next} /></Suspense>
+        onOpenPipeline={onOpenPipeline} onOpenThread={onSelect} onDecision={next}
+        onCandidateReady={onCandidateReady} onReleased={onReleased} /></Suspense>
     </div> : <>
       <input className="app-input" aria-label="Search threads" placeholder="Search threads" value={search} onChange={event => setSearch(event.target.value)} />
       <div className="thread-filters">

@@ -9,6 +9,10 @@ import PipelineCanvas from './PipelineCanvas';
 import NodeInspector, { JsonField } from './NodeInspector';
 import { bindPort, compatibleProducers, movedLayout, recipeContent, type OpenReference, type Recipe, type RecipeGraph, type Schema } from './graph';
 import './pipeline.css';
+import DocumentSelection from '../sources/DocumentSelection';
+import { documentQuery } from '../documents/useDocument';
+import type { DocumentIdentity } from '../sources/references';
+import { BatchPanel } from '../publication';
 
 export interface PipelinePaneProps {
   threadId?: string;
@@ -17,13 +21,18 @@ export interface PipelinePaneProps {
   onRunChange?: (runId?: string) => void;
   branch: string;
   onOpenReference: (reference: OpenReference) => void;
+  corpusId?: string;
+  vocabulary?: Schema['CorpusVocabulary'];
+  modelAuthority?: Schema['ArtifactRef'];
+  release?: Schema['ExtractionReleaseView'];
+  onOpenThread?: (threadId: string) => void;
 }
 
-type RunCommand = Pick<Schema['RunRecipe'], 'thread_id' | 'expected_revision' | 'recipe_id' | 'recipe' | 'recipe_source' | 'intent' | 'document_ids' | 'input_references' | 'selection' | 'automation' | 'temperature'>;
+type RunCommand = Pick<Schema['RunRecipe'], 'thread_id' | 'expected_revision' | 'recipe_id' | 'recipe' | 'recipe_source' | 'intent' | 'document_ids' | 'input_references' | 'selection' | 'automation' | 'temperature' | 'context_choice'>;
 type MutationTicket = { generation: number; signature: string };
 type Captured<T> = { ticket: MutationTicket; command: T };
 
-export default function PipelinePane({ threadId, recipeId, runId: requestedRunId, onRunChange, branch, onOpenReference }: PipelinePaneProps) {
+export default function PipelinePane({ threadId, recipeId, runId: requestedRunId, onRunChange, branch, onOpenReference, corpusId, vocabulary, modelAuthority, release, onOpenThread }: PipelinePaneProps) {
   const { account } = useAuth();
   const queries = useQueryClient();
   const [mode, setMode] = useState<'design' | 'run'>(threadId ? 'run' : 'design');
@@ -46,8 +55,11 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
   const [seededRunId, setSeededRunId] = useState<string>();
   const [instruction, setInstruction] = useState<string>();
   const [documentIds, setDocumentIds] = useState<string>();
+  const [contextChoice, setContextChoice] = useState<Schema['WorkflowContextChoice']>();
+  const [choosingMaterials, setChoosingMaterials] = useState(false);
+  const [choosingPrimary, setChoosingPrimary] = useState(false);
   const [inputReferences, setInputReferences] = useState<NonNullable<Schema['RunRecipe']['input_references']>>({});
-  const [preview, setPreview] = useState<{ prepared: Schema['PreparedRun']; request: Captured<RunCommand> }>();
+  const [preview, setPreview] = useState<{ prepared: Schema['RunPreview']; request: Captured<RunCommand> }>();
   const [message, setMessage] = useState('');
   useEffect(() => {
     setChosenRecipe(recipeId ?? ''); setMode(threadId ? 'run' : 'design'); setLocalRunId('');
@@ -56,6 +68,7 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
     setPreview(undefined); setInstruction(undefined); setDocumentIds(undefined); setInputReferences({}); setMessage('');
     setModelKey(''); setRecordedSelection(undefined); setRecordedAutomation(undefined); setRecordedTemperature(undefined);
     setSeededRunId(undefined);
+    setContextChoice(undefined); setChoosingMaterials(false); setChoosingPrimary(false);
   }, [recipeId, threadId, branch, requestedRunId]);
 
   const starters = useQuery({ queryKey: ['pipeline-starters', branch], enabled: mode === 'design', queryFn: async () =>
@@ -78,13 +91,24 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
     queryFn: async () => requireData(await api.GET('/api/runs/{thread_id}/recording',
       { params: { path: { thread_id: threadId! }, query: { run_id: nodes.data!.run_id } } })) });
   const steps = useQuery({ queryKey: ['pipeline-step-catalogue'], enabled: mode === 'design', queryFn: async () => requireData(await api.GET('/api/steps')) });
-  const models = useQuery({ queryKey: ['pipeline-model-catalogue'], enabled: mode === 'design' && !!threadId,
+  const models = useQuery({ queryKey: ['pipeline-model-catalogue'], enabled: mode === 'design',
     queryFn: async () => requireData(await api.GET('/api/models/catalog', { params: { query: { text_generation_only: true } } })) });
+  const batchCapabilities = useQuery({ queryKey: ['thread-capabilities', account?.id], enabled: mode === 'design' && !!release,
+    queryFn: async () => requireData(await api.GET('/api/threads/capabilities')) });
   const selectedModel = models.data?.models.find(model => model.selection && JSON.stringify(model.selection) === modelKey);
   const unavailableSelection = !!modelKey && (!selectedModel?.is_available || !selectedModel.selection);
+  const effectiveContextChoice = contextChoice ?? thread.data?.context_choice ?? undefined;
+  const materialReferences = effectiveContextChoice?.materials ?? {};
+  const projectCorpus = corpusId ?? recording.data?.prepared.documents[0]?.document.corpus_id ?? thread.data?.documents?.[0]?.corpus_id;
 
   const graph = validated ?? graphQuery.data;
   const recipe = draft ?? graph?.recipe;
+  const authority = modelAuthority ?? release?.result_reference;
+  const modelAlias = Object.hasOwn(recipe?.external_inputs ?? {}, 'model');
+  const authorityBound = !!authority && JSON.stringify(inputReferences['external.model']) === JSON.stringify(authority);
+  const releasedBinding = authorityBound && authority?.kind === 'release';
+  const sourceIds = (documentIds ?? thread.data?.document_ids?.join(', ') ?? '').split(',').map(value => value.trim()).filter(Boolean);
+  const effectiveIntent = instruction ?? thread.data?.intent ?? '';
   const dirty = !!recipe && !!graph && recipeContent(recipe) !== recipeContent(graph.recipe);
   const unsaved = !!graph && graph.semantic_sha256 !== graphQuery.data?.semantic_sha256;
   const layout = layoutDraft ?? layoutQuery.data?.layout ?? { positions: {} };
@@ -97,10 +121,10 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
   const failures = [readOnly ? null : starters.error, mode === 'design' ? graphQuery.error : nodes.error, thread.error,
     readOnly ? recording.error : layoutQuery.error, readOnly ? null : steps.error, readOnly ? null : models.error].filter(Boolean);
 
-  const signature = JSON.stringify({ threadId, recipeId, branch, id, mode, runId, personalCommit, configuredCommit, savedRepository, savedBlob, copyId,
+  const signature = JSON.stringify({ ownerId: account?.id, threadId, recipeId, branch, id, mode, runId, personalCommit, configuredCommit, savedRepository, savedBlob, copyId,
     recipe, threadRevision: thread.data?.revision, instruction: instruction ?? thread.data?.intent,
     documents: documentIds ?? thread.data?.document_ids, inputReferences, modelKey, catalogueSelection: selectedModel?.selection, catalogueAvailable: selectedModel?.is_available,
-    recordedSelection, recordedAutomation, recordedTemperature });
+    recordedSelection, recordedAutomation, recordedTemperature, contextChoice: effectiveContextChoice, authority, release });
   const generation = useRef(0);
   const currentSignature = useRef(signature);
   useLayoutEffect(() => {
@@ -117,6 +141,18 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
     return ticket.generation === generation.current && ticket.signature === currentSignature.current;
   }
   const activePreview = preview && preview.request.ticket.signature === signature && current(preview.request.ticket) ? preview : undefined;
+  const resolveMaterial = useMutation({ mutationFn: async (request: Captured<DocumentIdentity>) => {
+    if (!current(request.ticket)) throw new Error('Run inputs changed. Select the supporting document again.');
+    if (projectCorpus && request.command.corpus_id !== projectCorpus) throw new Error(`Choose a document from the project corpus ${projectCorpus}.`);
+    return queries.fetchQuery(documentQuery(request.command, branch));
+  }, onSuccess: (view, request) => {
+    if (!current(request.ticket)) return;
+    const reference = view.source.revision.document;
+    if (Object.values(materialReferences).some(item => JSON.stringify(item) === JSON.stringify(reference))) return;
+    let number = 1;
+    while (`supporting_${number}` in materialReferences || `supporting_${number}` in (recipe?.materials ?? {})) number += 1;
+    invalidate(); setContextChoice({ ...effectiveContextChoice, materials: { ...materialReferences, [`supporting_${number}`]: reference } });
+  } });
 
   function changeRecipe(value: Recipe) { invalidate(); setDraft(value); setMessage(''); }
   function choose(value: string, source?: Schema['PromptSource']) {
@@ -165,17 +201,29 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
     if (!current(request.ticket) || JSON.stringify(layout) !== JSON.stringify(command.layout)) return;
     setLayoutDraft(undefined); setMessage('Layout saved. Recipe content is unchanged.');
   } });
+  const createIdentity = useRef<{ signature: string; id: string } | undefined>(undefined);
+  const createThread = useMutation({ mutationFn: async (request: Captured<Schema['StartIntent']>) => {
+    if (!current(request.ticket)) throw new Error('Inputs changed. Create a thread for the current recipe and sources.');
+    return requireData(await api.POST('/api/threads', { body: request.command }));
+  }, onSuccess: (created, request) => {
+    void queries.invalidateQueries({ queryKey: ['threads'] });
+    if (current(request.ticket)) { createIdentity.current = undefined; onOpenThread?.(created._id); }
+  } });
   function prepareRequest(): Captured<RunCommand> {
     if (!threadId || !thread.data || !recipe || dirty || unsaved) throw new Error('Select a matching thread and save authored recipe changes before previewing.');
     if (recipe.id !== thread.data.recipe_id) throw new Error(`Select a thread for ${recipe.id} before previewing.`);
     if (unavailableSelection) throw new Error('Choose an available model and connection before previewing.');
+    if (authority && modelAlias && !authorityBound) throw new Error('Bind the selected exact model authority before previewing.');
+    if (authority?.kind === 'candidate' && sourceIds.length !== 1) throw new Error('A pilot journal requires one primary source. Use another journal for each additional pilot source.');
     return capture({
-      thread_id: threadId, expected_revision: thread.data.revision, recipe_id: id, recipe, recipe_source: recipe.source,
+      thread_id: threadId, expected_revision: thread.data.revision, recipe_id: id,
+      ...(!releasedBinding ? { recipe, recipe_source: recipe.source } : {}),
       intent: instruction ?? thread.data.intent ?? '',
       document_ids: documentIds === undefined ? thread.data.document_ids ?? [] : documentIds.split(',').map(value => value.trim()).filter(Boolean),
       input_references: inputReferences,
       selection: selectedModel?.selection ?? null,
       automation: recordedAutomation, temperature: recordedTemperature,
+      context_choice: effectiveContextChoice,
     });
   }
   const prepare = useMutation({ mutationFn: async (request: Captured<RunCommand>) => {
@@ -194,7 +242,7 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
     if (!current(request.ticket)) return;
     invalidate(); setLocalRunId(''); onRunChange?.(); setMode('run');
   } });
-  const mutations = [validate, save, saveLayout, prepare, start];
+  const mutations = [validate, save, saveLayout, prepare, start, createThread];
   const mutationError = mutations.find(mutation => mutation.error && mutation.variables && current(mutation.variables.ticket))?.error;
   const busy = mutations.some(mutation => mutation.isPending && mutation.variables && current(mutation.variables.ticket));
 
@@ -211,10 +259,16 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
       setConfiguredCommit(frozen.recipe.source.scope === 'default' ? frozen.recipe.source.commit_sha : undefined);
       setInputReferences(Object.fromEntries(Object.entries(frozen.bound_inputs ?? {}).map(([alias, result]) => [alias, result.reference])));
       setDocumentIds(frozen.documents.map(source => source.document.document_id).join(', '));
+      setContextChoice(frozen.context_choice ?? undefined);
       setRecordedSelection(frozen.selection); setRecordedAutomation(frozen.automation); setRecordedTemperature(frozen.temperature);
       setModelKey(frozen.selection ? JSON.stringify(frozen.selection) : '');
       setSelectedNode(undefined); setLayoutDraft(undefined); setCopyId('');
       setSeededRunId(frozen.run_id);
+    } else if (!frozen && thread.data?.recipe_source) {
+      const source = thread.data.recipe_source;
+      setChosenRecipe(thread.data.recipe_id); setSavedRepository(source.repository);
+      setPersonalCommit(source.scope === 'personal' ? source.commit_sha : undefined);
+      setConfiguredCommit(source.scope === 'default' ? source.commit_sha : undefined);
     }
     setMode('design'); setMessage(frozen ? 'Starting from the exact recorded recipe and result bindings.' : '');
   }
@@ -291,10 +345,24 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
         {recipe.block_sources?.length ? <pre>{JSON.stringify(recipe.block_sources, null, 2)}</pre> : null}
       </div>
     </details>}
-    {!readOnly && threadId && <>
+    {!readOnly && <>
       <div className="pipeline-run-settings">
         <label>Run instruction<input className="app-input" value={instruction ?? thread.data?.intent ?? ''} onChange={event => { invalidate(); setInstruction(event.target.value); }} /></label>
         <label>Document IDs<input className="app-input" value={documentIds ?? thread.data?.document_ids?.join(', ') ?? ''} onChange={event => { invalidate(); setDocumentIds(event.target.value); }} /></label>
+        <AppButton disabled={busy} onClick={() => setChoosingPrimary(value => !value)}>Choose primary sources</AppButton>
+        {authority && <div className="app-panel p-3">
+          <p>Selected {authority.kind}: <code>{authority.sha256}</code></p>
+          <AppButton disabled={busy || !modelAlias || authorityBound} onClick={() => { invalidate(); setInputReferences(previous => ({ ...previous, 'external.model': structuredClone(authority) })); }}>Bind selected model authority</AppButton>
+          {!modelAlias && <p>This recipe has no declared external.model input. Choose an extraction recipe or a saved personal pilot recipe with that input.</p>}
+          {authority.kind === 'candidate' && <p>Run one primary source per pilot journal. Add an explicit human review tail in the recipe editor and save the personal recipe before running.</p>}
+          {releasedBinding && <p>The preview uses the release's frozen recipe bytes. The selected recipe ID must match that reviewed recipe.</p>}
+        </div>}
+        <p>Document IDs are primary sources. Supporting references below add context without changing a primary source revision.</p>
+        <ul>{Object.entries(materialReferences).map(([alias, reference]) => <li key={alias}>{alias}: {reference.document_id} · {reference.revision}
+          <AppButton disabled={busy} size="xs" onClick={() => { const remaining = { ...materialReferences }; delete remaining[alias]; invalidate(); setContextChoice({ ...effectiveContextChoice, materials: remaining }); }}>Remove supporting {reference.document_id}</AppButton>
+        </li>)}</ul>
+        <AppButton disabled={busy || resolveMaterial.isPending} onClick={() => setChoosingMaterials(value => !value)}>Choose supporting documents</AppButton>
+        {resolveMaterial.error && <p role="alert">{resolveMaterial.error.message}</p>}
         <label>Model and connection<select className="app-input" value={modelKey} onChange={event => { invalidate(); setModelKey(event.target.value); setRecordedSelection(undefined); }}>
           <option value="">Choose model and connection</option>
           {recordedSelection && !selectedModel &&
@@ -302,14 +370,25 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
           {models.data?.models.map(model => <option key={`${model.connection_id}:${model.provider}:${model.provider_model_id}`}
             value={model.selection ? JSON.stringify(model.selection) : `${model.connection_id}:${model.provider}:${model.provider_model_id}`} disabled={!model.is_available || !model.selection}>{model.display_name} · {model.connection_label}{model.is_available ? '' : ' (unavailable)'}</option>)}
         </select></label>
-        <AppButton disabled={busy || dirty || unsaved || unavailableSelection || !recipe || !thread.data || recipe.id !== thread.data.recipe_id} onClick={() => {
+        <label><input type="checkbox" checked={recordedAutomation?.automatic_acceptance ?? false} onChange={event => { invalidate(); setRecordedAutomation({ ...recordedAutomation, automatic_acceptance: event.target.checked }); }} />Automatically accept fully valid results under the selected authority</label>
+        {(!thread.data || recipe?.id !== thread.data.recipe_id) && <AppButton disabled={busy || dirty || unsaved || !recipe || !onOpenThread || (authority?.kind === 'candidate' && sourceIds.length !== 1)} onClick={() => {
+          if (!recipe) return;
+          if (createIdentity.current?.signature !== signature) createIdentity.current = { signature, id: `thread_${crypto.randomUUID().replace(/-/g, '')}` };
+          createThread.mutate(capture({ thread_id: createIdentity.current.id, recipe_id: recipe.id, recipe_source: recipe.source, branch,
+            intent: effectiveIntent, document_ids: sourceIds, context_choice: effectiveContextChoice }));
+        }}>Create thread for selected recipe</AppButton>}
+        <AppButton disabled={busy || resolveMaterial.isPending || dirty || unsaved || unavailableSelection || !recipe || !thread.data || recipe.id !== thread.data.recipe_id || (!!authority && modelAlias && !authorityBound)} onClick={() => {
           try { prepare.mutate(prepareRequest()); } catch (error) { setMessage(error instanceof Error ? error.message : 'Review the run inputs.'); }
         }}>Preview frozen inputs</AppButton>
-        <AppButton variant="primary" disabled={busy || !activePreview} onClick={() => activePreview && start.mutate(capture({
+        <AppButton variant="primary" disabled={busy || resolveMaterial.isPending || !activePreview} onClick={() => activePreview && start.mutate(capture({
           body: { ...activePreview.request.command, expected_prepared_sha256: activePreview.prepared.input_sha256 }, branch,
         }))}>Start exact preview</AppButton>
         {thread.data && <AppButton disabled={busy} onClick={() => { invalidate(); void thread.refetch(); }}>Refresh thread</AppButton>}
       </div>
+      {choosingPrimary && <DocumentSelection corpusId={projectCorpus} vocabulary={vocabulary} onSelect={reference => {
+        invalidate(); setDocumentIds([...new Set([...sourceIds, reference.document_id])].join(', '));
+      }} />}
+      {choosingMaterials && <DocumentSelection corpusId={projectCorpus} vocabulary={vocabulary} onSelect={reference => { invalidate(); resolveMaterial.mutate(capture(reference)); }} />}
       {Object.keys(recipe?.external_inputs ?? {}).length > 0 && <details><summary>Exact saved result bindings</summary>
         <JsonField label="Input references keyed by external alias" value={inputReferences} onChange={value => { invalidate(); setInputReferences(value); }} />
       </details>}
@@ -317,9 +396,20 @@ export default function PipelinePane({ threadId, recipeId, runId: requestedRunId
       {recipe && thread.data && recipe.id !== thread.data.recipe_id && <p className="pipeline-help">Select a thread for {recipe.id} to run this saved recipe.</p>}
       {activePreview && <details open><summary>Frozen preview · {activePreview.prepared.input_sha256.slice(0, 12)}</summary>
         <p className="pipeline-help">{activePreview.prepared.documents.length} exact documents · {activePreview.prepared.steps.length} functions · {activePreview.prepared.selection?.model ?? 'Computed / person only'} · no execution dispatched</p>
+        {activePreview.prepared.preview_steps.map(step => <section key={step.step_id} aria-label={`Preview ${step.step_id}`}>
+          <strong>{step.step_id}</strong> · {step.mode}
+          {step.status === 'awaiting_output' && <p>Waiting for {step.awaiting_inputs?.join(', ')}; messages will use the recorded outputs.</p>}
+          {step.status === 'no_model_call' && <p>This step makes no model call.</p>}
+          {step.messages?.map((message, ordinal) => <details key={ordinal} open><summary>{message.role}</summary><pre className="thread-message-text">{message.content}</pre></details>)}
+        </section>)}
         <pre className="pipeline-help">{JSON.stringify({ documents: activePreview.prepared.documents.map(item => item.document), snapshot: activePreview.prepared.snapshot,
           bound_inputs: Object.fromEntries(Object.entries(activePreview.prepared.bound_inputs ?? {}).map(([alias, result]) => [alias, result.reference])), limits: activePreview.prepared.limits }, null, 2)}</pre>
       </details>}
+      {releasedBinding && release && JSON.stringify(authority) === JSON.stringify(release.result_reference) && account && recipe && !dirty && !unsaved && <BatchPanel ownerId={account.id} maxDocuments={batchCapabilities.data?.max_batch_documents ?? 0}
+        request={{ branch, recipe_id: recipe.id, document_ids: sourceIds, intent: effectiveIntent,
+          release_sha256: release.release.release_sha256, candidate_sha256: release.release.candidate_sha256,
+          selection: selectedModel?.selection ?? null, automation: recordedAutomation, context_choice: effectiveContextChoice }}
+        onOpenThread={onOpenThread} onStarted={() => { void queries.invalidateQueries({ queryKey: ['threads'] }); }} />}
     </>}
   </section>;
 }

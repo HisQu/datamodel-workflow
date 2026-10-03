@@ -1,7 +1,7 @@
 import {
   OntologyEntity,
   OntologyEntityType,
-  OntologyViewerModel,
+  OntologyViewModel,
   entityDisplayName,
 } from "./types";
 
@@ -24,7 +24,7 @@ export const RELATION_PROPERTY_TYPES: RelationPropertyType[] = [
   "dataProperties",
 ];
 
-export function buildOntologyEntityIndexes(model: OntologyViewerModel): OntologyEntityIndexes {
+export function buildOntologyEntityIndexes(model: OntologyViewModel): OntologyEntityIndexes {
   const entitiesByIri = new Map<string, OntologyEntity>();
   const entityTypeByIri = new Map<string, OntologyEntityType>();
 
@@ -41,7 +41,7 @@ export function buildOntologyEntityIndexes(model: OntologyViewerModel): Ontology
 }
 
 export function buildOntologyRelations(
-  model: OntologyViewerModel,
+  model: OntologyViewModel,
   entitiesByIri: Map<string, OntologyEntity>,
   entityTypeByIri: Map<string, OntologyEntityType>
 ): OntologyRelation[] {

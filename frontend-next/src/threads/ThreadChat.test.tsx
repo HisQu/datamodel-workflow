@@ -24,6 +24,27 @@ function json(payload: unknown, status = 200) { return Response.json(payload, { 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("ThreadChat recorded state and canonical commands", () => {
+  it("opens canonical model review for the exact selected historical reference", async () => {
+    const reference = { ...target.reference, origin: { ...target.reference.origin!, attempt_id: "historical-run", item_id: "historical-item" } };
+    let reviewBody: unknown;
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/results/read") return json({ ...target, reference });
+      if (path === "/api/results/model-review") {
+        reviewBody = await request.json();
+        return json({ status: "unavailable", reason: "private_context", reference, proposal: target.payload, report: target.report, check_evidence: null, comparison: null });
+      }
+      throw new Error(`Unexpected request ${request.url}`);
+    });
+    mount(<ThreadChat threadId="thread" resultReference={reference} onOpenReference={vi.fn()} onOpenPipeline={vi.fn()} />);
+    expect(await screen.findByText("A model draft")).toBeInTheDocument();
+    const summary = screen.getByText("Model review and frozen candidate");
+    const details = summary.closest("details")!;
+    details.open = true; fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(reviewBody).toEqual({ reference }));
+    expect(screen.getAllByText("A model draft").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Accepted result")).not.toBeInTheDocument();
+  });
   it("shows actual authors and model recording, without calling a draft accepted", async () => {
     mockHttp(request => {
       const path = new URL(request.url).pathname;

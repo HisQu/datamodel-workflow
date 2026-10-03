@@ -5,6 +5,10 @@ export type OntologyEntityType = OntologyEntity["type"];
 export type LocalizedValue = components["schemas"]["LocalizedOntologyText"];
 export type OntologyViewerModel = components["schemas"]["OntologyViewerModel"];
 export type OntologyViewerSource = components["schemas"]["OntologyViewerSource"];
+// The pure viewer also accepts a canonical graph without historical source labels.
+export type OntologyViewModel = Pick<OntologyViewerModel, "entitiesByType"> & {
+  source?: Pick<OntologyViewerSource, "branch" | "version" | "warnings">;
+};
 export type OntologyViewerFile = components["schemas"]["OntologyViewerFile"];
 export type OntologyViewerResponse = components["schemas"]["OntologyViewerView"];
 

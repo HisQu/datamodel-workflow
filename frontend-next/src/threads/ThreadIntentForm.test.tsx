@@ -17,6 +17,37 @@ function mount(recipes: RecipeChoice[], props: { corpusId?: string; vocabulary?:
 }
 
 describe("recipe intent and scoped document selection", () => {
+  it("requires an explicit primary among initial documents and freezes verified supporting references", async () => {
+    let body: unknown;
+    const reference = { project_id: "project", corpus_id: "corpus", document_id: "support", revision: "exact-v3", text_sha256: "a".repeat(64) };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const request = new Request(input);
+      if (new URL(request.url).pathname === "/api/corpus/documents") return Response.json({ source: { revision: { document: reference } } });
+      if (request.method === "GET") return Response.json([]);
+      body = await request.json(); return Response.json(publicThread);
+    });
+    const created = mount(starters.items, { corpusId: "corpus", documentIds: ["primary", "support"] });
+    fireEvent.change(screen.getByLabelText("Pipeline"), { target: { value: screen.getByRole("option", { name: starters.items[0].name }).getAttribute("value") } });
+    expect(screen.getByRole("button", { name: "Create thread" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Primary document"), { target: { value: "primary" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create thread" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Create thread" }));
+    await waitFor(() => expect(created).toHaveBeenCalled());
+    expect(body).toMatchObject({ document_ids: ["primary"], context_choice: { materials: { supporting_1: reference } } });
+  });
+
+  it("does not create with a supporting identity that the exact reader cannot verify", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const request = new Request(input);
+      if (new URL(request.url).pathname === "/api/corpus/documents") return Response.json({ source: { revision: { document: { corpus_id: "corpus", document_id: "another" } } } });
+      return Response.json([]);
+    });
+    mount(starters.items, { corpusId: "corpus", documentIds: ["primary", "support"] });
+    fireEvent.change(screen.getByLabelText("Pipeline"), { target: { value: screen.getByRole("option", { name: starters.items[0].name }).getAttribute("value") } });
+    fireEvent.change(screen.getByLabelText("Primary document"), { target: { value: "primary" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("differs from the requested source identity");
+    expect(screen.getByRole("button", { name: "Create thread" })).toBeDisabled();
+  });
   it("saves an empty optional request with the selected source and actual document IDs", async () => {
     let body: unknown;
     vi.spyOn(globalThis, "fetch").mockImplementation(async input => {

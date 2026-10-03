@@ -11,6 +11,9 @@ import HistoricalRecording, { RecordedResults } from "./RecordedResults";
 import ReferenceChip from "./ReferenceChip";
 import "./threadChat.css";
 import ExactResultView from "./ExactResultView";
+import ThreadPublicationWorkflow from "./ThreadPublicationWorkflow";
+import ThreadModelComparison from "./ThreadModelComparison";
+import type { ExtractionRelease, ReleasePreparation } from "../publication";
 
 function HistoryItem({ item, ownerId, accountId, onOpenReference }: {
   item: ThreadItem; ownerId: string; accountId: string; onOpenReference: (reference: Reference) => void;
@@ -36,6 +39,8 @@ export interface ThreadChatProps {
   threadId: string; onOpenReference: (reference: ArtifactRef | DocumentRef) => void;
   onOpenPipeline: (threadId: string, runId?: string) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
   resultReference?: ArtifactRef;
+  onCandidateReady?: (candidate: ReleasePreparation) => void;
+  onReleased?: (release: ExtractionRelease) => void;
 }
 
 export default function ThreadChat(props: ThreadChatProps) {
@@ -45,7 +50,7 @@ export default function ThreadChat(props: ThreadChatProps) {
   return <LiveThreadChat {...props} />;
 }
 
-function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread }: ThreadChatProps) {
+function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread, onCandidateReady, onReleased }: ThreadChatProps) {
   const { account } = useAuth();
   const state = useThreadChat(threadId, account?.id);
   if (!account) return <p>Sign in to view this thread.</p>;
@@ -75,6 +80,10 @@ function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision,
       {state.events.hasNextPage && <AppButton disabled={state.events.isFetchingNextPage} onClick={() => void state.events.fetchNextPage()}>Load more recorded events</AppButton>}
     </section>
     {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
+    {state.recording.data && <ThreadPublicationWorkflow key={`publication-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`} thread={thread} recording={state.recording.data} accountId={account.id}
+      onOpenReference={onOpenReference} onCandidateReady={onCandidateReady} onReleased={onReleased} />}
+    {state.recording.data && <ThreadModelComparison key={`comparison-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`}
+      thread={thread} recording={state.recording.data} accountId={account.id} onOpenReference={onOpenReference} />}
     {pending && step && <PendingHumanInput key={`${thread.prepared?.run_id}-${pending.id}`} thread={thread} node={pending} step={step} accountId={account.id} target={target} source={targetSource}
       onRefresh={state.refresh} onSaved={async () => { await state.refresh(); onDecision?.(); }} />}
     {thread.status === "paused" && !pending && <p>{state.nodes.data?.reason ?? "This run is paused. Open the pipeline for its recorded state."}</p>}

@@ -14,7 +14,7 @@ import {
   OntologyDisplayMode,
   OntologyEntityType,
   OntologyViewerPane,
-  OntologyViewerModel,
+  OntologyViewModel,
   entityDisplayName,
 } from "./types";
 import {
@@ -25,13 +25,14 @@ import {
 } from "./relationTree";
 
 export interface OntologyViewerProps {
-  model: OntologyViewerModel;
+  model: OntologyViewModel;
   rawTtl?: string;
   rawEditable?: boolean;
   rawValue?: string;
   rawPanelHeight?: string | number;
   title?: string;
   sourceLabel?: string;
+  warnings?: readonly string[];
   compact?: boolean;
   highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
   highlightedEntityTitle?: string;
@@ -64,6 +65,7 @@ export default function OntologyViewer({
   rawPanelHeight,
   title,
   sourceLabel,
+  warnings: graphWarnings,
   compact = false,
   highlightedEntityIris,
   highlightedEntityTitle,
@@ -148,10 +150,11 @@ export default function OntologyViewer({
   const resolvedTitle = title || t("ontologyViewer.title");
   const resolvedSourceLabel =
     sourceLabel ||
-    t("ontologyViewer.source", {
+    (model.source ? t("ontologyViewer.source", {
       branch: model.source.branch,
       version: model.source.version,
-    });
+    }) : resolvedTitle);
+  const warnings = graphWarnings ?? model.source?.warnings ?? [];
   const resolvedRawPanelHeight = rawPanelHeight ?? (compact ? 420 : 560);
   const hasHighlightedEntities = (nextEntityType: OntologyViewerPane): boolean =>
     nextEntityType !== "relations" &&
@@ -200,13 +203,13 @@ export default function OntologyViewer({
         </div>
       </div>
 
-      {model.source.warnings.length > 0 ? (
+      {warnings.length > 0 ? (
         <details className="app-status app-status-warning rounded p-3 text-sm">
           <summary className="cursor-pointer font-medium">
-            {t("ontologyViewer.warnings")} ({model.source.warnings.length})
+            {t("ontologyViewer.warnings")} ({warnings.length})
           </summary>
           <ul className="mt-2 list-disc pl-5">
-            {model.source.warnings.map((warning) => (
+            {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>

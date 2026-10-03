@@ -14,6 +14,7 @@ import { opposite, restoredPane, storedPane } from "./navigation";
 import type { Selection, Side, WorkspaceSearch } from "./navigation";
 import { usePreferences } from "./usePreferences";
 import { setUiLanguage } from "../i18n";
+import type { ArtifactRef, ExtractionRelease, ReleasePreparation } from "../publication/types";
 
 const DocumentPane = lazy(() => import("../documents/DocumentPane"));
 const OntologyPane = lazy(() => import("./OntologyPane"));
@@ -34,6 +35,17 @@ export default function Workspace() {
   const [history, setHistory] = useState<Record<Side, Selection[]>>({ left: [], right: [] });
   const [newThread, setNewThread] = useState<string[] | null>(null);
   const [profile, setProfile] = useState(false);
+  const [selectedAuthority, setSelectedAuthority] = useState<{
+    ownerId: string; projectId: string; branch: string; reference: ArtifactRef; release?: ExtractionRelease;
+  }>();
+  const authority = selectedAuthority?.ownerId === account?.id && selectedAuthority?.projectId === projectId
+    && selectedAuthority?.branch === branch ? selectedAuthority : undefined;
+  function selectCandidate(candidate: ReleasePreparation) {
+    if (account) setSelectedAuthority({ ownerId: account.id, projectId, branch, reference: candidate.result_reference });
+  }
+  function selectRelease(release: ExtractionRelease) {
+    if (account) setSelectedAuthority({ ownerId: account.id, projectId, branch, reference: release.result_reference, release });
+  }
   const project = useQuery({ queryKey: ["project-settings", account?.id, projectId],
     queryFn: async ({ signal }) => requireData(await api.GET("/api/projects/{project_id}/settings", {
       params: { path: { project_id: projectId } }, signal,
@@ -120,10 +132,14 @@ export default function Workspace() {
         {selection.view === "pipeline" && <PipelinePane threadId={threadId}
           recipeId={target?.view === "pipeline" ? target.recipe_id || undefined : undefined}
           runId={target?.view === "pipeline" ? target.run_id ?? undefined : undefined}
-          onRunChange={runId => pipeline(side, threadId ?? "", runId)} branch={branch} onOpenReference={ref => reference(side, ref)} />}
+          onRunChange={runId => pipeline(side, threadId ?? "", runId)} branch={branch} corpusId={corpusId} vocabulary={vocabulary}
+          modelAuthority={authority?.reference} release={authority?.release}
+          onOpenThread={id => update({ ...search, thread: id, left, right, [side]: { view: "pipeline", target: { view: "pipeline", thread_id: id, recipe_id: "" } } })}
+          onOpenReference={ref => reference(side, ref)} />}
         {selection.view === "thread" && (threadId || selection.artifact ? <ThreadChat threadId={threadId ?? ""}
           resultReference={selection.artifact ?? (target?.view === "thread" ? target.result_reference ?? undefined : undefined)} onOpenReference={ref => reference(side, ref)}
           onOpenPipeline={(id, runId) => pipeline(opposite(side), id, runId)}
+          onCandidateReady={selectCandidate} onReleased={selectRelease}
           onOpenThread={selectThread} /> : <p>Select a thread.</p>)}
       </Suspense></div>
     </section>;
@@ -156,6 +172,7 @@ export default function Workspace() {
       }} /></section>}
     <div className="workspace-body"><ResizableSplitPane left={work}
       right={<ThreadBar projectId={projectId} branch={branch} active={search.thread} onSelect={selectThread} onNew={() => setNewThread([])}
+        onCandidateReady={selectCandidate} onReleased={selectRelease}
         onOpenReference={ref => reference("right", ref)} onOpenPipeline={(id, runId) => pipeline("right", id, runId)} />}
       ariaLabel="Thread bar divider" storageKey={`workspace:${account?.id}:${projectId}:threads`}
       preferredLeftWidth={(1 - (preferences?.thread_bar_fraction ?? (search.thread ? 0.4 : 0.25))) * 100}
