@@ -8,6 +8,7 @@ import { parseWorkspaceSearch } from "./workspace/navigation";
 import Workspace from "./workspace/Workspace";
 import Application from "./workspace/Application";
 import "./workspace/workspace.css";
+import "./i18n";
 
 const root = createRootRoute({ component: Application });
 const index = createRoute({ getParentRoute: () => root, path: "/", validateSearch: parseWorkspaceSearch, component: Workspace });

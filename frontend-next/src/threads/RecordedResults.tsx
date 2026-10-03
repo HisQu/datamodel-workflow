@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
-import type { RecordedRun, Reference } from "./threadTypes";
+import type { RecordedRun, Reference, Thread } from "./threadTypes";
 import ResultView from "./ResultView";
+import SendToDesign from "./SendToDesign";
 
-export function RecordedResults({ recording, ordinal, onOpenReference }: {
+export function RecordedResults({ recording, ordinal, onOpenReference, thread, onSaved, onOpenThread }: {
   recording: RecordedRun; ordinal?: number; onOpenReference: (reference: Reference) => void;
+  thread?: Thread; onSaved?: () => Promise<void>; onOpenThread?: (id: string) => void;
 }) {
   const checkpoints = recording.checkpoints.filter(checkpoint => ordinal === undefined || checkpoint.ordinal === ordinal);
   return <>{checkpoints.map(checkpoint => <article key={`${checkpoint.run_id}-${checkpoint.ordinal}`} className="thread-checkpoint">
@@ -18,6 +20,7 @@ export function RecordedResults({ recording, ordinal, onOpenReference }: {
     </details>}
     {checkpoint.result ? <ResultView result={checkpoint.result} source={recording.prepared.documents.length === 1 ? recording.prepared.documents[0] : undefined} onOpenReference={onOpenReference} /> : <p>No result was produced. {checkpoint.report.issues?.map(issue => issue.message).join(" ")}</p>}
     {checkpoint.turns.length > 0 && <details><summary>Recorded model turns</summary><pre>{JSON.stringify(checkpoint.turns, null, 2)}</pre></details>}
+    {thread && onSaved && <SendToDesign thread={thread} recording={recording} checkpoint={checkpoint} onSaved={onSaved} onOpenThread={onOpenThread} onOpenReference={onOpenReference} />}
   </article>)}</>;
 }
 

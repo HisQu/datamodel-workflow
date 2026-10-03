@@ -33,6 +33,7 @@ function target(value: unknown): PaneTarget | undefined {
     case "document":
       if (typeof row.document_id === "string") return {
         view: "document", document_id: row.document_id,
+        corpus_id: typeof row.corpus_id === "string" ? row.corpus_id : undefined,
         source_revision: typeof row.source_revision === "string" ? row.source_revision : undefined,
       };
       break;
@@ -46,11 +47,21 @@ function target(value: unknown): PaneTarget | undefined {
       if (typeof row.recipe_id === "string") return {
         view: "pipeline", recipe_id: row.recipe_id,
         thread_id: typeof row.thread_id === "string" ? row.thread_id : undefined,
+        run_id: typeof row.run_id === "string" ? row.run_id : undefined,
       };
       break;
     case "thread":
-      if (typeof row.thread_id === "string") return { view: "thread", thread_id: row.thread_id };
+      if (typeof row.thread_id === "string" || artifactReference(row.result_reference)) return {
+        view: "thread", thread_id: typeof row.thread_id === "string" ? row.thread_id : undefined,
+        result_reference: artifactReference(row.result_reference),
+      };
   }
+}
+
+function artifactReference(value: unknown): Schema["ArtifactRef"] | undefined {
+  const row = record(value);
+  const fields = ["sha256", "kind", "producer_id"] satisfies (keyof Schema["ArtifactRef"])[];
+  return row && fields.every(key => typeof row[key] === "string") ? row as Schema["ArtifactRef"] : undefined;
 }
 
 function selection(value: unknown): Selection | undefined {
@@ -60,16 +71,18 @@ function selection(value: unknown): Selection | undefined {
   // Exact source and artifact references are supplied by the API, never inferred
   // from a document's displayed label or a release's manifest identifier.
   const document = record(row.document);
-  const reference = document && ["project_id", "corpus_id", "document_id", "revision", "text_sha256"]
-    .every(key => typeof document[key] === "string") ? document as Schema["DocumentRef"] : undefined;
-  const artifact = record(row.artifact);
-  const artifactFields = ["sha256", "kind", "producer_id"] satisfies (keyof Schema["ArtifactRef"])[];
-  const output = artifact && artifactFields.every(key => typeof artifact[key] === "string")
-    ? artifact as Schema["ArtifactRef"] : undefined;
+  const reference = document && typeof document.corpus_id === "string" && typeof document.document_id === "string"
+    ? {
+      corpus_id: document.corpus_id, document_id: document.document_id,
+      project_id: typeof document.project_id === "string" ? document.project_id : undefined,
+      revision: typeof document.revision === "string" ? document.revision : undefined,
+      text_sha256: typeof document.text_sha256 === "string" ? document.text_sha256 : undefined,
+    } : undefined;
+  const output = artifactReference(row.artifact);
   return {
     view: row.view as NonNullable<Pane["view"]>, pinned: row.pinned === true,
     target: selected?.view === row.view ? selected : undefined,
-    document: reference, artifact: output,
+    document: reference, artifact: output ?? (selected?.view === "thread" ? selected.result_reference ?? undefined : undefined),
   };
 }
 
@@ -94,7 +107,8 @@ export function storedPane(selected: Selection | null | undefined): Pane | null 
 }
 
 export function restoredPane(pane: Pane | null | undefined): Selection | undefined {
-  return pane ? { view: pane.view ?? "document", target: pane.pin ?? undefined, pinned: !!pane.pin } : undefined;
+  return pane ? { view: pane.view ?? "document", target: pane.pin ?? undefined, pinned: !!pane.pin,
+    artifact: pane.pin?.view === "thread" ? pane.pin.result_reference ?? undefined : undefined } : undefined;
 }
 
 export function moveThread(order: readonly string[], id: string, before: string): string[] {

@@ -7,6 +7,8 @@ interface ResizableSplitPaneProps {
   ariaLabel: string;
   storageKey: string;
   defaultLeftWidth?: number;
+  preferredLeftWidth?: number;
+  onWidthCommit?: (percentage: number) => void;
   minLeftWidth?: number;
   maxLeftWidth?: number;
   minLeftPaneSize?: string;
@@ -48,6 +50,8 @@ export default function ResizableSplitPane({
   ariaLabel,
   storageKey,
   defaultLeftWidth = DEFAULT_LEFT_WIDTH,
+  preferredLeftWidth,
+  onWidthCommit,
   minLeftWidth = DEFAULT_MIN_LEFT_WIDTH,
   maxLeftWidth = DEFAULT_MAX_LEFT_WIDTH,
   minLeftPaneSize = "220px",
@@ -58,21 +62,27 @@ export default function ResizableSplitPane({
 }: ResizableSplitPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState(() =>
-    readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth)
+    preferredLeftWidth ?? readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth)
   );
+  const widthRef = useRef(leftWidth);
   const [isResizing, setIsResizing] = useState(false);
 
   useEffect(() => {
-    setLeftWidth(readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth));
-  }, [defaultLeftWidth, maxLeftWidth, minLeftWidth, storageKey]);
+    const width = preferredLeftWidth === undefined
+      ? readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth)
+      : clamp(preferredLeftWidth, minLeftWidth, maxLeftWidth);
+    widthRef.current = width;
+    setLeftWidth(width);
+  }, [defaultLeftWidth, maxLeftWidth, minLeftWidth, storageKey, preferredLeftWidth]);
 
   useEffect(() => {
+    if (preferredLeftWidth !== undefined) return;
     try {
       window.localStorage.setItem(storageKey, String(leftWidth));
     } catch {
       // Local storage is a convenience only.
     }
-  }, [leftWidth, storageKey]);
+  }, [leftWidth, storageKey, preferredLeftWidth]);
 
   useEffect(() => {
     if (!isResizing) {
@@ -92,9 +102,10 @@ export default function ResizableSplitPane({
 
       const rect = container.getBoundingClientRect();
       const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setLeftWidth(clamp(nextWidth, minLeftWidth, maxLeftWidth));
+      widthRef.current = clamp(nextWidth, minLeftWidth, maxLeftWidth);
+      setLeftWidth(widthRef.current);
     };
-    const handlePointerUp = () => setIsResizing(false);
+    const handlePointerUp = () => { setIsResizing(false); onWidthCommit?.(widthRef.current); };
 
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
@@ -104,22 +115,20 @@ export default function ResizableSplitPane({
       document.body.style.cursor = previousCursor;
       document.body.style.userSelect = previousUserSelect;
     };
-  }, [isResizing, maxLeftWidth, minLeftWidth]);
+  }, [isResizing, maxLeftWidth, minLeftWidth, onWidthCommit]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    let next: number;
     if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setLeftWidth((previous) => clamp(previous - keyboardStep, minLeftWidth, maxLeftWidth));
+      next = clamp(leftWidth - keyboardStep, minLeftWidth, maxLeftWidth);
     } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setLeftWidth((previous) => clamp(previous + keyboardStep, minLeftWidth, maxLeftWidth));
+      next = clamp(leftWidth + keyboardStep, minLeftWidth, maxLeftWidth);
     } else if (event.key === "Home") {
-      event.preventDefault();
-      setLeftWidth(minLeftWidth);
+      next = minLeftWidth;
     } else if (event.key === "End") {
-      event.preventDefault();
-      setLeftWidth(maxLeftWidth);
-    }
+      next = maxLeftWidth;
+    } else return;
+    event.preventDefault(); widthRef.current = next; setLeftWidth(next); onWidthCommit?.(next);
   };
 
   return (

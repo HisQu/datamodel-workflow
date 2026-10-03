@@ -1,7 +1,8 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
+import { runKeys } from "../api/queryKeys";
 import { useAuth } from "../auth";
 import { useTheme } from "../theme/useTheme";
 import { APP_THEMES, isAppTheme } from "../theme/themeTypes";
@@ -12,6 +13,7 @@ import ThreadBar, { type OpenReference } from "./ThreadBar";
 import { opposite, restoredPane, storedPane } from "./navigation";
 import type { Selection, Side, WorkspaceSearch } from "./navigation";
 import { usePreferences } from "./usePreferences";
+import { setUiLanguage } from "../i18n";
 
 const DocumentPane = lazy(() => import("../documents/DocumentPane"));
 const OntologyPane = lazy(() => import("./OntologyPane"));
@@ -27,18 +29,24 @@ export default function Workspace() {
   const projectId = import.meta.env.VITE_PROJECT_ID ?? "main";
   const branch = search.branch ?? "main";
   const language = search.language ?? "en";
+  useEffect(() => { void setUiLanguage(language); }, [language]);
   const { current: saved, save } = usePreferences(projectId);
   const [history, setHistory] = useState<Record<Side, Selection[]>>({ left: [], right: [] });
-  const [newThread, setNewThread] = useState(false);
+  const [newThread, setNewThread] = useState<string[] | null>(null);
   const [profile, setProfile] = useState(false);
   const project = useQuery({ queryKey: ["project-settings", account?.id, projectId],
     queryFn: async ({ signal }) => requireData(await api.GET("/api/projects/{project_id}/settings", {
       params: { path: { project_id: projectId } }, signal,
     })) });
-  const active = useQuery({ queryKey: ["thread-chat", account?.id, search.thread, "status"], enabled: !!search.thread,
+  const active = useQuery({ queryKey: runKeys.status(account?.id, search.thread), enabled: !!search.thread,
     queryFn: async ({ signal }) => requireData(await api.GET("/api/runs/{thread_id}", {
       params: { path: { thread_id: search.thread! } }, signal,
     })), refetchInterval: query => ["queued", "running"].includes(query.state.data?.status ?? "") ? 2000 : false });
+  const recording = useQuery({ queryKey: runKeys.recording(account?.id, search.thread, active.data?.prepared?.run_id, active.data?.revision),
+    enabled: !!search.thread && !!active.data?.prepared,
+    queryFn: async ({ signal }) => requireData(await api.GET("/api/runs/{thread_id}/recording", {
+      params: { path: { thread_id: search.thread! }, query: { run_id: active.data?.prepared?.run_id } }, signal,
+    })) });
   const presentation = project.data?.config.corpus_presentation;
   const vocabulary = presentation?.locales?.[language] ?? presentation?.locales?.[presentation.default_locale ?? "en"];
   const corpusId = project.data?.config.corpus_id;
@@ -46,8 +54,6 @@ export default function Workspace() {
   const left = search.left !== undefined ? search.left : restoredPane(preferences?.left) ?? { view: "document" as const };
   const right = search.right !== undefined ? search.right : restoredPane(preferences?.right);
   const panes = { left, right };
-  const selectedDocumentIds = [...new Set([left, right].flatMap(pane => pane?.view === "document" && pane.target?.view === "document"
-    ? [pane.target.document_id] : []))];
   function update(next: WorkspaceSearch) { void navigate({ search: next }); }
   function change(side: Side, next: Selection | null, remember = true) {
     const previous = panes[side];
@@ -65,17 +71,26 @@ export default function Workspace() {
   }
   function reference(side: Side, ref: OpenReference) {
     if ("document_id" in ref) change(opposite(side), { view: "document", document: ref,
-      target: { view: "document", document_id: ref.document_id, source_revision: ref.revision } });
-    else if (ref.origin) change(opposite(side), { view: "thread", artifact: ref,
-      target: { view: "thread", thread_id: ref.origin.thread_id } });
+      target: { view: "document", corpus_id: ref.corpus_id, document_id: ref.document_id, source_revision: ref.revision } });
+    else change(opposite(side), { view: "thread", artifact: ref,
+      target: { view: "thread", thread_id: ref.origin?.thread_id, result_reference: ref } });
+  }
+  function pipeline(side: Side, threadId: string, runId?: string) {
+    change(side, { view: "pipeline", target: { view: "pipeline", thread_id: threadId, recipe_id: "", run_id: runId } });
   }
   function pane(side: Side, selection: Selection) {
     const target = selection.target;
     const threadId = target?.view === "thread" || target?.view === "pipeline" ? target.thread_id ?? search.thread : search.thread;
-    const document = selection.document ?? (target?.view === "document" && corpusId
-      ? { corpus_id: corpusId, document_id: target.document_id, revision: target.source_revision ?? undefined }
+    const document = selection.document ?? (target?.view === "document" && (target.corpus_id || corpusId)
+      ? { corpus_id: target.corpus_id ?? corpusId!, document_id: target.document_id, revision: target.source_revision ?? undefined }
       : active.data?.documents?.[0]);
     const title = selection.view === "document" ? vocabulary?.document_singular ?? "Document" : viewNames[selection.view];
+    const closure = target?.view === "ontology" ? target.release_sha256 ?? undefined : recording.data?.prepared.snapshot.closure_sha256;
+    const effectiveTarget = target ?? (selection.view === "document" && document
+      ? { view: "document" as const, corpus_id: document.corpus_id, document_id: document.document_id, source_revision: document.revision }
+      : selection.view === "ontology" ? { view: "ontology" as const, release_sha256: closure, branch }
+        : selection.view === "pipeline" && threadId ? { view: "pipeline" as const, thread_id: threadId, recipe_id: active.data?.recipe_id ?? "", run_id: active.data?.prepared?.run_id }
+          : selection.view === "thread" && threadId ? { view: "thread" as const, thread_id: threadId } : undefined);
     return <section className="workspace-pane" aria-label={`${side} workspace`}>
       <header className="pane-header"><nav aria-label={`${side} view tabs`}>
         {Object.entries(viewNames).map(([view, name]) => <button key={view} aria-selected={selection.view === view} role="tab"
@@ -85,33 +100,37 @@ export default function Workspace() {
           const previous = history[side].at(-1); if (!previous) return;
           setHistory(current => ({ ...current, [side]: current[side].slice(0, -1) })); change(side, previous, false);
         }}>←</button>
-        <button aria-label={`${side} pin`} aria-pressed={!!selection.pinned} disabled={!target}
-          onClick={() => change(side, { ...selection, pinned: !selection.pinned })}>{selection.pinned ? "Pinned" : "Follow thread"}</button>
+        <button aria-label={`${side} pin`} aria-pressed={!!selection.pinned} disabled={!effectiveTarget}
+          onClick={() => change(side, selection.pinned ? { view: selection.view } : { ...selection, target: effectiveTarget, pinned: true })}>{selection.pinned ? "Pinned" : "Follow thread"}</button>
         <button aria-label={`Close ${side} pane`} disabled={!panes[opposite(side)]} onClick={() => change(side, null)}>×</button>
       </div></header>
       <div className="pane-content"><Suspense fallback={<p>Loading {title.toLowerCase()}…</p>}>
         {selection.view === "document" && (document ? <>
-          <button className="app-button" onClick={() => setNewThread(true)}>Start with a pipeline</button>
+          <button className="app-button" onClick={() => setNewThread([document.document_id])}>Start with a pipeline</button>
           <DocumentPane reference={document} branch={branch} vocabulary={vocabulary}
             onOpenReference={ref => reference(side, ref)} onOpenResult={ref => reference(side, ref)} />
         </> : <DocumentSelection corpusId={corpusId} vocabulary={vocabulary} onSelect={ref => change(side, {
-          view: "document", target: { view: "document", document_id: ref.document_id, source_revision: ref.revision ?? undefined },
+          view: "document", target: { view: "document", corpus_id: ref.corpus_id, document_id: ref.document_id, source_revision: ref.revision ?? undefined },
           document: ref,
         })} />)}
         {selection.view === "ontology" && <OntologyPane projectId={projectId}
-          closure={target?.view === "ontology" ? target.release_sha256 ?? undefined : undefined}
+          closure={closure}
           term={target?.view === "ontology" ? target.term_iri ?? undefined : undefined}
-          onTerm={iri => change(side, { ...selection, target: { view: "ontology", term_iri: iri } })} />}
+          onTerm={iri => change(side, { ...selection, target: { ...(target?.view === "ontology" ? target : {}), view: "ontology", term_iri: iri } })} />}
         {selection.view === "pipeline" && <PipelinePane threadId={threadId}
-          recipeId={target?.view === "pipeline" ? target.recipe_id : undefined} branch={branch} onOpenReference={ref => reference(side, ref)} />}
-        {selection.view === "thread" && (threadId ? <ThreadChat threadId={threadId} onOpenReference={ref => reference(side, ref)}
-          onOpenPipeline={id => change(opposite(side), { view: "pipeline", target: { view: "pipeline", thread_id: id, recipe_id: active.data?.recipe_id ?? "" } })}
+          recipeId={target?.view === "pipeline" ? target.recipe_id || undefined : undefined}
+          runId={target?.view === "pipeline" ? target.run_id ?? undefined : undefined}
+          onRunChange={runId => pipeline(side, threadId ?? "", runId)} branch={branch} onOpenReference={ref => reference(side, ref)} />}
+        {selection.view === "thread" && (threadId || selection.artifact ? <ThreadChat threadId={threadId ?? ""}
+          resultReference={selection.artifact ?? (target?.view === "thread" ? target.result_reference ?? undefined : undefined)} onOpenReference={ref => reference(side, ref)}
+          onOpenPipeline={(id, runId) => pipeline(opposite(side), id, runId)}
           onOpenThread={selectThread} /> : <p>Select a thread.</p>)}
       </Suspense></div>
     </section>;
   }
   const work = left && right ? <ResizableSplitPane left={pane("left", left)} right={pane("right", right)} ariaLabel="Workspace divider"
-    storageKey={`workspace:${account?.id}:${projectId}:panes`} defaultLeftWidth={(preferences?.left_fraction ?? 0.5) * 100} className="pane-split" />
+    storageKey={`workspace:${account?.id}:${projectId}:panes`} preferredLeftWidth={(preferences?.left_fraction ?? 0.5) * 100}
+    onWidthCommit={width => { if (preferences && !save.isPending) save.mutate({ ...preferences, left_fraction: width / 100 }); }} className="pane-split" />
     : left ? pane("left", left) : right ? pane("right", right) : pane("left", { view: "document" });
   return <main className="workspace app-shell">
     <header className="global-bar"><strong>Datamodel Workflow</strong>
@@ -131,14 +150,16 @@ export default function Workspace() {
       <button className="app-button" onClick={() => void logout().then(() => update({}))}>Log out</button></section>}
     {(project.error || saved.error || save.error) && <p role="alert">{(project.error ?? saved.error ?? save.error)?.message}</p>}
     {newThread && <section className="new-thread app-card"><header><h2>Start with a pipeline</h2>
-      <button aria-label="Close new thread" onClick={() => setNewThread(false)}>×</button></header>
-      <ThreadIntentForm branch={branch} documentIds={selectedDocumentIds} onCreated={id => {
-        setNewThread(false); update({ ...search, thread: id, left, right: { view: "pipeline" } });
+      <button aria-label="Close new thread" onClick={() => setNewThread(null)}>×</button></header>
+      <ThreadIntentForm branch={branch} documentIds={newThread} corpusId={corpusId} vocabulary={vocabulary} onCreated={id => {
+        setNewThread(null); update({ ...search, thread: id, left, right: { view: "pipeline" } });
       }} /></section>}
     <div className="workspace-body"><ResizableSplitPane left={work}
-      right={<ThreadBar projectId={projectId} branch={branch} active={search.thread} onSelect={selectThread} onNew={() => setNewThread(true)}
-        onOpenReference={ref => reference("right", ref)} onOpenPipeline={id => change("right", { view: "pipeline", target: { view: "pipeline", recipe_id: active.data?.recipe_id ?? "", thread_id: id } })} />}
-      ariaLabel="Thread bar divider" storageKey={`workspace:${account?.id}:${projectId}:threads`} defaultLeftWidth={search.thread ? 60 : 76}
+      right={<ThreadBar projectId={projectId} branch={branch} active={search.thread} onSelect={selectThread} onNew={() => setNewThread([])}
+        onOpenReference={ref => reference("right", ref)} onOpenPipeline={(id, runId) => pipeline("right", id, runId)} />}
+      ariaLabel="Thread bar divider" storageKey={`workspace:${account?.id}:${projectId}:threads`}
+      preferredLeftWidth={(1 - (preferences?.thread_bar_fraction ?? (search.thread ? 0.4 : 0.25))) * 100}
+      onWidthCommit={width => { if (preferences && !save.isPending) save.mutate({ ...preferences, thread_bar_fraction: 1 - width / 100 }); }}
       minLeftWidth={15} maxLeftWidth={85} className="workspace-split" />
     </div>
   </main>;

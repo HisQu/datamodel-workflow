@@ -10,6 +10,7 @@ import ThreadRunControls from "./ThreadRunControls";
 import HistoricalRecording, { RecordedResults } from "./RecordedResults";
 import ReferenceChip from "./ReferenceChip";
 import "./threadChat.css";
+import ExactResultView from "./ExactResultView";
 
 function HistoryItem({ item, ownerId, accountId, onOpenReference }: {
   item: ThreadItem; ownerId: string; accountId: string; onOpenReference: (reference: Reference) => void;
@@ -31,10 +32,20 @@ function HistoryItem({ item, ownerId, accountId, onOpenReference }: {
   </article>;
 }
 
-export default function ThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread }: {
+export interface ThreadChatProps {
   threadId: string; onOpenReference: (reference: ArtifactRef | DocumentRef) => void;
-  onOpenPipeline: (threadId: string) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
-}) {
+  onOpenPipeline: (threadId: string, runId?: string) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
+  resultReference?: ArtifactRef;
+}
+
+export default function ThreadChat(props: ThreadChatProps) {
+  const { account } = useAuth();
+  if (!account) return <p>Sign in to view this thread.</p>;
+  if (props.resultReference) return <ExactResultView key={JSON.stringify(props.resultReference)} reference={props.resultReference} accountId={account.id} onOpenReference={props.onOpenReference} onOpenPipeline={props.onOpenPipeline} />;
+  return <LiveThreadChat {...props} />;
+}
+
+function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread }: ThreadChatProps) {
   const { account } = useAuth();
   const state = useThreadChat(threadId, account?.id);
   if (!account) return <p>Sign in to view this thread.</p>;
@@ -63,12 +74,12 @@ export default function ThreadChat({ threadId, onOpenReference, onOpenPipeline, 
       {state.events.error && <p role="alert">{state.events.error.message}</p>}
       {state.events.hasNextPage && <AppButton disabled={state.events.isFetchingNextPage} onClick={() => void state.events.fetchNextPage()}>Load more recorded events</AppButton>}
     </section>
-    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} /></section>}
+    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
     {pending && step && <PendingHumanInput key={`${thread.prepared?.run_id}-${pending.id}`} thread={thread} node={pending} step={step} accountId={account.id} target={target} source={targetSource}
       onRefresh={state.refresh} onSaved={async () => { await state.refresh(); onDecision?.(); }} />}
     {thread.status === "paused" && !pending && <p>{state.nodes.data?.reason ?? "This run is paused. Open the pipeline for its recorded state."}</p>}
     {[state.nodes.error, state.recording.error, state.steps.error].filter(Boolean).map((error, index) => <p role="alert" key={index}>{error?.message}</p>)}
-    <ThreadRunControls key={`run-${threadId}`} thread={thread} recording={state.recording.data} nodes={state.nodes.data} onSaved={state.refresh} />
+    <ThreadRunControls key={`run-${threadId}`} thread={thread} nodes={state.nodes.data} onSaved={state.refresh} onOpenPipeline={onOpenPipeline} />
     <ThreadContinuation key={`continue-${threadId}`} thread={thread} accountId={account.id} onSaved={state.refresh} onOpenReference={onOpenReference} onOpenThread={onOpenThread} />
   </section>;
 }
