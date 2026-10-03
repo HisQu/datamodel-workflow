@@ -22,7 +22,7 @@ from datamodel_workflow.core.completion import (
     RetainedSessionContext,
     SessionState,
 )
-from .provider import CompletionPort, ProviderRateLimited
+from .provider import CompletionPort, ProviderRateLimited, ProviderSessionExpired
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.core.reports import Issue, StageReport
@@ -261,6 +261,7 @@ class _StageProgress[Output]:
     messages: tuple[Message, ...]
     session_context: RetainedSessionContext | None = None
     session: SessionState | None = None
+    session_replayed: bool = False
     turns: list[GenerationTurn] = field(default_factory=list)
     usage_by_call: list[Usage] = field(default_factory=list)
     calls: list[CallRecord] = field(default_factory=list)
@@ -378,12 +379,54 @@ async def _complete_round[Output](
             "provider rate limit interrupted this stage after a response",
         )
         return None
+    except ProviderSessionExpired:
+        # The rejected cursor still consumed a bounded invocation/reservation.
+        progress.provider_calls += 1
+        raise
     progress.provider_calls += 1
     progress.usage_by_call.append(response.usage)
     progress.calls.append(CallRecord.observed(request, response))
     progress.session = response.session
     progress.record_message(response.message)
     return response
+
+
+async def _complete_with_session_replay[Output](
+    prepared: StageCall,
+    progress: _StageProgress[Output],
+    definitions: tuple[ToolDefinition, ...],
+    service: CompletionPort,
+    tools: ToolRuntime | None,
+    run_budget: RunBudget | None,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None,
+) -> CompletionResponse | None:
+    """Recover conversation state once, through the same bounded call path."""
+    try:
+        return await _complete_round(
+            prepared,
+            progress,
+            definitions,
+            service,
+            tools,
+            run_budget,
+            before_sensitive_use,
+        )
+    except ProviderSessionExpired:
+        if progress.session is None or progress.session_replayed:
+            raise
+        progress.session = None
+        progress.session_replayed = True
+    if progress.provider_calls >= prepared.run_limits.max_provider_calls_per_stage:
+        return None
+    return await _complete_round(
+        prepared,
+        progress,
+        definitions,
+        service,
+        tools,
+        run_budget,
+        before_sensitive_use,
+    )
 
 
 async def _tool_round[Output](
@@ -524,7 +567,7 @@ async def run_stage[Output](
     max_provider_calls = prepared.run_limits.max_provider_calls_per_stage
     try:
         while progress.provider_calls < max_provider_calls:
-            response = await _complete_round(
+            response = await _complete_with_session_replay(
                 prepared,
                 progress,
                 definitions,

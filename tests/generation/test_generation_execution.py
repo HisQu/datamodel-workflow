@@ -9,7 +9,6 @@ from datamodel_workflow.runtime.provider import (
 
 import json
 import asyncio
-from dataclasses import dataclass, field
 
 from datamodel_workflow.runtime.provider import estimated_request_tokens
 import pytest
@@ -26,7 +25,6 @@ from gta.completion import (
 from gta.completion.errors import RateLimitedError
 
 from datamodel_workflow.core.completion import Message, ToolCall, SessionState
-from datamodel_workflow.core.reports import Issue, StageReport
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.limits import RunLimits
 from datamodel_workflow.generation.execution import (
@@ -41,52 +39,8 @@ from datamodel_workflow.generation.request_tools import (
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from tests.support.prompts import FINISH_MESSAGES
+from tests.support.generation_execution import Prepared, evaluate, feedback
 from tests.support.knowledge import EX, request_tool_context
-
-
-@dataclass(frozen=True)
-class Prepared:
-    selection: CompletionSelection = field(
-        default_factory=lambda: CompletionSelection(provider="test", model="test"),
-    )
-    messages: tuple[Message, ...] = (
-        Message(role="user", content="Explain the petition"),
-    )
-    feedback_limit: int = 1
-    max_provider_calls_per_stage: int = 12
-    max_output_tokens: int | None = None
-    estimated_output_tokens: int = 1
-    request_token_budget: int | None = None
-    temperature: float | None = None
-
-    @property
-    def run_limits(self) -> RunLimits:
-        return RunLimits(
-            feedback_limit=self.feedback_limit,
-            max_provider_calls_per_stage=self.max_provider_calls_per_stage,
-            max_output_tokens=self.max_output_tokens,
-            estimated_output_tokens=self.estimated_output_tokens,
-            request_token_budget=self.request_token_budget,
-        )
-
-
-async def evaluate(raw: str) -> tuple[str, StageReport]:
-    return raw, StageReport(
-        valid=raw == "final",
-        issues=()
-        if raw == "final"
-        else (
-            Issue(
-                code="invalid",
-                location="draft",
-                message="revise draft",
-            ),
-        ),
-    )
-
-
-def feedback(_issues: tuple[Issue, ...]) -> str:
-    return "Revise the draft"
 
 
 def test_provider_execution_diagnostics_do_not_expose_transport_credentials() -> None:
