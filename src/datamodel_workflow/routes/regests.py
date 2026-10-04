@@ -111,7 +111,6 @@ def create_regests_router(
         known_total: Optional[int] = None,
         regest_type: Optional[str] = None,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_current_user),
     ):
         """Search regests by full-text query and return paginated matches."""
         try:

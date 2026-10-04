@@ -211,7 +211,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
   const isFulltextSearchMode = Boolean(fulltextSearchResults);
   const effectiveListType = isFulltextSearchMode
-    ? fulltextSearchResults?.[0]?.type ?? activeType
+    ? null
     : searchResultType ?? activeType;
   const effectiveRegestaList = useMemo(
     () =>
@@ -225,7 +225,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
     effectiveRegestaList.forEach((regest) => {
-      if (regest.type !== effectiveListType) {
+      if (effectiveListType && regest.type !== effectiveListType) {
         return;
       }
       const originalId = regest.id.split("_")[0];
@@ -236,7 +236,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     });
 
     groups.forEach((versions) => {
-      if (effectiveListType === "ontology") {
+      const groupType = versions[0]?.type ?? activeType;
+      if (groupType === "ontology") {
         versions.sort((left, right) =>
           compareVersionLikeDesc(left.regesta.ontology?.version || "", right.regesta.ontology?.version || "")
         );
@@ -251,7 +252,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     });
 
     return groups;
-  }, [effectiveListType, effectiveRegestaList]);
+  }, [activeType, effectiveListType, effectiveRegestaList]);
 
   const handleSelectPrevious = () => {
     if (!onSelectPreviousRegest || !hasPreviousRegest || navigationBusy) {
@@ -608,7 +609,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           <RegestList
             groupedRegests={groupedRegests}
-            activeType={effectiveListType}
+            activeType={effectiveListType ?? activeType}
             selectedId={selectedId}
             useShortRegestIds={useShortRegestIds}
             expandedRegests={expandedRegests}
