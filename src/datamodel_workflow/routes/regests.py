@@ -108,6 +108,7 @@ def create_regests_router(
         http_request: Request,
         page: int = 1,
         page_size: int = 50,
+        known_total: Optional[int] = None,
         version: Optional[str] = None,
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
@@ -115,33 +116,44 @@ def create_regests_router(
         branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_current_user),
     ):
-        try: 
+        """Search regests by full-text query and return paginated raw matches."""
+        try:
+            logger.info(
+                "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s branch=%s",
+                query,
+                page,
+                page_size,
+                known_total,
+                branch,
+            )
 
-            formated_query = regest_search_parser.parse_regest_search_query(query)
+            parsed_query = regest_search_parser.parse_regest_search_query(query)
+            if page > 1 and known_total is not None and known_total >= 0:
+                total = known_total
+            else:
+                total = await rg_raw.count_regests_by_fulltext(parsed_query)
+            data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
 
-            total = await rg_raw.count_regests_by_fulltext(formated_query)
-            
-            data = await rg_raw.get_regests_by_fulltext(formated_query, page, page_size)
-            
             return {
                 "success": True,
                 "page": page,
                 "page_size": page_size,
                 "total": total,
+                "has_next": page * page_size < total,
                 "results": [
                     {
                         "id": item["id"],
                         "type": "raw",
-                        "score": item.get("score")
+                        "score": item.get("score"),
                     }
                     for item in data
-                ]
+                ],
             }
 
         except HTTPException:
             raise
         except Exception as exc:
-            logger.error("Error fetching regest %s: %s", query, exc)
+            logger.error("Error fetching fulltext regests for query %s: %s", query, exc)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),

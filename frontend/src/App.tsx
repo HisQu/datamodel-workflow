@@ -57,6 +57,7 @@ interface FulltextSearchResponse {
   page: number;
   page_size: number;
   total: number;
+  has_next?: boolean;
   results: FulltextSearchResult[];
 }
 
@@ -115,6 +116,7 @@ const AppInner: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [fulltextSearchResults, setFulltextSearchResults] = useState<IRegestaEntry[] | null>(null);
   const [fulltextSearchPage, setFulltextSearchPage] = useState(1);
+  const [fulltextSearchTotal, setFulltextSearchTotal] = useState(0);
   const [fulltextSearchHasNext, setFulltextSearchHasNext] = useState(false);
   const [fulltextSearchTotalPages, setFulltextSearchTotalPages] = useState(0);
   const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
@@ -190,13 +192,20 @@ const AppInner: React.FC = () => {
           setFulltextSearchLoadingMore(true);
         }
 
-        const url = apiUrl(
+        const baseUrl = apiUrl(
           withBranchQuery(
-            `/api/regests/fulltext/${encodeURIComponent(query)}?page=${page}&page_size=${REGESTS_PAGE_SIZE}`,
+            `/api/regests/fulltext/${encodeURIComponent(query)}`,
             activeBranch
           )
         );
-        const data = await fetchJSON<FulltextSearchResponse>(url);
+        const url = new URL(baseUrl);
+        url.searchParams.set("page", String(page));
+        url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+        if (page > 1 && fulltextSearchTotal > 0) {
+          url.searchParams.set("known_total", String(fulltextSearchTotal));
+        }
+
+        const data = await fetchJSON<FulltextSearchResponse>(url.toString());
         if (requestSeq !== fulltextSearchRequestSeqRef.current) {
           return;
         }
@@ -223,7 +232,10 @@ const AppInner: React.FC = () => {
 
         setFulltextSearchResults(dedupedEntries);
         setFulltextSearchPage(data.page);
-        setFulltextSearchHasNext(data.page * data.page_size < data.total);
+        setFulltextSearchTotal(data.total);
+        setFulltextSearchHasNext(
+          data.has_next ?? data.page * data.page_size < data.total
+        );
         setFulltextSearchTotalPages(Math.ceil(data.total / data.page_size));
       } catch (err) {
         if (requestSeq === fulltextSearchRequestSeqRef.current) {
@@ -239,13 +251,14 @@ const AppInner: React.FC = () => {
         }
       }
     },
-    [activeBranch, fetchJSON, fulltextSearchResults, t]
+    [activeBranch, fetchJSON, fulltextSearchResults, fulltextSearchTotal, t]
   );
 
   const clearFulltextSearch = useCallback(() => {
     fulltextSearchRequestSeqRef.current += 1;
     setFulltextSearchResults(null);
     setFulltextSearchPage(1);
+    setFulltextSearchTotal(0);
     setFulltextSearchHasNext(false);
     setFulltextSearchTotalPages(0);
     setFulltextSearchLoading(false);
