@@ -122,6 +122,7 @@ const AppInner: React.FC = () => {
   const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
   const [fulltextSearchLoadingMore, setFulltextSearchLoadingMore] = useState(false);
   const fulltextSearchRequestSeqRef = useRef(0);
+  const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
 
   const [activeType, setActiveType] = useState<RegestType>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -184,6 +185,9 @@ const AppInner: React.FC = () => {
     async (query: string, page: number = 1, append: boolean = false) => {
       const requestSeq = ++fulltextSearchRequestSeqRef.current;
       const isFirstPage = page === 1 && !append;
+      if (isFirstPage) {
+        fulltextSearchAutoSelectIdRef.current = null;
+      }
 
       try {
         if (isFirstPage) {
@@ -212,7 +216,10 @@ const AppInner: React.FC = () => {
         }
 
         const loadingLabel = t("common.loading");
-        const nextEntries: IRegestaEntry[] = data.results.map((result) => ({
+        const sortedResults = [...data.results].sort(
+          (left, right) => right.score - left.score
+        );
+        const nextEntries: IRegestaEntry[] = sortedResults.map((result) => ({
           id: result.id,
           type: result.type,
           regesta: {
@@ -231,6 +238,9 @@ const AppInner: React.FC = () => {
             entries.findIndex((candidate) => candidate.id === entry.id) === index
         );
 
+        if (isFirstPage) {
+          fulltextSearchAutoSelectIdRef.current = nextEntries[0]?.id ?? null;
+        }
         setFulltextSearchResults(dedupedEntries);
         setFulltextSearchPage(data.page);
         setFulltextSearchTotal(data.total);
@@ -664,7 +674,8 @@ const AppInner: React.FC = () => {
     [activeBranch, fetchJSON]
   );
 
-  const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+  const handleSelectRegesta = useCallback(async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+    fulltextSearchAutoSelectIdRef.current = null;
     // Selecting a different regest should not keep an active workflow dialog from the previous one.
     updateUrlParams({
       dialog: null,
@@ -700,7 +711,24 @@ const AppInner: React.FC = () => {
     }
 
     await loadLatestRegestById(originalId, regestaEntry);
-  };
+  }, [loadLatestRegestById, loadVersionedRegestById, updateUrlParams]);
+
+  useEffect(() => {
+    if (fulltextSearchLoading || fulltextSearchPage !== 1) {
+      return;
+    }
+
+    const pendingId = fulltextSearchAutoSelectIdRef.current;
+    if (!pendingId) {
+      return;
+    }
+
+    const firstResult = fulltextSearchResults?.find((entry) => entry.id === pendingId);
+    fulltextSearchAutoSelectIdRef.current = null;
+    if (firstResult) {
+      void handleSelectRegesta(firstResult);
+    }
+  }, [fulltextSearchLoading, fulltextSearchPage, fulltextSearchResults, handleSelectRegesta]);
 
   const {
     hasPreviousRegest,
