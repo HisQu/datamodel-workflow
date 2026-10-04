@@ -109,21 +109,20 @@ def create_regests_router(
         page: int = 1,
         page_size: int = 50,
         known_total: Optional[int] = None,
-        version: Optional[str] = None,
-        ontology_version: Optional[str] = None,
-        annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_current_user),
     ):
-        """Search regests by full-text query and return paginated raw matches."""
+        """Search regests by full-text query and return paginated matches."""
         try:
+            normalized_regest_type = regest_type.lower() if regest_type else None
             logger.info(
-                "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s branch=%s",
+                "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s regest_type=%s branch=%s",
                 query,
                 page,
                 page_size,
                 known_total,
+                normalized_regest_type,
                 branch,
             )
 
@@ -134,20 +133,72 @@ def create_regests_router(
                 total = await rg_raw.count_regests_by_fulltext(parsed_query)
             data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
 
+            if not data:
+                return {
+                    "success": True,
+                    "page": page,
+                    "page_size": page_size,
+                    "total": total,
+                    "has_next": page * page_size < total,
+                    "results": [],
+                }
+
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            annotation_collection = await get_collection(
+                db_name, branch_context.annotation_collection
+            )
+            ontology_collection = await get_collection(
+                db_name, branch_context.ontology_collection
+            )
+
+            regest_ids = [str(item["id"]) for item in data]
+            annotation_ids = set(
+                str(doc["regest_id"])
+                for doc in await annotation_collection.find(
+                    {"regest_id": {"$in": regest_ids}},
+                    {"regest_id": 1, "_id": 0},
+                ).to_list(length=None)
+            )
+            ontology_ids = set(
+                str(doc["regest_id"])
+                for doc in await ontology_collection.find(
+                    {"regest_id": {"$in": regest_ids}},
+                    {"regest_id": 1, "_id": 0},
+                ).to_list(length=None)
+            )
+
+            results = []
+            for item in data:
+                regest_id = str(item["id"])
+                result_type = "raw"
+                if regest_id in annotation_ids:
+                    result_type = "annotated"
+                elif regest_id in ontology_ids:
+                    result_type = "ontology"
+
+                if normalized_regest_type is not None:
+                    if normalized_regest_type == "annotated" and result_type != "annotated":
+                        continue
+                    if normalized_regest_type == "ontology" and result_type != "ontology":
+                        continue
+                    if normalized_regest_type == "raw" and result_type != "raw":
+                        continue
+
+                results.append(
+                    {
+                        "id": regest_id,
+                        "type": result_type,
+                        "score": item.get("score"),
+                    }
+                )
+
             return {
                 "success": True,
                 "page": page,
                 "page_size": page_size,
                 "total": total,
                 "has_next": page * page_size < total,
-                "results": [
-                    {
-                        "id": item["id"],
-                        "type": "raw",
-                        "score": item.get("score"),
-                    }
-                    for item in data
-                ],
+                "results": results,
             }
 
         except HTTPException:
