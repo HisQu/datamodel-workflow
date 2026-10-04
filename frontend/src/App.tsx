@@ -201,6 +201,7 @@ const AppInner: React.FC = () => {
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+        url.searchParams.set("regest_type", activeType);
         if (page > 1 && fulltextSearchTotal > 0) {
           url.searchParams.set("known_total", String(fulltextSearchTotal));
         }
@@ -251,7 +252,7 @@ const AppInner: React.FC = () => {
         }
       }
     },
-    [activeBranch, fetchJSON, fulltextSearchResults, fulltextSearchTotal, t]
+    [activeBranch, activeType, fetchJSON, fulltextSearchResults, fulltextSearchTotal, t]
   );
 
   const clearFulltextSearch = useCallback(() => {

@@ -169,19 +169,30 @@ def create_regests_router(
             results = []
             for item in data:
                 regest_id = str(item["id"])
-                result_type = "raw"
-                if regest_id in annotation_ids:
-                    result_type = "annotated"
-                elif regest_id in ontology_ids:
-                    result_type = "ontology"
+                has_annotation = regest_id in annotation_ids
+                has_ontology = regest_id in ontology_ids
 
-                if normalized_regest_type is not None:
-                    if normalized_regest_type == "annotated" and result_type != "annotated":
-                        continue
-                    if normalized_regest_type == "ontology" and result_type != "ontology":
-                        continue
-                    if normalized_regest_type == "raw" and result_type != "raw":
-                        continue
+                available_types = {
+                    "ontology": has_ontology,
+                    "annotated": has_annotation,
+                    "raw": not has_ontology and not has_annotation,
+                }
+                result_type = next(
+                    (
+                        candidate
+                        for candidate in (
+                            normalized_regest_type,
+                            "ontology",
+                            "annotated",
+                            "raw",
+                        )
+                        if available_types.get(candidate)
+                    ),
+                    "raw",
+                )
+
+                if normalized_regest_type is not None and result_type != normalized_regest_type:
+                    continue
 
                 results.append(
                     {
