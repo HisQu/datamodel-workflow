@@ -22,6 +22,7 @@ from ..repository import CorpusRepository
 from ....corpus.imports.corpus_import_review import (
     ImportReviewObservation,
     ImportReviewPage,
+    absence_review_is_stale,
     build_generation_preview_sha256,
     build_import_member_review,
     build_import_preview,
@@ -190,12 +191,12 @@ class ImportReviewer:
             if observed != version:
                 raise SourceConflict("corpus changed during generation review", None)
             return sum(
-                (
-                    current[row["document_id"]].document.model_dump()
+                absence_review_is_stale(
+                    row["absence_decision"],
+                    current[row["document_id"]].document
                     if row["document_id"] in current
-                    else None
+                    else None,
                 )
-                != row["absence_decision"]["reviewed_document"]
                 for row in batch
             )
 

@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.text_references import DocumentRef
+from .commands import AbsenceDecisionCommand
 from ..models import SourceRevision, utc_timestamp
 from ..revision_encoding import corpus_identity_sha256
 
@@ -27,6 +29,94 @@ class ImportReviewPage:
     counts: Mapping[str, int]
     rows: tuple[Row, ...]
     next_after: str | None = None
+
+
+@dataclass(frozen=True)
+class AbsenceReviewObservation:
+    """Exact evidence and visibility fenced before recording a missing-row decision."""
+
+    document: DocumentRef | None
+    active_manifest_id: str | None
+    visibility_version: int
+    decided_at: str
+
+
+def absence_decision_identity(
+    import_id: str, command: AbsenceDecisionCommand
+) -> tuple[str, str]:
+    """Bind operation replay to the authored decision and exact reviewed preview."""
+    return (
+        corpus_identity_sha256((import_id, "absence_decision", command.operation_id)),
+        corpus_identity_sha256(
+            (
+                command.document_id,
+                command.action,
+                command.reason,
+                command.expected_preview_sha256,
+            )
+        ),
+    )
+
+
+def absence_review_is_stale(decision: Row | None, document: DocumentRef | None) -> bool:
+    """A prior decision is current only for the complete recorded document identity."""
+    return bool(
+        decision
+        and decision["reviewed_document"]
+        != (document.model_dump() if document else None)
+    )
+
+
+def build_absence_decision_event(
+    manifest: Row,
+    member: Row,
+    command: AbsenceDecisionCommand,
+    observation: AbsenceReviewObservation,
+) -> Row:
+    """Record a first decision or replacement without changing observed source evidence."""
+    prior = member.get("absence_decision")
+    old_action = prior["action"] if prior else None
+    decision = {
+        "document_id": command.document_id,
+        "action": command.action,
+        "actor_id": manifest["owner_id"],
+        "reason": command.reason,
+        "decided_at": observation.decided_at,
+        "operation_id": command.operation_id,
+        "decision_revision": manifest.get("decision_revision", 0) + 1,
+        "reviewed_document": observation.document.model_dump()
+        if observation.document
+        else None,
+    }
+    digest = corpus_identity_sha256((manifest.get("decision_digest"), decision))
+    event_id, fingerprint = absence_decision_identity(manifest["_id"], command)
+    return {
+        "_id": event_id,
+        **{field: manifest[field] for field in ("project_id", "corpus_id", "owner_id")},
+        "generation_id": manifest["_id"],
+        "fingerprint": fingerprint,
+        "decision": decision,
+        "member_revision": member["revision"],
+        "row_locator": member["row_locator"],
+        "prior_digest": manifest.get("decision_digest"),
+        "decision_digest": digest,
+        "preview_sha256": build_generation_preview_sha256(
+            {**manifest, "decision_digest": digest},
+            observation.active_manifest_id,
+            observation.visibility_version,
+        ),
+        "counts": {
+            "unresolved_removal": manifest["unresolved_removals"]
+            - (old_action is None),
+            "kept_absent": manifest.get("kept_absent", 0)
+            + (command.action == "keep")
+            - (old_action == "keep"),
+            "excluded_absent": manifest.get("excluded_absent", 0)
+            + (command.action == "exclude")
+            - (old_action == "exclude"),
+        },
+        "conflict_delta": -int(absence_review_is_stale(prior, observation.document)),
+    }
 
 
 def classify_import_row(
@@ -110,11 +200,8 @@ def build_import_member_review(
     if member.get("unverified_absence"):
         decision = member.get("absence_decision")
         status = _absence_status(decision)
-        if (
-            decision
-            and not observation.activated
-            and (current.document.model_dump() if current else None)
-            != decision["reviewed_document"]
+        if not observation.activated and absence_review_is_stale(
+            decision, current.document if current else None
         ):
             status = "conflict"
         revision = (

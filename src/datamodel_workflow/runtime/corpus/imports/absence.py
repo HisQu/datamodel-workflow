@@ -11,12 +11,15 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from .review import ImportReviewer
 from ....corpus.imports.commands import AbsenceDecisionCommand
 from ....corpus.imports.corpus_import_review import (
+    AbsenceReviewObservation,
+    absence_decision_identity,
+    build_absence_decision_event,
     build_absence_decision_receipt,
     build_generation_preview_sha256,
 )
 from ....corpus.models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
-from ....corpus.revision_encoding import corpus_identity_sha256, corpus_timestamp
+from ....corpus.revision_encoding import corpus_timestamp
 
 Row = dict[str, Any]
 
@@ -61,10 +64,7 @@ class AbsenceDecisions:
                 "absence decisions require a sealed installed-source scan",
                 code="corpus.absence.scan_required",
             )
-        event_id = corpus_identity_sha256((import_id, "absence_decision", operation_id))
-        fingerprint = corpus_identity_sha256(
-            (document_id, action, reason, expected_preview_sha256)
-        )
+        event_id, fingerprint = absence_decision_identity(import_id, decision)
 
         def replay(event: Row) -> Row:
             if (
@@ -88,7 +88,6 @@ class AbsenceDecisions:
             (document_id,),
         )
         reviewed = current.get(document_id)
-        reviewed_document = reviewed.document.model_dump() if reviewed else None
         decided_at = corpus_timestamp().isoformat()
 
         async def commit(session: Any) -> Row:
@@ -116,53 +115,17 @@ class AbsenceDecisions:
             )
             if member is None:
                 raise ResourceNotFound("unverified absent row not found in scan")
-            prior = member.get("absence_decision")
-            old_action = prior["action"] if prior else None
-            revision = fresh.get("decision_revision", 0) + 1
-            decision = {
-                "document_id": document_id,
-                "action": action,
-                "actor_id": owner_id,
-                "reason": reason,
-                "decided_at": decided_at,
-                "operation_id": operation_id,
-                "decision_revision": revision,
-                "reviewed_document": reviewed_document,
-            }
-            digest = corpus_identity_sha256((fresh.get("decision_digest"), decision))
-            counts = {
-                "unresolved_removal": fresh["unresolved_removals"]
-                - (old_action is None),
-                "kept_absent": fresh.get("kept_absent", 0)
-                + (action == "keep")
-                - (old_action == "keep"),
-                "excluded_absent": fresh.get("excluded_absent", 0)
-                + (action == "exclude")
-                - (old_action == "exclude"),
-            }
-            next_preview = build_generation_preview_sha256(
-                {**fresh, "decision_digest": digest},
-                active,
-                reviewed_version,
-            )
-            event = {
-                "_id": event_id,
-                **self.reviewer.identity(scope, owner_id),
-                "generation_id": import_id,
-                "fingerprint": fingerprint,
-                "decision": decision,
-                "member_revision": member["revision"],
-                "row_locator": member["row_locator"],
-                "prior_digest": fresh.get("decision_digest"),
-                "decision_digest": digest,
-                "preview_sha256": next_preview,
-                "counts": counts,
-                "conflict_delta": (
-                    -1
-                    if prior and prior.get("reviewed_document") != reviewed_document
-                    else 0
+            event = build_absence_decision_event(
+                fresh,
+                member,
+                decision,
+                AbsenceReviewObservation(
+                    reviewed.document if reviewed else None,
+                    active,
+                    reviewed_version,
+                    decided_at,
                 ),
-            }
+            )
             await self._write(fresh, member, event, session)
             return build_absence_decision_receipt(event)
 

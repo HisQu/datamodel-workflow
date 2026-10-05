@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
+from datamodel_workflow.corpus.imports.corpus_import_review import (
+    absence_review_is_stale,
+)
+from datamodel_workflow.core.text_references import DocumentRef, document_reference
 
 import asyncio
 
@@ -14,6 +18,32 @@ from tests.support.corpus_imports import installed_scan_fixture
 
 pytest_plugins = ("tests.support.mongo",)
 EDITOR = {"x-owner": "alice", "x-level": "1"}
+DOCUMENT = document_reference(
+    project_id="fictional-project",
+    corpus_id="fictional-corpus",
+    document_id="missing-document",
+    revision="same-revision",
+    text="Fictional source evidence",
+)
+
+
+@pytest.mark.parametrize(
+    ("reviewed", "current", "stale"),
+    [
+        (None, None, False),
+        (DOCUMENT, DOCUMENT, False),
+        (DOCUMENT, None, True),
+        (None, DOCUMENT, True),
+        (DOCUMENT, DOCUMENT.model_copy(update={"text_sha256": "0" * 64}), True),
+        (DOCUMENT, DOCUMENT.model_copy(update={"corpus_id": "another-corpus"}), True),
+    ],
+)
+def test_absence_review_binds_the_complete_document_reference(
+    reviewed: DocumentRef | None, current: DocumentRef | None, stale: bool
+) -> None:
+    decision = {"reviewed_document": reviewed.model_dump() if reviewed else None}
+    assert absence_review_is_stale(decision, current) is stale
+    assert not absence_review_is_stale(None, current)
 
 
 @pytest.mark.integration
