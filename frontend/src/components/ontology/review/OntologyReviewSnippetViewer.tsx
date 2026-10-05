@@ -137,10 +137,6 @@ export default function OntologyReviewSnippetViewer({
           rawValue={rawTtl}
           rawPanelHeight={editingTbox ? "45vh" : 420}
           title={t("ontologyViewer.title")}
-          sourceLabel={t("ontologyReview.merge.summary", {
-            count: data.review_entity_count,
-            version: data.target_ontology_version,
-          })}
           compact={true}
           highlightedEntityIris={unresolvedIris}
           highlightedEntityTitle={t("ontologyReview.merge.openDecisionWarning")}

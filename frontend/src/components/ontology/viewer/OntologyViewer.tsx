@@ -151,12 +151,6 @@ export default function OntologyViewer({
     onSelectEntity(iri, relatedEntityType);
   };
   const resolvedTitle = title || t("ontologyViewer.title");
-  const resolvedSourceLabel =
-    sourceLabel ||
-    t("ontologyViewer.source", {
-      branch: model.source.branch,
-      version: model.source.version,
-    });
   const resolvedRawPanelHeight = rawPanelHeight ?? (compact ? 420 : 560);
   const hasHighlightedEntities = (nextEntityType: OntologyViewerPane): boolean =>
     nextEntityType !== "relations" &&
@@ -177,9 +171,6 @@ export default function OntologyViewer({
             >
               {resolvedTitle}
             </h2>
-            <p className={classNames("app-text-muted mt-1", compact ? "text-xs" : "text-sm")}>
-              {resolvedSourceLabel}
-            </p>
           </div>
         ) : null}
         {leadingControl}

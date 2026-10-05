@@ -2,7 +2,7 @@ import {
   ArrowRightEndOnRectangleIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import {
   OntologyMergeConflict,
   OntologyMergeDecisionState,
@@ -103,8 +103,17 @@ export default function OntologyReviewPanel({
   onPrepareMerge,
 }: OntologyReviewPanelProps) {
   const decisionCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const lastJumpedSourceIri = useRef<string | null>(null);
+  const [ontologyWidth, setOntologyWidth] = useState(50);
   const contextFallbackReport = getContextFallbackReport(data);
+
+  const resizePanels = (clientX: number) => {
+    const bounds = splitContainerRef.current?.getBoundingClientRect();
+    if (!bounds || bounds.width <= 0) return;
+    const nextWidth = ((clientX - bounds.left) / bounds.width) * 100;
+    setOntologyWidth(Math.min(75, Math.max(25, nextWidth)));
+  };
 
   const jumpToNextUnresolved = () => {
     if (!data) {
@@ -141,7 +150,7 @@ export default function OntologyReviewPanel({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-4">
         {reviewLoadError ? (
           <StatusMessage tone="error" title={t("ontologyReview.loadErrorTitle")}>
             {reviewLoadError}
@@ -180,8 +189,11 @@ export default function OntologyReviewPanel({
               </StatusMessage>
             ) : null}
 
-            <div className="flex flex-col gap-4">
-              <div className="min-h-[18rem] max-h-[52vh] space-y-4 overflow-y-auto pr-2">
+            <div ref={splitContainerRef} className="flex min-h-0 min-w-0 flex-1 gap-2">
+              <div
+                className="min-h-0 min-w-0 space-y-4 overflow-y-auto pr-2"
+                style={{ width: `${ontologyWidth}%`, flex: "none" }}
+              >
                 {data.prompts.system || data.prompts.user ? (
                   <ExpandableSection
                     title={t("ontologyReview.debugPrompts")}
@@ -316,7 +328,39 @@ export default function OntologyReviewPanel({
                 </ExpandableSection>
               </div>
 
-              <section className="flex min-h-[18rem] max-h-[52vh] flex-col space-y-3 overflow-hidden">
+              <div
+                role="separator"
+                aria-label={t("ontologyReview.resizePanels", {
+                  defaultValue: "Resize ontology and review panels",
+                })}
+                aria-orientation="vertical"
+                aria-valuemin={25}
+                aria-valuemax={75}
+                aria-valuenow={Math.round(ontologyWidth)}
+                tabIndex={0}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  resizePanels(event.clientX);
+                }}
+                onPointerMove={(event) => {
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    resizePanels(event.clientX);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowLeft") {
+                    setOntologyWidth((width) => Math.max(25, width - 2));
+                  }
+                  if (event.key === "ArrowRight") {
+                    setOntologyWidth((width) => Math.min(75, width + 2));
+                  }
+                }}
+                className="group flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <span className="h-12 w-1 rounded-full bg-slate-300 transition-colors group-hover:bg-blue-500 group-focus-visible:bg-blue-500" />
+              </div>
+
+              <section className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 overflow-hidden">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="app-title text-base font-semibold">
@@ -335,12 +379,6 @@ export default function OntologyReviewPanel({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="app-text-muted text-xs">
-                      {t("ontologyReview.merge.summary", {
-                        count: data.review_entity_count,
-                        version: data.target_ontology_version,
-                      })}
-                    </p>
                     {unresolvedCount && !editingTbox && !editingAbox ? (
                       <button
                         type="button"
