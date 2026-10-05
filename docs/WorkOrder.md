@@ -371,6 +371,12 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
+Browser verification (2026-10-05): T3 reports access enabled, but navigation and
+snapshots fail in the client, including a fresh blank tab. J1/J2 browser proof stays
+open; HTTP/worker and component tests do not replace it. Next: restore the preview
+client and run those journeys against the fictional demo. No alternate browser,
+screenshots or successful browser evidence are claimed.
+
 Windows cloud gate (2026-10-03): run 37123146835 passes the route-inventory fix,
 but the sandbox concurrency/recycling test exceeds its 20-second lease deadline.
 All local gates and Linux/Mongo/frontend cloud jobs pass; a lifecycle fault is unproven.

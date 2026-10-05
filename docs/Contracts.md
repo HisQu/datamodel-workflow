@@ -440,6 +440,7 @@ the existing harness aliases remain until its replacement covers their callers.
 | Resource | Main mounted endpoints | Screen responsibility |
 |---|---|---|
 | Project administration | `GET/PUT /api/projects/{project_id}/settings`; `GET /settings/history`, `/members`, `/members/candidates`, `/permissions`; `PUT/DELETE /members/{user_id}` | Project settings and administrator-managed task roles; validated, auditable changes |
+| Project branches | `GET/POST /api/projects/{project_id}/branches`; `POST /branches/import` | List registered branches; create from an exact registered head or explicitly register an existing head; selecting a branch does not activate another source snapshot |
 | Corpus | `GET /api/corpus/documents`, `/documents/{document_key}/results`; `/api/corpus/history`, `/revisions`, `/records/search`; `/api/corpus/imports/upload`, `/imports/{import_id}/activate`, `/derivatives`, `/derivative`; `POST /api/corpus/captures/cq-manager` | Exact neutral document reads, accepted results by type, source correction, import and explicit project-shared evidence capture |
 | Recipes | `/api/prompt-sets/default`, `/starters`, `/stage-types`, personal recipe reads/writes and preview; `GET /api/recipes/{recipe_id}/graph`, `POST /validate`, `GET/PUT /layout` | Choose/edit versioned recipes, validate typed bindings without running, save presentation separately |
 | Steps | `GET /api/steps` | Registry-derived step palette |
@@ -447,7 +448,7 @@ the existing harness aliases remain until its replacement covers their callers.
 | Runs | `POST /api/runs`, `/runs/preview`; `GET /api/runs/{id}`, `/{id}/recording`, `/{id}/nodes`; `POST /api/runs/{id}/cancel` | Prepare, inspect exact renderable messages without calls, start, track node progress and audit one recipe |
 | Batches | `POST /api/batches`; `/api/thread-batches` list/create, preview and `/{batch_id}` | Apply the same recipe to many documents |
 | Human input | `POST /api/runs/{id}/human-input`; thread review/accept and CQ decisions | Submit recorded review, edits, decisions and acceptance |
-| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance`; `POST /api/results/lineage`, `/history`, `/read`, `/model-review`, `/diff`, `/grants`, `/grants/{grant_id}/revoke` | Inspect/reuse exact results and provenance; model review resolves frozen owned files and patches without row/version aliases; compare identifiable CQ/plan revisions; explicit grants share one recorded result and keep producer history private |
+| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance`; `POST /api/results/lineage`, `/history`, `/read`, `/model-review`, `/model-review/preview`, `/diff`, `/grants`, `/grants/{grant_id}/revoke` | Inspect/reuse exact results and provenance; model review resolves frozen owned files and patches without row/version aliases; preview merge decisions against the exact review hash before submitting an ordinary checked human edit; compare identifiable CQ/plan revisions; explicit grants share one recorded result and keep producer history private |
 | Releases | `/api/threads/extraction-releases/prepare`, `/pilots`, `/approve`, `/{release_sha256}`; thread publication readiness/prepare/publish | Review pilots and publish/release the model |
 | Exports | `/api/threads/extraction-exports`, `/download`, `/{operation_id}`, `/{operation_id}/retry` | Download or resume accepted-data export |
 | ResearchSpace | `GET /api/projects/{project_id}/researchspace/entity-link`, `/connection` | Scoped accepted-entity links and safe, recoverable connection status; real store adapter is separate |
@@ -460,6 +461,27 @@ run human input. `task` fields on retained harness requests select a recipe only
 the stored run/batch has no task family. `/api/batches` and `/api/thread-batches`
 share one batch service. Publication, release and export are capabilities, not
 alternate workflow engines. Authentication uses `/auth/login` and `/auth/me`.
+
+Project branch registration uses the configured publication repository and operation
+replay, with exact expected heads and no source or historical-result copying. Reads
+do not initialize Git branches. Tagged publication metadata is not an approved
+extraction release. The permission response includes the current caller's
+`granted_permissions`, computed by the same rule used to enforce commands; it does
+not disclose other users' memberships or private work.
+
+An exact saved result can seed the ordinary Pipeline surface. Its optional
+`context_reference` selects recorded producing context through the existing result
+resolver, including contexts inherited by completed computed/human steps. Missing
+facts are never reconstructed from current data. Instructions and model selection
+remain explicit; current grants, source access and stricter project requirements
+still apply. Candidate/release bindings retain their existing authority and are not
+combined with another historical context selector. Reuse never grants approval.
+Exact-result workspace pins use that same grant-aware resolver; direct thread pins
+remain private. URL/preferences restoration preserves the exact result reference.
+Internal links follow UX Foundation §8.5: plain click/Enter opens the other side,
+Ctrl/middle opens the source side. This resolves the earlier general link wording
+in favour of the later, specific thread-bar rule; commands and external links keep
+their existing behavior.
 
 Release preparation returns an exact, unapproved `candidate` result reference.
 Pilots consume that authority through the existing external model binding and runner;
