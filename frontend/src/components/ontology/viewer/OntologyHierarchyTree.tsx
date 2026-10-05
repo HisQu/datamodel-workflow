@@ -193,7 +193,10 @@ export default function OntologyHierarchyTree({
             <button
               type="button"
               className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
-              onClick={() => toggle(entity.iri)}
+              onClick={() => {
+                onSelect(entity.iri);
+                toggle(entity.iri);
+              }}
               aria-label={
                 isExpanded
                   ? t("ontologyViewer.collapseEntity", { name: entityDisplayName(entity) })

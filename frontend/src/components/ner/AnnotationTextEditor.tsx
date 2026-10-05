@@ -40,6 +40,7 @@ interface AnnotationTextEditorProps {
   onUpdateAnnotationType?: (entityId: string, type: string) => void;
   onDeleteAnnotation?: (entityId: string) => void;
   onSelectAnnotation?: (entityId: string | null) => void;
+  onAnnotationLabelClick?: (label: string) => void;
 }
 
 interface PendingSelection {
@@ -305,6 +306,7 @@ export default function AnnotationTextEditor({
   onUpdateAnnotationType,
   onDeleteAnnotation,
   onSelectAnnotation,
+  onAnnotationLabelClick,
 }: AnnotationTextEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
@@ -388,6 +390,8 @@ export default function AnnotationTextEditor({
     event.stopPropagation();
     if (editable) {
       onSelectAnnotation?.(annotation.id);
+    } else {
+      onAnnotationLabelClick?.(annotation.type);
     }
   };
 
@@ -395,7 +399,7 @@ export default function AnnotationTextEditor({
     event: React.MouseEvent,
     annotations: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>
   ) => {
-    if (!editable || annotations.length === 0) {
+    if (annotations.length === 0) {
       return;
     }
 
@@ -403,7 +407,11 @@ export default function AnnotationTextEditor({
     const annotation = [...annotations].sort(
       (left, right) => (laneByAnnotation.get(right) || 0) - (laneByAnnotation.get(left) || 0)
     )[0];
-    onSelectAnnotation?.(annotation.id);
+    if (editable) {
+      onSelectAnnotation?.(annotation.id);
+    } else {
+      onAnnotationLabelClick?.(annotation.type);
+    }
   };
 
   const handleMouseUp = () => {
@@ -482,9 +490,10 @@ export default function AnnotationTextEditor({
         key={`${annotation.id}-label`}
         type="button"
         data-annotation-control="true"
+        aria-label={annotation.type}
         title={annotation.type}
         onClick={(event) => selectAnnotation(event, annotation)}
-        disabled={!editable}
+        disabled={!editable && !onAnnotationLabelClick}
         style={{
           left: `${anchorPercent}%`,
           top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
@@ -494,7 +503,7 @@ export default function AnnotationTextEditor({
         className={classNames(
           "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
           selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
-          !editable && "cursor-default"
+          !editable && (onAnnotationLabelClick ? "cursor-pointer" : "cursor-default")
         )}
       >
         {displayName}
@@ -564,7 +573,7 @@ export default function AnnotationTextEditor({
                   onClick={(event) => selectMostSpecificAnnotation(event, segment.annotations)}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
-                    editable && "cursor-pointer",
+                    (editable || onAnnotationLabelClick) && "cursor-pointer",
                     selectedAnnotation &&
                       "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",
                   )}

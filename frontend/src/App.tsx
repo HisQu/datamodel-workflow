@@ -32,6 +32,14 @@ const REGESTS_PAGE_SIZE = 20;
 const REGEST_DETAILS_CACHE_TTL_MS = 5 * 60 * 1000;
 const REGEST_DETAILS_CACHE_MAX_ENTRIES = 300;
 
+function getRegestOntologyVersion(regestaEntry: IRegestaEntry | null): string {
+  return (
+    regestaEntry?.regesta.ontology?.version ||
+    regestaEntry?.id.match(/_ont_(.+?)_ann_/)?.[1] ||
+    ""
+  );
+}
+
 interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
@@ -111,8 +119,11 @@ interface AppSplitViewProps {
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
   fileIdFromUrl: string | null;
+  annotationLabelFromUrl: string | null;
+  noEntitySelectedFromUrl: boolean;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
   splitStorageKey: string;
+  onAnnotationLabelClick: (label: string) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -128,8 +139,11 @@ function AppSplitView({
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
   fileIdFromUrl,
+  annotationLabelFromUrl,
+  noEntitySelectedFromUrl,
   onViewerParamsChange,
   splitStorageKey,
+  onAnnotationLabelClick,
   useShortRegestIds = false,
 }: AppSplitViewProps) {
   const { t } = useTranslation();
@@ -152,6 +166,7 @@ function AppSplitView({
           nerReviewVersionFromUrl={nerReviewVersionFromUrl}
           ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
           onDialogStateChange={onDialogStateChange}
+          onAnnotationLabelClick={onAnnotationLabelClick}
           useShortRegestIds={useShortRegestIds}
         />
       }
@@ -162,6 +177,9 @@ function AppSplitView({
           entityTypeFromUrl={entityTypeFromUrl}
           selectedEntityIriFromUrl={selectedEntityIriFromUrl}
           fileIdFromUrl={fileIdFromUrl}
+          annotationLabelFromUrl={annotationLabelFromUrl}
+          noEntitySelectedFromUrl={noEntitySelectedFromUrl}
+          preferredVersionFromRegest={getRegestOntologyVersion(regestaEntry)}
           onViewerParamsChange={onViewerParamsChange}
         />
       }
@@ -244,6 +262,8 @@ const AppInner: React.FC = () => {
   const ontologyViewerEntityTypeFromUrl = searchParams.get("ontology_entity_type");
   const ontologyViewerEntityIriFromUrl = searchParams.get("ontology_entity_iri");
   const ontologyViewerFileIdFromUrl = searchParams.get("ontology_file");
+  const ontologyAnnotationLabelFromUrl = searchParams.get("ontology_entity_label");
+  const ontologyEntityNoneFromUrl = searchParams.get("ontology_entity_none") === "true";
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
@@ -971,6 +991,25 @@ const AppInner: React.FC = () => {
     [searchParams, updateUrlParams]
   );
 
+  const handleAnnotationLabelClick = useCallback(
+    (label: string) => {
+      updateUrlParams({
+        view: "split",
+        dialog: null,
+        ner_version: null,
+        ontology_version: null,
+        ontology_viewer_version: null,
+        ontology_display: "structured",
+        ontology_file: null,
+        ontology_entity_type: "classes",
+        ontology_entity_iri: null,
+        ontology_entity_label: label,
+        ontology_entity_none: null,
+      });
+    },
+    [updateUrlParams]
+  );
+
   if (!isAuthenticated) {
     return <LoginForm />;
   }
@@ -1030,8 +1069,11 @@ const AppInner: React.FC = () => {
           entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           fileIdFromUrl={ontologyViewerFileIdFromUrl}
+          annotationLabelFromUrl={ontologyAnnotationLabelFromUrl}
+          noEntitySelectedFromUrl={ontologyEntityNoneFromUrl}
           onViewerParamsChange={updateUrlParams}
           splitStorageKey={`appSplit:${activeBranch}`}
+          onAnnotationLabelClick={handleAnnotationLabelClick}
         />
       ) : appView === "ontology" ? (
         <OntologyViewerPage
@@ -1040,6 +1082,8 @@ const AppInner: React.FC = () => {
           entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           fileIdFromUrl={ontologyViewerFileIdFromUrl}
+          annotationLabelFromUrl={ontologyAnnotationLabelFromUrl}
+          noEntitySelectedFromUrl={ontologyEntityNoneFromUrl}
           onViewerParamsChange={updateUrlParams}
         />
       ) : (
@@ -1050,6 +1094,7 @@ const AppInner: React.FC = () => {
           nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
           ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
           onDialogStateChange={handleDialogStateChange}
+          onAnnotationLabelClick={handleAnnotationLabelClick}
         />
       )}
     </NavigationDrawer>

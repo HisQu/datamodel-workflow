@@ -30,11 +30,20 @@ def build_mock_annotation_processed_data(regest_ids: list[str]) -> dict[str, Any
                     "subentry_0": {
                         "text": MOCK_ANNOTATION_SUBENTRY_TEXT,
                         "entities": [
-                            {"type": "Quelle", "value": "litteras d. pape"},
-                            {"type": "Amt", "value": "marchionis"},
+                            {
+                                "type": "Kuriale Überlieferungseinheit",
+                                "value": "litteras d. pape",
+                            },
+                            {"type": "Person", "value": "marchionis"},
                             {"type": "Ort", "value": "Moravie"},
-                            {"type": "Quelle", "value": "litteris d. pape"},
-                            {"type": "Quelle", "value": "I 366 108v."},
+                            {
+                                "type": "Kuriale Überlieferungseinheit",
+                                "value": "litteris d. pape",
+                            },
+                            {
+                                "type": "Kuriale Überlieferungseinheit",
+                                "value": "I 366 108v.",
+                            },
                         ],
                     },
                 },

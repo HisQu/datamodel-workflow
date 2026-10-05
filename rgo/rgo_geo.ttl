@@ -1,0 +1,46 @@
+# ==============================================================================
+#  Repertorium Germanicum - Geography
+#  Namespace: https://hisqu.de/ontology#
+# ==============================================================================
+
+@prefix :        <https://hisqu.de/ontology#> .
+@prefix :      <https://hisqu.de/ontology#> .
+@prefix obo:     <http://purl.obolibrary.org/obo/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix doap:    <http://usefulinc.com/ns/doap#> .
+@prefix fco:     <https://hisqu.de/fco#> .
+@prefix : <https://hisqu.de/rgo#> .
+
+@base <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Diocesis
+# ------------------------------------------------------------------------------
+:Diocesis
+  a owl:Class ;
+
+  rdfs:subClassOf fco:Place ;
+
+  rdfs:label
+  "Diözese"@de ,
+  "Diocese"@en ;
+
+  obo:IAO_0000115
+  """Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden."""@de ,
+  """This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events."""@en ;
+
+  obo:IAO_0000112
+  """Johannes de Mera, Kleriker der Diözese Trier, als Supplikant in einem RG-Eintrag aus
+dem Jahr 1420."""@de ,
+  """Johannes de Mera, cleric of the diocese of Trier, appearing as supplicant in an RG
+entry dated 1420."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .

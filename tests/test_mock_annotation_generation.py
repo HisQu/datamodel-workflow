@@ -20,7 +20,7 @@ def test_build_mock_annotation_processed_data_returns_fixture_for_10100001():
     ]
     assert fixture["subentries"]["subentry_0"]["text"] == MOCK_ANNOTATION_SUBENTRY_TEXT
     assert fixture["subentries"]["subentry_0"]["entities"][-1] == {
-        "type": "Quelle",
+        "type": "Kuriale Überlieferungseinheit",
         "value": "I 366 108v.",
     }
 

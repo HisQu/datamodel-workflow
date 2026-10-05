@@ -27,12 +27,14 @@ import OntologyImportDialog, {
 import OntologyViewer from "./OntologyViewer";
 import {
   OntologyDisplayMode,
-  OntologyEntityType,
+  OntologyEntity,
   OntologyViewerFile,
   OntologyViewerPane,
   OntologyViewerResponse,
+  ONTOLOGY_VIEWER_PANES,
   isOntologyDisplayMode,
   isOntologyViewerPane,
+  OntologyEntityType,
 } from "./types";
 
 interface OntologyViewerPageProps {
@@ -41,6 +43,9 @@ interface OntologyViewerPageProps {
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
   fileIdFromUrl: string | null;
+  annotationLabelFromUrl?: string | null;
+  noEntitySelectedFromUrl?: boolean;
+  preferredVersionFromRegest?: string;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
 }
 
@@ -55,6 +60,9 @@ export default function OntologyViewerPage({
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
   fileIdFromUrl,
+  annotationLabelFromUrl = null,
+  noEntitySelectedFromUrl = false,
+  preferredVersionFromRegest = "",
   onViewerParamsChange,
 }: OntologyViewerPageProps) {
   const { t } = useTranslation();
@@ -90,7 +98,13 @@ export default function OntologyViewerPage({
       })),
     [tags]
   );
-  const selectedVersion = versionFromUrl || tags[0]?.name || "";
+  const preferredTag = preferredVersionFromRegest
+    ? tags.find(
+        (tag) =>
+          normalizeTagVersion(tag.name) === normalizeTagVersion(preferredVersionFromRegest)
+      )
+    : undefined;
+  const selectedVersion = versionFromUrl || preferredTag?.name || tags[0]?.name || "";
   const latestOntologyVersion = normalizeTagVersion(tags[0]?.name || "");
 
   const [viewerResponse, setViewerResponse] = useState<OntologyViewerResponse | null>(null);
@@ -129,10 +143,58 @@ export default function OntologyViewerPage({
   }, [reloadTags]);
 
   useEffect(() => {
-    if (!versionFromUrl && tags[0]?.name) {
-      onViewerParamsChange({ ontology_viewer_version: tags[0].name });
+    if (!versionFromUrl && selectedVersion) {
+      onViewerParamsChange({ ontology_viewer_version: selectedVersion });
     }
-  }, [onViewerParamsChange, tags, versionFromUrl]);
+  }, [onViewerParamsChange, selectedVersion, versionFromUrl]);
+
+  useEffect(() => {
+    if (!annotationLabelFromUrl || !viewerResponse?.files?.length) {
+      return;
+    }
+    const responseMatchesVersion = viewerResponse.files.some(
+      (file) =>
+        normalizeTagVersion(file.model.source.version) ===
+        normalizeTagVersion(selectedVersion)
+    );
+    if (!responseMatchesVersion) return;
+
+    const normalizedLabel = annotationLabelFromUrl.trim().toLocaleLowerCase();
+    let match: { file: OntologyViewerFile; entity: OntologyEntity } | null = null;
+    for (const file of viewerResponse.files) {
+      for (const pane of ONTOLOGY_VIEWER_PANES) {
+        if (pane === "relations") continue;
+        const entity = file.model.entitiesByType[pane].find((candidate) =>
+          candidate.label.some(
+            (label) => label.value.trim().toLocaleLowerCase() === normalizedLabel
+          )
+        );
+        if (entity) {
+          match = { file, entity };
+          break;
+        }
+      }
+      if (match) break;
+    }
+
+    onViewerParamsChange(
+      match
+        ? {
+            ontology_file: match.file.id,
+            ontology_entity_type: match.entity.type,
+            ontology_entity_iri: match.entity.iri,
+            ontology_entity_label: null,
+            ontology_entity_none: null,
+          }
+        : {
+            ontology_file: null,
+            ontology_entity_type: "classes",
+            ontology_entity_iri: null,
+            ontology_entity_label: null,
+            ontology_entity_none: "true",
+          }
+    );
+  }, [annotationLabelFromUrl, onViewerParamsChange, selectedVersion, viewerResponse]);
 
   useEffect(() => {
     if (!selectedVersion) {
@@ -206,6 +268,7 @@ export default function OntologyViewerPage({
       onViewerParamsChange({
         ontology_entity_type: nextEntityType,
         ontology_entity_iri: null,
+        ontology_entity_none: null,
       });
     },
     [onViewerParamsChange]
@@ -216,6 +279,7 @@ export default function OntologyViewerPage({
       onViewerParamsChange({
         ...(nextEntityType ? { ontology_entity_type: nextEntityType } : {}),
         ontology_entity_iri: iri,
+        ontology_entity_none: null,
       });
     },
     [onViewerParamsChange]
@@ -313,6 +377,8 @@ export default function OntologyViewerPage({
     onViewerParamsChange({
       ontology_viewer_version: formatVersionWithPrefix(nextVersion),
       ontology_entity_iri: null,
+      ontology_entity_label: null,
+      ontology_entity_none: null,
     });
     return true;
   };
@@ -330,6 +396,8 @@ export default function OntologyViewerPage({
               onViewerParamsChange({
                 ontology_viewer_version: nextVersion,
                 ontology_entity_iri: null,
+                ontology_entity_label: null,
+                ontology_entity_none: null,
               })
             }
             placeholder={t("ontologyViewer.chooseVersion")}
@@ -381,6 +449,7 @@ export default function OntologyViewerPage({
                     onViewerParamsChange({
                       ontology_file: event.target.value,
                       ontology_entity_iri: null,
+                      ontology_entity_none: null,
                     });
                   }}
                 >
@@ -399,6 +468,7 @@ export default function OntologyViewerPage({
             displayMode={displayMode}
             entityType={entityType}
             selectedEntityIri={selectedEntityIriFromUrl}
+            selectDefaultEntity={!noEntitySelectedFromUrl}
             storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}:${selectedViewerFile.id}`}
             onDisplayModeChange={updateDisplayMode}
             onEntityTypeChange={updateEntityType}

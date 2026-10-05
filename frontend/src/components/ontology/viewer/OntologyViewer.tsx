@@ -43,6 +43,7 @@ interface OntologyViewerProps {
   displayMode: OntologyDisplayMode;
   entityType: OntologyViewerPane;
   selectedEntityIri: string | null;
+  selectDefaultEntity?: boolean;
   storageScope: string;
   onRawChange?: (value: string) => void;
   onDisplayModeChange: (mode: OntologyDisplayMode) => void;
@@ -77,6 +78,7 @@ export default function OntologyViewer({
   displayMode,
   entityType,
   selectedEntityIri,
+  selectDefaultEntity = true,
   storageScope,
   onRawChange,
   onDisplayModeChange,
@@ -127,13 +129,20 @@ export default function OntologyViewer({
   }, [model.entitiesByType.classes, relationsBySource]);
   const selectedEntity =
     entityType === "relations"
-      ? (selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : null) ||
-        relationRootEntities[0] ||
-        null
-      : (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : null) ||
-        activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ||
-        entities[0] ||
-        null;
+      ? selectedEntityIri
+        ? entitiesByIri.get(selectedEntityIri) ||
+          (selectDefaultEntity ? relationRootEntities[0] || null : null)
+        : selectDefaultEntity
+          ? relationRootEntities[0] || null
+          : null
+      : selectedEntityIri
+        ? activeEntitiesByIri.get(selectedEntityIri) ||
+          (selectDefaultEntity
+            ? activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) || entities[0] || null
+            : null)
+        : selectDefaultEntity
+          ? activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) || entities[0] || null
+          : null;
   const selectedOutgoingRelations =
     entityType === "relations" && selectedEntity
       ? relationsBySource.get(selectedEntity.iri) || []

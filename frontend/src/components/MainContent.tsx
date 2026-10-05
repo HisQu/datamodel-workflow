@@ -23,6 +23,7 @@ interface MainContentProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
+  onAnnotationLabelClick?: (label: string) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -33,6 +34,7 @@ const MainContent: React.FC<MainContentProps> = ({
   nerReviewVersionFromUrl,
   ontologyReviewVersionFromUrl,
   onDialogStateChange,
+  onAnnotationLabelClick,
   useShortRegestIds = false,
 }) => {
   const { t } = useTranslation();
@@ -92,6 +94,7 @@ const MainContent: React.FC<MainContentProps> = ({
           dialogState={dialogState}
           nerReviewVersionFromUrl={nerReviewVersionFromUrl}
           onDialogStateChange={onDialogStateChange}
+          onAnnotationLabelClick={onAnnotationLabelClick}
         />
 
         {"curation" in regesta && regesta.curation && (

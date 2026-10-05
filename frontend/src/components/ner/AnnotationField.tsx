@@ -40,6 +40,7 @@ interface AnnotationFieldProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
+  onAnnotationLabelClick?: (label: string) => void;
 }
 interface EntityWithText {
   text: string;
@@ -56,6 +57,7 @@ interface AnnotationSegmentProps {
   typeHeader: string;
   valueHeader: string;
   deprecatedFormatLabel: string;
+  onAnnotationLabelClick?: (label: string) => void;
 }
 
 function AnnotationSegment({
@@ -68,6 +70,7 @@ function AnnotationSegment({
   typeHeader,
   valueHeader,
   deprecatedFormatLabel,
+  onAnnotationLabelClick,
 }: AnnotationSegmentProps) {
   const entities = data.entities || [];
   const hasEntities = entities.length > 0;
@@ -97,6 +100,7 @@ function AnnotationSegment({
           selectLabel=""
           addLabel=""
           deleteLabel=""
+          onAnnotationLabelClick={onAnnotationLabelClick}
         />
       ) : (
         <>
@@ -147,6 +151,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   dialogState = "none",
   nerReviewVersionFromUrl = "",
   onDialogStateChange,
+  onAnnotationLabelClick,
 }) => {
   const { t } = useTranslation();
   const { fetchJSON } = useAuth();
@@ -379,6 +384,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             typeHeader={t("annotationField.entity")}
             valueHeader={t("annotationField.instance")}
             deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
+            onAnnotationLabelClick={onAnnotationLabelClick}
           />
 
           {subentriesList.map(([key, subentry]) => (
@@ -393,6 +399,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               typeHeader={t("annotationField.entity")}
               valueHeader={t("annotationField.instance")}
               deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
+              onAnnotationLabelClick={onAnnotationLabelClick}
             />
           ))}
         </dl>
