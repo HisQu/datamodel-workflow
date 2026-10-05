@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import NodeInspector from './NodeInspector';
-import { graph, progress } from './fixtures';
+import { graph, progress, result } from './fixtures';
+
+afterEach(cleanup);
 
 describe('frozen node inspector', () => {
   it('keeps a completed draft distinct from accepted results and disables authorship', () => {
@@ -21,4 +23,18 @@ describe('frozen node inspector', () => {
     expect(screen.getByRole('combobox', { name: /target/ })).toHaveTextContent('external.prior');
     expect(screen.getByRole('button', { name: 'Remove function' })).toBeEnabled();
   });
+});
+
+it('forwards modified activation of an exact saved input without changing the recipe', () => {
+  const open = vi.fn();
+  const change = vi.fn();
+  render(<NodeInspector node={graph.nodes[0]} recipe={graph.recipe} readOnly onChange={change} onOpenReference={open} />);
+  const link = screen.getByRole('button', { name: 'Open frozen result' });
+  fireEvent.click(link);
+  expect(open).toHaveBeenLastCalledWith(result);
+  fireEvent.click(link, { ctrlKey: true });
+  expect(open).toHaveBeenLastCalledWith(result, expect.objectContaining({ ctrlKey: true }));
+  fireEvent(link, new MouseEvent('auxclick', { button: 1, bubbles: true }));
+  expect(open).toHaveBeenLastCalledWith(result, expect.objectContaining({ button: 1 }));
+  expect(change).not.toHaveBeenCalled();
 });

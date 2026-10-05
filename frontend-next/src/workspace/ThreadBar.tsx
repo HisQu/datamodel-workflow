@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { Suspense, lazy, useDeferredValue, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -23,11 +24,11 @@ function badge(thread: Thread): { symbol: string; className: string } {
   }
 }
 
-export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew, onCandidateReady, onReleased, onOpenOntology }: {
+export default function ThreadBar({ projectId, branch, active, onSelect, onOpenReference, onOpenPipeline, onNew, onCandidateReady, onReleased, onOpenOntology, onReuseResult }: {
   projectId: string; branch: string; active?: string;
-  onSelect: (id?: string) => void; onOpenReference: (reference: OpenReference) => void;
-  onOpenPipeline: (id: string, runId?: string) => void; onNew: () => void;
-} & Pick<ThreadChatProps, "onCandidateReady" | "onReleased" | "onOpenOntology">) {
+  onSelect: (id?: string) => void; onOpenReference: (reference: OpenReference, event?: InternalLinkEvent) => void;
+  onOpenPipeline: (id: string, runId?: string, event?: InternalLinkEvent) => void; onNew: () => void;
+} & Pick<ThreadChatProps, "onCandidateReady" | "onReleased" | "onOpenOntology" | "onReuseResult">) {
   const { account } = useAuth();
   const { current, save } = usePreferences(projectId);
   const [search, setSearch] = useState("");
@@ -89,6 +90,7 @@ export default function ThreadBar({ projectId, branch, active, onSelect, onOpenR
       <Suspense fallback={<p>Loading thread…</p>}><ThreadChat threadId={active} onOpenReference={onOpenReference}
         onOpenPipeline={onOpenPipeline} onOpenThread={onSelect} onDecision={() => { if (needsYou && !next.isPending) next.mutate(); }}
         onOpenOntology={onOpenOntology}
+        onReuseResult={onReuseResult}
         onCandidateReady={onCandidateReady} onReleased={onReleased} /></Suspense>
       {next.error && <p role="alert">{next.error.message}</p>}
     </div> : <>

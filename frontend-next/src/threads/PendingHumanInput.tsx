@@ -8,10 +8,12 @@ import AnnotationResult from "./AnnotationResult";
 import { annotationDraft } from "./annotationPayload";
 import type { SourceDocument } from "./annotationPayload";
 import ModelMergeEditor from "../ontology/ModelMergeEditor";
+import type { ModelMergeEditorProps } from '../ontology/ModelMergeEditor';
 
 interface PendingHumanInputProps {
   thread: Thread; node: RunNode; step: StepView; accountId: string;
   target?: StepResult; source?: SourceDocument; onSaved: () => Promise<void>; onRefresh: () => Promise<void>;
+  onOpenOntology?: ModelMergeEditorProps['onOpenOntology'];
 }
 
 export default function PendingHumanInput(props: PendingHumanInputProps) {
@@ -19,7 +21,7 @@ export default function PendingHumanInput(props: PendingHumanInputProps) {
   return <ScopedPendingHumanInput key={scopeKey} {...props} scopeKey={scopeKey} />;
 }
 
-function ScopedPendingHumanInput({ thread, node, step, accountId, target, source, onSaved, onRefresh, scopeKey }: PendingHumanInputProps & { scopeKey: string }) {
+function ScopedPendingHumanInput({ thread, node, step, accountId, target, source, onSaved, onRefresh, scopeKey, onOpenOntology }: PendingHumanInputProps & { scopeKey: string }) {
   const [reason, setReason] = useState("");
   const [authored, setAuthored] = useState(() => JSON.stringify(target?.payload ?? {}, null, 2));
   const [parseError, setParseError] = useState<string | null>(null);
@@ -55,6 +57,7 @@ function ScopedPendingHumanInput({ thread, node, step, accountId, target, source
     {annotations && source && <AnnotationResult draft={annotations} source={source} onChange={mutation.isPending ? undefined : draft => setAuthored(JSON.stringify(draft, null, 2))} />}
     {step.output === "edit" && target?.reference.kind === "model" && <ModelMergeEditor
       reference={target.reference} accountId={accountId} scopeKey={scopeKey}
+      onOpenOntology={onOpenOntology}
       disabled={mutation.isPending || node.awaiting_actor_id !== accountId}
       onUseProposal={proposal => { setAuthored(JSON.stringify(proposal, null, 2)); setParseError(null); }} />}
     {!review && !accept && <label>{step.output === "edit" ? "Authored result" : `${node.output_type} input`}<textarea className="thread-result-editor" value={authored} onChange={event => setAuthored(event.target.value)} disabled={mutation.isPending} spellCheck={false} /></label>}

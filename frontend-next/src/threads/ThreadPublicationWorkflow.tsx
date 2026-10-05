@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -11,7 +12,7 @@ import { sameResultReference } from "./exactResult";
 
 export interface ThreadPublicationWorkflowProps {
   thread: Thread; recording: RecordedRun; accountId: string;
-  onOpenReference: (reference: Reference) => void;
+  onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
   onCandidateReady?: (candidate: ReleasePreparation) => void;
   onReleased?: (release: ExtractionRelease) => void;
 }
@@ -54,7 +55,7 @@ function SelectedPublication({ thread, accountId, modelReference, shapeText, onO
 
 function PilotSelection({ accountId, branch, candidate, onChange, onOpenReference }: {
   accountId: string; branch: string; candidate: ReleasePreparation;
-  onChange: (pilot: RegisterPilot | undefined) => void; onOpenReference: (reference: Reference) => void;
+  onChange: (pilot: RegisterPilot | undefined) => void; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
 }) {
   const [search, setSearch] = useState("");
   const [threadId, setThreadId] = useState("");

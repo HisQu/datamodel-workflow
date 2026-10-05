@@ -1,3 +1,4 @@
+import { internalLinkProps, type InternalLinkEvent } from "../../ui/internalLink";
 import React from "react";
 import {
   OntologyEntity,
@@ -10,7 +11,7 @@ interface OntologyEntityDetailsProps {
   entity: OntologyEntity | null;
   entitiesByIri: Map<string, OntologyEntity>;
   entityTypeByIri: Map<string, OntologyEntityType>;
-  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType) => void;
+  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType, event?: InternalLinkEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -51,7 +52,7 @@ function IriList({
   entitiesByIri: Map<string, OntologyEntity>;
   entityTypeByIri: Map<string, OntologyEntityType>;
   emptyText: string;
-  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType) => void;
+  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType, event?: InternalLinkEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   if (values.length === 0) {
@@ -73,7 +74,7 @@ function IriList({
               className="app-chip app-action-link max-w-full cursor-pointer px-2 py-1 text-left text-xs hover:underline"
               title={iri}
               aria-label={t("ontologyViewer.openEntity", { name: label })}
-              onClick={() => onSelectRelatedEntity(iri, relatedType)}
+              {...internalLinkProps(onSelectRelatedEntity, iri, relatedType)}
             >
               {label}
             </button>

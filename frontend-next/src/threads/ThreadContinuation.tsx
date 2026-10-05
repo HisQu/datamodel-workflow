@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -6,7 +7,7 @@ import type { Reference, Thread } from "./threadTypes";
 import ReferenceChip from "./ReferenceChip";
 
 export default function ThreadContinuation({ thread, accountId, onSaved, onOpenReference, onOpenThread }: {
-  thread: Thread; accountId: string; onSaved: () => Promise<void>; onOpenReference: (reference: Reference) => void; onOpenThread?: (threadId: string) => void;
+  thread: Thread; accountId: string; onSaved: () => Promise<void>; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void; onOpenThread?: (threadId: string) => void;
 }) {
   const [note, setNote] = useState("");
   const [inspect, setInspect] = useState(false);

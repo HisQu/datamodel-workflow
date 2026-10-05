@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from 'react';
 import AppButton from '../ui/AppButton';
 import { bindPort, compatibleProducers, replaceStep, type GraphNode, type OpenReference, type Recipe, type RecipeGraph, type Schema } from './graph';
@@ -27,7 +29,7 @@ function Messages({ title, messages, readOnly, onChange }: {
 
 function InputConfiguration({ node, recipe, readOnly, onChange, onOpenReference }: {
   node: Schema['GraphInputNode'] | Schema['RunInputNode']; recipe: Recipe; readOnly: boolean;
-  onChange: (recipe: Recipe) => void; onOpenReference: (reference: OpenReference) => void;
+  onChange: (recipe: Recipe) => void; onOpenReference: (reference: OpenReference, event?: InternalLinkEvent) => void;
 }) {
   const config = node.config;
   const path = node.recipe_path?.split('/').slice(1).map(part => part.replaceAll('~1', '/').replaceAll('~0', '~'));
@@ -43,7 +45,7 @@ function InputConfiguration({ node, recipe, readOnly, onChange, onOpenReference 
       {!readOnly && <JsonField label="Allowed project / corpus pairs" value={recipe.applicability?.corpora ?? []}
         onChange={corpora => onChange({ ...recipe, applicability: corpora.length ? { corpora } : null })} />}
       {config.documents?.map(document => <AppButton key={`${document.document_id}:${document.revision}`} size="xs"
-        onClick={() => onOpenReference(document)}>{document.document_id} · {document.revision}</AppButton>)}
+        {...internalLinkProps(onOpenReference, document)}>{document.document_id} · {document.revision}</AppButton>)}
     </>}
     {config.kind === 'examples' && config.rule && step && alias && <>
       <label>Result type<select className="app-input" disabled={readOnly} value={step.example_slots?.[alias]?.result_type ?? config.rule.result_type}
@@ -58,13 +60,13 @@ function InputConfiguration({ node, recipe, readOnly, onChange, onOpenReference 
     {config.kind === 'ontology' && config.rule && step && alias && <JsonField label="Selected modules / terms"
       value={step.ontology_parts?.[alias] ?? config.rule} disabled={readOnly} onChange={updatePart} />}
     {config.kind === 'material' && <>
-      <AppButton size="xs" onClick={() => onOpenReference(config.document)}>Open exact document</AppButton>
+      <AppButton size="xs" {...internalLinkProps(onOpenReference, config.document)}>Open exact document</AppButton>
       {!readOnly && <JsonField label={`Material ${config.alias}`} value={recipe.materials?.[config.alias] ?? config.document}
         onChange={document => onChange({ ...recipe, materials: { ...recipe.materials, [config.alias]: document } })} />}
     </>}
     {config.kind === 'saved_result' && <>
       <p>Result alias: {config.alias} · {config.declared_type}</p>
-      {config.reference ? <AppButton size="xs" onClick={() => onOpenReference(config.reference!)}>Open frozen result</AppButton> : <p className="pipeline-help">Bind an exact saved result in run settings.</p>}
+      {config.reference ? <AppButton size="xs" {...internalLinkProps(onOpenReference, config.reference!)}>Open frozen result</AppButton> : <p className="pipeline-help">Bind an exact saved result in run settings.</p>}
       {!readOnly && <label>Declared result type<input className="app-input" value={recipe.external_inputs?.[config.alias] ?? config.declared_type}
         onChange={event => onChange({ ...recipe, external_inputs: { ...recipe.external_inputs, [config.alias]: event.target.value } })} /></label>}
     </>}
@@ -77,7 +79,7 @@ export default function NodeInspector({ node, stepId, spec, graph, recipe, runNo
   node?: GraphNode | Schema['RunNode'] | Schema['RunInputNode']; graph?: RecipeGraph;
   stepId?: string; spec?: Schema['StepView'];
   recipe?: Recipe; runNode?: Schema['RunNode']; readOnly: boolean;
-  onChange: (recipe: Recipe) => void; onOpenReference: (reference: OpenReference) => void;
+  onChange: (recipe: Recipe) => void; onOpenReference: (reference: OpenReference, event?: InternalLinkEvent) => void;
 }) {
   const [newPort, setNewPort] = useState('');
   const selectedId = node?.id ?? stepId;
@@ -98,7 +100,7 @@ export default function NodeInspector({ node, stepId, spec, graph, recipe, runNo
         {call.provider_model ? ` · reported ${call.provider_model}` : ''} · {call.connection_mode}</p>)}
       {runNode.software && <details><summary>Recorded software</summary><pre>{JSON.stringify(runNode.software, null, 2)}</pre></details>}
       {runNode.reason && <p>{runNode.reason}</p>}
-      {runNode.output && <AppButton onClick={() => onOpenReference(runNode.output!)}>Open exact {runNode.output.kind} result</AppButton>}
+      {runNode.output && <AppButton {...internalLinkProps(onOpenReference, runNode.output!)}>Open exact {runNode.output.kind} result</AppButton>}
       {runNode.report && <pre>{JSON.stringify(runNode.report, null, 2)}</pre>}
       {runNode.check_evidence && <pre>{JSON.stringify(runNode.check_evidence, null, 2)}</pre>}
     </>}

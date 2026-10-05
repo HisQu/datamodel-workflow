@@ -10,6 +10,7 @@ import ThreadIntentForm from "./ThreadIntentForm";
 import ResultView from "./ResultView";
 import { continuation, events, nodes, pendingNode, publicThread, recording, reviewStep, starters, target, thread } from "./threadFixtures.testSupport";
 import { projection } from "../ontology/modelReview.testSupport";
+import type { RecordedRun, StepResult } from './threadTypes';
 
 vi.hoisted(() => vi.stubEnv("VITE_API_BASE", "http://localhost"));
 vi.mock("../auth", async () => { const { account } = await import("./threadFixtures.testSupport"); return { useAuth: () => ({ account }) }; });
@@ -25,6 +26,43 @@ function json(payload: unknown, status = 200) { return Response.json(payload, { 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("ThreadChat recorded state and canonical commands", () => {
+  it.each([true, false])('uses the frozen source for an exactly matching historical edit target (matching selector: %s)', async matches => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const reference = { ...target.reference, kind: 'annotations', origin: { ...target.reference.origin!, attempt_id: 'historical-run' } };
+    const annotation: StepResult = { reference, report: { valid: true }, payload: { header: [{ type: 'Person', value: 'Ada', start: 0, end: 3 }], subentries: [] } };
+    const document = { project_id: 'project', corpus_id: 'corpus', document_id: 'doc', revision: 'old-source', text_sha256: 'exact-source' };
+    const selected: RecordedRun = { ...recording, checkpoints: [], prepared: { ...recording.prepared,
+      context_reference: matches ? reference : { ...reference, sha256: 'other-result' }, bound_inputs: { 'external.result': annotation },
+      documents: [{ document, source_id: 'doc', text: 'Ada', segments: [{ document, segment_id: 'header', start: 0, end: 3 }] }],
+      steps: [{ id: 'edit', kind: 'edit', inputs: { target: 'external.result' } }] } };
+    mockHttp(request => {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/runs/thread') return json(thread);
+      if (path.endsWith('/events')) return json(events);
+      if (path.endsWith('/nodes')) return json({ ...nodes, pending_step_id: 'edit', nodes: [{ ...pendingNode, id: 'edit', kind: 'edit', output_type: 'edit' }] });
+      if (path.endsWith('/recording')) return json(selected);
+      if (path === '/api/steps') return json([{ ...reviewStep, kind: 'edit', output: 'edit' }]);
+      throw new Error(`Unexpected request ${request.url}`);
+    });
+    mount(<ThreadChat threadId='thread' onOpenReference={vi.fn()} onOpenPipeline={vi.fn()} />);
+    await screen.findByText('Edit this exact result');
+    if (matches) expect(screen.getByLabelText('Annotations on frozen source')).toBeInTheDocument();
+    else expect(screen.queryByLabelText('Annotations on frozen source')).not.toBeInTheDocument();
+  });
+  it('offers an exactly resolved result to the pipeline without mutating or approving it', async () => {
+    const opened = vi.fn();
+    const fetch = mockHttp(async request => {
+      expect(new URL(request.url).pathname).toBe('/api/results/read');
+      expect(await request.json()).toEqual({ reference: target.reference });
+      return json(target);
+    });
+    mount(<ThreadChat threadId='thread' resultReference={target.reference} onOpenReference={vi.fn()} onOpenPipeline={vi.fn()} onReuseResult={opened} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use as pipeline input' }));
+    expect(opened).toHaveBeenCalledExactlyOnceWith(target.reference);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(screen.getByText('A model draft')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept result' })).not.toBeInTheDocument();
+  });
   it.each(["exact", "recorded"])("opens a %s model term with its exact candidate and closure", async mode => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     const reference = mode === "exact" ? { ...target.reference, origin: { ...target.reference.origin!, attempt_id: "historical-run", item_id: "historical-item" } } : target.reference;

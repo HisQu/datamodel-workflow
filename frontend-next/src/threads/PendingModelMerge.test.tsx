@@ -12,6 +12,25 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const editNode = { ...pendingNode, id: "edit-model", kind: "edit", output_type: "edit" };
 const editStep = { ...reviewStep, kind: "edit", output: "edit" };
 
+test.each(['ctrl', 'middle'])('human model edit forwards %s entity navigation with its frozen authority and preserves authored input', async mode => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const data = projection(target.reference);
+  const iri = data.rows[0].source.iri;
+  data.snippet.entities.classes = [{ iri, type: 'classes', label: [{ value: 'Exact candidate class' }], definition: [], children: [], parents: [], domain: [], range: [] }];
+  const requests = mockHttp(request => { expect(new URL(request.url).pathname).toBe('/api/results/model-review'); return json(data); });
+  const open = vi.fn();
+  renderWithQueries(<PendingHumanInput thread={thread} node={editNode} step={editStep} accountId='owner' target={target}
+    onSaved={vi.fn(async () => {})} onRefresh={vi.fn(async () => {})} onOpenOntology={open} />);
+  const link = await screen.findByRole('button', { name: 'Exact candidate class' });
+  const authored = (screen.getByLabelText('Authored result') as HTMLTextAreaElement).value;
+  if (mode === 'middle') fireEvent(link, new MouseEvent('auxclick', { button: 1, bubbles: true }));
+  else fireEvent.click(link, { ctrlKey: true });
+  expect(open).toHaveBeenCalledWith({ view: 'ontology', result_reference: target.reference, release_sha256: data.snapshot.closure_sha256, term_iri: iri },
+    expect.objectContaining(mode === 'middle' ? { button: 1 } : { ctrlKey: true }));
+  expect(screen.getByLabelText('Authored result')).toHaveValue(authored);
+  expect(requests).toHaveLength(1);
+});
+
 test("using a merge proposal only fills the edit draft; explicit reason and ordinary submission produce the sole write", async () => {
   const ready = mergeReady(target.reference);
   const writes: unknown[] = [];

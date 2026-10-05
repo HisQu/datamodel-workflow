@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { DocumentPaneProps } from "../documents/DocumentPane";
 import type { PipelinePaneProps } from "../pipeline/PipelinePane";
@@ -16,6 +16,7 @@ const router = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 const preferences = vi.hoisted(() => ({ save: vi.fn() }));
+const pipelineCallbacks = vi.hoisted(() => ({ created: undefined as PipelinePaneProps['onOpenThread'] }));
 vi.hoisted(() => {
   vi.stubEnv("VITE_API_BASE", "http://localhost");
   vi.stubEnv("VITE_PROJECT_ID", "project");
@@ -47,9 +48,11 @@ vi.mock("../documents/DocumentPane", () => ({ default: ({ reference }: DocumentP
 vi.mock("../sources/DocumentSelection", () => ({ default: () => <p>Choose source</p> }));
 vi.mock("../pipeline/PipelinePane", async () => {
   const { useState } = await import("react");
-  function PipelineCapability({ threadId, runId }: PipelinePaneProps) {
+  function PipelineCapability({ threadId, runId, resultSeed, onOpenThread }: PipelinePaneProps) {
     const [draft, setDraft] = useState("");
     return <><p>Pipeline for {threadId ?? "new"}, run {runId ?? "new"}</p>
+      {resultSeed && <output aria-label="Selected input reference">{JSON.stringify(resultSeed)}</output>}
+      <button onClick={() => { pipelineCallbacks.created = onOpenThread; }}>Capture journal creation</button>
       <label>Unsubmitted pipeline input<input value={draft} onChange={event => setDraft(event.target.value)} /></label></>;
   }
   return { default: PipelineCapability };
@@ -57,16 +60,24 @@ vi.mock("../pipeline/PipelinePane", async () => {
 vi.mock("./OntologyPane", () => ({ default: (props: {
   reference?: OntologyPin["result_reference"]; closure?: string; term?: string;
 }) => <output aria-label="Opened ontology authority">{JSON.stringify(props)}</output> }));
-vi.mock("./ThreadBar", () => ({ default: ({ active, onOpenOntology, onSelect }: Parameters<typeof ThreadBar>[0]) => <aside aria-label="Thread capability">
+vi.mock("./ThreadBar", async () => {
+  const { internalLinkProps } = await import('../ui/internalLink');
+  return { default: ({ active, onOpenOntology, onSelect, onReuseResult, onOpenReference, onOpenPipeline }: Parameters<typeof ThreadBar>[0]) => <aside aria-label="Thread capability">
   <p>Active thread {active}</p>
-  <button onClick={() => onOpenOntology?.(candidate)}>Open candidate class</button>
+  <button {...internalLinkProps(onOpenOntology ?? (() => {}), candidate)}>Open candidate class</button>
+  <button {...internalLinkProps(onOpenReference, exactDocument)}>Open exact source</button>
+  <button {...internalLinkProps(onOpenReference, reference)}>Open exact artifact</button>
+  <button {...internalLinkProps(onOpenPipeline, 'producer', 'attempt')}>Open exact pipeline</button>
   <button onClick={() => onSelect("next-thread")}>Select next thread</button>
-</aside> }));
+  <button onClick={() => onReuseResult?.(reference)}>Use recorded result</button>
+</aside> };
+});
 
 const candidate: OntologyPin = {
   view: "ontology", branch: "main", release_sha256: projection().snapshot.closure_sha256,
   term_iri: "urn:Person", result_reference: reference,
 };
+const exactDocument = { project_id: 'project', corpus_id: 'corpus', document_id: 'doc', revision: 'source-r1', text_sha256: 'exact-text' };
 const document = {
   view: "document" as const,
   document: { corpus_id: "corpus", document_id: "doc", revision: "source-r1" },
@@ -100,6 +111,86 @@ afterEach(() => {
   vi.restoreAllMocks();
   router.navigate.mockReset();
   preferences.save.mockClear();
+  pipelineCallbacks.created = undefined;
+});
+
+test.each(['ordinary', 'ctrl', 'middle'] as const)('workspace resolves %s internal reference activation once at its boundary', async activation => {
+  mount({ branch: 'main', left: document, right: { view: 'pipeline' } });
+  const link = screen.getByRole('button', { name: 'Open exact source' });
+  if (activation === 'middle') fireEvent(link, new MouseEvent('auxclick', { button: 1, bubbles: true }));
+  else fireEvent.click(link, { ctrlKey: activation === 'ctrl' });
+  const side = activation === 'ordinary' ? 'left' : 'right';
+  expect(router.search[side]).toMatchObject({ view: 'document', document: exactDocument, target: { source_revision: 'source-r1' } });
+});
+
+test.each(['Open candidate class', 'Open exact artifact', 'Open exact pipeline'])('Ctrl activation keeps %s on its source side', async name => {
+  mount({ branch: 'main', left: document, right: { view: 'pipeline' } });
+  fireEvent.click(screen.getByRole('button', { name }), { ctrlKey: true });
+  expect(router.search.left).toEqual(document);
+  expect(router.search.right?.view).toBe(name === 'Open candidate class' ? 'ontology' : name === 'Open exact artifact' ? 'thread' : 'pipeline');
+});
+
+test('result reuse opens an empty pinned pipeline opposite the bar and retains the exact seed and draft through journal creation', async () => {
+  mount({ branch: 'main', thread: 'thread', left: document, right: null });
+  fireEvent.click(screen.getByRole('button', { name: 'Use recorded result' }));
+  const left = screen.getByRole('region', { name: 'left workspace' });
+  expect(await within(left).findByText('Pipeline for new, run new')).toBeVisible();
+  expect(JSON.parse(within(left).getByLabelText('Selected input reference').textContent!)).toEqual(reference);
+  const draft = within(left).getByLabelText('Unsubmitted pipeline input');
+  fireEvent.change(draft, { target: { value: 'New correction request' } });
+  fireEvent.click(within(left).getByRole('button', { name: 'Capture journal creation' }));
+  act(() => pipelineCallbacks.created?.('new-journal'));
+  expect(await within(left).findByText('Pipeline for new-journal, run new')).toBeVisible();
+  expect(within(left).getByLabelText('Unsubmitted pipeline input')).toBe(draft);
+  expect(draft).toHaveValue('New correction request');
+  expect(router.search.left).toMatchObject({ pinned: true, artifact: reference, target: { thread_id: 'new-journal' } });
+});
+
+test('late journal creation cannot replace a workspace after the user chooses another view', async () => {
+  mount({ branch: 'main', thread: 'thread', left: document, right: null });
+  fireEvent.click(screen.getByRole('button', { name: 'Use recorded result' }));
+  const left = screen.getByRole('region', { name: 'left workspace' });
+  fireEvent.click(await within(left).findByRole('button', { name: 'Capture journal creation' }));
+  fireEvent.click(within(left).getByRole('tab', { name: 'Ontology' }));
+  const selected = router.search;
+  act(() => pipelineCallbacks.created?.('late-journal'));
+  expect(router.search).toBe(selected);
+  expect(router.search.thread).toBe('thread');
+  expect(router.search.left?.view).toBe('ontology');
+});
+
+test.each([true, false])('a restored exact input seed remains an empty pipeline instead of adopting the active producer thread (target: %s)', async hasTarget => {
+  mount({ branch: 'main', thread: 'thread', left: { view: 'pipeline', artifact: reference, pinned: true,
+    ...(hasTarget ? { target: { view: 'pipeline', result_reference: reference } } : {}) }, right: null });
+  const left = screen.getByRole('region', { name: 'left workspace' });
+  expect(await within(left).findByText('Pipeline for new, run new')).toBeVisible();
+  expect(JSON.parse(within(left).getByLabelText('Selected input reference').textContent!)).toEqual(reference);
+});
+
+test('journal creation retains its pinned seed while preserving unrelated navigation in the other pane', async () => {
+  mount({ branch: 'main', thread: 'thread', left: document, right: { view: 'document' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Use recorded result' }));
+  const left = screen.getByRole('region', { name: 'left workspace' });
+  fireEvent.click(await within(left).findByRole('button', { name: 'Capture journal creation' }));
+  const right = screen.getByRole('region', { name: 'right workspace' });
+  fireEvent.click(within(right).getByRole('tab', { name: 'Ontology' }));
+  const other = router.search.right;
+  act(() => pipelineCallbacks.created?.('new-journal'));
+  expect(await within(left).findByText('Pipeline for new-journal, run new')).toBeVisible();
+  expect(router.search.right).toEqual(other);
+  expect(router.search.left?.artifact).toEqual(reference);
+});
+
+test('a journal receipt from another branch cannot replace the current workspace', async () => {
+  mount({ branch: 'main', thread: 'thread', left: document, right: null });
+  fireEvent.click(screen.getByRole('button', { name: 'Use recorded result' }));
+  const left = screen.getByRole('region', { name: 'left workspace' });
+  fireEvent.click(await within(left).findByRole('button', { name: 'Capture journal creation' }));
+  const oldCallback = pipelineCallbacks.created;
+  act(() => router.navigate({ search: { ...router.search, branch: 'another' } }));
+  const selected = router.search;
+  act(() => oldCallback?.('old-branch-journal'));
+  expect(router.search).toBe(selected);
 });
 
 test("real workspace hides visited tabs and adding a second pane preserves the same unsubmitted form", async () => {

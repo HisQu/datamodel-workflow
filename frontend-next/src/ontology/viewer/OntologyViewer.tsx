@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../../ui/internalLink";
 import React, { useMemo } from "react";
 import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import AppButton from "../../ui/AppButton";
@@ -45,7 +46,7 @@ export interface OntologyViewerProps {
   onRawChange?: (value: string) => void;
   onDisplayModeChange: (mode: OntologyDisplayMode) => void;
   onEntityTypeChange: (entityType: OntologyViewerPane) => void;
-  onSelectEntity: (iri: string, entityType?: OntologyEntityType) => void;
+  onSelectEntity: (iri: string, entityType?: OntologyEntityType, event?: InternalLinkEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -140,12 +141,13 @@ export default function OntologyViewer({
       ? relationsByTarget.get(selectedEntity.iri) || []
       : undefined;
 
-  const handleSelectRelatedEntity = (iri: string) => {
+  const handleSelectRelatedEntity = (iri: string, _type: OntologyEntityType, event?: InternalLinkEvent) => {
     const relatedEntityType = entityTypeByIri.get(iri);
     if (!relatedEntityType) {
       return;
     }
-    onSelectEntity(iri, relatedEntityType);
+    if (event) onSelectEntity(iri, relatedEntityType, event);
+    else onSelectEntity(iri, relatedEntityType);
   };
   const resolvedTitle = title || t("ontologyViewer.title");
   const resolvedSourceLabel =
@@ -274,7 +276,7 @@ export default function OntologyViewer({
                   highlightedIris={highlightedIris}
                   highlightedTitle={highlightedEntityTitle}
                   storageKey={`${storageScope}:relations:expanded`}
-                  onSelect={onSelectEntity}
+                  onSelect={(iri, event) => event ? onSelectEntity(iri, undefined, event) : onSelectEntity(iri)}
                   t={t}
                 />
               ) : (
@@ -285,7 +287,7 @@ export default function OntologyViewer({
                   highlightedIris={highlightedIris}
                   highlightedTitle={highlightedEntityTitle}
                   storageKey={`${storageScope}:${entityType}:expanded`}
-                  onSelect={onSelectEntity}
+                  onSelect={(iri, event) => event ? onSelectEntity(iri, undefined, event) : onSelectEntity(iri)}
                   t={t}
                 />
               )

@@ -44,13 +44,18 @@ function target(value: unknown): PaneTarget | undefined {
       term_iri: typeof row.term_iri === "string" ? row.term_iri : undefined,
       result_reference: artifactReference(row.result_reference),
     };
-    case "pipeline":
-      if (typeof row.recipe_id === "string") return {
-        view: "pipeline", recipe_id: row.recipe_id,
-        thread_id: typeof row.thread_id === "string" ? row.thread_id : undefined,
-        run_id: typeof row.run_id === "string" ? row.run_id : undefined,
+    case "pipeline": {
+      const recipeId = typeof row.recipe_id === "string" && row.recipe_id.trim() ? row.recipe_id : undefined;
+      const threadId = typeof row.thread_id === "string" && row.thread_id.trim() ? row.thread_id : undefined;
+      const resultReference = artifactReference(row.result_reference);
+      if (recipeId || threadId || resultReference) return {
+        view: "pipeline", ...(recipeId ? { recipe_id: recipeId } : {}),
+        ...(threadId ? { thread_id: threadId } : {}),
+        ...(threadId && typeof row.run_id === "string" ? { run_id: row.run_id } : {}),
+        ...(resultReference ? { result_reference: resultReference } : {}),
       };
       break;
+    }
     case "thread":
       if (typeof row.thread_id === "string" || artifactReference(row.result_reference)) return {
         view: "thread", thread_id: typeof row.thread_id === "string" ? row.thread_id : undefined,
@@ -83,7 +88,7 @@ function selection(value: unknown): Selection | undefined {
   return {
     view: row.view as NonNullable<Pane["view"]>, pinned: row.pinned === true,
     target: selected?.view === row.view ? selected : undefined,
-    document: reference, artifact: output ?? (selected?.view === "thread" ? selected.result_reference ?? undefined : undefined),
+    document: reference, artifact: output ?? (selected?.view === "thread" || selected?.view === "pipeline" ? selected.result_reference ?? undefined : undefined),
   };
 }
 
@@ -104,12 +109,16 @@ export function openPane(search: WorkspaceSearch, side: Side, next: Selection): 
 }
 
 export function storedPane(selected: Selection | null | undefined): Pane | null {
-  return selected ? { view: selected.view, pin: selected.pinned ? selected.target : null } : null;
+  if (!selected) return null;
+  const pin = selected.view === "pipeline" && selected.artifact
+    ? { ...(selected.target?.view === "pipeline" ? selected.target : {}), view: "pipeline" as const, result_reference: selected.artifact }
+    : selected.target;
+  return { view: selected.view, pin: selected.pinned ? pin : null };
 }
 
 export function restoredPane(pane: Pane | null | undefined): Selection | undefined {
   return pane ? { view: pane.view ?? "document", target: pane.pin ?? undefined, pinned: !!pane.pin,
-    artifact: pane.pin?.view === "thread" ? pane.pin.result_reference ?? undefined : undefined } : undefined;
+    artifact: pane.pin?.view === "thread" || pane.pin?.view === "pipeline" ? pane.pin.result_reference ?? undefined : undefined } : undefined;
 }
 
 export function moveThread(order: readonly string[], id: string, before: string): string[] {

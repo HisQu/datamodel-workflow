@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -10,7 +11,7 @@ import CandidateOntology from "../ontology/CandidateOntology";
 import { useModelReview } from "../ontology/useModelReview";
 
 type Props = {
-  projectId: string; closure?: string; term?: string; reference?: ArtifactRef; onTerm: (iri: string) => void;
+  projectId: string; closure?: string; term?: string; reference?: ArtifactRef; onTerm: (iri: string, event?: InternalLinkEvent) => void;
 };
 
 export default function OntologyPane(props: Props) {
@@ -27,7 +28,7 @@ function CandidatePane({ reference, closure, term, onTerm }: Props & { reference
   if (preview.data.status !== "ready") return <p role="alert">{t(`modelReview.unavailable.${preview.data.reason}`)}</p>;
   if (closure && closure !== preview.data.snapshot.closure_sha256) return <p role="alert">{t("modelReview.identityError")}</p>;
   return <CandidateOntology graph={preview.data.graph} reference={preview.data.reference}
-    snapshot={preview.data.snapshot} selectedIri={term} onSelect={onTerm} />;
+    snapshot={preview.data.snapshot} selectedIri={term} onSelect={(iri, _type, event) => event ? onTerm(iri, event) : onTerm(iri)} />;
 }
 
 function BaselinePane({ projectId, closure, term, onTerm }: Props) {
@@ -51,7 +52,7 @@ function BaselinePane({ projectId, closure, term, onTerm }: Props) {
     </select>
     <OntologyViewer model={data.selected.model} rawTtl={data.selected.raw_ttl} displayMode={mode} entityType={kind}
       selectedEntityIri={term ?? null} storageScope={`${projectId}:${data.closure_sha256}:${module}`}
-      onDisplayModeChange={setMode} onEntityTypeChange={setKind} onSelectEntity={onTerm}
+      onDisplayModeChange={setMode} onEntityTypeChange={setKind} onSelectEntity={(iri, _type, event) => event ? onTerm(iri, event) : onTerm(iri)}
       t={t} />
   </div>;
 }

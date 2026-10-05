@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -18,6 +18,7 @@ import { setUiLanguage } from "../i18n";
 import type { ArtifactRef, ExtractionRelease, ReleasePreparation } from "../publication/types";
 import type { OntologyPin } from "../threads/threadTypes";
 import ProjectBranchPicker from "../branches/ProjectBranchPicker";
+import type { InternalLinkEvent } from '../ui/internalLink';
 
 const DocumentPane = lazy(() => import("../documents/DocumentPane"));
 const OntologyPane = lazy(() => import("./OntologyPane"));
@@ -38,6 +39,7 @@ export default function Workspace() {
   const [history, setHistory] = useState<Record<Side, Selection[]>>({ left: [], right: [] });
   const [newThread, setNewThread] = useState<string[] | null>(null);
   const [profile, setProfile] = useState(false);
+  const scopeKey = JSON.stringify([account?.id, projectId, branch]);
   const [selectedAuthority, setSelectedAuthority] = useState<{
     ownerId: string; projectId: string; branch: string; reference: ArtifactRef; release?: ExtractionRelease;
   }>();
@@ -69,13 +71,16 @@ export default function Workspace() {
   const left = search.left !== undefined ? search.left : restoredPane(preferences?.left) ?? { view: "document" as const };
   const right = search.right !== undefined ? search.right : restoredPane(preferences?.right);
   const panes = { left, right };
+  const currentWorkspace = useRef({ scopeKey, panes, search });
+  currentWorkspace.current = { scopeKey, panes, search };
   const memory = usePaneViews({ ownerId: account?.id, projectId, branch, contextId: search.thread });
   const rememberView = memory.remember;
   function update(next: WorkspaceSearch) { void navigate({ search: next }); }
   function change(side: Side, next: Selection | null, remember = true) {
-    const previous = resolved(panes[side]);
+    const current = currentWorkspace.current;
+    const previous = resolved(current.panes[side]);
     if (remember && previous) setHistory(current => ({ ...current, [side]: [...current[side], previous] }));
-    const changed = { ...search, left, right, [side]: next };
+    const changed = { ...current.search, left: current.panes.left, right: current.panes.right, [side]: next };
     update(changed);
     if (preferences && !save.isPending) save.mutate({ ...preferences,
       left: storedPane(changed.left), right: storedPane(changed.right) });
@@ -86,30 +91,41 @@ export default function Workspace() {
       right: right?.pinned ? right : right ? { view: right.view } : null,
     });
   }
-  function reference(side: Side, ref: OpenReference) {
-    if ("document_id" in ref) change(opposite(side), { view: "document", document: ref,
+  function linkSide(side: Side, event?: InternalLinkEvent) { return event?.ctrlKey || event?.button === 1 ? side : opposite(side); }
+  function reference(side: Side, ref: OpenReference, event?: InternalLinkEvent) {
+    const destination = linkSide(side, event);
+    if ("document_id" in ref) change(destination, { view: "document", document: ref,
       target: { view: "document", corpus_id: ref.corpus_id, document_id: ref.document_id, source_revision: ref.revision } });
-    else change(opposite(side), { view: "thread", artifact: ref,
-      target: { view: "thread", thread_id: ref.origin?.thread_id, result_reference: ref } });
+    else change(destination, { view: "thread", artifact: ref,
+      target: { view: "thread", result_reference: ref } });
   }
-  function pipeline(side: Side, threadId: string, runId?: string) {
-    change(side, { view: "pipeline", target: { view: "pipeline", thread_id: threadId, recipe_id: "", run_id: runId } });
+  function reuseResult(side: Side, ref: ArtifactRef) {
+    const destination = opposite(side);
+    const seed = structuredClone(ref);
+    change(destination, { view: "pipeline", artifact: seed, pinned: true,
+      target: { view: "pipeline", result_reference: seed } });
   }
-  function ontology(side: Side, target: OntologyPin) {
-    change(opposite(side), { view: "ontology", target });
+  function pipeline(side: Side, threadId: string, runId?: string, event?: InternalLinkEvent) {
+    change(linkSide(side, event), { view: "pipeline", target: { view: "pipeline", thread_id: threadId, run_id: runId } });
+  }
+  function ontology(side: Side, target: OntologyPin, event?: InternalLinkEvent) {
+    change(linkSide(side, event), { view: "ontology", target });
   }
   function resolved(selection: Selection | null | undefined): Selection | undefined {
     if (!selection) return;
     const target = selection.target;
-    const threadId = target?.view === "thread" || target?.view === "pipeline" ? target.thread_id ?? search.thread : search.thread;
+    const threadId = selection.view === "pipeline" && selection.artifact ? (target?.view === "pipeline" ? target.thread_id ?? undefined : undefined)
+      : target?.view === "thread" || target?.view === "pipeline" ? target.thread_id ?? search.thread : search.thread;
     const document = selection.document ?? (target?.view === "document" && (target.corpus_id || corpusId)
       ? { corpus_id: target.corpus_id ?? corpusId!, document_id: target.document_id, revision: target.source_revision ?? undefined }
       : active.data?.documents?.[0]);
     const closure = target?.view === "ontology" ? target.release_sha256 ?? undefined : recording.data?.prepared.snapshot.closure_sha256;
-    const effectiveTarget = target ?? (selection.view === "document" && document
+    const effectiveTarget = target ?? (selection.view === "pipeline" && selection.artifact
+      ? { view: "pipeline" as const, result_reference: selection.artifact }
+      : selection.view === "document" && document
       ? { view: "document" as const, corpus_id: document.corpus_id, document_id: document.document_id, source_revision: document.revision }
       : selection.view === "ontology" ? { view: "ontology" as const, release_sha256: closure, branch }
-        : selection.view === "pipeline" && threadId ? { view: "pipeline" as const, thread_id: threadId, recipe_id: active.data?.recipe_id ?? "", run_id: active.data?.prepared?.run_id }
+        : selection.view === "pipeline" && threadId ? { view: "pipeline" as const, thread_id: threadId, recipe_id: active.data?.recipe_id, run_id: active.data?.prepared?.run_id }
           : selection.view === "thread" && threadId ? { view: "thread" as const, thread_id: threadId } : undefined);
     return { ...selection, target: effectiveTarget, document: selection.view === "document" ? document : selection.document };
   }
@@ -124,11 +140,17 @@ export default function Workspace() {
     const document = selection.document;
     const closure = target?.view === "ontology" ? target.release_sha256 ?? undefined : undefined;
     const title = selection.view === "document" ? vocabulary?.document_singular ?? "Document" : viewNames[selection.view];
+    const resultSeed = selection.view === "pipeline" ? selection.artifact : undefined;
+    const capturedPane = JSON.stringify(selection);
+    function currentPane() {
+      return currentWorkspace.current.scopeKey === scopeKey && (selection.pinned || currentWorkspace.current.search.thread === search.thread)
+        && JSON.stringify(resolved(currentWorkspace.current.panes[side])) === capturedPane;
+    }
     return <Suspense fallback={<p>Loading {title.toLowerCase()}…</p>}>
         {selection.view === "document" && (document ? <>
           <button className="app-button" onClick={() => setNewThread([document.document_id])}>Start with a pipeline</button>
           <DocumentPane reference={document} branch={branch} vocabulary={vocabulary}
-            onOpenReference={ref => reference(side, ref)} onOpenResult={ref => reference(side, ref)} />
+            onOpenReference={(ref, event) => reference(side, ref, event)} onOpenResult={(ref, event) => reference(side, ref, event)} />
         </> : <DocumentSelection corpusId={corpusId} vocabulary={vocabulary} onSelect={ref => change(side, {
           view: "document", target: { view: "document", corpus_id: ref.corpus_id, document_id: ref.document_id, source_revision: ref.revision ?? undefined },
           document: ref,
@@ -137,18 +159,23 @@ export default function Workspace() {
           closure={closure}
           reference={target?.view === "ontology" ? target.result_reference ?? undefined : undefined}
           term={target?.view === "ontology" ? target.term_iri ?? undefined : undefined}
-          onTerm={iri => change(side, { ...selection, target: { ...(target?.view === "ontology" ? target : {}), view: "ontology", term_iri: iri } })} />}
+          onTerm={(iri, event) => change(linkSide(side, event), { ...selection, target: { ...(target?.view === "ontology" ? target : {}), view: "ontology", term_iri: iri } })} />}
         {selection.view === "pipeline" && <PipelinePane threadId={threadId}
           recipeId={target?.view === "pipeline" ? target.recipe_id || undefined : undefined}
           runId={target?.view === "pipeline" ? target.run_id ?? undefined : undefined}
-          onRunChange={runId => pipeline(side, threadId ?? "", runId)} branch={branch} corpusId={corpusId} vocabulary={vocabulary}
-          modelAuthority={authority?.reference} release={authority?.release}
-          onOpenThread={id => update({ ...search, thread: id, left, right, [side]: { view: "pipeline", target: { view: "pipeline", thread_id: id, recipe_id: "" } } })}
-          onOpenReference={ref => reference(side, ref)} />}
+          onRunChange={runId => { if (currentPane()) change(side, { ...selection, target: { view: "pipeline", thread_id: threadId, run_id: runId, ...(resultSeed ? { result_reference: resultSeed } : {}) } }); }} branch={branch} corpusId={corpusId} vocabulary={vocabulary}
+          resultSeed={resultSeed} modelAuthority={resultSeed ? undefined : authority?.reference} release={resultSeed ? undefined : authority?.release}
+          onOpenThread={id => { if (currentPane()) {
+            const current = currentWorkspace.current;
+            update({ ...current.search, thread: id, left: current.panes.left, right: current.panes.right,
+              [side]: { ...selection, view: "pipeline", target: { view: "pipeline", thread_id: id, ...(resultSeed ? { result_reference: resultSeed } : {}) } } });
+          } }}
+          onOpenReference={(ref, event) => reference(side, ref, event)} />}
         {selection.view === "thread" && (threadId || selection.artifact ? <ThreadChat threadId={threadId ?? ""}
-          resultReference={selection.artifact ?? (target?.view === "thread" ? target.result_reference ?? undefined : undefined)} onOpenReference={ref => reference(side, ref)}
-          onOpenOntology={pin => ontology(side, pin)}
-          onOpenPipeline={(id, runId) => pipeline(opposite(side), id, runId)}
+          resultReference={selection.artifact ?? (target?.view === "thread" ? target.result_reference ?? undefined : undefined)} onOpenReference={(ref, event) => reference(side, ref, event)}
+          onOpenOntology={(pin, event) => ontology(side, pin, event)}
+          onReuseResult={ref => reuseResult(side, ref)}
+          onOpenPipeline={(id, runId, event) => pipeline(side, id, runId, event)}
           onCandidateReady={selectCandidate} onReleased={selectRelease}
           onOpenThread={selectThread} /> : <p>Select a thread.</p>)}
       </Suspense>;
@@ -205,8 +232,9 @@ export default function Workspace() {
     <div className="workspace-body"><ResizableSplitPane left={work}
       right={<ThreadBar projectId={projectId} branch={branch} active={search.thread} onSelect={selectThread} onNew={() => setNewThread([])}
         onCandidateReady={selectCandidate} onReleased={selectRelease}
-        onOpenOntology={pin => ontology("right", pin)}
-        onOpenReference={ref => reference("right", ref)} onOpenPipeline={(id, runId) => pipeline("right", id, runId)} />}
+        onOpenOntology={(pin, event) => ontology("right", pin, event)}
+        onReuseResult={ref => reuseResult("right", ref)}
+        onOpenReference={(ref, event) => reference("right", ref, event)} onOpenPipeline={(id, runId, event) => pipeline("right", id, runId, event)} />}
       ariaLabel="Thread bar divider" storageKey={`workspace:${account?.id}:${projectId}:threads`}
       preferredLeftWidth={(1 - (preferences?.thread_bar_fraction ?? (search.thread ? 0.4 : 0.25))) * 100}
       onWidthCommit={width => { if (preferences && !save.isPending) save.mutate({ ...preferences, thread_bar_fraction: 1 - width / 100 }); }}

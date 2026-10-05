@@ -41,7 +41,7 @@ function BranchDetails({ branch }: { branch: ProjectBranch }) {
     <dt>Status</dt><dd>{branch.status}</dd>
     <dt>Current Git head</dt><dd><code>{branch.head_sha ?? "Git branch is unavailable"}</code></dd>
     <dt>Registered head</dt><dd><code>{branch.registered_head_sha}</code></dd>
-    {branch.latest_release && <><dt>Latest release</dt><dd>{branch.latest_release.version} · {branch.latest_release.tag} · <code>{branch.latest_release.commit_sha}</code></dd></>}
+    {branch.latest_release && <><dt>Latest publication</dt><dd>{branch.latest_release.version} · {branch.latest_release.tag} · <code>{branch.latest_release.commit_sha}</code></dd></>}
   </dl>;
 }
 

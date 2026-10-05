@@ -15,6 +15,7 @@ import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
 import { classNames } from "../ui/classNames";
 import { FORM_SELECT_CLASS } from "../ui/formStyles";
+import { internalLinkProps, type InternalLinkEvent } from '../ui/internalLink';
 
 export interface EditableAnnotationEntity extends AnnotationEntityLike {
   id: string;
@@ -39,7 +40,7 @@ export interface AnnotationTextEditorProps {
   }) => void;
   onUpdateAnnotationType?: (entityId: string, type: string) => void;
   onDeleteAnnotation?: (entityId: string) => void;
-  onSelectAnnotation?: (entityId: string | null) => void;
+  onSelectAnnotation?: (entityId: string | null, event?: InternalLinkEvent) => void;
 }
 
 interface PendingSelection {
@@ -382,15 +383,15 @@ export default function AnnotationTextEditor({
   }, [labelOptions, pendingSelection?.type]);
 
   const selectAnnotation = (
-    event: React.MouseEvent,
+    event: React.MouseEvent<HTMLElement>,
     annotation: SpannedAnnotationEntity<EditableAnnotationEntity>
   ) => {
     event.stopPropagation();
-    onSelectAnnotation?.(annotation.id);
+    internalLinkProps(onSelectAnnotation ?? (() => {}), annotation.id).onClick(event);
   };
 
   const selectMostSpecificAnnotation = (
-    event: React.MouseEvent,
+    event: React.MouseEvent<HTMLElement>,
     annotations: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>
   ) => {
     if (!onSelectAnnotation || annotations.length === 0) {
@@ -401,7 +402,7 @@ export default function AnnotationTextEditor({
     const annotation = [...annotations].sort(
       (left, right) => (laneByAnnotation.get(right) || 0) - (laneByAnnotation.get(left) || 0)
     )[0];
-    onSelectAnnotation?.(annotation.id);
+    internalLinkProps(onSelectAnnotation, annotation.id).onClick(event);
   };
 
   const handleMouseUp = () => {
@@ -482,6 +483,7 @@ export default function AnnotationTextEditor({
         data-annotation-control="true"
         title={annotation.type}
         onClick={(event) => selectAnnotation(event, annotation)}
+        onAuxClick={event => { if (!editable && event.button === 1) selectAnnotation(event, annotation); }}
         disabled={!editable && !onSelectAnnotation}
         style={{
           left: `${anchorPercent}%`,
@@ -560,6 +562,7 @@ export default function AnnotationTextEditor({
                 <span
                   data-annotation-source="true"
                   onClick={(event) => selectMostSpecificAnnotation(event, segment.annotations)}
+                  onAuxClick={event => { if (!editable && event.button === 1) selectMostSpecificAnnotation(event, segment.annotations); }}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
                     (editable || onSelectAnnotation) && "cursor-pointer",
@@ -589,6 +592,7 @@ export default function AnnotationTextEditor({
                       aria-label={annotation.type}
                       disabled={!editable && !onSelectAnnotation}
                       onClick={(event) => selectAnnotation(event, annotation)}
+                      onAuxClick={event => { if (!editable && event.button === 1) selectAnnotation(event, annotation); }}
                       /**
                        * Vertically stack the annotation bars based on their assigned lane, with a fixed offset for the first lane and a gap between subsequent lanes. The top position is calculated in rem units to ensure consistent spacing
                        */

@@ -1,14 +1,17 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
-import type { OntologyPin, RecordedRun, Reference, Thread } from "./threadTypes";
+import type { ArtifactRef, OntologyPin, RecordedRun, Reference, Thread } from "./threadTypes";
+import AppButton from "../ui/AppButton";
 import ResultView from "./ResultView";
 import SendToDesign from "./SendToDesign";
 import { annotationClassLinks } from "./annotationClassLinks";
 
-export function RecordedResults({ recording, ordinal, onOpenReference, thread, onSaved, onOpenThread, onOpenOntology }: {
-  recording: RecordedRun; ordinal?: number; onOpenReference: (reference: Reference) => void;
+export function RecordedResults({ recording, ordinal, onOpenReference, thread, onSaved, onOpenThread, onOpenOntology, onReuseResult }: {
+  recording: RecordedRun; ordinal?: number; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
   thread?: Thread; onSaved?: () => Promise<void>; onOpenThread?: (id: string) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
+  onReuseResult?: (reference: ArtifactRef) => void;
 }) {
   const checkpoints = recording.checkpoints.filter(checkpoint => ordinal === undefined || checkpoint.ordinal === ordinal);
   return <>{checkpoints.map(checkpoint => <article key={`${checkpoint.run_id}-${checkpoint.ordinal}`} className="thread-checkpoint">
@@ -21,14 +24,15 @@ export function RecordedResults({ recording, ordinal, onOpenReference, thread, o
       </section>)}
     </details>}
     {checkpoint.result ? <ResultView result={checkpoint.result} source={recording.prepared.documents.length === 1 ? recording.prepared.documents[0] : undefined} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} {...annotationClassLinks(recording, checkpoint)} /> : <p>No result was produced. {checkpoint.report.issues?.map(issue => issue.message).join(" ")}</p>}
+    {checkpoint.result && onReuseResult && <AppButton onClick={() => onReuseResult(checkpoint.result!.reference)}>Use as pipeline input</AppButton>}
     {checkpoint.turns.length > 0 && <details><summary>Recorded model turns</summary><pre>{JSON.stringify(checkpoint.turns, null, 2)}</pre></details>}
     {thread && onSaved && <SendToDesign thread={thread} recording={recording} checkpoint={checkpoint} onSaved={onSaved} onOpenThread={onOpenThread} onOpenReference={onOpenReference} />}
   </article>)}</>;
 }
 
 export default function HistoricalRecording({ threadId, runId, ordinal, accountId, onOpenReference, onOpenOntology }: {
-  threadId: string; runId: string; ordinal?: number | null; accountId: string; onOpenReference: (reference: Reference) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  threadId: string; runId: string; ordinal?: number | null; accountId: string; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
 }) {
   const recording = useQuery({
     queryKey: ["thread-chat", accountId, threadId, "history", runId],

@@ -5,6 +5,7 @@ import PipelinePane, { type PipelinePaneProps } from './PipelinePane';
 import { graph, document, result } from './fixtures';
 import { recipeContent, type RecipeGraph, type Schema } from './graph';
 import { runKeys } from '../api/queryKeys';
+import { recipeChoiceKey } from '../threads/recipeChoices';
 
 vi.hoisted(() => vi.stubEnv('VITE_API_BASE', 'http://localhost'));
 vi.mock('../auth', () => ({ useAuth: () => ({ account: { id: 'owner', username: 'owner' } }) }));
@@ -68,6 +69,125 @@ async function design() {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Preview frozen inputs' })).toBeEnabled());
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe('stored results use the canonical recipe preparation surface', () => {
+  async function bindSeed() {
+    await screen.findByRole('option', { name: 'design' });
+    fireEvent.change(screen.getByLabelText('Recipe starter'), { target: { value: recipeChoiceKey(starters().items[0]) } });
+    await screen.findByRole('option', { name: 'external.prior · model' });
+    fireEvent.change(screen.getByLabelText('Saved-result input'), { target: { value: 'external.prior' } });
+  }
+
+  it('creates an empty journal, preserves new intent across creation, previews and starts the same exact result command', async () => {
+    const original = structuredClone(result);
+    const commands: { path: string; body: Schema['RunRecipe'] | Schema['StartIntent'] }[] = [];
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/runs/created') return json(thread('created'));
+      if (request.method !== 'POST') return;
+      const body = await request.json() as Schema['RunRecipe'] | Schema['StartIntent'];
+      commands.push({ path, body });
+      if (path === '/api/threads') return json({ _id: 'created' });
+      if (path === '/api/runs/preview') return json({ ...prepared, context_reference: result });
+      if (path === '/api/runs') return json(thread('created'));
+    });
+    const view = mount({ threadId: undefined, recipeId: undefined, resultSeed: result,
+      onOpenThread: id => view.rerender({ threadId: id }) });
+    expect(screen.getByLabelText('Recipe starter')).toHaveValue('');
+    expect(screen.queryByLabelText('Document IDs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Choose supporting documents' })).not.toBeInTheDocument();
+    await bindSeed();
+    fireEvent.change(screen.getByLabelText('Run instruction'), { target: { value: 'Correct this recorded interpretation' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create thread for selected recipe' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Preview frozen inputs' })).toBeEnabled());
+    expect(screen.getByLabelText('Run instruction')).toHaveValue('Correct this recorded interpretation');
+    expect(screen.getByLabelText('Saved-result input')).toHaveValue('external.prior');
+    fireEvent.click(screen.getByRole('button', { name: 'Preview frozen inputs' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start exact preview' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Start exact preview' }));
+    await waitFor(() => expect(commands).toHaveLength(3));
+    expect(commands.map(command => command.path)).toEqual(['/api/threads', '/api/runs/preview', '/api/runs']);
+    expect(commands[0].body).toEqual({ thread_id: expect.any(String), recipe_id: 'design', recipe_source: graph.recipe.source,
+      branch: 'main', intent: 'Correct this recorded interpretation', document_ids: [] });
+    expect(commands[1].body).toMatchObject({ thread_id: 'created', expected_revision: 11, recipe_id: 'design', recipe_source: graph.recipe.source,
+      intent: 'Correct this recorded interpretation', document_ids: [], input_references: { 'external.prior': result }, context_reference: result, selection: null });
+    expect(commands[1].body).not.toHaveProperty('context_choice');
+    expect(commands[1].body).not.toHaveProperty('bound_inputs');
+    expect(commands[2].body).toEqual({ ...commands[1].body, expected_prepared_sha256: prepared.input_sha256 });
+    expect(result).toEqual(original);
+  });
+
+  it('offers only compatible authored recipes and requires an input selection', async () => {
+    mockHttp(request => {
+      if (new URL(request.url).pathname !== '/api/pipelines/starters') return;
+      const page = starters();
+      return json({ ...page, items: [...page.items, { ...page.items[0], id: 'incompatible', recipe_id: 'incompatible', display_name: 'Wrong type',
+        prompt_set: { ...graph.recipe, id: 'incompatible', external_inputs: { prior: 'annotations' } } }] });
+    });
+    mount({ threadId: undefined, recipeId: undefined, resultSeed: result, onOpenThread: vi.fn() });
+    await screen.findByRole('option', { name: 'design' });
+    expect(screen.queryByRole('option', { name: 'Wrong type' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Recipe starter'), { target: { value: recipeChoiceKey(starters().items[0]) } });
+    await screen.findByRole('option', { name: 'external.prior · model' });
+    expect(screen.getByRole('button', { name: 'Create thread for selected recipe' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Saved-result input'), { target: { value: 'external.prior' } });
+    expect(screen.getByRole('button', { name: 'Create thread for selected recipe' })).toBeEnabled();
+  });
+
+  it('offers a wildcard external input for a different stored result type', async () => {
+    const wildcard = { ...graph, recipe: { ...graph.recipe, external_inputs: { prior: '*' } } };
+    mockHttp(request => {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/pipelines/starters') return json({ omitted: [], items: [{ ...starters().items[0], prompt_set: wildcard.recipe }] });
+      if (path.endsWith('/graph')) return json(wildcard);
+    });
+    mount({ threadId: undefined, recipeId: undefined, resultSeed: { ...result, kind: 'decision' }, onOpenThread: vi.fn() });
+    await screen.findByRole('option', { name: 'design' });
+    fireEvent.change(screen.getByLabelText('Recipe starter'), { target: { value: recipeChoiceKey(starters().items[0]) } });
+    await screen.findByRole('option', { name: 'external.prior · *' });
+    fireEvent.change(screen.getByLabelText('Saved-result input'), { target: { value: 'external.prior' } });
+    expect(screen.getByRole('button', { name: 'Create thread for selected recipe' })).toBeEnabled();
+  });
+
+  it.each(['candidate', 'release'])('binds an originless %s without claiming historical context or inventing sources', async kind => {
+    const reference: Schema['ArtifactRef'] = { kind, producer_id: 'immutable-authority', sha256: '8'.repeat(64) };
+    const wildcard = { ...graph, recipe: { ...graph.recipe, external_inputs: { prior: '*' } } };
+    let submitted: Schema['RunRecipe'] | undefined;
+    mockHttp(async request => {
+      const path = new URL(request.url).pathname;
+      if (path === '/api/pipelines/starters') return json({ omitted: [], items: [{ ...starters().items[0], prompt_set: wildcard.recipe }] });
+      if (path.endsWith('/graph')) return json(wildcard);
+      if (path === '/api/runs/created') return json({ ...thread('created'), document_ids: [] });
+      if (path === '/api/threads' && request.method === 'POST') return json({ _id: 'created' });
+      if (path === '/api/runs/preview') { submitted = await request.json(); return json(prepared); }
+    });
+    const view = mount({ threadId: undefined, recipeId: undefined, resultSeed: reference, onOpenThread: id => view.rerender({ threadId: id }) });
+    await screen.findByRole('option', { name: 'design' });
+    fireEvent.change(screen.getByLabelText('Recipe starter'), { target: { value: recipeChoiceKey(starters().items[0]) } });
+    await screen.findByRole('option', { name: 'external.prior · *' });
+    fireEvent.change(screen.getByLabelText('Saved-result input'), { target: { value: 'external.prior' } });
+    expect(screen.queryByText(/Recorded context is preserved/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create thread for selected recipe' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Preview frozen inputs' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Preview frozen inputs' }));
+    await waitFor(() => expect(submitted).toBeDefined());
+    expect(submitted).toMatchObject({ input_references: { 'external.prior': reference }, document_ids: [] });
+    expect(submitted).not.toHaveProperty('context_reference');
+  });
+
+  it('ignores a late journal receipt after the selected result changes', async () => {
+    const receipt = deferred<Response>();
+    const opened = vi.fn();
+    mockHttp(request => request.method === 'POST' && new URL(request.url).pathname === '/api/threads' ? receipt.promise : undefined);
+    const view = mount({ threadId: undefined, recipeId: undefined, resultSeed: result, onOpenThread: opened });
+    await bindSeed();
+    fireEvent.click(screen.getByRole('button', { name: 'Create thread for selected recipe' }));
+    view.rerender({ resultSeed: { ...result, sha256: '9'.repeat(64) } });
+    await act(async () => { receipt.resolve(json({ _id: 'stale' })); });
+    expect(opened).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Recipe starter')).toHaveValue('');
+  });
+});
 
 const authorityGraph: RecipeGraph = { ...graph, external_inputs: { model: '*' }, recipe: { ...graph.recipe,
   external_inputs: { model: '*' }, steps: [{ ...graph.recipe.steps[0], inputs: { target: 'external.model' } }] } };
@@ -263,14 +383,14 @@ describe('pipeline mutation identity', () => {
     expect(started).toMatchObject({ thread_id: 'one', expected_revision: 7, expected_prepared_sha256: prepared.input_sha256 });
   });
 
-  it('seeds Design from the exact historical recipe, selection and bound origins', async () => {
+  it.each([false, true])('seeds Design from the exact historical recipe, selection and bound origins (recorded context: %s)', async reuseContext => {
     const commands: unknown[] = [];
     const requested: URL[] = [];
     mockHttp(async request => {
       const url = new URL(request.url); requested.push(url);
       if (url.pathname === '/api/runs/one') return json({ ...thread('one'), prepared: { type: 'prepared', run_id: 'new-run', input_sha256: 'new', payload_sha256: 'payload', closure_sha256: 'closure' } });
       if (url.pathname.endsWith('/nodes')) return json({ nodes: [], inputs: [], edges: [], run_id: 'old-run', recipe_sha256: graph.semantic_sha256, input_sha256: prepared.input_sha256, status: 'complete', reason: null, pending_step_id: null, selection: prepared.selection });
-      if (url.pathname.endsWith('/recording')) return json({ prepared, checkpoints: [] });
+      if (url.pathname.endsWith('/recording')) return json({ prepared: { ...prepared, context_reference: reuseContext ? result : null }, checkpoints: [] });
       if (url.pathname === '/api/models/catalog') return json({ models: [{ provider: 'test', provider_model_id: 'recorded-model', input_name: 'recorded-model',
         display_name: 'Recorded model', connection_id: 'recorded-connection', connection_label: 'Recorded connection', selection: prepared.selection,
         is_available: true, supports_tools: false, context_window_tokens: null, max_output_tokens: null, capability_source: 'test' }],
@@ -286,7 +406,12 @@ describe('pipeline mutation identity', () => {
     await waitFor(() => expect(commands).toHaveLength(2));
     expect(requested.find(url => url.pathname.endsWith('/graph'))?.searchParams.get('commit_sha')).toBe(graph.recipe.source.commit_sha);
     expect(commands[0]).toMatchObject({ recipe: graph.recipe, recipe_source: graph.recipe.source,
-      input_references: { 'external.prior': result }, document_ids: ['letter-7'], selection: prepared.selection, automation: prepared.automation, temperature: 0.2 });
+      input_references: { 'external.prior': result }, document_ids: reuseContext ? [] : ['letter-7'], selection: prepared.selection, automation: prepared.automation, temperature: 0.2 });
+    if (reuseContext) {
+      expect(commands[0]).toMatchObject({ context_reference: result });
+      expect(commands[0]).not.toHaveProperty('context_choice');
+      expect(screen.queryByLabelText('Document IDs')).not.toBeInTheDocument();
+    }
     expect(commands[1]).toMatchObject({ recipe_source: graph.recipe.source, input_references: { 'external.prior': result }, expected_prepared_sha256: prepared.input_sha256 });
   });
 

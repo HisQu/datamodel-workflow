@@ -37,6 +37,31 @@ test("run links and pins retain the historical attempt rather than following the
   expect(restoredPane(storedPane(selected.right))?.target).toEqual(pin);
 });
 
+test.each([true, false])("pipeline seed pins restore exact references without adopting a producer thread (historical: %s)", historical => {
+  const reference = { kind: historical ? "annotations" : "release", producer_id: "result", sha256: "a".repeat(64),
+    ...(historical ? { origin: { thread_id: "producer", attempt_id: "old-run", item_id: "item", stage_id: "annotate", sha256: "a".repeat(64) } } : {}) };
+  const pin = { view: "pipeline" as const, result_reference: reference };
+  const selected = parseWorkspaceSearch({ thread: "active-thread", left: { view: "pipeline", target: pin, pinned: true } });
+  expect(selected.left?.artifact).toEqual(reference);
+  const stored = storedPane(selected.left);
+  expect(stored?.pin).toEqual(pin);
+  expect(restoredPane(stored)?.artifact).toEqual(reference);
+  expect(restoredPane(stored)?.target).not.toHaveProperty("recipe_id");
+  expect(restoredPane(stored)?.target).not.toHaveProperty("thread_id");
+  expect(restoredPane(stored)?.pinned).toBe(true);
+});
+
+test("pipeline preferences retain a legacy URL seed and the newly created consumer thread", () => {
+  const reference = { kind: "model", producer_id: "result", sha256: "a".repeat(64) };
+  const selected = parseWorkspaceSearch({ left: { view: "pipeline", artifact: reference, pinned: true,
+    target: { view: "pipeline", recipe_id: "", thread_id: "consumer" } } });
+  const pin = { view: "pipeline", thread_id: "consumer", result_reference: reference };
+  expect(storedPane(selected.left)?.pin).toEqual(pin);
+  expect(restoredPane(storedPane(selected.left))?.artifact).toEqual(reference);
+  expect(parseWorkspaceSearch({ left: { view: "pipeline", target: { view: "pipeline", thread_id: "consumer", run_id: "old-run" } } }).left?.target)
+    .toEqual({ view: "pipeline", thread_id: "consumer", run_id: "old-run" });
+});
+
 test("an originless release result can be restored without inventing a producing thread", () => {
   const reference = { kind: "extraction_release", producer_id: "release-1", sha256: "b".repeat(64) };
   const pin = { view: "thread" as const, result_reference: reference };

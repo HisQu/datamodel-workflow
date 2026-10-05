@@ -9,6 +9,7 @@ import { useModelReview } from "./useModelReview";
 import OntologyReviewPanel from "./review/OntologyReviewPanel";
 import type { OntologyMergeDecisionState } from "./review/types";
 import { buildDecisionPayloads, buildInitialDecisionMap } from "./review/ontologyMergeDecisionState";
+import type { InternalLinkEvent } from '../ui/internalLink';
 
 type Schema = components["schemas"];
 type Preview = Schema["ModelMergeReady"] | Schema["ModelMergeConflicts"];
@@ -19,6 +20,7 @@ export interface ModelMergeEditorProps {
   scopeKey: string;
   disabled?: boolean;
   onUseProposal: (proposal: Schema["ModelProposal"]) => void;
+  onOpenOntology?: (pin: Schema['OntologyPin'], event?: InternalLinkEvent) => void;
 }
 
 /** A package preview authors local input for the ordinary checked human edit. */
@@ -26,7 +28,7 @@ export default function ModelMergeEditor(props: ModelMergeEditorProps) {
   return <ScopedModelMergeEditor key={JSON.stringify([props.accountId, props.scopeKey, props.reference])} {...props} />;
 }
 
-function ScopedModelMergeEditor({ reference, accountId, disabled, onUseProposal }: ModelMergeEditorProps) {
+function ScopedModelMergeEditor({ reference, accountId, disabled, onUseProposal, onOpenOntology }: ModelMergeEditorProps) {
   const { t } = useUiTranslation();
   const review = useModelReview(reference, accountId);
   const data = review.data;
@@ -44,15 +46,16 @@ function ScopedModelMergeEditor({ reference, accountId, disabled, onUseProposal 
         </details>}
       </section>
       {data.status === "unavailable" ? <p role="status">{t(`modelReview.unavailable.${data.reason}`)}</p>
-        : <MergeDecisions key={data.review_sha256} data={data} disabled={disabled} onUseProposal={onUseProposal} />}
+        : <MergeDecisions key={data.review_sha256} data={data} disabled={disabled} onUseProposal={onUseProposal} onOpenOntology={onOpenOntology} />}
     </>}
   </section>;
 }
 
-function MergeDecisions({ data, disabled = false, onUseProposal }: {
+function MergeDecisions({ data, disabled = false, onUseProposal, onOpenOntology }: {
   data: Schema["ModelReviewReady"];
   disabled?: boolean;
   onUseProposal: ModelMergeEditorProps["onUseProposal"];
+  onOpenOntology?: ModelMergeEditorProps['onOpenOntology'];
 }) {
   const { t } = useUiTranslation();
   const [decisions, setDecisions] = useState<Record<string, OntologyMergeDecisionState>>(
@@ -99,7 +102,10 @@ function MergeDecisions({ data, disabled = false, onUseProposal }: {
     <p>{t("modelMerge.unchecked")}</p>
     <OntologyReviewPanel data={data} t={t} decisions={decisions} disabled={disabled}
       submitting={prepare.isPending && currentRequest} conflicts={preview?.conflicts ?? []}
-      onDecisionChange={change} onPrepareMerge={requestPreview} />
+      onDecisionChange={change} onPrepareMerge={requestPreview} onOpenEntity={(iri, event) => {
+        const pin: Schema['OntologyPin'] = { view: 'ontology', result_reference: data.reference, release_sha256: data.snapshot.closure_sha256, term_iri: iri };
+        if (event) onOpenOntology?.(pin, event); else onOpenOntology?.(pin);
+      }} />
     {prepare.error && currentRequest && <p role="alert">{prepare.error.message}</p>}
     {preview && <section aria-label={t("modelMerge.previewResult")} className="space-y-3">
       <p role="status">{t(preview.status === "ready" ? "modelMerge.draftReady" : "modelMerge.conflicts")}</p>

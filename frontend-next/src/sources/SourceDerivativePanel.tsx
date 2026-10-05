@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, requireData } from "../api/client";
@@ -12,7 +14,7 @@ type DerivativeSummary = components["schemas"]["DerivativeSummary"];
 type DerivativePreview = components["schemas"]["DerivativePreview"];
 
 export default function SourceDerivativePanel({ view, onOpenReference }: {
-  view: SourceView; onOpenReference: (reference: DocumentRef) => void;
+  view: SourceView; onOpenReference: (reference: DocumentRef, event?: InternalLinkEvent) => void;
 }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Pick<DerivativeSummary, "name" | "revision"> | null>(null);
@@ -95,7 +97,7 @@ export default function SourceDerivativePanel({ view, onOpenReference }: {
       {detail.data && <section aria-label="Reviewed derivative">
         <h4>{detail.data.derivative.name}</h4>
         <p>{detail.data.derivative.reviewed_by}: {detail.data.derivative.review_reason}</p>
-        <AppButton onClick={() => onOpenReference(detail.data.derivative.source)}>Open exact derivative source</AppButton>
+        <AppButton {...internalLinkProps(onOpenReference, detail.data.derivative.source)}>Open exact derivative source</AppButton>
         <SegmentList proposal={detail.data.derivative} />
       </section>}
       {editable && <fieldset className="space-y-2" disabled={busy}>

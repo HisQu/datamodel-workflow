@@ -1,3 +1,4 @@
+import { internalLinkProps, type InternalLinkEvent } from "../../ui/internalLink";
 import { ArrowPathIcon, ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import { classNames } from "../../ui/classNames";
 import { OntologyEntity, entityDisplayName } from "./types";
@@ -13,7 +14,7 @@ interface OntologyRelationTreeProps {
   highlightedIris?: ReadonlySet<string>;
   highlightedTitle?: string;
   storageKey: string;
-  onSelect: (iri: string) => void;
+  onSelect: (iri: string, event?: InternalLinkEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -52,7 +53,7 @@ export default function OntologyRelationTree({
         )}
         style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
         title={entity.iri}
-        onClick={() => onSelect(entity.iri)}
+        {...internalLinkProps(onSelect, entity.iri)}
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{label}</span>

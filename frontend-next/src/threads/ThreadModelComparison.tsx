@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ModelReview from "../ontology/ModelReview";
@@ -7,8 +8,8 @@ import type { ArtifactRef, DocumentRef, OntologyPin, RecordedRun, Reference, Thr
 
 /** Review a recorded draft against an explicitly chosen current accepted result. */
 export default function ThreadModelComparison({ thread, recording, accountId, onOpenReference, onOpenOntology }: {
-  thread: Thread; recording: RecordedRun; accountId: string; onOpenReference: (reference: Reference) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  thread: Thread; recording: RecordedRun; accountId: string; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState("");
@@ -31,8 +32,8 @@ export default function ThreadModelComparison({ thread, recording, accountId, on
 }
 
 function ComparisonSelection({ accountId, branch, documents, model, onOpenReference, onOpenOntology }: {
-  accountId: string; branch: string; documents: DocumentRef[]; model: ArtifactRef; onOpenReference: (reference: Reference) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  accountId: string; branch: string; documents: DocumentRef[]; model: ArtifactRef; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
 }) {
   const [selected, setSelected] = useState("");
   const current = useQuery({ queryKey: ["current-accepted-model-comparisons", accountId, branch, documents, model],

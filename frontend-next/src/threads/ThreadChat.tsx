@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from "react";
 import { useAuth } from "../auth";
 import AppButton from "../ui/AppButton";
@@ -14,10 +16,11 @@ import ExactResultView from "./ExactResultView";
 import ThreadPublicationWorkflow from "./ThreadPublicationWorkflow";
 import ThreadModelComparison from "./ThreadModelComparison";
 import type { ExtractionRelease, ReleasePreparation } from "../publication";
+import { sameResultReference } from "./exactResult";
 
 function HistoryItem({ item, ownerId, accountId, onOpenReference, onOpenOntology }: {
-  item: ThreadItem; ownerId: string; accountId: string; onOpenReference: (reference: Reference) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  item: ThreadItem; ownerId: string; accountId: string; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const actor = item.type === "recorded_event" ? item.body.actor_id : item.type === "user_message" ? ownerId : null;
@@ -37,10 +40,11 @@ function HistoryItem({ item, ownerId, accountId, onOpenReference, onOpenOntology
 }
 
 export interface ThreadChatProps {
-  threadId: string; onOpenReference: (reference: ArtifactRef | DocumentRef) => void;
-  onOpenPipeline: (threadId: string, runId?: string) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
+  threadId: string; onOpenReference: (reference: ArtifactRef | DocumentRef, event?: InternalLinkEvent) => void;
+  onOpenPipeline: (threadId: string, runId?: string, event?: InternalLinkEvent) => void; onDecision?: () => void; onOpenThread?: (threadId: string) => void;
   resultReference?: ArtifactRef;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
+  onReuseResult?: (reference: ArtifactRef) => void;
   onCandidateReady?: (candidate: ReleasePreparation) => void;
   onReleased?: (release: ExtractionRelease) => void;
 }
@@ -48,11 +52,11 @@ export interface ThreadChatProps {
 export default function ThreadChat(props: ThreadChatProps) {
   const { account } = useAuth();
   if (!account) return <p>Sign in to view this thread.</p>;
-  if (props.resultReference) return <ExactResultView key={JSON.stringify(props.resultReference)} reference={props.resultReference} accountId={account.id} onOpenReference={props.onOpenReference} onOpenPipeline={props.onOpenPipeline} onOpenOntology={props.onOpenOntology} />;
+  if (props.resultReference) return <ExactResultView key={JSON.stringify(props.resultReference)} reference={props.resultReference} accountId={account.id} onOpenReference={props.onOpenReference} onOpenPipeline={props.onOpenPipeline} onOpenOntology={props.onOpenOntology} onReuseResult={props.onReuseResult} />;
   return <LiveThreadChat {...props} />;
 }
 
-function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread, onCandidateReady, onReleased, onOpenOntology }: ThreadChatProps) {
+function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision, onOpenThread, onCandidateReady, onReleased, onOpenOntology, onReuseResult }: ThreadChatProps) {
   const { account } = useAuth();
   const state = useThreadChat(threadId, account?.id);
   if (!account) return <p>Sign in to view this thread.</p>;
@@ -64,13 +68,16 @@ function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision,
   const preparedStep = state.recording.data?.prepared.steps.find(step => step.id === pending?.id);
   const step = state.steps.data?.find(candidate => candidate.kind === preparedStep?.kind);
   const target = pending ? inputResult(state.recording.data, pending.id, "target") : undefined;
-  const targetSource = target?.reference.origin?.attempt_id === thread.prepared?.run_id && state.recording.data?.prepared.documents.length === 1 ? state.recording.data.prepared.documents[0] : undefined;
+  const frozenContext = state.recording.data?.prepared.context_reference;
+  const targetUsesSource = !!target && (target.reference.origin?.attempt_id === thread.prepared?.run_id
+    || !!frozenContext && sameResultReference(target.reference, frozenContext));
+  const targetSource = targetUsesSource && state.recording.data?.prepared.documents.length === 1 ? state.recording.data.prepared.documents[0] : undefined;
   const items = state.events.data?.pages.flatMap(page => page.items) ?? [];
   const uniqueItems = [...new Map(items.map(item => [item.item_id, item])).values()];
   const outcome = thread.status === "complete" ? thread.terminal_outcome ?? "completed" : thread.status;
   return <section className="thread-chat" aria-label="Thread conversation">
     <header className="thread-chat-heading"><div><h2>{thread.intent || thread.thread_id}</h2><p>{outcome.replaceAll("_", " ")} · revision {thread.revision}</p></div>
-      <AppButton onClick={() => onOpenPipeline(threadId)}>Open pipeline</AppButton></header>
+      <AppButton {...internalLinkProps(event => event ? onOpenPipeline(threadId, undefined, event) : onOpenPipeline(threadId))}>Open pipeline</AppButton></header>
     {state.nodes.data && <section aria-label="Run progress" className="thread-run-strip"><ol>{state.nodes.data.nodes.map(node => <li key={node.id}>
       <strong>{node.id}</strong> <span>{node.status.replaceAll("_", " ")}</span>{node.reason && <p>{node.reason}</p>}
       {node.output && <ReferenceChip reference={node.output} onOpen={onOpenReference} />}
@@ -81,12 +88,13 @@ function LiveThreadChat({ threadId, onOpenReference, onOpenPipeline, onDecision,
       {state.events.error && <p role="alert">{state.events.error.message}</p>}
       {state.events.hasNextPage && <AppButton disabled={state.events.isFetchingNextPage} onClick={() => void state.events.fetchNextPage()}>Load more recorded events</AppButton>}
     </section>
-    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
+    {state.recording.data && <section aria-label="Current run results"><h3>Current run</h3><RecordedResults recording={state.recording.data} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} onReuseResult={onReuseResult} thread={thread} onSaved={state.refresh} onOpenThread={onOpenThread} /></section>}
     {state.recording.data && <ThreadPublicationWorkflow key={`publication-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`} thread={thread} recording={state.recording.data} accountId={account.id}
       onOpenReference={onOpenReference} onCandidateReady={onCandidateReady} onReleased={onReleased} />}
     {state.recording.data && <ThreadModelComparison key={`comparison-${JSON.stringify([account.id, threadId, state.recording.data.prepared.run_id])}`}
       thread={thread} recording={state.recording.data} accountId={account.id} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
     {pending && step && <PendingHumanInput key={`${thread.prepared?.run_id}-${pending.id}`} thread={thread} node={pending} step={step} accountId={account.id} target={target} source={targetSource}
+      onOpenOntology={onOpenOntology}
       onRefresh={state.refresh} onSaved={async () => { await state.refresh(); onDecision?.(); }} />}
     {thread.status === "paused" && !pending && <p>{state.nodes.data?.reason ?? "This run is paused. Open the pipeline for its recorded state."}</p>}
     {[state.nodes.error, state.recording.error, state.steps.error].filter(Boolean).map((error, index) => <p role="alert" key={index}>{error?.message}</p>)}

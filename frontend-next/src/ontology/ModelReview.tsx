@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import type { components } from "../api/schema.generated";
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import { OntologyMatchReview } from "./review/OntologyReviewPanel";
@@ -11,7 +12,7 @@ export interface ModelReviewProps {
   reference: ArtifactRef;
   accountId: string;
   comparison?: ArtifactRef;
-  onOpenOntology?: (pin: components["schemas"]["OntologyPin"]) => void;
+  onOpenOntology?: (pin: components["schemas"]["OntologyPin"], event?: InternalLinkEvent) => void;
 }
 
 /** Exact read projection; human edits and decisions stay with the run controls. */

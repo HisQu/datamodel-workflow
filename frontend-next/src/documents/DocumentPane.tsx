@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -16,8 +18,8 @@ type AcceptedDocumentResult = components["schemas"]["AcceptedDocumentResult"];
 export interface DocumentPaneProps {
   reference: DocumentIdentity | DocumentRef;
   branch?: string;
-  onOpenReference: (reference: DocumentRef) => void;
-  onOpenResult?: (reference: ArtifactRef) => void;
+  onOpenReference: (reference: DocumentRef, event?: InternalLinkEvent) => void;
+  onOpenResult?: (reference: ArtifactRef, event?: InternalLinkEvent) => void;
   vocabulary?: components["schemas"]["CorpusVocabulary"];
 }
 
@@ -82,8 +84,8 @@ function DocumentContent({ reference, branch = "main", onOpenReference, onOpenRe
 }
 
 function AcceptedLayer({ item, onOpenReference, onOpenResult, vocabulary }: {
-  item: AcceptedDocumentResult; onOpenReference: (reference: DocumentRef) => void;
-  onOpenResult?: (reference: ArtifactRef) => void; vocabulary?: components["schemas"]["CorpusVocabulary"];
+  item: AcceptedDocumentResult; onOpenReference: (reference: DocumentRef, event?: InternalLinkEvent) => void;
+  onOpenResult?: (reference: ArtifactRef, event?: InternalLinkEvent) => void; vocabulary?: components["schemas"]["CorpusVocabulary"];
 }) {
   const exact = item.documents.length === 1 ? item.documents[0] : null;
   return <section className="app-panel space-y-3 p-4" aria-label={`Accepted ${item.result_type}`}>
@@ -91,10 +93,10 @@ function AcceptedLayer({ item, onOpenReference, onOpenResult, vocabulary }: {
     <p>{item.current_acceptance ? "Current acceptance" : "Historical acceptance"} · {item.receipt.actor_id}</p>
     {!item.matches_selected_revision && <p>This result uses another source revision.</p>}
     <div className="flex flex-wrap gap-2">{item.documents.map(reference => <AppButton key={referenceKey(reference)}
-      onClick={() => onOpenReference(reference)}>Open source {reference.document_id} · {reference.revision}</AppButton>)}</div>
+      {...internalLinkProps(onOpenReference, reference)}>Open source {reference.document_id} · {reference.revision}</AppButton>)}</div>
     {item.result_type === "annotations" && exact && <AcceptedAnnotations reference={exact}
       branch={item.branch} payload={item.result.payload} vocabulary={vocabulary} />}
-    {onOpenResult && <AppButton onClick={() => onOpenResult(item.result.reference)}>Open recorded result</AppButton>}
+    {onOpenResult && <AppButton {...internalLinkProps(onOpenResult, item.result.reference)}>Open recorded result</AppButton>}
     <details><summary>Recorded payload and provenance</summary>
       <pre className="overflow-auto whitespace-pre-wrap">{typeof item.result.payload === "string"
         ? item.result.payload : JSON.stringify(item.result.payload, null, 2)}</pre>

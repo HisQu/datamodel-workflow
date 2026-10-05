@@ -26,6 +26,16 @@ function annotationRecording(labelClasses: JsonValue = { Person: "https://exampl
 }
 
 describe("annotation class links from exact frozen producer context", () => {
+  it.each(['ctrl', 'middle'])('forwards %s activation from a frozen label class link', mode => {
+    const recording = annotationRecording();
+    const open = vi.fn();
+    render(<RecordedResults recording={recording} onOpenReference={vi.fn()} onOpenOntology={open} />);
+    const link = screen.getByRole('button', { name: 'Open ontology class for Person' });
+    if (mode === 'middle') fireEvent(link, new MouseEvent('auxclick', { button: 1, bubbles: true }));
+    else fireEvent.click(link, { ctrlKey: true });
+    expect(open).toHaveBeenCalledWith({ view: 'ontology', term_iri: 'https://example.test/authored/Person', release_sha256: 'a'.repeat(64) },
+      expect.objectContaining(mode === 'middle' ? { button: 1 } : { ctrlKey: true }));
+  });
   it("opens only an authored mapped label in its recorded baseline closure", () => {
     const recording = annotationRecording();
     const open = vi.fn();

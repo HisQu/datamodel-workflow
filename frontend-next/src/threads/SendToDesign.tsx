@@ -1,3 +1,4 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -11,7 +12,7 @@ import ReferenceChip from "./ReferenceChip";
 import { recipeChoiceKey } from "./recipeChoices";
 
 export default function SendToDesign({ thread, recording, checkpoint, onSaved, onOpenThread, onOpenReference }: {
-  thread: Thread; recording: RecordedRun; checkpoint: RecordedCheckpoint; onSaved: () => Promise<void>; onOpenThread?: (id: string) => void; onOpenReference: (reference: Reference) => void;
+  thread: Thread; recording: RecordedRun; checkpoint: RecordedCheckpoint; onSaved: () => Promise<void>; onOpenThread?: (id: string) => void; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
 }) {
   const { account } = useAuth();
   const [open, setOpen] = useState(false);

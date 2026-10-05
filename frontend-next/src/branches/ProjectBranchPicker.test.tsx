@@ -39,6 +39,14 @@ function registration(body: components["schemas"]["CreateProjectBranch"] | compo
 }
 
 describe("controlled project branch selection and exact-head registration", () => {
+  it('labels a branch tag as its latest publication', async () => {
+    mockHttp(() => Response.json([{ ...main, latest_release: { version: '1.2.3', tag: 'v1.2.3', commit_sha: head } }]));
+    mount('main');
+    await screen.findByRole('option', { name: 'Main · main' });
+    fireEvent.click(screen.getByText('Manage branches'));
+    expect(screen.getByText('Latest publication')).toBeVisible();
+    expect(screen.queryByText('Latest release')).not.toBeInTheDocument();
+  });
   it("requires explicit selection and keeps an unloaded selection without substituting main", async () => {
     mockHttp(() => Response.json([main]), ["corpus.read"]);
     const view = mount("unloaded");

@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, requireData } from "../api/client";
@@ -8,9 +10,10 @@ import { RecordedResults } from "./RecordedResults";
 import ReferenceChip from "./ReferenceChip";
 import AppButton from "../ui/AppButton";
 
-export default function ExactResultView({ reference, accountId, onOpenReference, onOpenPipeline, onOpenOntology }: {
-  reference: ArtifactRef; accountId: string; onOpenReference: (reference: Reference) => void; onOpenPipeline: (threadId: string, runId?: string) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+export default function ExactResultView({ reference, accountId, onOpenReference, onOpenPipeline, onOpenOntology, onReuseResult }: {
+  reference: ArtifactRef; accountId: string; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void; onOpenPipeline: (threadId: string, runId?: string, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
+  onReuseResult?: (reference: ArtifactRef) => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const result = useQuery({
@@ -30,10 +33,11 @@ export default function ExactResultView({ reference, accountId, onOpenReference,
   });
   return <section className="thread-chat" aria-label="Exact recorded result">
     <h2>Recorded result</h2><ReferenceChip reference={reference} onOpen={onOpenReference} />
-    {reference.origin && <AppButton onClick={() => onOpenPipeline(reference.origin!.thread_id, reference.origin!.attempt_id)}>Open recorded pipeline</AppButton>}
+    {reference.origin && <AppButton {...internalLinkProps(onOpenPipeline, reference.origin!.thread_id, reference.origin!.attempt_id)}>Open recorded pipeline</AppButton>}
     {result.isPending && <p>Loading exact result…</p>}
     {result.error && <p role="alert">{result.error.message}</p>}
     {result.data && <ResultView result={result.data} onOpenReference={onOpenReference} onOpenOntology={onOpenOntology} />}
+    {result.data && onReuseResult && <AppButton onClick={() => onReuseResult(result.data.reference)}>Use as pipeline input</AppButton>}
     {reference.origin && <details onToggle={event => setShowHistory(event.currentTarget.open)}><summary>Recorded producer history</summary>
       {showHistory && history.isPending && <p>Loading exact producer history…</p>}
       {history.error && <p role="alert">{history.error.message}</p>}

@@ -1,8 +1,10 @@
+import type { InternalLinkEvent } from "../ui/internalLink";
 import type { Reference } from "./threadTypes";
 import AppButton from "../ui/AppButton";
+import { internalLinkProps } from "../ui/internalLink";
 
 export default function ReferenceChip({ reference, onOpen }: {
-  reference: Reference; onOpen: (reference: Reference) => void;
+  reference: Reference; onOpen: (reference: Reference, event?: InternalLinkEvent) => void;
 }) {
   const document = "document_id" in reference;
   const label = document
@@ -14,6 +16,6 @@ export default function ReferenceChip({ reference, onOpen }: {
       {document ? <><dt>Source revision</dt><dd>{reference.revision}</dd><dt>Text hash</dt><dd>{reference.text_sha256}</dd></>
         : <><dt>Result hash</dt><dd>{reference.sha256}</dd>{reference.origin && <><dt>Producing thread</dt><dd>{reference.origin.thread_id}</dd><dt>Run</dt><dd>{reference.origin.attempt_id}</dd><dt>Checkpoint</dt><dd>{reference.origin.item_id}</dd></>}</>}
     </dl>
-    <AppButton size="xs" onClick={() => onOpen(reference)}>Open exact version</AppButton>
+    <AppButton size="xs" {...internalLinkProps(onOpen, reference)}>Open exact version</AppButton>
   </details>;
 }

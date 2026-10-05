@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import type { components } from "../api/schema.generated";
 import type { OntologyPin, Reference, StepResult } from "./threadTypes";
 import { jsonObject } from "./threadTypes";
@@ -23,8 +25,8 @@ export function CodeDetails({ title, value }: { title: string; value: string }) 
 }
 
 export default function ResultView({ result, source, onOpenReference, onOpenOntology, labelClasses, snapshotClosure }: {
-  result: StepResult; source?: SourceDocument; onOpenReference: (reference: Reference) => void;
-  onOpenOntology?: (pin: OntologyPin) => void;
+  result: StepResult; source?: SourceDocument; onOpenReference: (reference: Reference, event?: InternalLinkEvent) => void;
+  onOpenOntology?: (pin: OntologyPin, event?: InternalLinkEvent) => void;
   labelClasses?: Readonly<Record<string, string>>; snapshotClosure?: string;
 }) {
   const { account } = useAuth();
@@ -40,13 +42,16 @@ export default function ResultView({ result, source, onOpenReference, onOpenOnto
   function classForLabel(label: string) {
     return labelClasses && Object.hasOwn(labelClasses, label) ? labelClasses[label] : undefined;
   }
-  function openLabel(label: string) {
+  function openLabel(label: string, event?: InternalLinkEvent) {
     const iri = classForLabel(label);
-    if (iri && snapshotClosure) onOpenOntology?.({ view: "ontology", term_iri: iri, release_sha256: snapshotClosure });
+    if (iri && snapshotClosure) {
+      const pin: OntologyPin = { view: "ontology", term_iri: iri, release_sha256: snapshotClosure };
+      if (event) onOpenOntology?.(pin, event); else onOpenOntology?.(pin);
+    }
   }
   function annotationLabel(label: string) {
     return classForLabel(label) && snapshotClosure && onOpenOntology
-      ? <button type="button" aria-label={`Open ontology class for ${label}`} onClick={() => openLabel(label)}>{label}</button>
+      ? <button type="button" aria-label={`Open ontology class for ${label}`} {...internalLinkProps(openLabel, label)}>{label}</button>
       : <strong>{label}</strong>;
   }
   return <section className="thread-result" aria-label={`${kind} result`}>

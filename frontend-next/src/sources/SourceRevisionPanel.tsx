@@ -1,3 +1,5 @@
+import { internalLinkProps } from "../ui/internalLink";
+import type { InternalLinkEvent } from "../ui/internalLink";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, requireData } from "../api/client";
@@ -14,7 +16,7 @@ type SourcePreview = components["schemas"]["SourcePreview"];
 
 export interface SourceRevisionPanelProps {
   reference: DocumentRef;
-  onOpenReference: (reference: DocumentRef) => void;
+  onOpenReference: (reference: DocumentRef, event?: InternalLinkEvent) => void;
   vocabulary?: components["schemas"]["CorpusVocabulary"];
 }
 
@@ -55,8 +57,8 @@ function SourcePanel({ reference, onOpenReference, vocabulary }: SourceRevisionP
     {source.error && <p role="alert">{source.error.message}</p>}
     {source.data && <>
       <div className="flex flex-wrap gap-2">
-        <AppButton onClick={() => onOpenReference(source.data.original)}>Original source</AppButton>
-        <AppButton onClick={() => onOpenReference(source.data.current)}>Current source</AppButton>
+        <AppButton {...internalLinkProps(onOpenReference, source.data.original)}>Original source</AppButton>
+        <AppButton {...internalLinkProps(onOpenReference, source.data.current)}>Current source</AppButton>
       </div>
       <p className="text-sm">{source.data.revision.author_id}: {source.data.revision.reason}</p>
       <SourceEditor key={referenceKey(source.data.revision.document)} view={source.data}
@@ -67,7 +69,7 @@ function SourcePanel({ reference, onOpenReference, vocabulary }: SourceRevisionP
       {history.isPending && <p role="status">Loading history…</p>}
       {history.error && <p role="alert">{history.error.message}</p>}
       <ul>{history.data?.pages.flatMap(page => page.items).map(item => <li key={referenceKey(item.document)}>
-        <AppButton onClick={() => onOpenReference(item.document)}>{item.document.revision}</AppButton>
+        <AppButton {...internalLinkProps(onOpenReference, item.document)}>{item.document.revision}</AppButton>
         <span> {item.author_id}: {item.reason}</span>
       </li>)}</ul>
       {history.hasNextPage && <AppButton disabled={history.isFetchingNextPage}
@@ -77,7 +79,7 @@ function SourcePanel({ reference, onOpenReference, vocabulary }: SourceRevisionP
 }
 
 function SourceEditor({ view, onSaved, onConflict, vocabulary }: {
-  view: SourceView; onSaved: (reference: DocumentRef) => void;
+  view: SourceView; onSaved: (reference: DocumentRef, event?: InternalLinkEvent) => void;
   onConflict: () => void;
   vocabulary?: components["schemas"]["CorpusVocabulary"];
 }) {

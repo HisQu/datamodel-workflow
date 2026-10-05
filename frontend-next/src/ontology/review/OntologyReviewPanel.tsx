@@ -4,6 +4,7 @@ import AppButton from "../../ui/AppButton";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
 import OntologyReviewSnippetViewer from "./OntologyReviewSnippetViewer";
 import { areAllDecisionsComplete, isDecisionComplete } from "./ontologyMergeDecisionState";
+import type { InternalLinkEvent } from '../../ui/internalLink';
 
 export interface OntologyReviewPanelProps {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -14,6 +15,7 @@ export interface OntologyReviewPanelProps {
   decisions: Record<string, OntologyMergeDecisionState>;
   onDecisionChange: (sourceIri: string, decision: OntologyMergeDecisionState) => void;
   onPrepareMerge: () => void;
+  onOpenEntity?: (iri: string, event?: InternalLinkEvent) => void;
 }
 
 /** Package suggestions remain facts to inspect; no human decision is invented. */
@@ -31,7 +33,7 @@ export function OntologyMatchReview({ rows, t }: {
 
 /** Local decision controls prepare a draft; they neither save nor approve a result. */
 export default function OntologyReviewPanel({ t, data, disabled = false, submitting, conflicts,
-  decisions, onDecisionChange, onPrepareMerge }: OntologyReviewPanelProps) {
+  decisions, onDecisionChange, onPrepareMerge, onOpenEntity }: OntologyReviewPanelProps) {
   const cards = useRef<Record<string, HTMLDivElement | null>>({});
   const lastJumped = useRef<string | null>(null);
   const unresolved = data.rows.filter(row => !isDecisionComplete(decisions[row.source.iri]));
@@ -48,7 +50,7 @@ export default function OntologyReviewPanel({ t, data, disabled = false, submitt
     if (next) jump(next.source.iri);
   }
   return <section aria-label={t("modelMerge.decisions")} className="space-y-4">
-    <OntologyReviewSnippetViewer data={data} decisions={decisions} t={t} onSelectSourceEntity={jump} />
+    <OntologyReviewSnippetViewer data={data} decisions={decisions} t={t} onSelectSourceEntity={jump} onOpenEntity={onOpenEntity} />
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3>{t("ontologyReview.merge.title")}</h3>
       <p role="status">{t("ontologyReview.merge.openDecisions", { count: unresolved.length })}</p>

@@ -1,3 +1,4 @@
+import { internalLinkProps, type InternalLinkEvent } from "../../ui/internalLink";
 import { useEffect, useMemo, useRef } from "react";
 import {
   ExclamationCircleIcon,
@@ -20,7 +21,7 @@ interface OntologyHierarchyTreeProps {
   highlightedIris?: ReadonlySet<string>;
   highlightedTitle?: string;
   storageKey: string;
-  onSelect: (iri: string) => void;
+  onSelect: (iri: string, event?: InternalLinkEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -145,7 +146,7 @@ export default function OntologyHierarchyTree({
             )}
             style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
             title={entity.iri}
-            onClick={() => onSelect(entity.iri)}
+            {...internalLinkProps(onSelect, entity.iri)}
           >
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{entityDisplayName(entity)}</span>
