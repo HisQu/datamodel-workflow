@@ -17,6 +17,7 @@ from datamodel_workflow.pipeline.models import AutomationPolicy
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.pipeline.models import PrepareCommand
 from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.routes.pipeline import RunRecipe, create_pipeline_router
 from datamodel_workflow.threads.pipeline import RecipeThread
 from tests.pipeline.fixtures import Database, SCOPE, SOURCE, prepared, source_document
@@ -102,8 +103,6 @@ async def test_single_and_batch_preview_resolve_identical_policy(
         REGISTRY.external_codecs,
     )
     runtime.store = PipelineStore(Database())
-    from datamodel_workflow.runtime.settings.application import ApplicationSettings
-
     runtime.settings = ApplicationSettings(
         workflow={
             "max_batch_documents": 3,
@@ -336,6 +335,8 @@ async def test_preparation_rejects_unresolved_branch_before_recipe_io(
     )
     runtime = PipelineRuntime.__new__(PipelineRuntime)
     runtime.store = SimpleNamespace(get=get)
+    runtime.authorize = None
+    runtime.settings = ApplicationSettings()
 
     async def factory():
         return runtime

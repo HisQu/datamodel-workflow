@@ -1,6 +1,7 @@
 """G5 private workspace preferences and inbox queries against disposable Mongo."""
 
 import asyncio
+from unittest.mock import AsyncMock
 import httpx
 import pytest
 from fastapi import FastAPI
@@ -33,6 +34,8 @@ from datamodel_workflow.runtime.user_preferences import (
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.threads.pipeline import PipelineService, StatusBody
+from tests.pipeline.fixtures import SCOPE as PRODUCER_SCOPE
+from tests.support.result_grants import RECIPIENT, shared_result
 from datamodel_workflow.threads.thread_queries import ThreadListQuery
 
 pytest_plugins = ("tests.support.mongo",)
@@ -197,7 +200,10 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
         return await store.thread_revisions(scope, identities)
 
     service = UserPreferencesService(
-        MongoUserPreferences(disposable_mongo, policy), observed, policy
+        MongoUserPreferences(disposable_mongo, policy),
+        observed,
+        policy,
+        check_result=AsyncMock(),
     )
     commands = [
         WorkspaceSave(
@@ -263,7 +269,7 @@ async def test_concurrent_preferences_have_one_winner_and_replays_preserve_it(
 
 
 @pytest.mark.parametrize("producer", ["private", "foreign-project"])
-@pytest.mark.parametrize("view", ["thread", "ontology"])
+@pytest.mark.parametrize("view", ["thread", "ontology", "pipeline"])
 async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
     disposable_mongo,
     producer,
@@ -279,9 +285,14 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
         document_ids=("doc",),
         intent="Foreign project scope fixture",
     )
+
+    async def check_result(reference, scope):
+        await store.thread_revisions(scope, (reference.origin.thread_id,))
+
     service = UserPreferencesService(
         MongoUserPreferences(disposable_mongo, UserWorkspacePreferencesPolicy()),
         store.thread_revisions,
+        check_result=check_result,
     )
     reference = ArtifactRef(
         producer_id="annotate",
@@ -303,6 +314,8 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
                 result_reference=result, release_sha256="b" * 64, term_iri="urn:term"
             )
             if view == "ontology"
+            else PipelinePin(thread_id="a", result_reference=result)
+            if view == "pipeline"
             else ThreadPin(thread_id="a", result_reference=result),
         )
 
@@ -330,6 +343,67 @@ async def test_exact_result_pin_checks_origin_scope_even_with_an_owned_thread(
     assert failure.value.code == "preferences.revision_conflict"
 
 
+@pytest.mark.parametrize("view", ["thread", "pipeline"])
+async def test_granted_result_pins_validate_exact_authority_without_private_history(
+    disposable_mongo, view
+):
+    results, grants, grant, _frozen, _thread, _seen, denied = await shared_result(
+        database=disposable_mongo
+    )
+    service = build_user_preferences_service(
+        ApplicationSettings(project={"project_id": "project"}),
+        disposable_mongo,
+        results.store.thread_revisions,
+        results,
+    )
+    pin = (
+        PipelinePin(result_reference=grant.reference)
+        if view == "pipeline"
+        else ThreadPin(result_reference=grant.reference)
+    )
+    command = WorkspaceSave(
+        expected_revision=0,
+        operation_id="shared-pin",
+        preferences=UserWorkspacePreferences(left=WorkspacePane(view=view, pin=pin)),
+    )
+    with pytest.raises(ResourceNotFound) as failure:
+        await service.save(RECIPIENT, command)
+    assert failure.value.code == "pipeline.grant_unavailable"
+    await results.grant_result(grant, PRODUCER_SCOPE)
+    saved = await service.save(RECIPIENT, command)
+    assert saved.preferences.left.pin.result_reference == grant.reference
+    assert saved.preferences.direct_threads() == ()
+    assert (await service.read(RECIPIENT)).preferences == saved.preferences
+    with pytest.raises(ResourceNotFound):
+        await results.store.get(grant.reference.origin.thread_id, RECIPIENT)
+    with pytest.raises(ResourceNotFound):
+        await service.save(
+            RECIPIENT,
+            command.model_copy(
+                update={
+                    "expected_revision": saved.revision,
+                    "operation_id": "private-browse",
+                    "preferences": command.preferences.model_copy(
+                        update={"thread_order": (grant.reference.origin.thread_id,)}
+                    ),
+                }
+            ),
+        )
+    retry = command.model_copy(
+        update={"expected_revision": saved.revision, "operation_id": "recheck-pin"}
+    )
+    denied.add(RECIPIENT.owner_id)
+    with pytest.raises(InvalidRequest) as failure:
+        await service.save(RECIPIENT, retry)
+    assert failure.value.code == "corpus_read_denied"
+    denied.clear()
+    await grants.revoke(grant.grant_id, PRODUCER_SCOPE)
+    with pytest.raises(ResourceNotFound) as failure:
+        await service.save(RECIPIENT, retry)
+    assert failure.value.code == "pipeline.grant_unavailable"
+    assert (await service.read(RECIPIENT)).revision == saved.revision
+
+
 async def test_mounted_preferences_and_unread_never_mark_newer_changes_read(
     disposable_mongo,
 ):
@@ -338,7 +412,7 @@ async def test_mounted_preferences_and_unread_never_mark_newer_changes_read(
     settings = ApplicationSettings(project={"project_id": "project"})
     runtime = PipelineRuntime(store, settings, REGISTRY)
     preferences = build_user_preferences_service(
-        settings, disposable_mongo, store.thread_revisions
+        settings, disposable_mongo, store.thread_revisions, runtime.results
     )
     identity = {"_id": "owner"}
 
@@ -445,7 +519,10 @@ async def test_existing_preference_revision_cas_replays_a_concurrent_operation(
     await seed(store)
     policy = UserWorkspacePreferencesPolicy()
     service = UserPreferencesService(
-        MongoUserPreferences(disposable_mongo, policy), store.thread_revisions, policy
+        MongoUserPreferences(disposable_mongo, policy),
+        store.thread_revisions,
+        policy,
+        check_result=AsyncMock(),
     )
     await service.save(
         SCOPE,

@@ -105,6 +105,9 @@ type GraphInputConfig = (
 
 
 class GraphInputNode(FrozenModel):
+    context_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     node_type: Literal["input"] = "input"
     id: str
     output: str
@@ -175,6 +178,7 @@ def context_input_node(
         else GraphContextInput(context_name=name, values=_contexts(prepared, name))
     )
     return GraphInputNode(
+        context_reference=prepared.context_reference if prepared else None,
         id=f"context.{name}",
         output=name,
         config=config,

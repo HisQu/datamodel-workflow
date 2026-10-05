@@ -11,6 +11,7 @@ from uuid import uuid4
 from pydantic import JsonValue, TypeAdapter
 
 from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.reports import Issue
@@ -291,6 +292,7 @@ async def prepare(
     temperature: float | None = None,
     project_configuration: ProjectConfigurationRef | None = None,
     context_choice: WorkflowContextChoice | None = None,
+    context_reference: ArtifactRef | None = None,
 ) -> PreparedRun:
     """Prepare the identical immutable plan consumed by preview and execution."""
     automation = recipe.automation if automation is None else automation
@@ -343,6 +345,7 @@ async def prepare(
         steps.append(PreparedStep(**frozen.model_dump(), context=context))
     recipe_sha256 = json_sha256(recipe.model_dump(mode="json"))
     prepared = PreparedRun(
+        context_reference=context_reference,
         context_choice=context_choice,
         project_configuration=project_configuration,
         run_id=run_id or str(uuid4()),
@@ -550,6 +553,11 @@ def _input_facts(prepared: PreparedRun) -> dict[str, Any]:
     )
     return (
         configuration
+        | (
+            {"context_reference": prepared.context_reference.model_dump(mode="json")}
+            if prepared.context_reference is not None
+            else {}
+        )
         | (
             {"context_choice": prepared.context_choice.model_dump(mode="json")}
             if prepared.context_choice is not None

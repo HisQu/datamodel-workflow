@@ -7,105 +7,21 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 
-from datamodel_workflow.annotation.models import AnnotationDraft
-from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
-from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.pipeline.result_grants import ResultGrant
 from datamodel_workflow.pipeline.models import Recipe, RecipeStep
 from datamodel_workflow.runtime.result_grants import ResultGrants
 from datamodel_workflow.routes.result_grants import create_result_grants_router
-from datamodel_workflow.runtime.pipeline_results import PipelineResults
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.steps.models import HumanInput, StepServices
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import SOURCE, SCOPE, prepared, source_document
-from tests.support.pipeline_recording import checkpoint, execute_recorded, stored_run
+from tests.support.pipeline_recording import execute_recorded
 from tests.support.accepted_examples import annotations
+from tests.support.result_grants import RECIPIENT, THIRD, shared_result, edited_result
 
 pytest_plugins = ("tests.support.mongo",)
-
-RECIPIENT = ThreadScope(project_id="project", owner_id="recipient")
-THIRD = ThreadScope(project_id="project", owner_id="third")
-
-
-async def shared_fixture(database=None):
-    frozen = await prepared(REGISTRY, name="annotation")
-    result = REGISTRY.codec("annotations").encode(
-        "annotate", AnnotationDraft(header=(), subentries=()), StageReport(valid=True)
-    )
-    origin = SavedArtifactOrigin(
-        thread_id=frozen.run_id,
-        attempt_id=frozen.run_id,
-        item_id=f"{frozen.run_id}:annotate",
-        stage_id="annotate",
-        sha256=result.reference.sha256,
-    )
-    result = result.model_copy(
-        update={"reference": result.reference.model_copy(update={"origin": origin})}
-    )
-    service, thread = await stored_run(
-        frozen, checkpoint=checkpoint(frozen, result=result), database=database
-    )
-    seen, denied = [], set()
-
-    async def access(scope, references):
-        seen.append((scope, references))
-        if scope.owner_id in denied:
-            raise InvalidRequest("Source access revoked", code="corpus_read_denied")
-
-    grants = ResultGrants(service.store.database, is_enabled=lambda: True)
-    results = PipelineResults(
-        service.store, REGISTRY, access, grants=grants, readonly_sources=access
-    )
-    grant = ResultGrant(
-        grant_id="grant",
-        reference=result.reference,
-        producer=SCOPE,
-        recipient=RECIPIENT,
-    )
-    return results, grants, grant, frozen, thread, seen, denied
-
-
-async def shared_edit_fixture(results, grant):
-    selected = (await results.lookup(grant.reference, RECIPIENT)).result
-    recipe = Recipe(
-        id="edit-shared",
-        source=SOURCE,
-        steps=(
-            RecipeStep(id="edit", kind="edit", inputs={"target": "external.shared"}),
-        ),
-        external_inputs={"shared": "annotations"},
-    )
-    consumer = await prepared(
-        REGISTRY,
-        recipe=recipe,
-        scope=RECIPIENT,
-        documents=(source_document("edit-source"),),
-        bound_inputs={"external.shared": selected},
-    )
-    outcome, _runtime, _thread = await execute_recorded(
-        consumer,
-        StepServices(run_bounded, result_check=results.checker(RECIPIENT)),
-        database=results.store.database,
-        human_inputs={
-            "edit": HumanInput(
-                step_id="edit",
-                actor_id=RECIPIENT.owner_id,
-                reason="Keep the exact shared annotations",
-                payload=selected.payload,
-            )
-        },
-    )
-    assert outcome.status == "complete"
-    produced = outcome.checkpoints[-1].result
-    return ResultGrant(
-        grant_id="derived",
-        reference=produced.reference,
-        producer=RECIPIENT,
-        recipient=THIRD,
-    )
 
 
 @pytest.mark.asyncio
@@ -126,7 +42,7 @@ async def test_shared_edit_uses_original_context_and_checks_supplied_spans(
     from datamodel_workflow.pipeline.models import AutomationPolicy
     from datamodel_workflow.steps.kinds.context import GuidelinesContext
 
-    results, _grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    results, _grants, grant, _frozen, _thread, _seen, _denied = await shared_result()
     await results.grant_result(grant, SCOPE)
     selected = (await results.lookup(grant.reference, RECIPIENT)).result
     annotation = (await prepared(REGISTRY, name="annotation")).recipe.steps[0]
@@ -193,7 +109,7 @@ async def test_revoking_a_grant_during_edit_checks_prevents_a_successful_checkpo
 ):
     from dataclasses import replace
 
-    results, grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    results, grants, grant, _frozen, _thread, _seen, _denied = await shared_result()
     await results.grant_result(grant, SCOPE)
     codec = REGISTRY.codec("annotations")
 
@@ -213,7 +129,7 @@ async def test_revoking_a_grant_during_edit_checks_prevents_a_successful_checkpo
     )
     monkeypatch.setattr(results, "registry", registry)
     with pytest.raises(ResourceNotFound) as failure:
-        await shared_edit_fixture(results, grant)
+        await edited_result(results, grant)
     assert failure.value.code == "pipeline.grant_unavailable"
     recipient_threads = [
         row
@@ -228,9 +144,9 @@ async def test_revoking_a_grant_during_edit_checks_prevents_a_successful_checkpo
 
 @pytest.mark.asyncio
 async def test_derived_grant_and_read_recheck_recipient_access_to_ancestor_sources():
-    results, _grants, grant, original, _thread, _seen, _denied = await shared_fixture()
+    results, _grants, grant, original, _thread, _seen, _denied = await shared_result()
     await results.grant_result(grant, SCOPE)
-    derived = await shared_edit_fixture(results, grant)
+    derived = await edited_result(results, grant)
     denied = True
     seen = []
 
@@ -262,7 +178,7 @@ async def test_derived_grant_and_read_recheck_recipient_access_to_ancestor_sourc
 
 @pytest.mark.asyncio
 async def test_exact_grant_retains_producer_scope_and_does_not_expose_private_history():
-    results, grants, grant, frozen, thread, seen, _denied = await shared_fixture()
+    results, grants, grant, frozen, thread, seen, _denied = await shared_result()
     with pytest.raises(ResourceNotFound) as failure:
         await results.lookup(grant.reference, RECIPIENT)
     assert failure.value.code == ("pipeline.grant_unavailable")
@@ -299,7 +215,7 @@ async def test_exact_grant_retains_producer_scope_and_does_not_expose_private_hi
 @pytest.mark.asyncio
 @pytest.mark.parametrize("owner", ["owner", "recipient"])
 async def test_each_read_rechecks_both_source_permissions(owner):
-    results, _grants, grant, _frozen, _thread, _seen, denied = await shared_fixture()
+    results, _grants, grant, _frozen, _thread, _seen, denied = await shared_result()
     await results.grant_result(grant, SCOPE)
     await results.lookup(grant.reference, RECIPIENT)
     denied.add(owner)
@@ -310,7 +226,7 @@ async def test_each_read_rechecks_both_source_permissions(owner):
 
 @pytest.mark.asyncio
 async def test_grants_default_off_and_do_not_authorize_other_results_or_projects():
-    results, grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    results, grants, grant, _frozen, _thread, _seen, _denied = await shared_result()
     results.grants = ResultGrants(results.store.database)
     with pytest.raises(InvalidRequest) as failure:
         await results.grant_result(grant, SCOPE)
@@ -350,7 +266,7 @@ async def test_grants_default_off_and_do_not_authorize_other_results_or_projects
 
 @pytest.mark.asyncio
 async def test_thin_grant_routes_read_only_selected_result_and_revoke():
-    results, _grants, grant, _frozen, _thread, _seen, _denied = await shared_fixture()
+    results, _grants, grant, _frozen, _thread, _seen, _denied = await shared_result()
 
     class Service:
         pass
@@ -414,7 +330,7 @@ async def test_thin_grant_routes_read_only_selected_result_and_revoke():
 async def test_result_read_selects_readonly_authority_and_rechecks_revocation(
     revoked_owner,
 ):
-    results, _grants, grant, _run, _thread, seen, denied = await shared_fixture()
+    results, _grants, grant, _run, _thread, seen, denied = await shared_result()
     await results.grant_result(grant, SCOPE)
 
     async def execution_only(*_args):
@@ -460,7 +376,7 @@ async def test_result_http_reads_historical_source_without_recovery_and_denies_r
     from datamodel_workflow.runtime.settings.application import ApplicationSettings
     from datamodel_workflow.runtime.settings.deployment import load_database_settings
 
-    results, _grants, grant, frozen, _thread, _seen, _denied = await shared_fixture(
+    results, _grants, grant, frozen, _thread, _seen, _denied = await shared_result(
         disposable_mongo
     )
     settings = ApplicationSettings(
@@ -605,11 +521,11 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
         _thread,
         _seen,
         _denied,
-    ) = await shared_fixture()
+    ) = await shared_result()
     await results.grant_result(grant, SCOPE)
     selected_grant, consumer_scope = grant, RECIPIENT
     if revocation == "ancestor_source":
-        selected_grant = await shared_edit_fixture(results, grant)
+        selected_grant = await edited_result(results, grant)
         await results.grant_result(selected_grant, RECIPIENT)
         consumer_scope = THIRD
     result = (await results.lookup(selected_grant.reference, consumer_scope)).result
@@ -764,9 +680,9 @@ async def test_mid_run_revocation_keeps_checkpoint_and_stops_before_meter_and_tr
 
 @pytest.mark.asyncio
 async def test_revoking_an_input_grant_blocks_derived_result_sharing_and_owned_history():
-    results, grants, grant, _original, _thread, _seen, _denied = await shared_fixture()
+    results, grants, grant, _original, _thread, _seen, _denied = await shared_result()
     await results.grant_result(grant, SCOPE)
-    derived = await shared_edit_fixture(results, grant)
+    derived = await edited_result(results, grant)
     await results.grant_result(derived, RECIPIENT)
     assert (await results.lookup(derived.reference, THIRD)).scope == RECIPIENT
     await grants.revoke(grant.grant_id, SCOPE)
@@ -790,7 +706,7 @@ async def test_revoking_an_input_grant_blocks_derived_result_sharing_and_owned_h
 async def test_grant_operation_replay_conflicts_and_revocation_use_existing_mongo_metadata(
     disposable_mongo,
 ):
-    results, grants, grant, _run, _thread, _seen, _denied = await shared_fixture(
+    results, grants, grant, _run, _thread, _seen, _denied = await shared_result(
         disposable_mongo
     )
     assert await results.grant_result(grant, SCOPE) == grant

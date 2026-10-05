@@ -51,9 +51,28 @@ class OntologyPin(FrozenModel):
 
 class PipelinePin(FrozenModel):
     view: Literal["pipeline"] = "pipeline"
-    recipe_id: str
+    recipe_id: str | None = Field(
+        default=None, min_length=1, exclude_if=lambda value: value is None
+    )
     thread_id: str | None = None
     run_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    result_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def has_target(self) -> Self:
+        if self.recipe_id is not None and not self.recipe_id.strip():
+            raise ValueError("A pipeline recipe identity must not be blank")
+        if (
+            self.recipe_id is None
+            and self.thread_id is None
+            and self.result_reference is None
+        ):
+            raise ValueError("A pipeline pin requires a recipe, thread or exact result")
+        if self.run_id is not None and self.thread_id is None:
+            raise ValueError("A pipeline run pin requires its thread")
+        return self
 
 
 class ThreadPin(FrozenModel):
@@ -118,7 +137,7 @@ class UserWorkspacePreferences(FrozenModel):
             raise ValueError("Read revisions must be nonnegative")
         return self
 
-    def referenced_threads(self) -> tuple[str, ...]:
+    def direct_threads(self) -> tuple[str, ...]:
         identities = [*self.thread_order, *self.read_revisions]
         for pane in (self.left, self.right):
             if (
@@ -127,14 +146,32 @@ class UserWorkspacePreferences(FrozenModel):
                 and pane.pin.thread_id is not None
             ):
                 identities.append(pane.pin.thread_id)
-            if (
-                pane is not None
-                and isinstance(pane.pin, (ThreadPin, OntologyPin))
-                and pane.pin.result_reference is not None
-                and pane.pin.result_reference.origin is not None
-            ):
-                identities.append(pane.pin.result_reference.origin.thread_id)
         return tuple(dict.fromkeys(identities))
+
+    def result_references(self) -> tuple[ArtifactRef, ...]:
+        return tuple(
+            dict.fromkeys(
+                pane.pin.result_reference
+                for pane in (self.left, self.right)
+                if pane is not None
+                and isinstance(pane.pin, (ThreadPin, OntologyPin, PipelinePin))
+                and pane.pin.result_reference is not None
+            )
+        )
+
+    def referenced_threads(self) -> tuple[str, ...]:
+        return tuple(
+            dict.fromkeys(
+                (
+                    *self.direct_threads(),
+                    *(
+                        reference.origin.thread_id
+                        for reference in self.result_references()
+                        if reference.origin is not None
+                    ),
+                )
+            )
+        )
 
     def require_bounds(self, policy: UserWorkspacePreferencesPolicy) -> None:
         if len(self.model_dump_json().encode()) > policy.max_preferences_bytes:
@@ -218,8 +255,11 @@ class UserPreferencesService:
             [ThreadScope, tuple[str, ...]], Awaitable[dict[str, int]]
         ],
         policy: UserWorkspacePreferencesPolicy = UserWorkspacePreferencesPolicy(),
+        *,
+        check_result: Callable[[ArtifactRef, ThreadScope], Awaitable[object]],
     ) -> None:
         self.store, self.thread_revisions, self.policy = store, thread_revisions, policy
+        self.check_result = check_result
 
     async def read(self, scope: ThreadScope) -> UserWorkspaceRevision:
         return (await self.store.read(scope)).current
@@ -244,8 +284,10 @@ class UserPreferencesService:
                 code="preferences.revision_conflict",
             )
         observed = await self.thread_revisions(
-            scope, command.preferences.referenced_threads()
+            scope, command.preferences.direct_threads()
         )
+        for reference in command.preferences.result_references():
+            await self.check_result(reference, scope)
         for identity, revision in command.preferences.read_revisions.items():
             if revision > observed[identity]:
                 raise InvalidRequest(

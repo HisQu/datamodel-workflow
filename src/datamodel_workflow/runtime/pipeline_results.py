@@ -7,6 +7,8 @@ from dataclasses import dataclass, replace
 import json
 from typing import Protocol
 
+from pydantic import JsonValue
+
 from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import (
@@ -22,6 +24,10 @@ from datamodel_workflow.pipeline.recording import (
     portable_checkpoint,
     recorded_discovered_sources,
     verified_recorded_results,
+)
+from datamodel_workflow.pipeline.context_reuse import (
+    RecordedContext,
+    recorded_context_values,
 )
 from datamodel_workflow.pipeline.result_lineage import ResultLineage, result_lineage
 from datamodel_workflow.steps.models import StepResult
@@ -317,14 +323,23 @@ class PipelineResults:
         | None = None,
         _path: tuple[ArtifactRef, ...] = (),
     ) -> None:
-        for bound in prepared.bound_inputs.values():
-            loaded = await self.lookup(
-                bound.reference,
+        references = (
+            [prepared.context_reference]
+            if prepared.context_reference is not None
+            else []
+        )
+        references.extend(bound.reference for bound in prepared.bound_inputs.values())
+        loaded = {
+            reference: await self.lookup(
+                reference,
                 prepared.scope,
                 check_sources=check_sources,
                 _path=_path,
             )
-            if loaded.result != bound:
+            for reference in dict.fromkeys(references)
+        }
+        for bound in prepared.bound_inputs.values():
+            if loaded[bound.reference].result != bound:
                 raise IntegrityViolation(
                     "Frozen input differs from its recorded authority"
                 )
@@ -539,8 +554,14 @@ class PipelineResults:
         self, reference: ArtifactRef, scope: ThreadScope, services: StepServices
     ) -> StepFrame:
         recorded = await self.checking_recorded(reference, scope)
+        return StepFrame(
+            self.checking_inputs(recorded), self.checking_context(recorded), services
+        )
+
+    def checking_context(self, recorded: RecordedResult) -> dict[str, JsonValue]:
+        """Preserve the producer's context and exact discovered evidence sources."""
         step = recorded.prepared.steps[recorded.checkpoints[-1].ordinal]
-        frame = StepFrame(self.checking_inputs(recorded), step.context, services)
+        context = dict(step.context)
         source_context = step.context.get("sources")
         if isinstance(source_context, dict):
             sources = SourcesContext.model_validate_json(json.dumps(source_context))
@@ -550,8 +571,29 @@ class PipelineResults:
             updated = sources.model_copy(update={"materials": materials}).model_dump(
                 mode="json"
             )
-            return replace(frame, context={**frame.context, "sources": updated})
-        return frame
+            context["sources"] = updated
+        return context
+
+    async def recorded_context(
+        self, reference: ArtifactRef, scope: ThreadScope
+    ) -> RecordedContext:
+        """Resolve checking facts through live authority without exposing history."""
+        checked = await self.checking_recorded(reference, scope)
+        values = recorded_context_values(
+            tuple(
+                checked.prepared.steps[checkpoint.ordinal].context
+                for checkpoint in checked.checkpoints
+            ),
+            self.discovered_sources(checked),
+        )
+        await self.lookup(reference, scope)
+        return RecordedContext(
+            reference,
+            checked.prepared.snapshot,
+            checked.prepared.documents,
+            values,
+            checked.prepared.context_choice,
+        )
 
     async def checking_recorded(
         self,

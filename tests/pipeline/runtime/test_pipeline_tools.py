@@ -98,7 +98,9 @@ async def test_guideline_provider_records_only_consumed_sources(monkeypatch, con
         return resolved
 
     monkeypatch.setattr(pipeline_context, "get_snapshot_source", lambda: None)
-    monkeypatch.setattr(pipeline_context, "snapshot_resolver", lambda _source: None)
+    monkeypatch.setattr(
+        pipeline_context, "snapshot_resolver", lambda _source: SimpleNamespace()
+    )
     monkeypatch.setattr(pipeline_context, "_catalog_base", catalog)
     monkeypatch.setattr(
         pipeline_context,

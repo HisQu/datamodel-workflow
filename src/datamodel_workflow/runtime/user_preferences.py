@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -20,6 +21,7 @@ from datamodel_workflow.projects.user_preferences import (
     WorkspaceSave,
 )
 from .settings.application import ApplicationSettings
+from .pipeline_results import PipelineResults
 
 
 class MongoUserPreferences:
@@ -95,8 +97,12 @@ def build_user_preferences_service(
     thread_revisions: Callable[
         [ThreadScope, tuple[str, ...]], Awaitable[dict[str, int]]
     ],
+    results: PipelineResults,
 ) -> UserPreferencesService:
     policy = settings.workspace_preferences
     return UserPreferencesService(
-        MongoUserPreferences(database, policy), thread_revisions, policy
+        MongoUserPreferences(database, policy),
+        thread_revisions,
+        policy,
+        check_result=partial(results.lookup, check_sources=results.readonly_sources),
     )

@@ -385,7 +385,10 @@ async def _documents() -> Documents:
 async def _user_preferences() -> UserPreferencesService:
     runtime = await _pipeline_runtime()
     return build_user_preferences_service(
-        application_settings, runtime.store.database, runtime.store.thread_revisions
+        application_settings,
+        runtime.store.database,
+        runtime.store.thread_revisions,
+        runtime.results,
     )
 
 

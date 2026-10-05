@@ -57,6 +57,10 @@ from datamodel_workflow.generation.prompts import (
     require_installed_prompt_source,
 )
 from datamodel_workflow.pipeline.context import prepare
+from datamodel_workflow.pipeline.context_reuse import (
+    RecordedContext,
+    require_context_selection,
+)
 from datamodel_workflow.pipeline.batch import (
     BatchPorts,
     BatchService,
@@ -125,6 +129,66 @@ from datamodel_workflow.extraction.release import (
 )
 from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.extraction.candidate import require_generation_choices
+
+
+def execution_configuration(
+    settings: ApplicationSettings, recipe: Recipe, registry: StepRegistry
+) -> ExtractionConfig | None:
+    """Map the registry's declared policy to the pinned project settings."""
+    policy = registry.execution_policy(step.kind for step in recipe.steps)
+    if policy is None:
+        return None
+    configured = {"extraction": settings.workflow.extraction}
+    try:
+        return configured[policy]
+    except KeyError:
+        raise InvalidRequest(
+            "Execution policy is not configured",
+            code="recipe.execution_policy_unconfigured",
+        ) from None
+
+
+async def _preparation_documents(
+    settings: ApplicationSettings,
+    scope: ThreadScope,
+    thread: RecipeThread,
+    command: PrepareCommand,
+    recipe: Recipe,
+    selected: RecordedContext | None,
+    documents: tuple[SourceDocument, ...] | None,
+) -> tuple[SourceDocument, ...]:
+    """Acquire selected source revisions without refreshing recorded evidence."""
+    if selected is not None:
+        require_context_selection(
+            selected,
+            document_ids=command.document_ids or thread.document_ids,
+            linked=thread.documents,
+            choice=command.context_choice or thread.context_choice,
+            materials=recipe.materials,
+        )
+        if documents is not None and documents != selected.documents:
+            raise InvalidRequest(
+                "Sources conflict with recorded context",
+                code="pipeline.context_sources",
+            )
+        documents = selected.documents
+    elif documents is None:
+        documents = tuple(
+            source_document(reference, sections)
+            for reference, sections in await load_thread_documents(
+                command.document_ids or thread.document_ids, scope, settings
+            )
+        )
+    linked = {document.document_id: document for document in thread.documents}
+    if linked and any(
+        linked.get(source.document.document_id) != source.document
+        for source in documents
+    ):
+        raise InvalidRequest(
+            "Source revision changed; refresh linked documents first",
+            code="thread.sources_changed",
+        )
+    return documents
 
 
 def generation_choices(
@@ -626,6 +690,11 @@ class PipelineRuntime(PipelineService):
             for alias, reference in context.input_references.items()
         }
         inputs = {alias: stored.result for alias, stored in recorded.items()}
+        reused = (
+            await resolver.recorded_context(command.context_reference, scope)
+            if command.context_reference is not None
+            else None
+        )
         release = selected_authority(scope, inputs)
         if release is not None and release.branch != thread.branch:
             raise InvalidRequest(
@@ -645,22 +714,9 @@ class PipelineRuntime(PipelineService):
             require_selection_route(
                 command.selection, settings.project.connection_policy
             )
-        if documents is None:
-            documents = tuple(
-                source_document(reference, sections)
-                for reference, sections in await load_thread_documents(
-                    command.document_ids or thread.document_ids, scope, settings
-                )
-            )
-        linked = {document.document_id: document for document in thread.documents}
-        if linked and any(
-            linked.get(source.document.document_id) != source.document
-            for source in documents
-        ):
-            raise InvalidRequest(
-                "Source revision changed; refresh linked documents first",
-                code="thread.sources_changed",
-            )
+        documents = await _preparation_documents(
+            settings, scope, thread, command, recipe, reused, documents
+        )
         carried = {
             step_id: await resolver.lookup(reference, scope)
             for step_id, reference in context.results.items()
@@ -676,7 +732,9 @@ class PipelineRuntime(PipelineService):
             if command.context_choice is not None
             else thread.context_choice
         )
-        execution = self._execution_configuration(settings, recipe)
+        if reused is not None:
+            context_choice = reused.choice
+        execution = execution_configuration(settings, recipe, self.registry)
         snapshot, providers = await build_context(
             settings,
             scope,
@@ -688,6 +746,7 @@ class PipelineRuntime(PipelineService):
             instruction=instruction,
             release=release,
             validation_policy=execution.policy if execution else None,
+            recorded=reused,
         )
         for alias, stored in recorded.items():
             inputs[alias] = await resolver.resolve(
@@ -720,6 +779,7 @@ class PipelineRuntime(PipelineService):
             temperature=temperature,
             project_configuration=configuration,
             context_choice=context_choice,
+            context_reference=command.context_reference,
         )
         if isinstance(release, PublishedCandidate):
             await self.release.check_candidate_preparation(prepared, release)
@@ -731,22 +791,6 @@ class PipelineRuntime(PipelineService):
                 "Preparation changed since preview", code="pipeline.preview_changed"
             )
         return prepared
-
-    def _execution_configuration(
-        self, settings: ApplicationSettings, recipe: Recipe
-    ) -> ExtractionConfig | None:
-        """Map the registry's declared policy to the pinned project settings."""
-        policy = self.registry.execution_policy(step.kind for step in recipe.steps)
-        if policy is None:
-            return None
-        configured = {"extraction": settings.workflow.extraction}
-        try:
-            return configured[policy]
-        except KeyError:
-            raise InvalidRequest(
-                "Execution policy is not configured",
-                code="recipe.execution_policy_unconfigured",
-            ) from None
 
     def _configured_limits(
         self, settings: ApplicationSettings, extraction: ExtractionConfig | None
@@ -1107,6 +1151,33 @@ class PipelineExecutor:
     ) -> None:
         try:
             await results.check_bound_results(prepared)
+            if prepared.context_reference is not None:
+                reused = await results.recorded_context(
+                    prepared.context_reference, prepared.scope
+                )
+                current_settings = (
+                    await effective_application_settings(self.access.settings, database)
+                    if self.access.settings is not None
+                    else None
+                )
+                if current_settings is None:
+                    raise InvalidRequest(
+                        "Current context policy is unavailable",
+                        code="pipeline.context_unavailable",
+                    )
+                from .pipeline_context import build_context
+
+                execution = execution_configuration(
+                    current_settings, prepared.recipe, self.registry
+                )
+                await build_context(
+                    current_settings,
+                    prepared.scope,
+                    prepared.documents,
+                    context_choice=prepared.context_choice,
+                    validation_policy=execution.policy if execution else None,
+                    recorded=reused,
+                )
         except (ResultGrantUnavailable, CorpusReadAccessDenied) as error:
             raise RunNeedsInput("result_unavailable") from error
         except InvalidRequest as error:

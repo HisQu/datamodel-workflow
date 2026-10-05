@@ -12,6 +12,9 @@ from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.threads.pipeline import CheckpointBody
 from tests.pipeline.fixtures import (
     Database,
+    EX,
+    SCOPE,
+    SOURCE,
     accept_result,
     model_response,
     plan_response,
@@ -32,6 +35,47 @@ def _settings() -> ApplicationSettings:
             "corpus_id": "corpus",
             "corpus_policy": {"read_user_ids": ["owner"]},
         }
+    )
+
+
+def recorded_context_settings() -> ApplicationSettings:
+    source = dict(
+        repository=SOURCE.repository,
+        ref_type="commit",
+        ref_name=SOURCE.commit_sha,
+        path=SOURCE.path,
+    )
+    return ApplicationSettings(
+        project={"project_id": SCOPE.project_id, "corpus_id": "corpus"},
+        workflow={
+            "request_token_budget": 100000,
+            "feedback_limit": 0,
+            "knowledge": {
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "repository": SOURCE.repository,
+                        "path": "core.ttl",
+                        "owned_namespaces": [EX],
+                    }
+                ]
+            },
+            "modelling": {
+                "target_module_id": "core",
+                "target_shapes_path": "shapes.ttl",
+                "prompt_source": source,
+            },
+            "extraction": {
+                "prompt_source": source,
+                "policy": {
+                    "scope": "document",
+                    "require_shapes": True,
+                    "require_reviewed": False,
+                    "max_seconds": 4,
+                },
+            },
+        },
     )
 
 

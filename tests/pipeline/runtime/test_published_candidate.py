@@ -16,6 +16,7 @@ from datamodel_workflow.extraction.release import (
     ExtractionAuthority,
     PublishedCandidate,
 )
+from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.pipeline.models import RecipeStep, Checkpoint
@@ -298,7 +299,7 @@ async def test_canonical_preparation_uses_candidate_before_current_recipe_or_sna
         thread,
         PrepareCommand(
             recipe_id=recipe.id,
-            selection=pipeline.CompletionSelection(provider="test", model="test"),
+            selection=CompletionSelection(provider="test", model="test"),
             input_references={"external.model": result.reference},
         ),
         (extraction_source(),),

@@ -71,6 +71,9 @@ class Recipe(FrozenModel):
 
 
 class PrepareCommand(FrozenModel):
+    context_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     recipe_id: str
     selection: CompletionSelection | None = None
     document_ids: tuple[str, ...] = ()
@@ -100,6 +103,9 @@ class ProjectConfigurationRef(FrozenModel):
 
 
 class PreparedRun(FrozenModel):
+    context_reference: ArtifactRef | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_choice: WorkflowContextChoice | None = Field(
         default=None, exclude_if=lambda value: value is None
     )

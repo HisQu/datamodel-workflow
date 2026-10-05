@@ -42,6 +42,12 @@ from datamodel_workflow.knowledge.selection import (
 )
 from datamodel_workflow.generation.prompts import MAX_PROMPT_BYTES
 from datamodel_workflow.pipeline.context import ContextProvider, ContextRequest
+from datamodel_workflow.pipeline.context_reuse import (
+    RecordedContext,
+    ContextCeilings,
+    require_context_ceilings,
+)
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
 from datamodel_workflow.pipeline.context_data import (
     guidelines_context,
     resolve_ontology_part,
@@ -65,16 +71,30 @@ from .pipeline_materials import FrozenMaterialContext
 Base = tuple[ValidationInput, SnapshotManifest, tuple[RdfInput, ...], str]
 
 
+@dataclass(frozen=True)
+class _RecordedFactProvider:
+    context: RecordedContext
+    name: str
+
+    async def __call__(self, request: ContextRequest) -> JsonValue:
+        return self.context.value(self.name)
+
+
 @dataclass
 class _OntologyProvider:
     ontology: OntologyContext
     manifest: SnapshotManifest
     index: FrozenOntology | None = None
+    recorded: bool = False
 
     async def __call__(self, request: ContextRequest) -> JsonValue:
         from .demo import freeze_demo_expectations
 
-        ontology = freeze_demo_expectations(self.ontology, request)
+        ontology = (
+            self.ontology
+            if self.recorded
+            else freeze_demo_expectations(self.ontology, request)
+        )
         if not request.step.ontology_parts:
             return ontology.model_dump(mode="json")
         base = self.ontology.base
@@ -293,6 +313,106 @@ async def _frozen_ontology(
     return ontology, target
 
 
+async def _acquire_context_facts(
+    settings: ApplicationSettings,
+    documents: tuple[SourceDocument, ...],
+    *,
+    intent: str,
+    context_choice: WorkflowContextChoice | None,
+    release: ExtractionAuthority | None,
+    validation_policy: ValidationPolicy | None,
+    recorded: RecordedContext | None,
+    resolver: SnapshotResolver | None,
+) -> tuple[
+    OntologyContext,
+    SnapshotManifest,
+    ManifestModule,
+    GuidelinesContext | None,
+    EvidenceRequirements | None,
+    ExtractionExecutionPolicy | None,
+]:
+    """Acquire frozen checking facts from the one explicitly selected authority."""
+    execution_policy = release.candidate.execution_policy if release else None
+    if recorded is not None:
+        if release is not None:
+            raise InvalidRequest(
+                "Choose either model authority or recorded context",
+                code="pipeline.context_conflict",
+            )
+        ontology = recorded.ontology
+        if ontology.base.manifest_json is None:
+            raise InvalidRequest(
+                "Recorded snapshot manifest is unavailable",
+                code="pipeline.context_unavailable",
+            )
+        manifest = SnapshotManifest.model_validate_json(ontology.base.manifest_json)
+        target, current_edit = _edit_scope(settings, manifest, recorded.choice)
+        modelling = settings.workflow.modelling
+        require_context_ceilings(
+            recorded,
+            ContextCeilings(
+                settings.workflow.max_batch_documents,
+                settings.workflow.max_source_characters,
+                settings.workflow.context_token_budget,
+                modelling.interpretation_allowed if modelling else False,
+                current_edit,
+                modelling.corpus_search if modelling else None,
+                validation_policy or ValidationPolicy(),
+            ),
+        )
+        guideline_context = None
+        policy = None
+        base = ontology.base
+    elif release is not None:
+        if execution_policy is None:
+            raise InvalidRequest(
+                "Release has no reviewed execution policy",
+                code="pipeline.release_policy",
+            )
+        base, manifest, shape_modules, guidelines = _authority_base(release)
+    else:
+        assert resolver is not None
+        base, manifest, shape_modules, guidelines = await _catalog_base(
+            settings, resolver
+        )
+        if validation_policy is not None:
+            base = replace(base, policy=validation_policy)
+    report_identity(base)
+    if recorded is None:
+        ontology, target = await _frozen_ontology(
+            settings,
+            base,
+            manifest,
+            shape_modules,
+            context_choice,
+            documents,
+            intent,
+            execution_policy,
+        )
+        modelling = settings.workflow.modelling
+        interpretation = modelling.interpretation_allowed if modelling else False
+        if (
+            context_choice is not None
+            and context_choice.interpretation_allowed is not None
+        ):
+            interpretation = context_choice.interpretation_allowed
+        policy = (
+            execution_policy.evidence
+            if execution_policy
+            else EvidenceRequirements(interpretation_allowed=interpretation)
+        )
+        guideline_context = (
+            execution_policy.guidelines
+            if execution_policy
+            else guidelines_context(
+                manifest,
+                guidelines,
+                tuple(module.content.decode("utf-8") for module in base.modules),
+            )
+        )
+    return ontology, manifest, target, guideline_context, policy, execution_policy
+
+
 async def build_context(
     settings: ApplicationSettings,
     scope: ThreadScope,
@@ -305,70 +425,63 @@ async def build_context(
     instruction: InstructionContext | None = None,
     release: ExtractionAuthority | None = None,
     validation_policy: ValidationPolicy | None = None,
+    recorded: RecordedContext | None = None,
 ) -> tuple[DatamodelSnapshotRef, Mapping[str, ContextProvider]]:
     """Resolve one snapshot, then provide only explicitly requested context slices."""
     if scope.project_id != settings.project.project_id:
         raise InvalidRequest(
             "Sources are outside the configured project", code="pipeline.source_scope"
         )
-    resolver = snapshot_resolver(get_snapshot_source())
+    resolver = snapshot_resolver(get_snapshot_source()) if recorded is None else None
     release = release or selected_authority(scope, bound_inputs or {})
-    execution_policy = release.candidate.execution_policy if release else None
-    if release is not None:
-        if execution_policy is None:
-            raise InvalidRequest(
-                "Release has no reviewed execution policy",
-                code="pipeline.release_policy",
-            )
-        base, manifest, shape_modules, guidelines = _authority_base(release)
-    else:
-        base, manifest, shape_modules, guidelines = await _catalog_base(
-            settings, resolver
-        )
-        if validation_policy is not None:
-            base = replace(base, policy=validation_policy)
-    report_identity(base)
-    ontology, target = await _frozen_ontology(
-        settings,
-        base,
+    (
+        ontology,
         manifest,
-        shape_modules,
-        context_choice,
-        documents,
-        intent,
+        target,
+        guideline_context,
+        policy,
         execution_policy,
-    )
-    modelling = settings.workflow.modelling
-    interpretation = modelling.interpretation_allowed if modelling else False
-    if context_choice is not None and context_choice.interpretation_allowed is not None:
-        interpretation = context_choice.interpretation_allowed
-    policy = (
-        execution_policy.evidence
-        if execution_policy
-        else EvidenceRequirements(interpretation_allowed=interpretation)
-    )
-    guideline_context = (
-        execution_policy.guidelines
-        if execution_policy
-        else guidelines_context(
-            manifest,
-            guidelines,
-            tuple(module.content.decode("utf-8") for module in base.modules),
-        )
+    ) = await _acquire_context_facts(
+        settings,
+        documents,
+        intent=intent,
+        context_choice=context_choice,
+        release=release,
+        validation_policy=validation_policy,
+        recorded=recorded,
+        resolver=resolver,
     )
     frozen_instruction = instruction or InstructionContext(intent=intent)
 
     materials = FrozenMaterialContext(
-        settings, scope, documents, context_choice.materials if context_choice else None
+        settings,
+        scope,
+        documents,
+        context_choice.materials if context_choice else None,
+        frozen_sources=recorded.sources
+        if recorded and "sources" in recorded.values
+        else None,
     )
 
+    async def sources_provider(request: ContextRequest) -> JsonValue:
+        if recorded is not None:
+            recorded.value("sources")
+        return await materials.sources(request)
+
+    async def materials_provider(request: ContextRequest) -> JsonValue:
+        if recorded is not None:
+            recorded.value("sources")
+        return await materials.materials(request)
+
     async def guidelines_provider(request: ContextRequest) -> JsonValue:
+        assert guideline_context is not None
         return guideline_context.model_dump(mode="json")
 
     async def instruction_provider(request: ContextRequest) -> JsonValue:
         return frozen_instruction.model_dump(mode="json")
 
     async def policy_provider(request: ContextRequest) -> JsonValue:
+        assert policy is not None
         return policy.model_dump(mode="json")
 
     async def mapping_provider(request: ContextRequest) -> JsonValue:
@@ -385,6 +498,7 @@ async def build_context(
                 code="pipeline.mapping_configuration",
             )
         source = config.mapping_recipe_source
+        assert resolver is not None
         pinned = await asyncio.to_thread(
             resolver.source.read_pinned_file,
             source.repository,
@@ -404,16 +518,31 @@ async def build_context(
             guidelines=guideline_context,
         )
 
-    snapshot = DatamodelSnapshotRef(
-        commit_sha=target.tbox.commit_sha, closure_sha256=base.closure_sha256
+    snapshot = (
+        recorded.snapshot
+        if recorded
+        else DatamodelSnapshotRef(
+            commit_sha=target.tbox.commit_sha,
+            closure_sha256=ontology.base.closure_sha256,
+        )
     )
-    return snapshot, {
-        "sources": materials.sources,
-        "ontology": _OntologyProvider(ontology, manifest),
+    providers: dict[str, ContextProvider] = {
+        "sources": sources_provider,
+        "ontology": _OntologyProvider(
+            ontology, manifest, recorded=recorded is not None
+        ),
         "guidelines": guidelines_provider,
         "instruction": instruction_provider,
         "policy": policy_provider,
-        "materials": materials.materials,
+        "materials": materials_provider,
         "mapping": mapping_provider,
         "examples": examples_provider,
     }
+    if recorded is not None:
+        providers.update(
+            {
+                name: _RecordedFactProvider(recorded, name)
+                for name in ("guidelines", "policy", "mapping", "examples")
+            }
+        )
+    return snapshot, providers

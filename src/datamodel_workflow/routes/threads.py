@@ -221,7 +221,10 @@ def create_thread_router(
             selected_status = parse_thread_status(status)
             service = await service_factory()
             preference_service = build_user_preferences_service(
-                service.settings, service.store.database, service.store.thread_revisions
+                service.settings,
+                service.store.database,
+                service.store.thread_revisions,
+                service.results,
             )
             preferences = (await preference_service.read(owner)).preferences
             selected_sort = sort or preferences.thread_sort

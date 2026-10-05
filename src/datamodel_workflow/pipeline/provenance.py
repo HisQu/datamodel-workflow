@@ -406,6 +406,15 @@ def build_provenance(
         alias: _result(graph, project, result, registry, prepared.run_id)
         for alias, result in prepared.bound_inputs.items()
     }
+    context = (
+        (
+            _reference_entity(
+                graph, project, prepared.context_reference, registry, prepared.run_id
+            ),
+        )
+        if prepared.context_reference is not None
+        else ()
+    )
     for checkpoint in checkpoints:
         checkpoint = portable_checkpoint(checkpoint)
         step = prepared.steps[checkpoint.ordinal]
@@ -415,6 +424,7 @@ def build_provenance(
             frozen,
             snapshot,
             *sources,
+            *context,
             *(results[producer] for producer in step.inputs.values()),
         )
         output = (

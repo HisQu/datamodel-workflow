@@ -1251,6 +1251,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Branches */
+        get: operations["list_branches_api_projects__project_id__branches_get"];
+        put?: never;
+        /** Create Branch */
+        post: operations["create_branch_api_projects__project_id__branches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/branches/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Branch */
+        post: operations["import_branch_api_projects__project_id__branches_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/members": {
         parameters: {
             query?: never;
@@ -1814,6 +1849,23 @@ export interface paths {
         put?: never;
         /** Review */
         post: operations["review_api_results_model_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/model-review/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_results_model_review_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3883,6 +3935,42 @@ export interface components {
              */
             task?: "annotation" | "datamodel" | "extraction";
         };
+        /** BranchRegistration */
+        BranchRegistration: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "import";
+            /** Actor Id */
+            actor_id: string;
+            /** Branch Id */
+            branch_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** Operation Id */
+            operation_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Registered Head Sha */
+            registered_head_sha: string;
+            /** Repository */
+            repository: string;
+        };
+        /** BranchRelease */
+        BranchRelease: {
+            /** Commit Sha */
+            commit_sha: string;
+            /** Tag */
+            tag: string;
+            /** Version */
+            version: string;
+        };
         /**
          * CallRecord
          * @description What one provider call ran with, as observed; never read from configuration.
@@ -4848,6 +4936,19 @@ export interface components {
              */
             type: "created";
         };
+        /** CreateProjectBranch */
+        CreateProjectBranch: {
+            /** Base Branch */
+            base_branch: string;
+            /** Branch Id */
+            branch_id: string;
+            /** Expected Base Head Sha */
+            expected_base_head_sha: string;
+            /** Name */
+            name: string;
+            /** Operation Id */
+            operation_id: string;
+        };
         /** CurrentDraftView */
         CurrentDraftView: {
             /** Item Id */
@@ -5761,6 +5862,7 @@ export interface components {
         GraphInputNode: {
             /** Config */
             config: components["schemas"]["GraphSourcesInput"] | components["schemas"]["GraphOntologyInput"] | components["schemas"]["GraphExamplesInput"] | components["schemas"]["GraphInstructionInput"] | components["schemas"]["GraphMaterialInput"] | components["schemas"]["GraphSavedResultInput"] | components["schemas"]["GraphContextInput"];
+            context_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Id */
             id: string;
             /**
@@ -6100,6 +6202,17 @@ export interface components {
             state: "staged" | "activated";
             /** Visibility Version */
             visibility_version: number;
+        };
+        /** ImportProjectBranch */
+        ImportProjectBranch: {
+            /** Branch Id */
+            branch_id: string;
+            /** Expected Head Sha */
+            expected_head_sha: string;
+            /** Name */
+            name: string;
+            /** Operation Id */
+            operation_id: string;
         };
         /**
          * ImportRecipe
@@ -6800,6 +6913,55 @@ export interface components {
              */
             status: "proposed" | "needs_review";
         };
+        /** ModelMergeConflicts */
+        ModelMergeConflicts: {
+            /** Conflicts */
+            conflicts: components["schemas"]["MergeConflict"][];
+            patch: components["schemas"]["MergePatch"];
+            reference: components["schemas"]["ArtifactRef"];
+            /** Review Sha256 */
+            review_sha256: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "conflicts";
+        };
+        /** ModelMergePreviewRequest */
+        ModelMergePreviewRequest: {
+            /** Decisions */
+            decisions: components["schemas"]["OntologyMergeDecision"][];
+            /** Expected Review Sha256 */
+            expected_review_sha256: string;
+            reference: components["schemas"]["ArtifactRef"];
+        };
+        ModelMergePreviewResponse: components["schemas"]["ModelMergeReady"] | components["schemas"]["ModelMergeConflicts"];
+        /**
+         * ModelMergeReady
+         * @description An authored proposal ready for the ordinary checked edit, without authority.
+         */
+        ModelMergeReady: {
+            /** Abox Dropped Subjects */
+            abox_dropped_subjects: string[];
+            /** Abox Dropped Triples */
+            abox_dropped_triples: number;
+            /** Abox Transform Skipped */
+            abox_transform_skipped: boolean;
+            /** Conflicts */
+            conflicts: components["schemas"]["MergeConflict"][];
+            patch: components["schemas"]["MergePatch"];
+            proposal: components["schemas"]["ModelProposal"];
+            /** Proposal Sha256 */
+            proposal_sha256: string;
+            reference: components["schemas"]["ArtifactRef"];
+            /** Review Sha256 */
+            review_sha256: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "ready";
+        };
         /**
          * ModelProposal
          * @description The self-contained snippet remains separate from a writable owned patch.
@@ -6907,6 +7069,8 @@ export interface components {
             proposal: components["schemas"]["ModelProposal"];
             reference: components["schemas"]["ArtifactRef"];
             report: components["schemas"]["StageReport"];
+            /** Review Sha256 */
+            review_sha256: string;
             /** Rows */
             rows: components["schemas"]["MergeReviewRow"][];
             /** Shape Additions Nt */
@@ -6920,6 +7084,8 @@ export interface components {
              * @constant
              */
             status: "ready";
+            /** Target Documents */
+            target_documents: components["schemas"]["MergeTargetDocument"][];
             /** Target Module Id */
             target_module_id: string;
             /** Target Module Path */
@@ -7846,6 +8012,8 @@ export interface components {
         Permission: "corpus.read" | "corpus.edit" | "workflow.run" | "result.review" | "result.accept" | "ontology.publish" | "project.manage";
         /** PermissionsView */
         PermissionsView: {
+            /** Granted Permissions */
+            granted_permissions: components["schemas"]["Permission"][];
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
             /** Roles */
@@ -7936,7 +8104,8 @@ export interface components {
         /** PipelinePin */
         PipelinePin: {
             /** Recipe Id */
-            recipe_id: string;
+            recipe_id?: string | null;
+            result_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Run Id */
             run_id?: string | null;
             /** Thread Id */
@@ -8027,6 +8196,7 @@ export interface components {
                 [key: string]: components["schemas"]["StepResult"];
             };
             context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
+            context_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Documents */
             documents: components["schemas"]["SourceDocument"][];
             /** Input Sha256 */
@@ -8240,6 +8410,24 @@ export interface components {
             status: "ready" | "awaiting_output";
             /** Tools */
             tools?: string[] | null;
+        };
+        /** ProjectBranchView */
+        ProjectBranchView: {
+            /** Branch Id */
+            branch_id: string;
+            /** Head Sha */
+            head_sha: string | null;
+            latest_release?: components["schemas"]["BranchRelease"] | null;
+            /** Name */
+            name: string;
+            /** Registered Head Sha */
+            registered_head_sha: string;
+            /**
+             * Status
+             * @default active
+             * @constant
+             */
+            status?: "active";
         };
         /** ProjectCommand */
         ProjectCommand: {
@@ -9745,6 +9933,7 @@ export interface components {
         RunInputNode: {
             /** Config */
             config: components["schemas"]["GraphSourcesInput"] | components["schemas"]["GraphOntologyInput"] | components["schemas"]["GraphExamplesInput"] | components["schemas"]["GraphInstructionInput"] | components["schemas"]["GraphMaterialInput"] | components["schemas"]["GraphSavedResultInput"] | components["schemas"]["GraphContextInput"];
+            context_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Id */
             id: string;
             /**
@@ -10023,6 +10212,7 @@ export interface components {
                 [key: string]: components["schemas"]["StepResult"];
             };
             context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
+            context_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Documents */
             documents: components["schemas"]["SourceDocument"][];
             /** Input Sha256 */
@@ -10052,6 +10242,7 @@ export interface components {
                 [key: string]: components["schemas"]["StepResult"];
             };
             context_choice?: components["schemas"]["WorkflowContextChoice"] | null;
+            context_reference?: components["schemas"]["ArtifactRef"] | null;
             /** Document Bound Inputs */
             document_bound_inputs?: {
                 [key: string]: {
@@ -14133,6 +14324,116 @@ export interface operations {
             };
         };
     };
+    list_branches_api_projects__project_id__branches_get: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBranchView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_branch_api_projects__project_id__branches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectBranch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchRegistration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_branch_api_projects__project_id__branches_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportProjectBranch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchRegistration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     members_api_projects__project_id__members_get: {
         parameters: {
             query?: never;
@@ -15405,6 +15706,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelReviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_results_model_review_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelMergePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelMergePreviewResponse"];
                 };
             };
             /** @description Validation Error */

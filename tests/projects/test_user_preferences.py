@@ -140,6 +140,55 @@ def test_ontology_candidate_pin_preserves_exact_provenance_and_existing_baseline
     assert failure.value.code == "preferences.reference"
 
 
+@pytest.mark.parametrize("historical", [True, False])
+def test_pipeline_seed_pin_roundtrips_without_a_recipe_or_invented_thread(historical):
+    reference = (
+        saved_reference()
+        if historical
+        else ArtifactRef(producer_id="release", kind="release", sha256="b" * 64)
+    )
+    preferences = UserWorkspacePreferences(
+        left=WorkspacePane(view="pipeline", pin=PipelinePin(result_reference=reference))
+    )
+    preferences.require_bounds(UserWorkspacePreferencesPolicy())
+    assert "recipe_id" not in preferences.left.pin.model_dump(mode="json")
+    assert (
+        UserWorkspacePreferences.model_validate_json(preferences.model_dump_json())
+        == preferences
+    )
+    assert preferences.referenced_threads() == (("producer",) if historical else ())
+    with_consumer = preferences.model_copy(
+        update={
+            "left": WorkspacePane(
+                view="pipeline",
+                pin=PipelinePin(thread_id="consumer", result_reference=reference),
+            )
+        }
+    )
+    assert with_consumer.referenced_threads() == (
+        ("consumer", "producer") if historical else ("consumer",)
+    )
+
+
+def test_pipeline_seed_reference_and_target_obey_existing_preference_constraints():
+    with pytest.raises(ValidationError, match="recipe, thread or exact result"):
+        PipelinePin()
+    for recipe_id in ("", "  "):
+        with pytest.raises(ValidationError):
+            PipelinePin(recipe_id=recipe_id)
+    with pytest.raises(ValidationError, match="requires its thread"):
+        PipelinePin(recipe_id="annotation", run_id="historical-run")
+    assert PipelinePin(thread_id="consumer", run_id="historical-run").recipe_id is None
+    with pytest.raises(InvalidRequest) as failure:
+        UserWorkspacePreferences(
+            left=WorkspacePane(
+                view="pipeline",
+                pin=PipelinePin(result_reference=saved_reference(stage_id="x" * 501)),
+            )
+        ).require_bounds(UserWorkspacePreferencesPolicy())
+    assert failure.value.code == "preferences.reference"
+
+
 def test_nested_exact_pin_references_obey_the_installed_bounds():
     preferences = UserWorkspacePreferences(
         left=WorkspacePane(
