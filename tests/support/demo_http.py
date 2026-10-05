@@ -10,9 +10,9 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
-import time
 
 import httpx
+import psutil
 import pytest
 
 from datamodel_workflow.runtime.demo import (
@@ -53,7 +53,7 @@ class DemoHttp:
 
 @asynccontextmanager
 async def demo_http(database, directory: Path, monkeypatch) -> AsyncIterator[DemoHttp]:
-    from scripts.local_wp2 import runtime_environment
+    from scripts.local_wp2 import await_ready, process_record, runtime_environment
 
     configuration = directory / "project.yaml"
     write_demo_settings(configuration)
@@ -98,18 +98,17 @@ async def demo_http(database, directory: Path, monkeypatch) -> AsyncIterator[Dem
             async with httpx.AsyncClient(
                 base_url=f"http://127.0.0.1:{port}", timeout=30
             ) as client:
-                deadline = time.monotonic() + 30
-                while True:
-                    try:
-                        response = await client.get("/openapi.json")
-                        if response.status_code == 200:
-                            break
-                    except httpx.TransportError:
-                        pass
-                    if process.poll() is not None or time.monotonic() >= deadline:
-                        log.seek(0)
-                        pytest.fail(log.read())
-                    await asyncio.sleep(0.1)
+                try:
+                    await asyncio.to_thread(
+                        await_ready,
+                        "backend",
+                        process_record(psutil.Process(process.pid)),
+                        f"http://127.0.0.1:{port}/openapi.json",
+                        runtime=directory,
+                    )
+                except RuntimeError as error:
+                    log.seek(0)
+                    pytest.fail(f"{error}\n{log.read()}")
                 response = await client.post(
                     "/auth/login", json={"login": DEMO_LOGIN, "password": DEMO_PASSWORD}
                 )

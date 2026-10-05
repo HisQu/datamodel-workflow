@@ -52,6 +52,7 @@ async def test_registered_branch_prepares_exact_configured_snapshot_without_lega
                     "thread_id": "branch-" + branch,
                     "recipe_id": "annotation",
                     "document_ids": ["branch-source"],
+                    "intent": "Check the fictional branch source",
                     "branch": branch,
                 },
             )
