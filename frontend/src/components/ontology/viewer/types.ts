@@ -41,8 +41,8 @@ export interface OntologyViewerFile {
   id: string;
   label: string;
   filename: string;
-  raw_path: string;
-  processed_path: string;
+  raw_path?: string | null;
+  processed_path?: string | null;
   raw_ttl: string;
   processed_ttl_sha256?: string;
   blob_sha?: string;

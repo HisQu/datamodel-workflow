@@ -3,9 +3,9 @@ from __future__ import annotations
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 
-from rdflib import Graph, Literal as RdfLiteral, URIRef
+from rdflib import BNode, Graph, Literal as RdfLiteral, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 from ..ontology_refs import ttl_sha256
@@ -61,6 +61,30 @@ ROOT_LABELS: dict[str, str] = {
 def clear_viewer_cache() -> None:
     VIEWER_CACHE.clear()
     VIEWER_CACHE_TIMESTAMPS.clear()
+
+
+def parse_and_union_ttl_contents(ttl_contents: Iterable[str]) -> Graph:
+    """Parse each Turtle document independently and return their RDF graph union."""
+    union = Graph()
+    for document_index, ttl_content in enumerate(ttl_contents):
+        if not ttl_content.strip():
+            continue
+        parsed = Graph().parse(data=ttl_content, format="turtle")
+        blank_nodes = {
+            term: BNode(f"viewer_doc_{document_index}_{term}")
+            for triple in parsed
+            for term in triple
+            if isinstance(term, BNode)
+        }
+        for subject, predicate, object_ in parsed:
+            union.add(
+                (
+                    blank_nodes.get(subject, subject),
+                    blank_nodes.get(predicate, predicate),
+                    blank_nodes.get(object_, object_),
+                )
+            )
+    return union
 
 
 def _prune_viewer_cache(*, now: float | None = None) -> None:
