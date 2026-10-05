@@ -170,6 +170,9 @@ deployment checks and local validation input loading stay in `runtime`.
   - original evidence is never overwritten
   - reads are permission-checked
 - **Adapters:** the import worker and its runtime glue live in `runtime`.
+  Missing-record decision identities, counter transitions and stale-evidence checks
+  belong to `corpus/imports`; runtime supplies exact fenced observations/timestamps
+  and persists the resulting events through its existing transactions and replay.
 - **Mapping:** rule-based mapping is the `map` step kind (section 5), not part of corpus.
 
 ### 4.7 Provenance core (`provenance.py`)
