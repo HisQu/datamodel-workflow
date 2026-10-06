@@ -152,11 +152,15 @@ export default function OntologyViewerPage({
     if (!annotationLabelFromUrl || !viewerResponse?.files?.length) {
       return;
     }
-    const responseMatchesVersion = viewerResponse.files.some(
-      (file) =>
-        normalizeTagVersion(file.model.source.version) ===
-        normalizeTagVersion(selectedVersion)
-    );
+    const responseVersion = viewerResponse.version || viewerResponse.files[0].model.source.version;
+    const versionMarker = responseVersion.lastIndexOf("_v");
+    const unscopedResponseVersion =
+      versionMarker >= 0
+        ? responseVersion.slice(versionMarker + 2).split(":", 1)[0]
+        : responseVersion.split(":", 1)[0];
+    const responseMatchesVersion =
+      normalizeTagVersion(unscopedResponseVersion) ===
+      normalizeTagVersion(selectedVersion);
     if (!responseMatchesVersion) return;
 
     const normalizedLabel = annotationLabelFromUrl.trim().toLocaleLowerCase();
