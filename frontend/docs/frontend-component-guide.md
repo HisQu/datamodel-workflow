@@ -30,7 +30,7 @@ Quick lookup for "which component should I use?" and where theme customization l
 - `AnnotationField`: main annotation panel for selected regest.
 - `NerDialog`: generation orchestration (request + progress + review open).
 - `AnnotationReviewDialog`: review/accept/reject generated annotations.
-- `annotation/AnnotationEntityEditorSection`: reusable entity editing section.
+- `AnnotationTextEditor`: inline span display and editing.
 
 ### Ontology Flow
 
@@ -55,7 +55,7 @@ Source: `src/components/ui/index.ts`
 - Buttons/actions: `AppButton`, `IconButton`, `TopbarControl`, `ActionBar`
 - Dialog shell: `ModalShell`, `DialogHeader`, `DialogFooter`, `DialogSection`
 - Feedback/progress: `StatusMessage`, `LoadingIndicator`, `ProgressBar`, `SpinnerIcon`
-- Structured editors: `ExpandableSection`, `EntityTable`, `VersionSelector`
+- Structured editors: `ExpandableSection`, `VersionSelector`
 - Dropdown/overlay: `DropdownChevron`, `DropdownPopover`, `HoverTooltip`
 - Text/markdown: `MarkdownRenderer`, `DefinitionListItem`
 - Form class tokens: `formStyles`
@@ -90,4 +90,3 @@ Source: `src/components/ui/index.ts`
   - Menu symbols: `src/theme/symbols.css`
 
 If visual behavior repeats, add or adjust one semantic class in theme base files instead of duplicating per-component utility classes.
-

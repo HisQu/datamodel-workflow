@@ -8,7 +8,6 @@ Use this checklist in code review for UI debt-oriented changes.
    - `AppButton` / `IconButton`
    - `DialogHeader` / `DialogFooter`
    - `ExpandableSection`
-   - `EntityTable`
    - `StatusMessage` / `LoadingIndicator`
    - `VersionSelector`
 3. Large components remain below warning threshold:

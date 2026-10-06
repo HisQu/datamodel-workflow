@@ -193,7 +193,7 @@ export default function OntologyViewerPage({
             ontology_entity_none: "true",
           }
     );
-  }, [annotationLabelFromUrl, onViewerParamsChange, selectedVersion, viewerResponse]);
+  }, [annotationLabelFromUrl, loadedViewer?.key, onViewerParamsChange, selectedVersion, viewerKey, viewerResponse]);
 
   useEffect(() => {
     if (!selectedVersion) {

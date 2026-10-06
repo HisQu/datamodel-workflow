@@ -24,34 +24,6 @@ export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
 
 /**
  * 
- * @param text the text to validate the annotation span against 
- * @param entity the referred annotation entity to validate
- * @returns true if the annotation entity has valid start and end indices and the text slice matches the entity value, false otherwise
- */
-export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
-  text: string,
-  entity: T
-): entity is SpannedAnnotationEntity<T> {
-  if (
-    typeof entity.start !== "number" ||
-    typeof entity.end !== "number" ||
-    !Number.isInteger(entity.start) ||
-    !Number.isInteger(entity.end)
-  ) {
-    return false;
-  }
-
-  return (
-    entity.start >= 0 &&
-    entity.end > entity.start &&
-    entity.end <= text.length &&
-    text.slice(entity.start, entity.end) === entity.value
-  );
-}
-
-
-/**
- * 
  * @param text the text that should be split into segments based on the provided annotation spans
  * @param annotations the annotation spans that should be used to split the text into segments
  * @returns the resulting overlap-aware segments of the text with corresponding start and end indices, text slice

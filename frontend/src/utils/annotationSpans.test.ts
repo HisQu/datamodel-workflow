@@ -1,16 +1,9 @@
 import {
   assignAnnotationSpanLanes,
   buildAnnotationTextSegments,
-  hasValidAnnotationSpan,
 } from "./annotationSpans";
 
 describe("annotation span utilities", () => {
-  it("preserves existing valid spans", () => {
-    const entity = { type: "Person", value: "Abardus", start: 0, end: 7 };
-
-    expect(hasValidAnnotationSpan("Abardus Alamannus", entity)).toBe(true);
-  });
-
   it("splits text into overlap-aware annotation segments", () => {
     const segments = buildAnnotationTextSegments("abcdef", [
       { type: "Outer", value: "abcd", start: 0, end: 4 },

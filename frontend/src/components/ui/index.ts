@@ -7,7 +7,6 @@ export { default as DialogSection } from "./DialogSection";
 export { default as DefinitionListItem } from "./DefinitionListItem";
 export { default as DropdownChevron } from "./DropdownChevron";
 export { default as DropdownPopover } from "./DropdownPopover";
-export { default as EntityTable } from "./EntityTable";
 export { default as ExpandableSection } from "./ExpandableSection";
 export { default as HoverTooltip } from "./HoverTooltip";
 export { default as IconButton } from "./IconButton";

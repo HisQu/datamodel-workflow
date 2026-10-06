@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { IAnnotationGuidelineDelta, IHeader, ISubentry } from "../../types/regestTypes";
 import { WorkflowDialogState } from "../../types/workflowTypes";
 import { useAuth } from "../../auth/AuthContext";
@@ -15,13 +14,11 @@ import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
 import DropdownChevron from "../ui/DropdownChevron";
 import DropdownPopover from "../ui/DropdownPopover";
-import EntityTable from "../ui/EntityTable";
 import MarkdownRenderer from "../ui/MarkdownRenderer";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import VersionSelector from "../ui/VersionSelector";
-import AnnotationTextEditor, { EditableAnnotationEntity } from "./AnnotationTextEditor";
-import { hasValidAnnotationSpan, SpannedAnnotationEntity } from "../../utils/annotationSpans";
+import AnnotationTextEditor from "./AnnotationTextEditor";
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -42,48 +39,21 @@ interface AnnotationFieldProps {
   ) => void;
   onAnnotationLabelClick?: (label: string) => void;
 }
-interface EntityWithText {
-  text: string;
-  entities?: Array<{ type: string; value: string }>;
-}
-
 interface AnnotationSegmentProps {
   title: string;
-  data: EntityWithText;
-  expanded: boolean;
-  onToggle: () => void;
-  moreLabel: string;
-  lessLabel: string;
-  typeHeader: string;
-  valueHeader: string;
-  deprecatedFormatLabel: string;
+  data: Pick<IHeader, "text" | "entities">;
   onAnnotationLabelClick?: (label: string) => void;
 }
 
 function AnnotationSegment({
   title,
   data,
-  expanded,
-  onToggle,
-  moreLabel,
-  lessLabel,
-  typeHeader,
-  valueHeader,
-  deprecatedFormatLabel,
   onAnnotationLabelClick,
 }: AnnotationSegmentProps) {
-  const entities = data.entities || [];
-  const hasEntities = entities.length > 0;
-  const spannedEntities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>> = entities
-    .map((entity, index) => ({
-      ...entity,
-      id: `${title}-${index}`,
-    }))
-    .filter((entity): entity is SpannedAnnotationEntity<EditableAnnotationEntity> =>
-      hasValidAnnotationSpan(data.text, entity)
-    );
-  // if all entities have valid spans, render the inline annotation, otherwise use the old format where we just display the table and a warning that the format is deprecated
-  const canRenderInlineAnnotations = hasEntities && spannedEntities.length === entities.length;
+  const spannedEntities = (data.entities || []).map((entity, index) => ({
+    ...entity,
+    id: `${title}-${index}`,
+  }));
 
   return (
     <DefinitionListItem
@@ -92,7 +62,7 @@ function AnnotationSegment({
       termClassName="app-title"
       valueClassName="app-detail-value-muted"
     >
-      {canRenderInlineAnnotations ? (
+      {spannedEntities.length > 0 ? (
         <AnnotationTextEditor
           text={data.text}
           entities={spannedEntities}
@@ -103,39 +73,7 @@ function AnnotationSegment({
           onAnnotationLabelClick={onAnnotationLabelClick}
         />
       ) : (
-        <>
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <span>{data.text}</span>
-          {hasEntities ? (
-            <AppButton type="button" onClick={onToggle} variant="secondary" size="sm">
-              {expanded ? (
-                <>
-                  {lessLabel}
-                  <ChevronUpIcon className="app-text-muted h-4 w-4" />
-                </>
-              ) : (
-                <>
-                  {moreLabel}
-                  <ChevronDownIcon className="app-text-muted h-4 w-4" />
-                </>
-              )}
-            </AppButton>
-          ) : null}
-        </div>
-      {hasEntities && expanded ? (
-        <div className="mt-4">
-          <StatusMessage tone="warning" className="mb-3">
-            {deprecatedFormatLabel}
-          </StatusMessage>
-          <EntityTable
-            entities={entities}
-            typeHeader={typeHeader}
-            valueHeader={valueHeader}
-            getRowKey={(_, index) => index}
-          />
-        </div>
-      ) : null}
-        </>
+        <span>{data.text}</span>
       )}
     </DefinitionListItem>
   );
@@ -158,10 +96,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const { activeBranch } = useOntologyBranch();
   const api = createApiClient(fetchJSON);
 
-  const [headerExpanded, setHeaderExpanded] = useState(true);
-  const [expandedSubentryKeys, setExpandedSubentryKeys] = useState<Set<string>>(
-    new Set(Object.keys(subentries))
-  );
   const [nerDialogOpenFallback, setNerDialogOpenFallback] = useState(false);
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
@@ -270,18 +204,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     return () => document.removeEventListener("mousedown", closeDropdown);
   }, []);
 
-  const toggleSubentry = (subentryKey: string) => {
-    setExpandedSubentryKeys((previous) => {
-      const next = new Set(previous);
-      if (next.has(subentryKey)) {
-        next.delete(subentryKey);
-      } else {
-        next.add(subentryKey);
-      }
-      return next;
-    });
-  };
-
   const openGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
     setGuidelineDropdownOpen(false);
@@ -377,13 +299,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           <AnnotationSegment
             title={t("annotationField.header")}
             data={header}
-            expanded={headerExpanded}
-            onToggle={() => setHeaderExpanded((previous) => !previous)}
-            moreLabel={t("annotationField.more")}
-            lessLabel={t("annotationField.less")}
-            typeHeader={t("annotationField.entity")}
-            valueHeader={t("annotationField.instance")}
-            deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
             onAnnotationLabelClick={onAnnotationLabelClick}
           />
 
@@ -392,13 +307,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               key={key}
               title={t("annotationField.subentry", { key })}
               data={subentry}
-              expanded={expandedSubentryKeys.has(key)}
-              onToggle={() => toggleSubentry(key)}
-              moreLabel={t("annotationField.more")}
-              lessLabel={t("annotationField.less")}
-              typeHeader={t("annotationField.entity")}
-              valueHeader={t("annotationField.instance")}
-              deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
               onAnnotationLabelClick={onAnnotationLabelClick}
             />
           ))}
