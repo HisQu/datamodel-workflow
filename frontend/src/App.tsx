@@ -21,6 +21,7 @@ import {
 import { withBranchQuery } from "./ontologyBranch/branchUrls";
 import OntologyViewerPage from "./components/ontology/viewer/OntologyViewerPage";
 import ResizableSplitPane from "./components/ui/ResizableSplitPane";
+import { annotationLabelViewerUpdates } from "./utils/ontologyViewerNavigation";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -192,6 +193,9 @@ const AppInner: React.FC = () => {
   const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  // Keep updateUrlParams stable so URL sync effects do not replay after every navigation.
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
   const location = useLocation();
 
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
@@ -235,7 +239,7 @@ const AppInner: React.FC = () => {
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
-      setSearchParams(
+      setSearchParamsRef.current(
         (prev) => {
           const next = new URLSearchParams(prev);
           Object.entries(updates).forEach(([key, value]) => {
@@ -250,7 +254,7 @@ const AppInner: React.FC = () => {
         { replace: true }
       );
     },
-    [setSearchParams]
+    []
   );
 
   const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
@@ -993,21 +997,9 @@ const AppInner: React.FC = () => {
 
   const handleAnnotationLabelClick = useCallback(
     (label: string) => {
-      updateUrlParams({
-        view: "split",
-        dialog: null,
-        ner_version: null,
-        ontology_version: null,
-        ontology_viewer_version: null,
-        ontology_display: "structured",
-        ontology_file: null,
-        ontology_entity_type: "classes",
-        ontology_entity_iri: null,
-        ontology_entity_label: label,
-        ontology_entity_none: null,
-      });
+      updateUrlParams(annotationLabelViewerUpdates(label, appView === "split"));
     },
-    [updateUrlParams]
+    [appView, updateUrlParams]
   );
 
   if (!isAuthenticated) {

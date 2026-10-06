@@ -107,7 +107,12 @@ export default function OntologyViewerPage({
   const selectedVersion = versionFromUrl || preferredTag?.name || tags[0]?.name || "";
   const latestOntologyVersion = normalizeTagVersion(tags[0]?.name || "");
 
-  const [viewerResponse, setViewerResponse] = useState<OntologyViewerResponse | null>(null);
+  const [loadedViewer, setLoadedViewer] = useState<{
+    key: string;
+    response: OntologyViewerResponse;
+  } | null>(null);
+  const viewerKey = selectedVersion ? `${activeBranch}:${selectedVersion}` : "";
+  const viewerResponse = loadedViewer?.key === viewerKey ? loadedViewer.response : null;
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
@@ -143,26 +148,15 @@ export default function OntologyViewerPage({
   }, [reloadTags]);
 
   useEffect(() => {
-    if (!versionFromUrl && selectedVersion) {
+    if (!versionFromUrl && selectedVersion && !annotationLabelFromUrl) {
       onViewerParamsChange({ ontology_viewer_version: selectedVersion });
     }
-  }, [onViewerParamsChange, selectedVersion, versionFromUrl]);
+  }, [annotationLabelFromUrl, onViewerParamsChange, selectedVersion, versionFromUrl]);
 
   useEffect(() => {
     if (!annotationLabelFromUrl || !viewerResponse?.files?.length) {
       return;
     }
-    const responseVersion = viewerResponse.version || viewerResponse.files[0].model.source.version;
-    const versionMarker = responseVersion.lastIndexOf("_v");
-    const unscopedResponseVersion =
-      versionMarker >= 0
-        ? responseVersion.slice(versionMarker + 2).split(":", 1)[0]
-        : responseVersion.split(":", 1)[0];
-    const responseMatchesVersion =
-      normalizeTagVersion(unscopedResponseVersion) ===
-      normalizeTagVersion(selectedVersion);
-    if (!responseMatchesVersion) return;
-
     const normalizedLabel = annotationLabelFromUrl.trim().toLocaleLowerCase();
     let match: { file: OntologyViewerFile; entity: OntologyEntity } | null = null;
     for (const file of viewerResponse.files) {
@@ -180,10 +174,10 @@ export default function OntologyViewerPage({
       }
       if (match) break;
     }
-
     onViewerParamsChange(
       match
         ? {
+            ontology_viewer_version: selectedVersion,
             ontology_file: match.file.id,
             ontology_entity_type: match.entity.type,
             ontology_entity_iri: match.entity.iri,
@@ -191,6 +185,7 @@ export default function OntologyViewerPage({
             ontology_entity_none: null,
           }
         : {
+            ontology_viewer_version: selectedVersion,
             ontology_file: null,
             ontology_entity_type: "classes",
             ontology_entity_iri: null,
@@ -202,15 +197,16 @@ export default function OntologyViewerPage({
 
   useEffect(() => {
     if (!selectedVersion) {
-      setViewerResponse(null);
+      ++requestSeqRef.current;
+      setLoadedViewer(null);
       return;
     }
 
     const requestSeq = ++requestSeqRef.current;
-    const cacheKey = `${activeBranch}:${selectedVersion}`;
+    const cacheKey = viewerKey;
     const cachedResponse = VIEWER_RESPONSE_CACHE.get(cacheKey);
     if (cachedResponse?.files?.length) {
-      setViewerResponse(cachedResponse);
+      setLoadedViewer({ key: cacheKey, response: cachedResponse });
       setViewerError(null);
       setViewerLoading(false);
       return;
@@ -233,12 +229,12 @@ export default function OntologyViewerPage({
           throw new Error(response.error || response.message || FETCH_VIEWER_FALLBACK_ERROR);
         }
         VIEWER_RESPONSE_CACHE.set(cacheKey, response);
-        setViewerResponse(response);
+        setLoadedViewer({ key: cacheKey, response });
       } catch (err) {
         if (requestSeq !== requestSeqRef.current) {
           return;
         }
-        setViewerResponse(null);
+        setLoadedViewer(null);
         setViewerError(err instanceof Error ? err.message : FETCH_VIEWER_FALLBACK_ERROR);
       } finally {
         if (requestSeq === requestSeqRef.current) {
@@ -248,7 +244,7 @@ export default function OntologyViewerPage({
     };
 
     void loadViewer();
-  }, [activeBranch, api, selectedVersion]);
+  }, [activeBranch, api, selectedVersion, viewerKey]);
 
   const selectedViewerFile: OntologyViewerFile | null = useMemo(() => {
     if (!viewerResponse?.files?.length) {
