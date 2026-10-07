@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "codex-harness": "github:HisQu/Codex-Harness",
     "i18next": "^25.10.10",
     "react-i18next": "^16.6.6"
   }

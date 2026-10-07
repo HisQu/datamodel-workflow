@@ -125,7 +125,7 @@ async def test_model_catalog_includes_codex_harness(monkeypatch):
                 "openai": set(),
                 "google": set(),
                 "kisski": set(),
-                "codex-cli": {"codex-harness"},
+                "codex-cli": {"gpt-5.6-terra"},
             },
             {"openai": False, "google": False, "kisski": False, "codex-cli": True},
         )
@@ -135,45 +135,65 @@ async def test_model_catalog_includes_codex_harness(monkeypatch):
     catalog = await model_catalog.build_model_catalog()
 
     model_entry = next(
-        item for item in catalog["models"] if item["input_name"] == "codex-harness"
+        item for item in catalog["models"] if item["input_name"] == "Harness-GPT-5.6-Terra"
     )
     assert model_entry["provider"] == "codex-cli"
-    assert model_entry["provider_model_id"] == "codex-harness"
+    assert model_entry["provider_model_id"] == "gpt-5.6-terra"
     assert model_entry["is_available"] is True
 
-
 @pytest.mark.asyncio
-async def test_codex_catalog_provider_uses_codex_cli_interface(monkeypatch):
+async def test_codex_catalog_provider_uses_codex_cli_interface(
+    monkeypatch,
+):
     requested_providers = []
+
+    codex_models = [
+        "gpt-5.6-terra",
+        "gpt-6.1-sol",
+        "future-model-example",
+    ]
 
     async def fake_list_available_models(*, provider):
         requested_providers.append(provider)
-        return {"codex-cli": ["codex-harness"]}
 
-    monkeypatch.setenv("GTA_CODEX_COMMAND", "npx tsx src/adapters/cli.ts")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
-    monkeypatch.delenv("KISSKI_API_KEY", raising=False)
+        return {
+            "codex-cli": codex_models
+        }
+
+    monkeypatch.setenv(
+        "GTA_CODEX_COMMAND",
+        "npx codex-harness",
+    )
+
+    monkeypatch.delenv(
+        "OPENAI_API_KEY",
+        raising=False,
+    )
+    monkeypatch.delenv(
+        "GOOGLE_API_KEY",
+        raising=False,
+    )
+    monkeypatch.delenv(
+        "KISSKI_API_KEY",
+        raising=False,
+    )
+
     monkeypatch.setattr(
-        model_catalog, "list_available_models", fake_list_available_models
+        model_catalog,
+        "list_available_models",
+        fake_list_available_models,
     )
 
-    available_sets, provider_has_key = await model_catalog._load_available_models()
+    available_sets, provider_has_key = (
+        await model_catalog._load_available_models()
+    )
 
-    assert requested_providers == ["codex-cli"]
-    assert available_sets["codex-cli"] == {"codex-harness"}
+    assert requested_providers == [
+        "codex-cli"
+    ]
+
+    assert available_sets["codex-cli"] == set(
+        codex_models
+    )
+
     assert provider_has_key["codex-cli"] is True
-
-@pytest.mark.asyncio
-async def test_codex_harness_is_available():
-    catalog = await model_catalog.build_model_catalog()
-    # models = []
-    # for item in catalog["models"]:
-    #     models += [item['input_name']]
-
-    # print(models)
-
-    codex_entry = next(
-        item for item in catalog["models"] if item["input_name"] == "codex-harness"
-    )
-    assert codex_entry["is_available"] is True

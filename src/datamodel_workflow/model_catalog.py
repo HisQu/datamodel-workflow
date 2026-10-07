@@ -142,7 +142,6 @@ async def build_model_catalog(
             provider_model_id, provider = resolve_model_api(input_name)
         except Exception:
             continue
-        if input_name == "codex-harness": print("1")
 
         if should_exclude_image_models and "image" in provider_model_id.lower():
             continue
@@ -155,22 +154,16 @@ async def build_model_catalog(
         except Exception:
             logger.exception("Failed to build capabilities entry for '%s'.", input_name)
             continue
-        if input_name == "codex-harness":
-            print("3, provider_has_key:", provider_has_key.get(provider, False))
-            print("Provider:", provider, "Model ID:", provider_model_id)
 
         is_available: Optional[bool]
         if provider_has_key.get(provider, False):
             is_available = provider_model_id in available_sets.get(provider, set())
-            if input_name == "codex-harness":
-                print("Available sets:", available_sets)
-                print(f"Provider: {provider}, Model ID: {provider_model_id}, Is Available: {is_available}")
         else:
             is_available = None
 
         if is_available is not True:
             continue
-        if input_name == "codex-harness": print("4")
+            
 
         models.append(
             {
