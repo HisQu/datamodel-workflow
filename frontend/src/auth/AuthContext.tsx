@@ -22,6 +22,7 @@ type AuthContextType = {
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   fetchJSON: <T = any>(input: RequestInfo | URL, init?: RequestInit) => Promise<T>;
+  fetchResponse: typeof fetch;
   savePortrait: (file: File) => Promise<void>;
   removePortrait: () => Promise<void>;
 };
@@ -179,40 +180,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, [setAccessTokenSynced]);
 
-  const fetchJSON = useCallback(
-    async <T,>(input: RequestInfo | URL, init: RequestInit = {}): Promise<T> => {
-      const headers = new Headers(init.headers || {});
+  const fetchResponse = useCallback<typeof fetch>(
+    async (input, init = {}) => {
+      const request = typeof Request !== "undefined" && input instanceof Request ? input : null;
+      const retryInput = request?.clone() ?? input;
+      const headers = new Headers(request?.headers);
+      new Headers(init.headers).forEach((value, name) => headers.set(name, value));
       const token = accessTokenRef.current;
+      const epoch = authEpochRef.current;
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
       }
 
       const first = await fetch(input, { ...init, headers, credentials: "include" });
       if (first.status !== 401) {
-        return parseJsonResponse<T>(first);
+        return first;
       }
 
-      let retryToken: string | null = null;
+      if (authEpochRef.current !== epoch) throw new Error("Authentication changed");
+      let retryToken = accessTokenRef.current;
       try {
-        if (accessTokenRef.current !== token) throw new Error("Authentication changed");
-        const newAccess = await refreshAccessSingleFlight();
-        retryToken = newAccess;
-        const retryHeaders = new Headers(init.headers || {});
-        retryHeaders.set("Authorization", `Bearer ${newAccess}`);
-        const second = await fetch(input, {
-          ...init,
-          headers: retryHeaders,
-          credentials: "include",
-        });
-        return parseJsonResponse<T>(second);
+        // Another request may already have refreshed this same login.
+        if (retryToken === token) retryToken = await refreshAccessSingleFlight();
+        if (!retryToken || authEpochRef.current !== epoch) throw new Error("Authentication changed");
       } catch (error) {
-        if (accessTokenRef.current === (retryToken ?? token)) {
+        if (authEpochRef.current === epoch && accessTokenRef.current === token) {
           setAccessTokenSynced(null);
         }
         throw error;
       }
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set("Authorization", `Bearer ${retryToken}`);
+      const second = await fetch(retryInput, { ...init, headers: retryHeaders, credentials: "include" });
+      if (second.status === 401 && authEpochRef.current === epoch && accessTokenRef.current === retryToken)
+        setAccessTokenSynced(null);
+      return second;
     },
     [refreshAccessSingleFlight, setAccessTokenSynced]
+  );
+
+  const fetchJSON = useCallback(
+    async <T,>(input: RequestInfo | URL, init?: RequestInit): Promise<T> =>
+      parseJsonResponse<T>(await fetchResponse(input, init)),
+    [fetchResponse]
   );
 
   const changePortrait = useCallback(async (file: File | null) => {
@@ -266,6 +276,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         register,
         logout,
         fetchJSON,
+        fetchResponse,
         savePortrait,
         removePortrait,
       }}

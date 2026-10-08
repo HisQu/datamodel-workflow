@@ -28,6 +28,76 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+async function loginForTransport() {
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await act(async () => auth.login("a", "password"));
+  document.cookie = "csrf_refresh=csrf-value";
+}
+
+function transportResponse(input: RequestInfo | URL): Response | undefined {
+  const url = String(input);
+  if (url.endsWith("/auth/login")) return response({ access_token: "token-a" });
+  if (url.endsWith("/auth/me")) return response({ id: "person-a", permission_level: 1 });
+  if (url.endsWith("/auth/refresh")) return response({ access_token: "token-b" });
+  return undefined;
+}
+
+test("a late unauthorized response reuses the refreshed token without another refresh", async () => {
+  const late = deferred<Response>();
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const account = transportResponse(input);
+    if (account) return account;
+    if (new Headers(init?.headers).get("Authorization") === "Bearer token-b") return response({ ok: true });
+    return String(input).endsWith("/api/late") ? late.promise : response({}, 401);
+  });
+  await loginForTransport();
+  let pending!: Promise<unknown>;
+  act(() => { pending = auth.fetchJSON("/api/late"); });
+  await act(async () => { await auth.fetchJSON("/api/first"); });
+  await act(async () => { late.resolve(response({}, 401)); await pending; });
+  expect(auth.userId).toBe("person-a");
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/auth/refresh"))).toHaveLength(1);
+});
+
+test("retrying a consumed POST Request preserves its body and headers", async () => {
+  const bodies: string[] = [];
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const account = transportResponse(input);
+    if (account) return account;
+    const request = input as Request;
+    bodies.push(await request.text());
+    expect(new Headers(init?.headers).get("x-preview")).toBe("exact");
+    return new Headers(init?.headers).get("Authorization") === "Bearer token-b" ? response({ ok: true }) : response({}, 401);
+  });
+  await loginForTransport();
+  await act(async () => { await auth.fetchResponse(new Request("http://test.invalid/api/command", {
+    method: "POST", headers: { "x-preview": "exact" }, body: JSON.stringify({ recipe_id: "ner_opa" }),
+  })); });
+  expect(bodies).toEqual(['{"recipe_id":"ner_opa"}', '{"recipe_id":"ner_opa"}']);
+  expect(fetchMock).toHaveBeenCalledTimes(5);
+});
+
+test("an aborted retry does not sign out the valid account", async () => {
+  jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const account = transportResponse(input);
+    if (account) return account;
+    if (new Headers(init?.headers).get("Authorization") === "Bearer token-b") throw new DOMException("Aborted", "AbortError");
+    return response({}, 401);
+  });
+  await loginForTransport();
+  await act(async () => { await expect(auth.fetchJSON("/api/probe")).rejects.toHaveProperty("name", "AbortError"); });
+  expect(auth.userId).toBe("person-a");
+  expect(auth.accessToken).toBe("token-b");
+});
+
+test("a rejected retry clears the expired session without retrying again", async () => {
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async input => transportResponse(input) ?? response({}, 401));
+  await loginForTransport();
+  await act(async () => { await expect(auth.fetchJSON("/api/probe")).rejects.toThrow("HTTP 401"); });
+  expect(auth.userId).toBeNull();
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/api/probe"))).toHaveLength(2);
+});
+
 test("logout clears unsent thread text immediately, even if the logout request fails", async () => {
   const logout = deferred<Response>();
   const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async input => {
