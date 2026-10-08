@@ -8,7 +8,6 @@ import React, {
 } from "react";
 import { parseJsonResponse } from "../utils/apiError";
 import { API_BASE } from "../config/api";
-import { clearThreadWorkspaceMemory } from "../threads/workspaceMemory";
 
 type AuthContextType = {
   accessToken: string | null;
@@ -84,7 +83,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!token) {
       setAccountSynced(null);
       setAccountLoadFailed(false);
-      clearThreadWorkspaceMemory();
     }
     accessTokenRef.current = token;
     setAccessToken(token);
@@ -150,7 +148,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       refreshInFlightRef.current = null;
       setAccountSynced(null);
       setAccountLoadFailed(false);
-      clearThreadWorkspaceMemory();
       setAccessTokenSynced(data.access_token);
       await loadAccount(data.access_token);
     },

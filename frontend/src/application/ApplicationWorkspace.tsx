@@ -114,11 +114,52 @@ function OwnedWorkspace() {
     fileIdFromUrl={params.get("ontology_file")}
     annotationLabelFromUrl={params.get("ontology_annotation_label")}
     onViewerParamsChange={update} />;
+  function renderWorkArea() {
+    if (pathname === "/app/profile") return <Profile embedded backPath="/app" />;
+    if (view === "ontology") return ontology;
+    if (project.isPending) return <p className="p-4" role="status">{t("common.loading")}</p>;
+    if (project.error) return null;
+    const invalidLink = params.has("result") && !selectedResult ? "recorded result"
+      : params.has("seed") && !resultSeed ? "workflow input"
+      : params.has("authority") && !modelAuthority ? "model authority" : undefined;
+    if (invalidLink) return <p role="alert" className="app-error-text p-4">Invalid {invalidLink} link.</p>;
+    switch (view) {
+      case "split":
+        return <ResizableSplitPane left={document} right={ontology} ariaLabel={t("app.splitView")}
+          storageKey={`document-ontology:${userId}:${activeBranch}`} />;
+      case "pipelines":
+        if (releaseId && (release.isPending || release.error))
+          return <p className="p-4" role="status">Load the selected release before preparing a pipeline.</p>;
+        return <PipelinesWorkspace threadId={threadId} documentIds={documentId ? [documentId] : []}
+          resultSeed={resultSeed} modelAuthority={modelAuthority} release={release.data}
+          onOpenThread={id => openThread(id)} onOpenDocument={openDocument} onOpenResult={openResult} />;
+      case "threads":
+        if (selectedResult) return <RecordedResultView reference={selectedResult} branch={activeBranch}
+          onReuse={reuseResult} onOpenDocument={openDocument} onOpenOntologyLabel={openOntologyLabel} />;
+        return <ThreadWorkspace projectId={projectId} branch={activeBranch} threadId={threadId}
+          initiallyCreating={params.get("new_thread") === "1"}
+          selectedDocumentId={params.get("thread_document") ?? documentId ?? null}
+          onSelectThread={id => openThread(id)} onOpenDocument={openDocument}
+          onOpenPipeline={openPipeline} onOpenResult={openResult} onCandidateReady={selectCandidate} onReleased={selectRelease} />;
+      case "sources":
+        return <CorpusWorkspace selectedDocumentId={
+          (!params.has("corpus_id") || corpusId === project.data?.config.corpus_id)
+          && (!params.has("source_project") || params.get("source_project") === projectId) ? documentId ?? null : null}
+          onSelectDocument={id => update({ document_id: id, corpus_id: project.data?.config.corpus_id,
+            rid: null, source_document: null, source_revision: null, source_hash: null, source_project: null })}
+          onOpenThread={(id, selected, create) => openThread(selected ?? undefined, id, create)} />;
+      default:
+        return <div className="application-document-workspace">{document}
+          {documentId && <RelatedThreads documentId={documentId} branch={activeBranch} activeId={threadId}
+            onSelect={id => openThread(id)} onNew={() => openThread(undefined, documentId, true)} />}
+        </div>;
+    }
+  }
   return <div className="app-shell">
     <DrawerTopBar open={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} appView={view}
       showRecordNavigation={showDrawer} t={t} onAppViewChange={next => update(appViewUpdates(next))} />
     {showDrawer && drawerOpen && <>
-      <button className="app-record-sidebar-backdrop" type="button" onClick={() => setDrawerOpen(false)} aria-label={t("drawer.closeAria")} />
+      <button className="app-record-sidebar-backdrop" type="button" onClick={() => setDrawerOpen(false)} aria-label={t("common.close")} />
       <DocumentSidebar selectedId={documentId} onSelect={selectDocument} onClose={() => setDrawerOpen(false)} onPipeline={() => openPipeline()} />
     </>}
     <main className={`app-workspace-main ${showDrawer && drawerOpen ? "app-workspace-main-with-drawer" : ""}`}>
@@ -126,33 +167,7 @@ function OwnedWorkspace() {
         <div className="application-content">
           {project.error && <p role="alert" className="app-error-text p-4">{project.error.message}</p>}
           {release.error && <p role="alert" className="app-error-text p-4">{release.error.message}</p>}
-          {pathname === "/app/profile" ? <Profile embedded backPath="/app" />
-            : view === "ontology" ? ontology
-            : project.isPending ? <p className="p-4" role="status">{t("common.loading")}</p>
-            : project.error ? null
-            : params.has("result") && !selectedResult ? <p role="alert" className="app-error-text p-4">Invalid recorded result link.</p>
-            : params.has("seed") && !resultSeed ? <p role="alert" className="app-error-text p-4">Invalid workflow input link.</p>
-            : params.has("authority") && !modelAuthority ? <p role="alert" className="app-error-text p-4">Invalid model authority link.</p>
-            : view === "split" ? <ResizableSplitPane left={document} right={ontology} ariaLabel={t("app.splitView")}
-              storageKey={`document-ontology:${userId}:${activeBranch}`} />
-            : view === "pipelines" && releaseId && (release.isPending || release.error) ? <p className="p-4" role="status">Load the selected release before preparing a pipeline.</p>
-            : view === "pipelines" ? <PipelinesWorkspace threadId={threadId} documentIds={documentId ? [documentId] : []}
-              resultSeed={resultSeed} modelAuthority={modelAuthority} release={release.data}
-              onOpenThread={id => openThread(id)} onOpenDocument={openDocument} onOpenResult={openResult} />
-            : view === "threads" && selectedResult ? <RecordedResultView reference={selectedResult} branch={activeBranch}
-              onReuse={reuseResult} onOpenDocument={openDocument} onOpenOntologyLabel={openOntologyLabel} />
-            : view === "threads" ? <ThreadWorkspace projectId={projectId} branch={activeBranch} threadId={threadId}
-              initiallyCreating={params.get("new_thread") === "1"}
-              selectedDocumentId={params.get("thread_document") ?? documentId ?? null}
-              onSelectThread={id => openThread(id)} onOpenDocument={openDocument}
-              onOpenPipeline={openPipeline} onOpenResult={openResult} onCandidateReady={selectCandidate} onReleased={selectRelease} />
-            : view === "sources" ? <CorpusWorkspace selectedDocumentId={documentId ?? null}
-              onSelectDocument={id => update({ document_id: id, source_document: null, source_revision: null, source_hash: null, source_project: null })}
-              onOpenThread={(id, selected, create) => openThread(selected ?? undefined, id, create)} />
-            : <div className="application-document-workspace">{document}
-              {documentId && <RelatedThreads documentId={documentId} branch={activeBranch} activeId={threadId}
-                onSelect={id => openThread(id)} onNew={() => openThread(undefined, documentId, true)} />}
-            </div>}
+          {renderWorkArea()}
         </div>
       </Suspense>
     </main>

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import useBackendClient, { requireData } from "../api/useBackendClient";
 import AppButton from "../components/ui/AppButton";
 import { sameArtifactRef } from "../types/artifactRef";
-import useRequestScope from "./useRequestScope";
+import useRequestScope from "../hooks/useRequestScope";
 import type { CandidateView, ExtractionReleaseView, RegisterPilot, Schema } from "./types";
 
 export interface ReleasePanelProps {

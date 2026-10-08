@@ -7,7 +7,7 @@ import { artifactRefKey } from "../types/artifactRef";
 import { acceptedModels, shapeReviewText } from "./evidence";
 import ReleasePanel from "./ReleasePanel";
 import PilotSelection from "./PilotSelection";
-import useRequestScope from "./useRequestScope";
+import useRequestScope from "../hooks/useRequestScope";
 import type { ArtifactRef, CandidateView, ExtractionReleaseView, RecipeThread, RecordedRunView, RegisterPilot, Schema } from "./types";
 
 export interface ThreadPublicationWorkflowProps {

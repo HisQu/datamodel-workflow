@@ -1,7 +1,6 @@
 import React from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
-import { clearThreadWorkspaceMemory, getThreadWorkspace, updateThreadWorkspace } from "../threads/workspaceMemory";
 
 type Auth = ReturnType<typeof useAuth>;
 let auth: Auth;
@@ -23,7 +22,6 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
-  clearThreadWorkspaceMemory();
   document.cookie = "csrf_refresh=; Max-Age=0";
 });
 afterEach(() => jest.restoreAllMocks());
@@ -98,7 +96,7 @@ test("a rejected retry clears the expired session without retrying again", async
   expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/api/probe"))).toHaveLength(2);
 });
 
-test("logout clears unsent thread text immediately, even if the logout request fails", async () => {
+test("logout clears authentication immediately, even if the logout request fails", async () => {
   const logout = deferred<Response>();
   const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async input => {
     const url = String(input);
@@ -109,16 +107,14 @@ test("logout clears unsent thread text immediately, even if the logout request f
   });
   render(<AuthProvider><Probe /></AuthProvider>);
   await act(async () => auth.login("a", "password"));
-  updateThreadWorkspace("person-a", "main", "thread-a", { draft: "Private draft" });
   let pending!: Promise<void>;
   act(() => { pending = auth.logout(); });
   expect(auth.userId).toBeNull();
-  expect(getThreadWorkspace("person-a", "main", "thread-a").draft).toBe("");
   await act(async () => { logout.resolve(response({}, 500)); await pending; });
   expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/logout"), expect.any(Object));
 });
 
-test("an expired refresh clears authentication and in-memory drafts", async () => {
+test("an expired refresh clears authentication", async () => {
   jest.spyOn(global, "fetch").mockImplementation(async input => {
     const url = String(input);
     if (url.endsWith("/auth/login")) return response({ access_token: "token-a" });
@@ -127,10 +123,8 @@ test("an expired refresh clears authentication and in-memory drafts", async () =
   });
   render(<AuthProvider><Probe /></AuthProvider>);
   await act(async () => auth.login("a", "password"));
-  updateThreadWorkspace("person-a", "main", "thread-a", { draft: "Private draft" });
   await act(async () => { await expect(auth.fetchJSON("/api/threads")).rejects.toThrow("No CSRF cookie"); });
   expect(auth.userId).toBeNull();
-  expect(getThreadWorkspace("person-a", "main", "thread-a").draft).toBe("");
 });
 
 test("a refresh completing after logout cannot restore the old account", async () => {
@@ -146,7 +140,6 @@ test("a refresh completing after logout cannot restore the old account", async (
   });
   render(<AuthProvider><Probe /></AuthProvider>);
   await act(async () => auth.login("a", "password"));
-  updateThreadWorkspace("person-a", "main", "thread-a", { draft: "Old text" });
   let pending!: Promise<unknown>;
   act(() => { pending = auth.fetchJSON("/api/threads").catch(error => error); });
   await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("/auth/refresh"), expect.any(Object)));
@@ -154,10 +147,9 @@ test("a refresh completing after logout cannot restore the old account", async (
   await act(async () => { refresh.resolve(response({ access_token: "late-token" })); await pending; });
   expect(auth.userId).toBeNull();
   expect(auth.accessToken).toBeNull();
-  expect(getThreadWorkspace("person-a", "main", "thread-a").draft).toBe("");
 });
 
-test("a late old identity cannot replace a newer account or reveal its unsent draft", async () => {
+test("a late old identity cannot replace a newer account", async () => {
   const oldMe = deferred<Response>();
   jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
@@ -176,10 +168,8 @@ test("a late old identity cannot replace a newer account or reveal its unsent dr
   act(() => { first = auth.login("a", "password"); });
   await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("/auth/me"),
     expect.objectContaining({ headers: { Authorization: "Bearer token-a" } })));
-  updateThreadWorkspace("person-a", "main", "thread-a", { draft: "Old account text" });
   await act(async () => auth.login("b", "password"));
   expect(auth.userId).toBe("person-b");
-  expect(getThreadWorkspace("person-a", "main", "thread-a").draft).toBe("");
   await act(async () => { oldMe.resolve(response({ id: "person-a", permission_level: 1 })); await first; });
   expect(auth.userId).toBe("person-b");
   expect(auth.permissionLevel).toBe(2);

@@ -76,7 +76,7 @@ export default function usePipelineRun(api: Backend, ownerId: string, branch: st
     const command = request.command;
     let selectedThread = thread.data;
     if (!selectedThread || selectedThread.recipe_id !== command.recipe.id) {
-      if (creation.current?.signature !== request.ticket.signature) creation.current = { signature: request.ticket.signature,
+      if (creation.current?.signature !== request.ticket.identity) creation.current = { signature: request.ticket.identity,
         id: `thread_${crypto.randomUUID().replace(/-/g, "")}` };
       const created = requireData(await api.POST("/api/threads", { body: {
         thread_id: creation.current.id, branch, recipe_id: command.recipe.id, recipe_source: command.recipe.source,

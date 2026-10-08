@@ -40,7 +40,10 @@ jest.mock("./results/RecordedResultView", () => ({ reference, onReuse, onOpenDoc
 jest.mock("./discussions/ThreadWorkspace", () => ({ threadId }: { threadId?: string }) => <div>Thread {threadId}</div>);
 jest.mock("./components/ontology/viewer/OntologyViewerPage", () => () => <div>Patrick ontology</div>);
 jest.mock("./components/ui/ResizableSplitPane", () => ({ left, right }: { left: React.ReactNode; right: React.ReactNode }) => <>{left}{right}</>);
-jest.mock("./components/source/CorpusWorkspace", () => () => null);
+jest.mock("./components/source/CorpusWorkspace", () => ({ selectedDocumentId, onSelectDocument }: {
+  selectedDocumentId: string | null; onSelectDocument: (id: string) => void;
+}) => <section aria-label="Managed sources"><span data-testid="managed-source">{selectedDocumentId ?? "None"}</span>
+  <button onClick={() => onSelectDocument("DEMO-1")}>Select managed source</button></section>);
 jest.mock("./components/auth/Profile", () => () => <div>Profile panel</div>);
 jest.mock("./components/auth/AuthCubeShell", () => () => null);
 jest.mock("./components/auth/LoginForm", () => () => <div>Login required</div>);
@@ -128,4 +131,24 @@ test("historical result document links retain the complete source identity", asy
   expect(route.searchParams.get("source_hash")).toBe("b".repeat(64));
   expect(route.searchParams.get("source_project")).toBe("project-one");
   expect(route.searchParams.get("result")).toBeNull();
+});
+
+
+test.each([
+  "corpus_id=foreign&source_project=project-one",
+  "corpus_id=fictional&source_project=foreign-project",
+])("source management does not reinterpret a foreign document ID: %s", async identity => {
+  mount(`/app?view=sources&project=project-one&document_id=DEMO-1&${identity}&source_revision=old&source_hash=${"b".repeat(64)}`);
+  expect((await screen.findByTestId("managed-source")).textContent).toBe("None");
+  fireEvent.click(screen.getByRole("button", { name: "Select managed source" }));
+  expect(screen.getByTestId("managed-source").textContent).toBe("DEMO-1");
+  const route = new URL(screen.getByTestId("route").textContent!, "https://test.invalid");
+  expect(route.searchParams.get("corpus_id")).toBe("fictional");
+  for (const key of ["source_revision", "source_hash", "source_project", "rid", "source_document"])
+    expect(route.searchParams.has(key)).toBe(false);
+});
+
+test("a historical document in the installed corpus can open current source management", async () => {
+  mount("/app?view=sources&project=project-one&document_id=DEMO-1&corpus_id=fictional&source_project=project-one&source_revision=old");
+  expect((await screen.findByTestId("managed-source")).textContent).toBe("DEMO-1");
 });
