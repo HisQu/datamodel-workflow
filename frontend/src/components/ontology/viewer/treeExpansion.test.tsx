@@ -33,6 +33,7 @@ test("hierarchy keeps ancestor reveal and persists expansion per storage scope",
   const collapse = screen.getByRole("button", { name: "ontologyViewer.collapseEntity:Thing" });
   expect(collapse.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(collapse);
+  expect(props.onSelect).toHaveBeenCalledWith(rootIri);
   expect(screen.queryByRole("button", { name: "Child" })).toBeNull();
   expect(screen.getByRole("button", { name: "ontologyViewer.expandEntity:Thing" }).getAttribute("aria-expanded")).toBe("false");
   expect(JSON.parse(window.localStorage.getItem("first")!)).not.toContain(rootIri);
@@ -54,6 +55,7 @@ test("manual subclass expansion preserves viewport; a new selection scrolls only
   expect(scroll).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.collapseEntity:Thing" }));
   fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.expandEntity:Thing" }));
+  expect(props.onSelect).toHaveBeenLastCalledWith(rootIri);
   expect(scroll).toHaveBeenCalledTimes(1);
 
   view.rerender(<OntologyHierarchyTree {...props} selectedIri={child.iri} />);

@@ -33,6 +33,7 @@ let root: Root;
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  HTMLElement.prototype.scrollIntoView = jest.fn();
   window.localStorage.clear();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -137,4 +138,19 @@ test("source warnings start collapsed and expand within the shared viewer", () =
   expect(details.textContent).toContain("Imported graph omitted.");
   act(() => details.querySelector("summary")!.click());
   expect(details.open).toBe(true);
+});
+
+test.each(["classes", "relations"] as const)("an unmatched annotation never selects an unrelated default in %s", (pane) => {
+  const entity = { iri: "https://example.org/Person", type: "classes" as const,
+    label: [{ value: "Person" }], definition: [], parents: [], children: [], domain: [], range: [] };
+  const props = {
+    model: { ...model, entitiesByType: { ...model.entitiesByType, classes: [entity] } },
+    displayMode: "structured" as const, entityType: pane, selectedEntityIri: null,
+    storageScope: "test-no-match", onDisplayModeChange: () => {}, onEntityTypeChange: () => {},
+    onSelectEntity: () => {}, t: translate,
+  };
+  act(() => root.render(<OntologyViewer {...props} selectDefaultEntity={false} />));
+  expect(container.querySelector("h3")).toBeNull();
+  act(() => root.render(<OntologyViewer {...props} selectDefaultEntity={false} selectedEntityIri={entity.iri} />));
+  expect(container.querySelector("h3")?.textContent).toBe("Person");
 });

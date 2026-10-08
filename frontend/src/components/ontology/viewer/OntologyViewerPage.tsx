@@ -13,10 +13,12 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
   const { t } = useTranslation();
   const { search } = useLocation();
   const query = new URLSearchParams(search);
+  const annotationLabelFromUrl = props.annotationLabelFromUrl ?? query.get("ontology_entity_label");
+  const noEntitySelectedFromUrl = props.noEntitySelectedFromUrl ?? query.get("ontology_entity_none") === "true";
   const requestedSource = query.get("ontology_source");
   // Existing version links must keep opening their historical version.
   const requestedHistorical = requestedSource === "historical" || (
-    requestedSource !== "core" && Boolean(props.versionFromUrl)
+    requestedSource !== "core" && Boolean(props.versionFromUrl || annotationLabelFromUrl || noEntitySelectedFromUrl)
   );
   const moduleId = query.get("ontology_core_module") || "combined";
   const { state, reload } = useCoreOntologyPreview(!requestedHistorical, moduleId);
@@ -42,7 +44,8 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
           })}
         />
       ) : null}
-      {historical ? <HistoricalOntologyViewerPage {...props} /> : (
+      {historical ? <HistoricalOntologyViewerPage {...props}
+        annotationLabelFromUrl={annotationLabelFromUrl} noEntitySelectedFromUrl={noEntitySelectedFromUrl} /> : (
         <>
           {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.core.loading")} className="py-10" /> : null}
           {state.status === "error" ? (

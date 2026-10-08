@@ -30,6 +30,7 @@ interface AnnotationFieldProps {
   generationPlaceholder?: boolean;
   regestId?: string;
   onCreateAnnotationThread: () => void;
+  onAnnotationLabelClick?: (label: string) => void;
   onDataUpdate?: (context?: {
     source: "annotation-accept";
     regestId: string;
@@ -57,6 +58,7 @@ interface AnnotationSegmentProps {
   typeHeader: string;
   valueHeader: string;
   deprecatedFormatLabel: string;
+  onAnnotationLabelClick?: (label: string) => void;
 }
 
 function AnnotationSegment({
@@ -69,6 +71,7 @@ function AnnotationSegment({
   typeHeader,
   valueHeader,
   deprecatedFormatLabel,
+  onAnnotationLabelClick,
 }: AnnotationSegmentProps) {
   const entities = data.entities || [];
   const hasEntities = entities.length > 0;
@@ -98,6 +101,7 @@ function AnnotationSegment({
           selectLabel=""
           addLabel=""
           deleteLabel=""
+          onAnnotationLabelClick={onAnnotationLabelClick}
         />
       ) : (
         <>
@@ -148,6 +152,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   onDataUpdate,
   dialogState = "none",
   nerReviewVersionFromUrl = "",
+  onAnnotationLabelClick,
   onDialogStateChange,
 }) => {
   const { t } = useTranslation();
@@ -376,6 +381,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             typeHeader={t("annotationField.entity")}
             valueHeader={t("annotationField.instance")}
             deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
+            onAnnotationLabelClick={onAnnotationLabelClick}
           />
 
           {subentriesList.map(([key, subentry]) => (
@@ -390,6 +396,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               typeHeader={t("annotationField.entity")}
               valueHeader={t("annotationField.instance")}
               deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
+              onAnnotationLabelClick={onAnnotationLabelClick}
             />
           ))}
         </dl>

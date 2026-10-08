@@ -14,6 +14,7 @@ import DialogFooter from "../../ui/DialogFooter";
 import ExpandableSection from "../../ui/ExpandableSection";
 import MarkdownRenderer from "../../ui/MarkdownRenderer";
 import StatusMessage from "../../ui/StatusMessage";
+import ResizableSplitPane from "../../ui/ResizableSplitPane";
 import ContextFallbackDetails, { getContextFallbackReport } from "../ContextFallbackDetails";
 import TtlMonacoEditor from "../TtlMonacoEditor";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
@@ -180,8 +181,17 @@ export default function OntologyReviewPanel({
               </StatusMessage>
             ) : null}
 
-            <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(0,1.05fr)_minmax(30rem,0.95fr)] xl:overflow-hidden">
-              <div className="min-h-0 space-y-4 xl:overflow-y-auto xl:pr-2">
+            <ResizableSplitPane
+              storageKey={`ontologyReview:${data.regest_id}:${data.version}:${data.target_ontology_version}:reviewSplitWidth`}
+              ariaLabel={t("ontologyReview.resizePanels", { defaultValue: "Resize ontology and review panels" })}
+              defaultLeftWidth={50}
+              minLeftWidth={25}
+              maxLeftWidth={75}
+              minLeftPaneSize="0px"
+              className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden"
+              leftPaneClassName="min-h-0 space-y-4 lg:overflow-y-auto lg:pr-2"
+              rightPaneClassName="min-h-0"
+              left={<>
                 {data.prompts.system || data.prompts.user ? (
                   <ExpandableSection
                     title={t("ontologyReview.debugPrompts")}
@@ -314,9 +324,8 @@ export default function OntologyReviewPanel({
                     />
                   )}
                 </ExpandableSection>
-              </div>
-
-              <section className="flex min-h-[28rem] flex-col space-y-3 xl:min-h-0 xl:overflow-hidden">
+              </>}
+              right={<section className="flex min-h-[28rem] flex-col space-y-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="app-title text-base font-semibold">
@@ -432,8 +441,8 @@ export default function OntologyReviewPanel({
                     </div>
                   ))}
                 </div>
-              </section>
-            </div>
+              </section>}
+            />
           </>
         ) : null}
 

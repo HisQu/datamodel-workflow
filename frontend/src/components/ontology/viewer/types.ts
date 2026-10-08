@@ -114,5 +114,8 @@ export function entityDisplayName(entity?: Pick<OntologyEntity, "iri" | "label">
   if (!entity) {
     return "";
   }
-  return entity.label[0]?.value || compactIri(entity.iri);
+  const germanLabel = entity.label.find(
+    (label) => label.value.trim() && /^de(?:-|$)/i.test(label.language || "")
+  );
+  return germanLabel?.value || entity.label.find((label) => label.value.trim())?.value || compactIri(entity.iri);
 }

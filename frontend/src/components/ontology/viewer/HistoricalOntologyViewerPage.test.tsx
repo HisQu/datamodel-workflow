@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { act, useCallback } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter, useNavigate, useSearchParams } from "react-router-dom";
@@ -58,12 +58,19 @@ function ViewerRoute() {
   return <>
     <output data-testid="url">{params.toString()}</output>
     <button onClick={() => navigate(-1)}>Back</button>
+    {["Person", "Ort", "Missing"].map(label => <button key={label}
+      onClick={() => updateParams({ ontology_entity_label: label })}>Select {label}</button>)}
+    <button onClick={() => updateParams({ ontology_viewer_version: "v13.0.0", ontology_entity_label: "Person" })}>
+      Select Person from next version
+    </button>
     <HistoricalOntologyViewerPage
       versionFromUrl={params.get("ontology_viewer_version") || ""}
       fileIdFromUrl={params.get("ontology_file")}
       displayModeFromUrl={params.get("ontology_display")}
       entityTypeFromUrl={params.get("ontology_entity_type")}
       selectedEntityIriFromUrl={params.get("ontology_entity_iri")}
+      annotationLabelFromUrl={params.get("ontology_entity_label")}
+      noEntitySelectedFromUrl={params.get("ontology_entity_none") === "true"}
       onViewerParamsChange={updateParams}
     />
   </>;
@@ -79,6 +86,60 @@ beforeEach(() => {
     const version = path.includes("v1.0.0") ? "1.0.0" : "2.0.0";
     return { success: true, files: files(version) };
   });
+});
+
+function annotationFiles(version: string) {
+  return files(version).map((file, index) => ({ ...file,
+    model: { ...file.model, entitiesByType: { ...file.model.entitiesByType, classes: [
+      { ...file.model.entitiesByType.classes[0], iri: `https://example.org/${version}/${file.id}`,
+        label: [{ value: index ? " Ort " : "Person", language: "de" }] },
+    ] } },
+  }));
+}
+
+test("annotation labels repeatedly select matching classes across modules and unknown labels stay unselected", async () => {
+  mockGet.mockImplementation(async (path: string) => {
+    if (path.includes("/tags")) return { success: true, tags: [{ name: "v11.0.0", commit: "fixture" }] };
+    if (path.includes("/manifest")) return { success: true, files: [] };
+    return { success: true, files: annotationFiles("11.0.0") };
+  });
+  render(<MemoryRouter initialEntries={["?ontology_viewer_version=v11.0.0&ontology_entity_label=person"]}>
+    <ViewerRoute />
+  </MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Person" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Select Ort" }));
+  expect(await screen.findByRole("heading", { name: "Ort" })).toBeInTheDocument();
+  expect(screen.getByLabelText("ontologyViewer.file")).toHaveValue("geo");
+  fireEvent.click(screen.getByRole("button", { name: "Select Person" }));
+  expect(await screen.findByRole("heading", { name: "Person" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Select Missing" }));
+  await waitFor(() => expect(new URLSearchParams(screen.getByTestId("url").textContent!).get("ontology_entity_none")).toBe("true"));
+  expect(screen.queryByRole("heading", { name: "Person" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Person" }));
+  expect(await screen.findByRole("heading", { name: "Person" })).toBeInTheDocument();
+  expect(new URLSearchParams(screen.getByTestId("url").textContent!).has("ontology_entity_none")).toBe(false);
+});
+
+test("a pending annotation resolves only against the newly requested version, never the previous response", async () => {
+  let resolveViewer!: (value: unknown) => void;
+  const pending = new Promise(resolve => { resolveViewer = resolve; });
+  mockGet.mockImplementation(async (path: string) => {
+    if (path.includes("/tags")) return { success: true, tags: [{ name: "v12.0.0", commit: "fixture" }] };
+    if (path.includes("/manifest")) return { success: true, files: [] };
+    if (path.includes("v13.0.0")) return pending;
+    return { success: true, files: annotationFiles("12.0.0") };
+  });
+  render(<MemoryRouter initialEntries={["?ontology_viewer_version=v12.0.0"]}><ViewerRoute /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Person" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Select Person from next version" }));
+  await waitFor(() => expect(mockGet.mock.calls.some(([path]) => path.includes("v13.0.0"))).toBe(true));
+  expect(new URLSearchParams(screen.getByTestId("url").textContent!).get("ontology_entity_label")).toBe("Person");
+  expect(screen.queryByRole("heading", { name: "Person" })).toBeNull();
+  await act(async () => resolveViewer({ success: true, files: annotationFiles("13.0.0") }));
+  expect(await screen.findByRole("heading", { name: "Person" })).toBeInTheDocument();
+  const params = new URLSearchParams(screen.getByTestId("url").textContent!);
+  expect(params.get("ontology_entity_iri")).toBe("https://example.org/13.0.0/core");
+  expect(params.has("ontology_entity_label")).toBe(false);
 });
 
 test("a shared URL restores the non-core file and selected class across remounts", async () => {

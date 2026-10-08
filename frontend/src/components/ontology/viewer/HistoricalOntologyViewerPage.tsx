@@ -24,6 +24,8 @@ import OntologyImportDialog from "../OntologyImportDialog";
 import OntologyViewer from "./OntologyViewer";
 import { useOntologyViewerControls } from "./useOntologyViewerControls";
 import {
+  OntologyEntity,
+  ONTOLOGY_VIEWER_PANES,
   OntologyViewerFile,
   OntologyViewerResponse,
 } from "./types";
@@ -34,6 +36,9 @@ export interface OntologyViewerPageProps {
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
   fileIdFromUrl: string | null;
+  annotationLabelFromUrl?: string | null;
+  noEntitySelectedFromUrl?: boolean;
+  preferredVersionFromRegest?: string;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
 }
 
@@ -46,6 +51,9 @@ export default function HistoricalOntologyViewerPage({
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
   fileIdFromUrl,
+  annotationLabelFromUrl = null,
+  noEntitySelectedFromUrl = false,
+  preferredVersionFromRegest = "",
   onViewerParamsChange,
 }: OntologyViewerPageProps) {
   const { t } = useTranslation();
@@ -80,10 +88,14 @@ export default function HistoricalOntologyViewerPage({
       })),
     [tags]
   );
-  const selectedVersion = versionFromUrl || tags[0]?.name || "";
+  const preferredTag = tags.find((tag) => preferredVersionFromRegest &&
+    normalizeTagVersion(tag.name) === normalizeTagVersion(preferredVersionFromRegest));
+  const selectedVersion = versionFromUrl || preferredTag?.name || tags[0]?.name || "";
   const latestOntologyVersion = normalizeTagVersion(tags[0]?.name || "");
 
-  const [viewerResponse, setViewerResponse] = useState<OntologyViewerResponse | null>(null);
+  const [loadedViewer, setLoadedViewer] = useState<{ key: string; response: OntologyViewerResponse } | null>(null);
+  const viewerKey = selectedVersion ? `${activeBranch}:${selectedVersion}` : "";
+  const viewerResponse = loadedViewer?.key === viewerKey ? loadedViewer.response : null;
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
@@ -102,22 +114,49 @@ export default function HistoricalOntologyViewerPage({
   }, [reloadTags]);
 
   useEffect(() => {
-    if (!versionFromUrl && tags[0]?.name) {
-      onViewerParamsChange({ ontology_viewer_version: tags[0].name });
+    if (!versionFromUrl && selectedVersion && !annotationLabelFromUrl) {
+      onViewerParamsChange({ ontology_viewer_version: selectedVersion });
     }
-  }, [onViewerParamsChange, tags, versionFromUrl]);
+  }, [annotationLabelFromUrl, onViewerParamsChange, selectedVersion, versionFromUrl]);
+
+  useEffect(() => {
+    if (!annotationLabelFromUrl || !viewerResponse?.files?.length) return;
+    const normalizedLabel = annotationLabelFromUrl.trim().toLocaleLowerCase();
+    let match: { file: OntologyViewerFile; entity: OntologyEntity } | null = null;
+    for (const file of viewerResponse.files) {
+      for (const pane of ONTOLOGY_VIEWER_PANES) {
+        if (pane === "relations") continue;
+        const entity = file.model.entitiesByType[pane].find((candidate) =>
+          candidate.label.some((label) => label.value.trim().toLocaleLowerCase() === normalizedLabel));
+        if (entity) {
+          match = { file, entity };
+          break;
+        }
+      }
+      if (match) break;
+    }
+    onViewerParamsChange({
+      ontology_viewer_version: selectedVersion,
+      ontology_file: match?.file.id ?? null,
+      ontology_entity_type: match?.entity.type ?? "classes",
+      ontology_entity_iri: match?.entity.iri ?? null,
+      ontology_entity_label: null,
+      ontology_entity_none: match ? null : "true",
+    });
+  }, [annotationLabelFromUrl, onViewerParamsChange, selectedVersion, viewerResponse]);
 
   useEffect(() => {
     if (!selectedVersion) {
-      setViewerResponse(null);
+      ++requestSeqRef.current;
+      setLoadedViewer(null);
       return;
     }
 
     const requestSeq = ++requestSeqRef.current;
-    const cacheKey = `${activeBranch}:${selectedVersion}`;
+    const cacheKey = viewerKey;
     const cachedResponse = VIEWER_RESPONSE_CACHE.get(cacheKey);
     if (cachedResponse?.files?.length) {
-      setViewerResponse(cachedResponse);
+      setLoadedViewer({ key: cacheKey, response: cachedResponse });
       setViewerError(null);
       setViewerLoading(false);
       return;
@@ -140,12 +179,12 @@ export default function HistoricalOntologyViewerPage({
           throw new Error(response.error || response.message || FETCH_VIEWER_FALLBACK_ERROR);
         }
         VIEWER_RESPONSE_CACHE.set(cacheKey, response);
-        setViewerResponse(response);
+        setLoadedViewer({ key: cacheKey, response });
       } catch (err) {
         if (requestSeq !== requestSeqRef.current) {
           return;
         }
-        setViewerResponse(null);
+        setLoadedViewer(null);
         setViewerError(err instanceof Error ? err.message : FETCH_VIEWER_FALLBACK_ERROR);
       } finally {
         if (requestSeq === requestSeqRef.current) {
@@ -155,7 +194,7 @@ export default function HistoricalOntologyViewerPage({
     };
 
     void loadViewer();
-  }, [activeBranch, api, selectedVersion]);
+  }, [activeBranch, api, selectedVersion, viewerKey]);
 
   const selectedViewerFile: OntologyViewerFile | null = useMemo(() => {
     if (!viewerResponse?.files?.length) {
@@ -287,6 +326,8 @@ export default function HistoricalOntologyViewerPage({
                 onViewerParamsChange({
                   ontology_file: event.target.value,
                   ontology_entity_iri: null,
+                  ontology_entity_label: null,
+                  ontology_entity_none: null,
                 });
               }}
             >
@@ -303,6 +344,7 @@ export default function HistoricalOntologyViewerPage({
             rawEditable={false}
             {...viewerControls}
             selectedEntityIri={selectedEntityIriFromUrl}
+            selectDefaultEntity={!annotationLabelFromUrl && !noEntitySelectedFromUrl}
             storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}:${selectedViewerFile.id}`}
             t={t}
           />

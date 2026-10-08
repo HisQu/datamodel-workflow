@@ -16,7 +16,10 @@ jest.mock("react-i18next", () => ({
 }));
 jest.mock("./HistoricalOntologyViewerPage", () => ({
   __esModule: true,
-  default: ({ versionFromUrl }: { versionFromUrl: string }) => <div data-testid="historical">{versionFromUrl}</div>,
+  default: ({ versionFromUrl, annotationLabelFromUrl, noEntitySelectedFromUrl }: {
+    versionFromUrl: string; annotationLabelFromUrl?: string | null; noEntitySelectedFromUrl?: boolean;
+  }) => <div data-testid="historical" data-label={annotationLabelFromUrl}
+    data-no-selection={String(noEntitySelectedFromUrl)}>{versionFromUrl}</div>,
 }));
 jest.mock("./OntologyViewer", () => ({
   __esModule: true,
@@ -77,6 +80,17 @@ test("defaults to configured Core and labels the combined read-only source", asy
   expect(String(mockFetchJSON.mock.calls[0][0])).toContain("module_id=combined");
   expect(String(mockFetchJSON.mock.calls[0][0])).not.toContain("closure_sha256");
   expect(viewer.getAttribute("data-storage-scope")).toBe(`ontologyViewer:core:${data.closure_sha256}:combined`);
+});
+
+test("an incoming annotation lookup opens the historical viewer without fetching unrelated Core data", () => {
+  mockSearch = "?ontology_entity_label=Person";
+  const view = render(<OntologyViewerPage {...params} />);
+  expect(screen.getByTestId("historical").getAttribute("data-label")).toBe("Person");
+  expect(mockFetchJSON).not.toHaveBeenCalled();
+  mockSearch = "?ontology_entity_none=true";
+  view.rerender(<OntologyViewerPage {...params} />);
+  expect(screen.getByTestId("historical").getAttribute("data-no-selection")).toBe("true");
+  expect(mockFetchJSON).not.toHaveBeenCalled();
 });
 
 test("module selection shows the exact module source and clears entity selection", async () => {

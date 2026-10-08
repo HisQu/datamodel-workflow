@@ -131,7 +131,10 @@ export default function OntologyHierarchyTree({
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 16}px` }}>
           {hasChildren ? (
             <TreeExpandToggle expanded={isExpanded} label={entityDisplayName(entity)}
-              onClick={() => toggle(entity.iri)} t={t} />
+              onClick={() => {
+                onSelect(entity.iri);
+                toggle(entity.iri);
+              }} t={t} />
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}

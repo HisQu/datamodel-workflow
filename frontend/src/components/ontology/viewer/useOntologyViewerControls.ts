@@ -26,6 +26,8 @@ export function useOntologyViewerControls({
     (entityType: OntologyViewerPane) => onViewerParamsChange({
       ontology_entity_type: entityType,
       ontology_entity_iri: null,
+      ontology_entity_label: null,
+      ontology_entity_none: null,
     }),
     [onViewerParamsChange]
   );
@@ -33,6 +35,8 @@ export function useOntologyViewerControls({
     (iri: string, entityType?: OntologyEntityType) => onViewerParamsChange({
       ...(entityType ? { ontology_entity_type: entityType } : {}),
       ontology_entity_iri: iri,
+      ontology_entity_label: null,
+      ontology_entity_none: null,
     }),
     [onViewerParamsChange]
   );
