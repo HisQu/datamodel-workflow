@@ -42,7 +42,7 @@ def prepared_preview(prepared: PreparedRun) -> WorkflowPreview:
         )
     return WorkflowPreview.model_validate(
         {
-            "task": LEGACY_TASKS[prepared.recipe.id],
+            "task": LEGACY_TASKS.get(prepared.recipe.id, "datamodel"),
             "prepared_input_sha256": prepared.input_sha256,
             "prompt": PreviewPrompt(
                 source=prepared.recipe.source,
