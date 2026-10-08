@@ -433,8 +433,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           );
         }
 
-        console.log(nextSearchResultEntries);
-
         setSearchResultEntries(nextSearchResultEntries);
         setSearchResultType(resolvedType);
         setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
