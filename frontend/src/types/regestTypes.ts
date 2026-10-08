@@ -49,6 +49,7 @@ export interface IRegest {
 }
 
 export type RegestType = 'raw' | 'annotated' | 'ontology';
+export type RegestTypeFilter = RegestType | 'all';
 
 export interface IRegestaEntry {
   id: string;

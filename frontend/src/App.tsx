@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { IRegestaEntry, RegestType } from "./types/regestTypes";
+import { IRegestaEntry, RegestType, RegestTypeFilter } from "./types/regestTypes";
 import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
@@ -74,8 +74,8 @@ interface CachedRegestMetadata {
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
-const isRegestType = (value: string | null): value is RegestType =>
-  value === "raw" || value === "annotated" || value === "ontology";
+const isRegestType = (value: string | null): value is RegestTypeFilter =>
+  value === "all" || value === "raw" || value === "annotated" || value === "ontology";
 
 type DataUpdateContext = {
   source: "delete";
@@ -124,10 +124,10 @@ const AppInner: React.FC = () => {
   const fulltextSearchRequestSeqRef = useRef(0);
   const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
 
-  const [activeType, setActiveType] = useState<RegestType>(() => {
+  const [activeType, setActiveType] = useState<RegestTypeFilter>(() => {
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get("type");
-    return isRegestType(typeParam) ? typeParam : "raw";
+    return isRegestType(typeParam) ? typeParam : "all";
   });
   const [activeSortBy, setActiveSortBy] = useState<SortBy>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -176,7 +176,7 @@ const AppInner: React.FC = () => {
   const showingProfileInApp = location.pathname === "/app/profile";
 
   const buildMetadataCacheKey = useCallback(
-    (type: RegestType, sortBy: SortBy): string =>
+    (type: RegestTypeFilter, sortBy: SortBy): string =>
       `${activeBranch}::${type}::${sortBy}`,
     [activeBranch]
   );
@@ -205,7 +205,9 @@ const AppInner: React.FC = () => {
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
-        url.searchParams.set("regest_type", activeType);
+        if (activeType !== "all") {
+          url.searchParams.set("regest_type", activeType);
+        }
         if (page > 1 && fulltextSearchTotal > 0) {
           url.searchParams.set("known_total", String(fulltextSearchTotal));
         }
@@ -319,13 +321,18 @@ const AppInner: React.FC = () => {
         setLoadingMore(true);
       }
 
-      const url = apiUrl(
-        withBranchQuery(
-          `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`,
-          activeBranch
-        )
+      const baseUrl = withBranchQuery(
+        "/api/regests/metadata",
+        activeBranch
       );
-      const data = await fetchJSON<MetadataResponse>(url);
+      const url = new URL(apiUrl(baseUrl));
+      url.searchParams.set("sort_by", activeSortBy);
+      url.searchParams.set("page", String(page));
+      url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+      if (activeType !== "all") {
+        url.searchParams.set("regest_type", activeType);
+      }
+      const data = await fetchJSON<MetadataResponse>(url.toString());
       if (requestSeq !== regestMetadataRequestSeqRef.current) {
         return;
       }
@@ -806,7 +813,11 @@ const AppInner: React.FC = () => {
   }, [activeBranch, selectedRegesta, hasRidInUrl, updateUrlParams]);
 
   useEffect(() => {
-    if (!selectedRegesta || selectedRegesta.type !== activeType || selectedRegesta.id.includes("_ont_")) {
+    if (
+      !selectedRegesta ||
+      (activeType !== "all" && selectedRegesta.type !== activeType) ||
+      selectedRegesta.id.includes("_ont_")
+    ) {
       return;
     }
 
@@ -890,7 +901,7 @@ const AppInner: React.FC = () => {
     ]
   );
 
-  const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
+  const applyFilter = (filters: { type: RegestTypeFilter; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
 

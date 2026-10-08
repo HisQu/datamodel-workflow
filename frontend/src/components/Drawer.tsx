@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { IRegestaEntry, RegestType } from "../types/regestTypes";
+import { IRegestaEntry, RegestType, RegestTypeFilter } from "../types/regestTypes";
 import Filter, { FilterSettings } from "./Filter";
 import BatchE2EDialog from "./BatchE2EDialog";
 import RegestExportDialog from "./RegestExportDialog";
@@ -41,9 +41,9 @@ interface NavigationDrawerProps {
   onFulltextSearch?: (query: string) => Promise<void>;
   onLoadMoreFulltextSearchResults?: (query: string) => void;
   onClearFulltextSearch?: () => void;
-  activeType: RegestType;
+  activeType: RegestTypeFilter;
   activeSortBy: "id" | "created_at" | "version";
-  onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
+  onApplyFilters: (filters: { type: RegestTypeFilter; sortBy: "id" | "created_at" | "version" }) => void;
   onLogout?: () => void;
   onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
   children: React.ReactNode;
@@ -170,7 +170,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [searchResultEntries, setSearchResultEntries] = useState<IRegestaEntry[] | null>(null);
   const [searchResultType, setSearchResultType] = useState<RegestType | null>(null);
   const [searchRestoreFilter, setSearchRestoreFilter] = useState<{
-    type: RegestType;
+    type: RegestTypeFilter;
     sortBy: "id" | "created_at" | "version";
   } | null>(null);
   const [fulltextSearchQuery, setFulltextSearchQuery] = useState("");
@@ -225,7 +225,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
     effectiveRegestaList.forEach((regest) => {
-      if (effectiveListType && regest.type !== effectiveListType) {
+      if (effectiveListType && effectiveListType !== "all" && regest.type !== effectiveListType) {
         return;
       }
       const originalId = regest.id.split("_")[0];

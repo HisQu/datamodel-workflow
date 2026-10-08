@@ -10,10 +10,10 @@ import {
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
 import { HoverTooltip } from "../ui";
-import { RegestType } from "../../types/regestTypes";
+import { RegestTypeFilter } from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
-  activeType: RegestType;
+  activeType: RegestTypeFilter;
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
@@ -103,7 +103,7 @@ export default function DrawerSidebarControls({
           className="mb-2 inline-flex items-center justify-center gap-2"
         >
           <FunnelIcon className="h-4 w-4" />
-          {t("drawer.filter")} {activeType === "annotated" ? "(ann.)" : `(${activeType})`}
+          {t("drawer.filter")} {activeType === "all" ? "(alle)" : activeType === "annotated" ? "(ann.)" : `(${activeType})`}
         </AppButton>
 
         <form onSubmit={onSearchSubmit} className="relative">
@@ -113,7 +113,7 @@ export default function DrawerSidebarControls({
                 <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
               </HoverTooltip>
             </div>
-            
+
             <input
               type="text"
               value={searchQuery}

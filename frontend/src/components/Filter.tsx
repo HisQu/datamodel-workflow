@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RegestType } from "../types/regestTypes";
+import { RegestTypeFilter } from "../types/regestTypes";
 import ModalShell from "./ui/ModalShell";
 import AppButton from "./ui/AppButton";
 import { FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "./ui/formStyles";
@@ -9,12 +9,12 @@ interface FilterProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyFilters: (filters: FilterSettings) => void;
-  currentTypes: RegestType;
+  currentTypes: RegestTypeFilter;
   currentSortBy?: "id" | "created_at" | "version";
 }
 
 export interface FilterSettings {
-  type: RegestType;
+  type: RegestTypeFilter;
   sortBy: "id" | "created_at" | "version";
 }
 
@@ -26,7 +26,7 @@ const Filter: React.FC<FilterProps> = ({
   currentSortBy = "id",
 }) => {
   const { t } = useTranslation();
-  const [selectedType, setSelectedType] = useState<RegestType>("raw");
+  const [selectedType, setSelectedType] = useState<RegestTypeFilter>("all");
   const [sortBy, setSortBy] = useState<"id" | "created_at" | "version">("id");
 
   useEffect(() => {
@@ -55,9 +55,10 @@ const Filter: React.FC<FilterProps> = ({
         <label className={FORM_LABEL_CLASS}>{t("filter.regestType")}</label>
         <select
           value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value as RegestType)}
+          onChange={(e) => setSelectedType(e.target.value as RegestTypeFilter)}
           className={`mt-2 ${FORM_SELECT_CLASS}`}
         >
+          <option value="all">{t("filter.type.all")}</option>
           <option value="raw">{t("filter.type.raw")}</option>
           <option value="annotated">{t("filter.type.annotated")}</option>
           <option value="ontology">{t("filter.type.ontology")}</option>

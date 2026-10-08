@@ -114,7 +114,9 @@ def create_regests_router(
     ):
         """Search regests by full-text query and return paginated matches."""
         try:
-            normalized_regest_type = regest_type.lower() if regest_type else None
+            normalized_regest_type = (
+                regest_type.lower() if regest_type and regest_type != "all" else None
+            )
             logger.info(
                 "Fetching fulltext regests for query=%s page=%s page_size=%s known_total=%s regest_type=%s branch=%s",
                 query,
@@ -587,7 +589,133 @@ def create_regests_router(
                 db_name, branch_ontology_collection_name
             )
 
-            if regest_type in (None, "raw"):
+            if regest_type in (None, "all"):
+                raw_match = {"id": regest_id} if regest_id else None
+                raw_pipeline = [
+                    *([{"$match": raw_match}] if raw_match else []),
+                    {
+                        "$lookup": {
+                            "from": branch_annotation_collection_name,
+                            "let": {"rid": "$id"},
+                            "pipeline": [
+                                {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                                {"$limit": 1},
+                            ],
+                            "as": "anns",
+                        }
+                    },
+                    {"$match": {"anns": {"$size": 0}}},
+                    {"$project": {"_id": 0, "id": 1}},
+                ]
+
+                raw_cursor = await raw_collection.aggregate(raw_pipeline)
+                raw_items = [
+                    {"id": doc["id"], "type": "raw", "version": None}
+                    for doc in await raw_cursor.to_list(length=None)
+                ]
+
+                annotated_match: dict[str, Any] = {
+                    "ontology.ontology_collection_id": {"$exists": False}
+                }
+                if regest_id:
+                    annotated_match["regest_id"] = regest_id
+
+                annotation_pipeline = [
+                    {"$match": annotated_match},
+                    {
+                        "$project": {
+                            "regest_id": 1,
+                            "version": 1,
+                            "created_at": 1,
+                            "generation_placeholder": generation_placeholder_projection(),
+                            "_id": 0,
+                        }
+                    },
+                ]
+                if sort_by == "created_at":
+                    annotation_pipeline.append({"$sort": {"created_at": -1}})
+                elif sort_by == "version":
+                    annotation_pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
+                else:
+                    annotation_pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
+                annotation_docs = await ann_collection.aggregate(annotation_pipeline)
+                annotated_items = [
+                    {
+                        "id": doc["regest_id"],
+                        "type": "annotated",
+                        "version": doc["version"],
+                        "generation_placeholder": bool(doc.get("generation_placeholder")),
+                    }
+                    for doc in await annotation_docs.to_list(length=None)
+                ]
+
+                ontology_match = {"regest_id": regest_id} if regest_id else None
+                ontology_pipeline = [
+                    *([{"$match": ontology_match}] if ontology_match else []),
+                    {
+                        "$lookup": {
+                            "from": branch_annotation_collection_name,
+                            "let": {"ont_id": {"$toString": "$_id"}},
+                            "pipeline": [
+                                {
+                                    "$match": {
+                                        "$expr": {
+                                            "$eq": [
+                                                "$ontology.ontology_collection_id",
+                                                "$$ont_id",
+                                            ]
+                                        }
+                                    }
+                                },
+                                {"$project": {"version": 1, "created_at": 1, "_id": 0}},
+                            ],
+                            "as": "linked_annotations",
+                        }
+                    },
+                    {
+                        "$project": {
+                            "regest_id": 1,
+                            "version": 1,
+                            "created_at": 1,
+                            "linked_annotations": 1,
+                            "generation_placeholder": generation_placeholder_projection(),
+                            "_id": 0,
+                        }
+                    },
+                ]
+
+                if sort_by == "created_at":
+                    ontology_pipeline.append({"$sort": {"created_at": -1}})
+                elif sort_by == "version":
+                    ontology_pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
+                else:
+                    ontology_pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
+                ontology_docs = await ont_collection.aggregate(ontology_pipeline)
+                ontology_items = [
+                    {
+                        "id": doc["regest_id"],
+                        "type": "ontology",
+                        "version": doc["version"],
+                        "linked_annotations": doc.get("linked_annotations", []),
+                        "generation_placeholder": bool(doc.get("generation_placeholder")),
+                    }
+                    for doc in await ontology_docs.to_list(length=None)
+                ]
+
+                combined_items = [*raw_items, *annotated_items, *ontology_items]
+                combined_items.sort(
+                    key=lambda item: (
+                        item["id"],
+                        item.get("version") or "",
+                    ),
+                    reverse=sort_by == "version",
+                )
+                result["total"] = len(combined_items)
+                result["has_next"] = offset + len(combined_items[offset: offset + page_size]) < result["total"]
+                page_items = combined_items[offset: offset + page_size]
+                result["items"] = page_items
+
+            elif regest_type == "raw":
                 raw_match = {"id": regest_id} if regest_id else None
                 pipeline = [
                     *([{"$match": raw_match}] if raw_match else []),

@@ -242,6 +242,7 @@
     "sortBy": "Sort by",
     "apply": "Apply",
     "type": {
+      "all": "All regest types",
       "raw": "Raw regests",
       "annotated": "Annotated regests",
       "ontology": "Ontology regests"

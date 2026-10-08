@@ -237,6 +237,7 @@
     "sortBy": "Sortieren nach",
     "apply": "Anwenden",
     "type": {
+      "all": "Alle Regest-Typen",
       "raw": "Rohtext Regeste",
       "annotated": "Annotierte Regeste",
       "ontology": "Ontologie Regeste"
