@@ -103,7 +103,7 @@ From now on:
 | Pipeline | One pipeline creator and runner. Workflows are recipes with automation levels. Batches are the same recipe over many documents. |
 | Human actions | Every action by a person, or by the agent on a person's behalf (review, edit, decide, accept), is a step with provenance. |
 | Order | Finish the implementation first. Johannes tests real models manually at the end. |
-| Frontend | Patrick's merged work is the current frontend contract. The thread, pipeline and import screens are a test harness. The real frontend is designed later with Johannes and Patrick. |
+| Frontend | Johannes, 2026-10-08: Patrick's working frontend is the baseline. Delete the separate frontend-next UI and rebuild the workflow integration inside frontend. Keep one application and the proven viewers/editors. |
 | Review and merge | One final review of the whole rewrite by Johannes and Patrick. The upstream PRs (GTA, Embedding, MongoDBAPI, Ontology-Development) stay on their branches until then. |
 | Provenance vocabulary | Lotta owns the FCO mapping, adjusted at the end. Until then: PROV-O with `urn:dmw:` identifiers, no public export. |
 | Old test data | Old-format local data is deprecated; it is already removed. |
@@ -371,11 +371,13 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
-Browser verification (2026-10-05): T3 reports access enabled, but snapshots fail.
+Browser verification (rechecked 2026-10-08): T3 reports access enabled, but snapshots fail.
 Navigation returns the demo URL while the actual document is an empty
 `chrome-error://chromewebdata/` page. J1/J2 browser proof stays open; HTTP/worker
 and component tests do not replace it. Restore the preview client, then run the
 fictional journeys. No alternate browser or successful screenshot proof is claimed.
+The focused technical error is in Electron's sandbox startup: `binding.startupData`
+is null while the preview tries to load `preloadScripts`.
 
 Windows cloud gate (2026-10-03): run 37123146835 passes the route-inventory fix,
 but the sandbox concurrency/recycling test exceeds its 20-second lease deadline.
@@ -390,10 +392,10 @@ and credentials stay deployment-owned. Saved policy is consumed by runtime and
 managed runs pin configuration while current permissions remain live. The frontend
 panel is designed against this contract, not a new backend configuration mechanism.
 
-Recipe frontend contract (2026-10-03): the retained editor still models schema-2
-`stages`, while the backend supplies schema-3 `steps`. Its old-shape fixtures mask
-the crash. Repair the UI against generated recipe contracts and a real-response
-fixture in the frontend phase; do not restore a legacy backend representation.
+Recipe frontend contract (2026-10-08, ready for independent re-check): the schema-2
+editor and its obsolete fixtures are deleted. The single frontend graph editor uses
+generated schema-3 `steps`, no-run validation and exact preview/start contracts.
+No legacy backend representation was restored.
 
 Retained-session expiry (2026-10-03): the pinned GTA exposes generic invalid-request
 errors, without distinguishing an expired cursor from other failures. Requirement:

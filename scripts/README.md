@@ -22,13 +22,14 @@ so existing installations and credentials keep working. The suffix is not an
 application architecture boundary. They use `docker-compose.local-mongo.yml` for
 the local database; `docker-compose.yml` describes the deployed services.
 
-`local_demo.py start` uses `frontend-next` on port 3013, proxying its API and auth
+`local_demo.py start` uses the single `frontend` application on port 3013, proxying its API and auth
 requests to the isolated demo backend on port 8013. Install its dependencies with
-`npm ci` in `frontend-next`. Node 22.12+ or Node 24 is required. To select an existing
+`npm ci` in `frontend`. Node 22 or Node 24 is required. To select an existing
 portable Node installation in PowerShell, set `$env:DMW_NODE = 'C:\tools\node24\node.exe'`
 before running `.venv_test\Scripts\python.exe scripts/local_demo.py start`.
-`stop` and `status` manage the same recorded processes. Vite does not load `.env`
-files; the launcher supplies the fictional project and proxy settings explicitly.
+`stop` and `status` manage the same recorded processes. The launcher refuses CRA
+dotenv loading and supplies the project and proxy settings explicitly. This is an
+isolated fixture-data profile of Patrick's frontend, not a separate demonstration UI.
 
 `testdata/` contains deliberate, versioned command examples. Generated reports,
 credentials, caches and copied corpus data belong under ignored `.local/`, not

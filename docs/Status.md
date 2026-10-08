@@ -31,20 +31,29 @@
   revocable result grants retain their existing owner boundaries. GTA owns transport;
   store declarations and identity-bound checks are tested with mocks. Real expiry,
   real stores/promotion, signing and Lotta's FCO mapping remain external evidence.
-- **Workspace: software ready for independent re-check; browser MVP open.**
-  The binding design brief is merged. Neutral documents/results, node progress and
-  graph inputs, inbox search/order/unread/preferences and registered branches are
-  available. The React shell ports Patrick's viewers/editors/merge controls and
-  uses the canonical run API. Exact seeds/pins survive URL and preference restoration.
-  Plain internal links open the other side; Ctrl/middle opens the current side per
-  UX Foundation §8.5. Old aliases remain while the retained harness has callers.
+- **Workspace: Patrick baseline integration ready for independent re-check; browser MVP open.**
+  Johannes's 2026-10-08 decision replaces the separate shell: one application in
+  `frontend/`, with Patrick's top bar, Regest/Split/Ontology views, branch/profile
+  controls and ontology/annotation/merge components. Thread history and the right
+  inbox, schema-3 Pipeline design/run/batch controls, exact result reuse, symbolic
+  provenance download and publication/pilot/release controls use the existing backend.
+  The separate UI, duplicate generated client and obsolete family controllers are
+  removed. Exact document/result links retain producing revisions; granted payload
+  reads do not require private producer-thread access. A separate two-sided shell
+  and its link rules are no longer implemented; the current baseline decision wins.
+  Project settings/membership editing, project-branch registration management and
+  a recorded guideline version/changelog surface remain frontend coverage gaps.
+  The current source list pages through neutral documents; its random/previous/next
+  controls operate on loaded rows. Bulk raw-document export is not yet exposed.
+  Old stored annotation/ontology versions are not projected into the new accepted-
+  result view; the agreed new baseline does not silently treat them as accepted.
 - **Browser blocker.** T3 reports enabled access, but snapshots fail and its actual
   document is an empty internal error page despite navigation returning the demo URL.
   Complete J1/J2 journeys remain unproven. HTTP/worker and component tests do not
   replace browser or usability evidence.
 - **Verification.** The current local gate results and phase-end cloud result are
   recorded in [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183).
-  Types, lint/format, complexity, eight import contracts, both API clients and builds
+  Types, lint/format, complexity, eight import contracts, the single API client and builds
   pass without new exceptions. Evaluation structure is valid but human-reviewed
   expectations and real-model quality remain pending.
 - **Maintainability remains open.** Domain ownership is improving, but the runtime
@@ -62,7 +71,7 @@
 | D4: release, batch, export | Ready for independent re-check; waiting for a reviewed Core release, real stores and the FCO mapping (Lotta) |
 | D5: personal connections | Ready for independent re-check; signed installers and macOS are Later (WP19) |
 | D6: generalise, remove replaced stacks | Single-pipeline deletion and neutral identity contracts are ready for independent re-check (WP23) |
-| D7: pipeline notebook | Waiting for Johannes and Patrick's design; the retained recipe editor also needs schema-3 `steps` contracts instead of schema-2 `stages` (WorkOrder §9) |
+| D7: pipeline notebook | Schema-3 design/run/batch surface is ready for independent re-check in Patrick's frontend; waiting for Johannes and Patrick's browser/design walkthrough |
 
 ## Workpackages
 
@@ -109,8 +118,9 @@
 
 Production TLS and firewall, login throttling and the upstream branch review stay separate (Phase 5). The authorized GTA KISSKI run was used once (one pass, two xfails); no further model calls were made. Broader real-model evaluation remains Johannes's.
 
-Designer demo: ready for independent re-check. `python scripts/local_demo.py start`
-reuses the local launcher with fictional file-imported documents and scripted seeds.
-UI: `http://127.0.0.1:3013`; fake login: `demo` / `fictional-demo-password`.
+Isolated test-data profile: `python scripts/local_demo.py start` starts the same
+`frontend/` application with fictional file-imported documents and scripted seeds.
+It is not a second UI. UI: `http://127.0.0.1:3013/app`; fake login: `demo` /
+`fictional-demo-password`. No server database or personal records are used.
 Whole-app HTTP tests cover annotation acceptance, recording/provenance and NER & OPA
 pausing at review; all seven designer states are seeded through the normal API/worker.

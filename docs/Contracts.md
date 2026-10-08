@@ -423,14 +423,15 @@ StepSpec
   - retained direct saved-result mutation endpoints reject with HTTP 409 and
     `result.recorded_action_required`; edits, review and acceptance use recorded
     pipeline human actions
-- **Frontend:**
-  - the current contract is Patrick's merged work: ontology viewer, merge review,
-    branches, Turtle editing, source view
-  - the thread, pipeline, import and profile screens are a test harness
-  - keep only the generated API client current; build no new screens or mockups unless
-    Johannes asks
-  - the real frontend is designed later by Johannes and Patrick, against these
-    contracts
+- **Frontend (Johannes, 2026-10-08):**
+  - one application in `frontend/`, based on Patrick's working frontend; the separate
+    `frontend-next` UI is removed
+  - keep the familiar navigation, ontology/annotation/merge viewers and editors,
+    branch/profile controls and central themes
+  - integrate Thread and Pipeline views in that app against the generated API;
+    recipes, human actions and batches use the existing single backend runner
+  - fictional fixtures are an isolated test-data profile, not a separate UI
+  - Johannes and Patrick review the user stories and visual acceptance
 
 ---
 
