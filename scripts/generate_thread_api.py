@@ -18,7 +18,6 @@ from typing import Literal, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "frontend/src/threads/api.generated.ts"
-NEXT_OUTPUT = ROOT / "frontend-next/src/api/schema.generated.ts"
 # Match the existing isolated npm compiler execution, without changing CRA peers.
 GENERATOR = "openapi-typescript@7.13.0"
 COMPILER = "typescript@5.9.3"
@@ -402,11 +401,7 @@ def route_inventory(
     ):
         for file in sorted((root / directory).rglob("*.py")):
             references.extend(_python_references(file, root, kind))
-    for file in sorted(
-        file
-        for directory in ("frontend/src", "frontend-next/src")
-        for file in (root / directory).rglob("*")
-    ):
+    for file in sorted((root / "frontend/src").rglob("*")):
         if (
             file.suffix not in {".ts", ".tsx"}
             or ".generated." in file.name
@@ -524,12 +519,8 @@ def main() -> int:
             check=True,
         )
         content = generated.read_text(encoding="utf-8")
-    outputs = (OUTPUT, NEXT_OUTPUT) if NEXT_OUTPUT.parent.parent.exists() else (OUTPUT,)
     if args.check:
-        if any(
-            not output.exists() or output.read_text(encoding="utf-8") != content
-            for output in outputs
-        ):
+        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
             print(
                 "Application API types drifted; run python scripts/generate_thread_api.py",
                 file=sys.stderr,
@@ -537,10 +528,9 @@ def main() -> int:
             return 1
         print("Application API types match mounted FastAPI contracts")
     else:
-        for output in outputs:
-            output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(content, encoding="utf-8")
-            print(f"Generated {output.relative_to(ROOT)}")
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        OUTPUT.write_text(content, encoding="utf-8")
+        print(f"Generated {OUTPUT.relative_to(ROOT)}")
     return 0
 
 

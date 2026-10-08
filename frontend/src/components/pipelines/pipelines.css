@@ -1,9 +1,29 @@
-.pipelines-page { padding: clamp(1rem, 2vw, 2rem) 0; min-width: 0; }
-.pipelines-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.pipelines-heading h1 { color: var(--app-text); font-size: 1.5rem; font-weight: 700; margin: 0 0 .4rem; }
-.pipelines-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: 1.25rem; align-items: start; }
-.pipelines-editor, .pipelines-history { min-width: 0; overflow-wrap: anywhere; }
-.pipelines-history .threads-list { border: 0; padding: 0; max-height: none; background: transparent; }
-.pipelines-editor .threads-workflow-overview { height: 280px; }
-@media (max-width: 900px) { .pipelines-layout { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .pipelines-heading { flex-direction: column; } .pipelines-heading > div { width: 100%; } }
+.pipelines-page { display: flex; flex-direction: column; gap: var(--app-space-4); padding: var(--app-space-5) 0; min-width: 0; }
+.pipeline-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--app-space-2); }
+.pipeline-toolbar h1 { font-size: 1.25rem; font-weight: 600; margin-right: auto; }
+.pipeline-toolbar > select, .pipeline-toolbar > input { width: auto; max-width: 22rem; }
+.pipeline-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 23rem); gap: var(--app-space-4); min-height: 28rem; }
+.pipeline-canvas { height: 32rem; min-width: 0; border: 1px solid var(--app-border); border-radius: var(--app-radius-md); overflow: hidden; background: var(--app-surface); }
+.pipeline-node { width: 13rem; display: flex; flex-direction: column; gap: var(--app-space-2); padding: var(--app-space-3); background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: var(--app-font-size-sm); }
+.pipeline-node strong { overflow-wrap: anywhere; }
+.pipeline-input { border-style: dashed; }
+.pipeline-selected { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.pipeline-node[data-status=accepted] { border-color: var(--app-success); }
+.pipeline-node[data-status=failed], .pipeline-node[data-status=rejected] { border-color: var(--app-danger); }
+.pipeline-node[data-status=needs_input] { border-color: var(--app-warning); }
+.pipeline-inspector { display: flex; flex-direction: column; gap: var(--app-space-3); max-height: 32rem; overflow: auto; min-width: 0; }
+.pipeline-fields { display: flex; flex-direction: column; gap: var(--app-space-3); }
+.pipeline-field { display: flex; flex-direction: column; gap: var(--app-space-2); font-size: var(--app-font-size-sm); min-width: 0; }
+.pipeline-field textarea { min-height: 6rem; resize: vertical; }
+.pipeline-message { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; gap: var(--app-space-2); align-items: start; }
+.pipeline-message textarea { min-height: 6rem; resize: vertical; }
+.pipeline-run-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--app-space-3); }
+.pipeline-reference { display: flex; flex-wrap: wrap; gap: var(--app-space-2); align-items: center; }
+.pipelines-page code, .pipelines-page pre { font-size: var(--app-font-size-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pipeline-reference code { width: 100%; }
+.pipeline-canvas .react-flow__edge-path { stroke: var(--app-text-muted); }
+.pipeline-canvas .react-flow__controls-button { background: var(--app-surface); color: var(--app-text); border-color: var(--app-border); }
+.pipeline-canvas .react-flow__controls-button svg { fill: currentColor; }
+.pipeline-canvas .react-flow__attribution { background: var(--app-surface); color: var(--app-text-muted); }
+@media (max-width: 900px) { .pipeline-workspace, .pipeline-run-settings { grid-template-columns: minmax(0, 1fr); } .pipeline-inspector { max-height: none; } }
+@media (max-width: 600px) { .pipeline-message { grid-template-columns: 1fr; } .pipeline-toolbar > select, .pipeline-toolbar > input { width: 100%; max-width: none; } }

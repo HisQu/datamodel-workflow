@@ -405,7 +405,9 @@ def test_backend_paths_stay_within_the_owned_runtime(monkeypatch, tmp_path):
 
 def test_frontend_environment_has_no_backend_secrets_or_inherited_build_variables(
     monkeypatch,
+    tmp_path,
 ):
+    monkeypatch.setattr(local_wp2, "RUNTIME", tmp_path / "wp2")
     secrets = {
         "JWT_SECRET": "inherited-jwt-secret",
         "GITHUB_READ_TOKEN": "inherited-read-token",
@@ -423,6 +425,31 @@ def test_frontend_environment_has_no_backend_secrets_or_inherited_build_variable
     assert set(secrets.values()).isdisjoint(env.values())
     assert env["REACT_APP_API_BASE"] == local_wp2.API
     assert env["HOST"] == "127.0.0.1"
+
+
+def test_frontend_project_identity_comes_only_from_selected_nonsecret_configuration(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    monkeypatch.setattr(local_wp2, "RUNTIME", tmp_path / ".local" / "wp2")
+    monkeypatch.setenv("REACT_APP_PROJECT_ID", "inherited-wrong-project")
+    monkeypatch.setenv("VITE_PROJECT_ID", "inherited-wrong-project")
+    monkeypatch.setattr(
+        local_wp2, "dotenv_values", Mock(side_effect=AssertionError("dotenv read"))
+    )
+    for profile, fallback in ((None, "rg"), (local_wp2.DEMO_PROFILE, "fictional-demo")):
+        runtime, _, api, _, _, _, _, _ = local_wp2.profile_values(profile)
+        environment = local_wp2.frontend_environment(profile)
+        assert environment["REACT_APP_PROJECT_ID"] == fallback
+        runtime.mkdir(parents=True)
+        (runtime / "project.yaml").write_text(
+            "project:\n  project_id: fictional-configured-project\n", encoding="utf-8"
+        )
+        environment = local_wp2.frontend_environment(profile)
+        assert environment["REACT_APP_PROJECT_ID"] == "fictional-configured-project"
+        assert environment["REACT_APP_API_BASE"] == api
+        assert not any(key.startswith("VITE_") for key in environment)
+    local_wp2.dotenv_values.assert_not_called()
 
 
 def test_start_passes_credentials_only_to_services_and_never_persists_them(
@@ -520,9 +547,29 @@ def test_process_ownership_rejects_pid_reuse_and_command_changes(
         local_wp2.owned_process(record)
     with pytest.raises(RuntimeError):
         local_wp2.stop_process(record)
+    if created != record["created"]:
+        process.cmdline.assert_not_called()
     process.terminate.assert_not_called()
     process.kill.assert_not_called()
     process.children.assert_not_called()
+
+
+def test_stop_continues_when_a_verified_parents_child_disappears(monkeypatch):
+    record = {"pid": 12345, "created": 100.0, "command": ["python", "owned-app"]}
+    parent = Mock(pid=12345)
+    parent.create_time.return_value = record["created"]
+    parent.cmdline.return_value = record["command"]
+    child = Mock(pid=12346)
+    child.create_time.side_effect = psutil.NoSuchProcess(12346)
+    parent.children.return_value = [child]
+    monkeypatch.setattr(local_wp2.psutil, "Process", lambda _pid: parent)
+    monkeypatch.setattr(
+        local_wp2.psutil, "wait_procs", lambda *_args, **_kwargs: ([], [])
+    )
+    local_wp2.stop_process(record)
+    parent.terminate.assert_called_once()
+    child.terminate.assert_not_called()
+    child.cmdline.assert_not_called()
 
 
 def test_vanished_process_is_not_treated_as_owned(monkeypatch):
@@ -552,6 +599,66 @@ def test_occupied_ports_abort_before_starting_or_stopping_any_service(
     with pytest.raises(RuntimeError):
         local_wp2.start()
     side_effect.assert_not_called()
+
+
+@pytest.mark.parametrize("failure_at", ["constructor", "identity", "signal"])
+@pytest.mark.parametrize("error_type", [psutil.AccessDenied, psutil.NoSuchProcess])
+def test_demo_stop_skips_unverifiable_pid_and_stops_other_owned_services(
+    monkeypatch, tmp_path, capsys, failure_at, error_type
+):
+    monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    runtime = tmp_path / ".local" / "demo"
+    runtime.mkdir(parents=True)
+    (runtime / "empty.env").touch()
+    state = {
+        label: {"pid": index, "created": 100.0, "command": [label, "fixture"]}
+        for index, label in enumerate(local_wp2.SERVICES, start=1)
+    }
+    processes = {}
+    for label, record in state.items():
+        process = Mock()
+        process.pid = record["pid"]
+        process.create_time.return_value = record["created"]
+        process.cmdline.return_value = record["command"]
+        process.children.return_value = []
+        processes[label] = process
+    inaccessible = processes["frontend"]
+    if failure_at == "identity":
+        inaccessible.cmdline.side_effect = error_type(inaccessible.pid)
+    elif failure_at == "signal":
+        inaccessible.terminate.side_effect = error_type(inaccessible.pid)
+
+    def process_for_pid(pid):
+        if pid == inaccessible.pid and failure_at == "constructor":
+            raise error_type(pid)
+        return next(process for process in processes.values() if process.pid == pid)
+
+    monkeypatch.setattr(local_wp2.psutil, "Process", process_for_pid)
+    monkeypatch.setattr(
+        local_wp2.psutil, "wait_procs", lambda *_args, **_kwargs: ([], [])
+    )
+    monkeypatch.setattr(local_wp2, "read_state", Mock(return_value=state))
+    monkeypatch.setattr(local_wp2, "save_state", Mock())
+    monkeypatch.setattr(local_wp2, "compose", Mock())
+    local_wp2.stop(local_wp2.DEMO_PROFILE)
+    for label in ("backend", "worker"):
+        processes[label].terminate.assert_called_once()
+    if failure_at != "signal":
+        inaccessible.terminate.assert_not_called()
+    inaccessible.kill.assert_not_called()
+    retained = (
+        {"frontend": state["frontend"]} if error_type is psutil.AccessDenied else {}
+    )
+    local_wp2.save_state.assert_called_once_with(
+        retained, profile=local_wp2.DEMO_PROFILE
+    )
+    local_wp2.compose.assert_called_once_with(
+        "stop", "mongo", profile=local_wp2.DEMO_PROFILE
+    )
+    if retained:
+        assert (
+            "Unverified process records retained: frontend" in capsys.readouterr().out
+        )
 
 
 def test_demo_environment_never_loads_wp2_profiles_or_inherited_sources(
@@ -595,15 +702,18 @@ def test_demo_profile_has_separate_loopback_resources(monkeypatch, tmp_path):
     assert mongo == "mongodb://127.0.0.1:27028"
     assert database == "dmw_demo_disposable"
     frontend = local_wp2.frontend_environment(local_wp2.DEMO_PROFILE)
-    assert frontend["VITE_PROJECT_ID"] == "fictional-demo"
-    assert frontend["VITE_API_BASE"] == ""
-    assert frontend["DMW_API_PROXY_TARGET"] == api
+    assert frontend["HOST"] == "127.0.0.1"
+    assert frontend["PORT"] == "3013"
+    assert frontend["REACT_APP_API_BASE"] == api
+    assert not any(key.startswith("VITE_") for key in frontend)
 
 
 @pytest.fixture
 def demo_launcher(monkeypatch, tmp_path):
     """Exercise the existing start/cleanup path without opening any services."""
     monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    monkeypatch.setattr(local_wp2, "RUNTIME", tmp_path / ".local" / "wp2")
+    monkeypatch.setattr(local_wp2, "FRONTEND", tmp_path / "frontend")
     runtime = tmp_path / ".local" / "demo"
     for directory in ("logs", "tmp"):
         (runtime / directory).mkdir(parents=True)
@@ -611,15 +721,18 @@ def demo_launcher(monkeypatch, tmp_path):
         tmp_path
         / ".venv_test"
         / ("Scripts/python.exe" if os.name == "nt" else "bin/python"),
-        tmp_path / "frontend-next" / "node_modules" / "vite" / "bin" / "vite.js",
+        tmp_path
+        / "frontend"
+        / "node_modules"
+        / "react-scripts"
+        / "scripts"
+        / "start.js",
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     monkeypatch.setattr(local_wp2, "_port_is_open", lambda _port: False)
     monkeypatch.setattr(local_wp2.shutil, "which", lambda name: name)
-    node_version = Mock(return_value=subprocess.CompletedProcess([], 0, "v24.0.0"))
-    monkeypatch.setattr(local_wp2.subprocess, "run", node_version)
-    monkeypatch.setattr(local_wp2, "prepare_runtime", lambda **_kwargs: "demo-jwt")
+    monkeypatch.setattr(local_wp2, "prepare_runtime", Mock(return_value="demo-jwt"))
     for name in ("compose", "await_ready", "status", "stop_process"):
         monkeypatch.setattr(local_wp2, name, Mock())
     monkeypatch.setattr(local_wp2, "owned_process", lambda _record: Mock())
@@ -634,60 +747,104 @@ def demo_launcher(monkeypatch, tmp_path):
         return record
 
     monkeypatch.setattr(local_wp2, "launch", launch)
-    return tmp_path, runtime, node_version, launches
+    return tmp_path, runtime, launches
 
 
-def test_demo_starts_owned_vite_with_explicit_node_and_isolated_proxy(
+def test_demo_starts_owned_cra_with_explicit_node_and_isolated_proxy(
     demo_launcher, monkeypatch
 ):
-    root, runtime, version, launches = demo_launcher
+    root, runtime, launches = demo_launcher
     monkeypatch.setenv("DMW_NODE", "portable-node24.exe")
-    for name in ("VITE_API_BASE", "VITE_PRIVATE_SECRET", "JWT_SECRET", "NODE_OPTIONS"):
+    for name in (
+        "REACT_APP_API_BASE",
+        "REACT_APP_PRIVATE_SECRET",
+        "VITE_API_BASE",
+        "JWT_SECRET",
+        "NODE_OPTIONS",
+    ):
         monkeypatch.setenv(name, "inherited-secret")
     monkeypatch.setenv("SystemDrive", "Z:")
     local_wp2.start(local_wp2.DEMO_PROFILE)
     command, cwd, env, record, owned_runtime = launches["frontend"]
     assert command == [
         "portable-node24.exe",
-        str(root / "frontend-next" / "node_modules" / "vite" / "bin" / "vite.js"),
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "3013",
-        "--strictPort",
+        str(root / "scripts" / "local_wp2_frontend.cjs"),
     ]
-    assert cwd == root / "frontend-next"
+    assert cwd == root / "frontend"
     assert owned_runtime == runtime
-    assert env["VITE_PROJECT_ID"] == "fictional-demo"
-    assert env["VITE_API_BASE"] == ""
-    assert env["DMW_API_PROXY_TARGET"] == "http://127.0.0.1:8013"
+    assert env["HOST"] == "127.0.0.1"
+    assert env["PORT"] == "3013"
+    assert env["REACT_APP_API_BASE"] == "http://127.0.0.1:8013"
+    assert env["BROWSER"] == "none"
+    assert env["CI"] == "true"
+    assert not any(key.startswith("VITE_") for key in env)
     assert {key.upper(): value for key, value in env.items()}["SYSTEMDRIVE"] == "Z:"
     assert "inherited-secret" not in env.values()
     assert not local_wp2.PROVIDER_VARIABLES.intersection(env)
-    assert version.call_args.args[0] == ["portable-node24.exe", "--version"]
-    assert version.call_args.kwargs["env"] == env
     assert local_wp2.read_state(local_wp2.DEMO_PROFILE)["frontend"] == record
     local_wp2.await_ready.assert_any_call(
         "frontend", record, "http://127.0.0.1:3013", runtime=runtime
     )
 
 
-@pytest.mark.parametrize("version", ["v22.12.0", "v22.22.1", "v24.0.0", "v24.14.0"])
-def test_demo_accepts_supported_node_from_path(demo_launcher, monkeypatch, version):
-    _, _, check, _ = demo_launcher
+@pytest.mark.parametrize(
+    "profile",
+    [
+        None,
+        local_wp2.DEMO_PROFILE,
+        local_wp2.LauncherProfile("fixture", 8014, 3014, 27029, "dmw_fixture"),
+    ],
+)
+def test_all_profiles_use_cra_and_their_own_ports(demo_launcher, monkeypatch, profile):
+    root, _, _ = demo_launcher
     monkeypatch.delenv("DMW_NODE", raising=False)
-    check.return_value.stdout = version
-    _, command = local_wp2.frontend_command(local_wp2.DEMO_PROFILE)
-    assert command[0] == "node"
+    frontend, command = local_wp2.frontend_command(profile)
+    assert frontend == root / "frontend"
+    assert command == ["node", str(root / "scripts" / "local_wp2_frontend.cjs")]
+    _, _, api, _, _, _, ports, _ = local_wp2.profile_values(profile)
+    env = local_wp2.frontend_environment(profile)
+    assert env["PORT"] == str(ports["frontend"])
+    assert env["REACT_APP_API_BASE"] == api
+
+
+@pytest.mark.parametrize("missing", ["node", "dependencies"])
+def test_demo_rejects_missing_cra_prerequisites_before_starting_services(
+    demo_launcher, monkeypatch, missing
+):
+    root, runtime, launches = demo_launcher
+    if missing == "node":
+        monkeypatch.setattr(local_wp2.shutil, "which", lambda _name: None)
+    else:
+        (root / "frontend/node_modules/react-scripts/scripts/start.js").unlink()
+    with pytest.raises(RuntimeError, match="npm ci in frontend"):
+        local_wp2.start(local_wp2.DEMO_PROFILE)
+    assert not launches
+    local_wp2.compose.assert_not_called()
+    local_wp2.stop_process.assert_not_called()
+    assert not (runtime / "state.json").exists()
 
 
 @pytest.mark.parametrize(
-    "version", ["v20.19.0", "v22.11.0", "v23.11.0", "v25.0.0", "not-node"]
+    "name", [".env", ".env.local", ".env.development", ".env.development.local"]
 )
-def test_demo_rejects_unsupported_node_before_starting_services(demo_launcher, version):
-    _, runtime, check, launches = demo_launcher
-    check.return_value.stdout = version
-    with pytest.raises(RuntimeError, match="DMW_NODE"):
+def test_demo_refuses_frontend_dotenv_before_starting_services(demo_launcher, name):
+    root, runtime, launches = demo_launcher
+    (root / "frontend" / name).touch()
+    with pytest.raises(RuntimeError, match="Frontend auto-loads"):
+        local_wp2.start(local_wp2.DEMO_PROFILE)
+    assert not launches
+    local_wp2.compose.assert_not_called()
+    local_wp2.prepare_runtime.assert_not_called()
+    assert not (runtime / "state.json").exists()
+
+
+@pytest.mark.parametrize("occupied_port", [8013, 3013])
+def test_demo_port_conflict_never_stops_or_starts_services(
+    demo_launcher, monkeypatch, occupied_port
+):
+    _, runtime, launches = demo_launcher
+    monkeypatch.setattr(local_wp2, "_port_is_open", lambda port: port == occupied_port)
+    with pytest.raises(RuntimeError, match="Ports already in use"):
         local_wp2.start(local_wp2.DEMO_PROFILE)
     assert not launches
     local_wp2.compose.assert_not_called()
@@ -696,7 +853,7 @@ def test_demo_rejects_unsupported_node_before_starting_services(demo_launcher, v
 
 
 def test_failed_demo_frontend_reaps_only_its_recorded_services(demo_launcher):
-    _, _, _, launches = demo_launcher
+    _, _, launches = demo_launcher
 
     def ready(label, *_args, **_kwargs):
         if label == "frontend":

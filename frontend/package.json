@@ -4,15 +4,9 @@
   "private": true,
   "proxy": "http://localhost:8000",
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@headlessui/react": "^2.2.2",
     "@heroicons/react": "^2.2.0",
-    "@material-tailwind/react": "^2.1.10",
     "@monaco-editor/react": "^4.7.0",
-    "@mui/icons-material": "^5.18.0",
-    "@mui/material": "^5.18.0",
-    "@tailwindcss/postcss": "^4.1.4",
+    "@tanstack/react-query": "5.104.1",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
@@ -23,11 +17,11 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@xyflow/react": "12.11.6",
-    "axios": "^1.10.0",
     "i18next": "^23.16.8",
     "i18next-browser-languagedetector": "^8.2.1",
     "js-yaml": "^4.1.0",
     "monaco-editor": "^0.56.0",
+    "openapi-fetch": "0.17.0",
     "postcss": "^8.5.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -52,7 +46,7 @@
     "check:duplicate-patterns": "node scripts/check-duplicate-patterns.cjs",
     "check:maintainability": "npm run check:component-size && npm run check:duplicate-patterns",
     "lint": "eslint src --ext .js,.jsx,.ts,.tsx --max-warnings 0 --report-unused-disable-directives",
-    "typecheck": "npm exec --yes --package=typescript@5.9.3 -- tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "generate:api": "python ../scripts/generate_thread_api.py",
     "check:api": "python ../scripts/generate_thread_api.py --check"
   },
@@ -81,9 +75,12 @@
     "@tailwindcss/typography": "^0.5.16",
     "@types/webpack-env": "^1.18.8",
     "tailwindcss": "^3.4.19",
-    "typescript": "^4.9.5"
+    "typescript": "5.9.3"
   },
   "overrides": {
+    "react-scripts": {
+      "typescript": "$typescript"
+    },
     "@tootallnate/once": "^3.0.1",
     "dompurify": "^3.3.3",
     "underscore": "^1.13.8",

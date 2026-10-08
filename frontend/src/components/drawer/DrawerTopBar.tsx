@@ -1,6 +1,6 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
-import MenuIcon from "@mui/icons-material/Menu";
+import { Bars3Icon } from "@heroicons/react/24/outline";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
@@ -49,7 +49,7 @@ export default function DrawerTopBar({
           className="app-topbar-action app-topbar-menu p-2 focus:outline-none focus:ring-2 focus:ring-white"
           aria-label={t("drawer.openAria")}
         >
-          <MenuIcon className="h-6 w-6" />
+          <Bars3Icon className="h-6 w-6" aria-hidden="true" />
         </button>
       )}
       <h1 className="app-topbar-title text-xl font-semibold">{t("app.title")}</h1>

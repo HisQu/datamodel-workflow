@@ -30,11 +30,12 @@ function displayDate(value: string, locale: string): string {
 interface Props {
   documentId: string;
   onRevisionState?: (changed: boolean) => void;
+  onRevisionSaved?: (reference: SourceView["revision"]["document"]) => void;
   initiallyOpen?: boolean;
   showDerivatives?: boolean;
 }
 
-export default function SourceRevisionPanel({ documentId, onRevisionState, initiallyOpen = false,
+export default function SourceRevisionPanel({ documentId, onRevisionState, onRevisionSaved, initiallyOpen = false,
   showDerivatives = false }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n?.language?.startsWith("de") ? "de-DE" : "en-US";
@@ -247,6 +248,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       setReason(""); setPreview(null); setConflict(null);
       pendingSave.current = null;
       onRevisionStateRef.current?.(!sameDocumentRef(saved.current, saved.original));
+      onRevisionSaved?.(saved.current);
       setNotice(t("sourceRevisions.saved"));
       void loadHistory(true);
     } catch (cause) {

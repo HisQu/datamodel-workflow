@@ -1,148 +1,131 @@
 import React from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "./App";
 
-const mockTranslate = (key: string) => key;
-const mockFetchJSON = jest.fn();
+const mockGET = jest.fn();
 let mockAuthenticated = true;
-let mockBranch = "research/topic";
-let mockConsoleError: jest.SpyInstance;
-
-// Jest 27 cannot resolve React Router 7's `react-router/dom` export. Use the
-// same real declarative router exports through its package entry instead.
+let mockOwner = "owner-one";
 jest.mock("react-router-dom", () => {
   Object.assign(globalThis, { TextEncoder: require("util").TextEncoder });
   return jest.requireActual("react-router");
 });
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 jest.mock("./auth/AuthContext", () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useAuth: () => ({ isAuthenticated: mockAuthenticated, userId: "owner-one", accountLoadFailed: false,
-    account: null, permissionLevel: 1, fetchJSON: mockFetchJSON, logout: jest.fn() }),
+  useAuth: () => ({ isAuthenticated: mockAuthenticated, authInitialized: true, userId: mockOwner, account: null }),
+}));
+jest.mock("./api/useBackendClient", () => ({ __esModule: true,
+  default: () => ({ GET: mockGET }), requireData: (result: { data: unknown }) => result.data,
 }));
 jest.mock("./ontologyBranch/OntologyBranchContext", () => ({
   OntologyBranchProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useOntologyBranch: () => ({ activeBranch: mockBranch }),
+  useOntologyBranch: () => ({ activeBranch: "research/topic" }),
 }));
 jest.mock("./ontologyBranch/BranchSelector", () => () => <span>Branch control</span>);
 jest.mock("./components/ui/LanguageThemeControls", () => () => null);
-jest.mock("./components/ui/MarkdownRenderer", () => () => null);
-jest.mock("./components/MainContent", () => () => null);
-jest.mock("./components/RecordWorkspace", () => () => <div>Record workspace</div>);
+jest.mock("./application/DocumentSidebar", () => ({ onSelect }: { onSelect: (ref: object) => void }) =>
+  <button onClick={() => onSelect({ corpus_id: "fictional", document_id: "DEMO-1", revision: "revision-1" })}>Select document</button>);
+jest.mock("./application/RelatedThreads", () => () => null);
+jest.mock("./documents/DocumentWorkspace", () => ({ reference }: { reference?: { document_id: string; revision?: string } }) =>
+  <div>Document {reference?.document_id} {reference?.revision}</div>);
+jest.mock("./components/pipelines/PipelinesWorkspace", () => ({ onOpenThread, resultSeed }: { onOpenThread: (id: string) => void; resultSeed?: object }) =>
+  <section aria-label="Pipeline"><button onClick={() => onOpenThread("thread-exact")}>Open history</button>
+    {resultSeed && <span data-testid="pipeline-seed">{JSON.stringify(resultSeed)}</span>}</section>);
+jest.mock("./results/RecordedResultView", () => ({ reference, onReuse, onOpenDocument }: {
+  reference: object; onReuse: (reference: object) => void; onOpenDocument: (reference: object) => void;
+}) => <section aria-label="Exact result"><span data-testid="result-ref">{JSON.stringify(reference)}</span>
+  <button onClick={() => onReuse(reference)}>Reuse exact result</button>
+  <button onClick={() => onOpenDocument({ project_id: "project-one", corpus_id: "fictional", document_id: "DEMO-1", revision: "old", text_sha256: "b".repeat(64) })}>Recorded document</button></section>);
+jest.mock("./discussions/ThreadWorkspace", () => ({ threadId }: { threadId?: string }) => <div>Thread {threadId}</div>);
+jest.mock("./components/ontology/viewer/OntologyViewerPage", () => () => <div>Patrick ontology</div>);
+jest.mock("./components/ui/ResizableSplitPane", () => ({ left, right }: { left: React.ReactNode; right: React.ReactNode }) => <>{left}{right}</>);
 jest.mock("./components/source/CorpusWorkspace", () => () => null);
-jest.mock("./components/threads/ThreadsInbox", () => () => <div>Thread audit</div>);
-jest.mock("./components/ontology/viewer/OntologyViewerPage", () => () => null);
-jest.mock("./components/ui/ResizableSplitPane", () => () => null);
-jest.mock("./components/auth/Profile", () => () => null);
+jest.mock("./components/auth/Profile", () => () => <div>Profile panel</div>);
 jest.mock("./components/auth/AuthCubeShell", () => () => null);
 jest.mock("./components/auth/LoginForm", () => () => <div>Login required</div>);
 jest.mock("./auth/Verify", () => () => null);
 jest.mock("./auth/ForgotPassword", () => () => null);
 jest.mock("./auth/ResetPassword", () => () => null);
-jest.mock("./components/threads/WorkflowOverview", () => () => <div>Workflow overview</div>);
 
 function LocationProbe() {
   const location = useLocation();
   return <span data-testid="route">{location.pathname}{location.search}</span>;
 }
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: Error) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
+function mount(entry = "/app?branch=research%2Ftopic&project=project-one") {
+  return render(<MemoryRouter initialEntries={[entry]}><App /><LocationProbe /></MemoryRouter>);
 }
-
-function mount(initialEntry = "/app?branch=research%2Ftopic&project=project-one") {
-  return render(<MemoryRouter initialEntries={[initialEntry]}><App /><LocationProbe /></MemoryRouter>);
-}
-
-function mockMetadataIO(metadata: Promise<unknown>) {
-  mockFetchJSON.mockImplementation((path: string) => {
-    if (path.includes("/api/regests/metadata")) return metadata;
-    if (path.includes("/api/prompt-sets/default")) return Promise.resolve({
-      prompt_set: { schema_version: 2, id: "installed", stages: [
-        { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "Plan {intent}" }] },
-        { id: "model", parser: "model", validator: "model", inputs: { plan: "plan" },
-          messages: [{ role: "user", template: "Model {input.plan}" }] },
-      ] }, can_write: false,
-    });
-    if (path.includes("/api/prompt-sets/")) return Promise.resolve({ items: [] });
-    if (path.includes("/api/threads?")) return Promise.resolve([{
-      _id: "thread-exact", owner_id: "owner-one", branch: mockBranch, task: "datamodel",
-      intent_preview: "Saved attempt", status: "needs_review", current_attempt_id: "attempt-exact",
-      documents: [], updated_at: "2026-09-01T12:00:00Z",
-    }]);
-    return Promise.resolve([]);
-  });
-}
-
 beforeEach(() => {
-  mockAuthenticated = true;
-  mockBranch = "research/topic";
-  mockFetchJSON.mockReset();
-  mockConsoleError = jest.spyOn(console, "error").mockImplementation(() => {});
-  sessionStorage.clear();
-  localStorage.clear();
+  mockAuthenticated = true; mockOwner = "owner-one"; mockGET.mockReset();
+  mockGET.mockResolvedValue({ data: { config: { corpus_id: "fictional" } } });
 });
 
-afterEach(() => mockConsoleError.mockRestore());
-
-test("the final Pipelines tab opens while record metadata is pending and keeps the route scope", async () => {
-  const metadata = deferred<unknown>();
-  mockMetadataIO(metadata.promise);
+test("Patrick's tabs keep their order and link the pipeline to private history", async () => {
   mount();
-  expect(screen.getByRole("status").textContent).toBe("app.loadingRegests");
-  const tabs = within(screen.getByRole("group", { name: "app.title" })).getAllByRole("button");
-  expect(tabs[tabs.length - 1].textContent).toBe("pipelines.title");
-  fireEvent.click(tabs[tabs.length - 1]);
-  await screen.findByRole("heading", { name: "pipelines.title" });
-  expect(screen.queryByText("app.loadingRegests")).toBeNull();
+  const tabs = screen.getAllByRole("button").filter(button => button.classList.contains("app-topbar-view-button"));
+  expect(tabs.map(button => button.textContent)).toEqual(["app.regestView", "app.splitView", "app.ontologyView", "threads.view", "corpus.sources", "pipelines.title"]);
+  fireEvent.click(screen.getByRole("button", { name: "pipelines.title" }));
+  await screen.findByRole("region", { name: "Pipeline" });
+  expect(screen.queryByRole("button", { name: "Select document" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open history" }));
+  await screen.findByText("Thread thread-exact");
   const route = new URL(screen.getByTestId("route").textContent!, "https://test.invalid");
-  expect(route.searchParams.get("view")).toBe("pipelines");
   expect(route.searchParams.get("branch")).toBe("research/topic");
   expect(route.searchParams.get("project")).toBe("project-one");
-  expect(screen.getByRole("button", { name: "pipelines.title" }).getAttribute("aria-pressed")).toBe("true");
-  expect(mockFetchJSON.mock.calls.some(([path]) => String(path).includes("branch=research%2Ftopic"))).toBe(true);
-  fireEvent.click(await screen.findByRole("button", { name: /Saved attempt/ }));
-  expect(screen.getByText("Thread audit")).toBeTruthy();
-  const auditRoute = new URL(screen.getByTestId("route").textContent!, "https://test.invalid");
-  expect(auditRoute.searchParams.get("view")).toBe("threads");
-  expect(auditRoute.searchParams.get("thread")).toBe("thread-exact");
-  expect(auditRoute.searchParams.get("branch")).toBe("research/topic");
-  expect(auditRoute.searchParams.get("project")).toBe("project-one");
-  await act(async () => metadata.resolve({ items: [], page: 1, has_next: false }));
-  expect(mockConsoleError).not.toHaveBeenCalled();
+  expect(route.searchParams.get("thread")).toBe("thread-exact");
+  expect(mockGET.mock.calls.some(([path]) => String(path).includes("/api/regest"))).toBe(false);
 });
 
-test("record load failure leaves Pipelines accessible and logout removes its private workspace", async () => {
-  const metadata = deferred<unknown>();
-  mockMetadataIO(metadata.promise);
-  const view = mount();
-  await act(async () => metadata.reject(new Error("record metadata unavailable")));
-  expect(screen.getByRole("alert").textContent).toBe("app.errorPrefix");
-  fireEvent.click(screen.getByRole("button", { name: "pipelines.title" }));
-  await screen.findByRole("heading", { name: "pipelines.title" });
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("button", { name: "drawer.openAria" })).toBeNull();
-  mockBranch = "another-branch";
-  view.rerender(<MemoryRouter><App /><LocationProbe /></MemoryRouter>);
-  await screen.findByRole("heading", { name: "pipelines.title" });
-  expect(new URL(screen.getByTestId("route").textContent!, "https://test.invalid").searchParams.get("view"))
-    .toBe("pipelines");
+test("document selection pins its source revision and keeps Patrick's split viewer", async () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Select document" }));
+  await screen.findByText("Document DEMO-1 revision-1");
+  fireEvent.click(screen.getByRole("button", { name: "app.splitView" }));
+  await screen.findByText("Patrick ontology");
+  expect(screen.getByText("Document DEMO-1 revision-1")).toBeTruthy();
+  expect(new URL(screen.getByTestId("route").textContent!, "https://test.invalid").searchParams.get("source_revision")).toBe("revision-1");
+});
+
+test("profile control toggles the embedded panel, keeping the viewer URL", async () => {
+  mount("/app?view=ontology&branch=research%2Ftopic");
+  await screen.findByText("Patrick ontology");
+  fireEvent.click(screen.getByRole("link", { name: "app.profile" }));
+  await screen.findByText("Profile panel");
+  fireEvent.click(screen.getByRole("link", { name: "app.profile" }));
+  await screen.findByText("Patrick ontology");
+});
+
+test("logout removes the private workflow surface", async () => {
+  const view = mount("/app?view=pipelines");
+  await screen.findByRole("region", { name: "Pipeline" });
   mockAuthenticated = false;
   view.rerender(<MemoryRouter><App /><LocationProbe /></MemoryRouter>);
   expect(screen.getByText("Login required")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "pipelines.title" })).toBeNull();
-  expect(mockConsoleError.mock.calls.every(([message]) => message === "Error fetching regests metadata:")).toBe(true);
+  expect(screen.queryByRole("region", { name: "Pipeline" })).toBeNull();
 });
 
-test("a direct Pipelines deep link does not load legacy records even with a retained record id", async () => {
-  mockMetadataIO(deferred<unknown>().promise);
-  mount("/app?view=pipelines&rid=RG-1&branch=research%2Ftopic&project=project-one");
-  await screen.findByRole("button", { name: /Saved attempt/ });
-  expect(screen.getByRole("heading", { name: "pipelines.title" })).toBeTruthy();
-  expect(mockFetchJSON.mock.calls.some(([path]) => String(path).includes("/api/regest"))).toBe(false);
-  expect(mockConsoleError).not.toHaveBeenCalled();
+const recorded = { kind: "model", producer_id: "model", sha256: "a".repeat(64), origin: {
+  thread_id: "private-producer", attempt_id: "old-run", item_id: "old-item", stage_id: "model", sha256: "a".repeat(64),
+} };
+
+test("an exact result opens and seeds the pipeline without opening its private producing thread", async () => {
+  mount(`/app?view=threads&project=project-one&result=${encodeURIComponent(JSON.stringify(recorded))}`);
+  expect(JSON.parse((await screen.findByTestId("result-ref")).textContent!)).toEqual(recorded);
+  expect(screen.queryByText(/Thread private-producer/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Reuse exact result" }));
+  expect(JSON.parse((await screen.findByTestId("pipeline-seed")).textContent!)).toEqual(recorded);
+  const route = new URL(screen.getByTestId("route").textContent!, "https://test.invalid");
+  expect(route.searchParams.get("thread")).toBeNull();
+  expect(JSON.parse(route.searchParams.get("seed")!)).toEqual(recorded);
+});
+
+test("historical result document links retain the complete source identity", async () => {
+  mount(`/app?view=threads&project=project-one&result=${encodeURIComponent(JSON.stringify(recorded))}`);
+  fireEvent.click(await screen.findByRole("button", { name: "Recorded document" }));
+  await screen.findByText("Document DEMO-1 old");
+  const route = new URL(screen.getByTestId("route").textContent!, "https://test.invalid");
+  expect(route.searchParams.get("source_revision")).toBe("old");
+  expect(route.searchParams.get("source_hash")).toBe("b".repeat(64));
+  expect(route.searchParams.get("source_project")).toBe("project-one");
+  expect(route.searchParams.get("result")).toBeNull();
 });

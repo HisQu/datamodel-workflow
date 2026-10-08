@@ -1,0 +1,25 @@
+.discussion-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); min-width: 0; background: var(--app-surface); }
+.discussion-inbox { grid-column: 2; grid-row: 1; padding: 1rem; border-left: 1px solid var(--app-border); min-width: 0; }
+.discussion-content { grid-column: 1; grid-row: 1; padding: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.discussion-heading, .discussion-actions, .discussion-filters { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.discussion-heading { justify-content: space-between; margin-bottom: .75rem; }
+.discussion-filters { margin-block: .5rem; }
+.discussion-filters select { flex: 1 1 7rem; min-width: 0; }
+.discussion-thread-list { list-style: none; padding: 0; margin-block: .75rem; }
+.discussion-thread-list > li { margin-bottom: .5rem; }
+.discussion-form { display: grid; gap: .75rem; }
+.discussion-form label { display: grid; gap: .3rem; }
+.discussion-form textarea { resize: vertical; }
+.discussion-history > article, .discussion-checkpoint { padding-block: .75rem; border-bottom: 1px solid var(--app-border); }
+.discussion-history header, .discussion-checkpoint header { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.discussion-history time, .discussion-checkpoint time { color: var(--app-text-muted); font-size: .8rem; }
+.discussion-content p { white-space: pre-wrap; }
+.discussion-content pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; font-size: .8rem; }
+.discussion-content summary { cursor: pointer; }
+.discussion-run-nodes { padding-left: 1.2rem; font-size: .875rem; }
+.discussion-human-input { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--app-border); }
+.discussion-workspace button:focus-visible, .discussion-workspace summary:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .discussion-workspace { grid-template-columns: minmax(0, 1fr); }
+  .discussion-inbox { grid-column: 1; grid-row: 2; border-left: 0; border-top: 1px solid var(--app-border); }
+}

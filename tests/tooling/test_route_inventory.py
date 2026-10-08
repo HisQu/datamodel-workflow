@@ -221,3 +221,61 @@ def test_actual_mounts_are_isolated_and_include_websocket(monkeypatch):
         keyed["GET", "/openapi.json"]["owner"]["file"]
         == "<external:fastapi.applications>"
     )
+
+
+def test_inventory_excludes_abandoned_frontend_even_when_it_exists(tmp_path):
+    write(tmp_path, "frontend/src/api.ts", 'api.get("/api/retained")')
+    write(tmp_path, "frontend-next/src/api.ts", 'api.get("/api/abandoned")')
+    result = generator.route_inventory(
+        tmp_path,
+        endpoints=[endpoint("GET", "/api/retained"), endpoint("GET", "/api/abandoned")],
+    )
+    retained, abandoned = result["routes"]
+    assert retained["consumers"][0]["file"] == "frontend/src/api.ts"
+    assert abandoned["consumers"] == []
+    assert len(abandoned["gaps"]) == 2
+    assert result["scan_gaps"] == []
+
+
+@pytest.mark.parametrize("mode", ["generate", "check", "drift", "missing"])
+def test_generator_only_writes_and_checks_retained_frontend(
+    monkeypatch, tmp_path, mode
+):
+    content = "// fictional generated contract\n"
+    output = tmp_path / "frontend/src/threads/api.generated.ts"
+    abandoned = tmp_path / "frontend-next/src/api/schema.generated.ts"
+    write(
+        tmp_path,
+        str(abandoned.relative_to(tmp_path)),
+        "// abandoned, deliberately stale\n",
+    )
+    if mode != "missing":
+        write(
+            tmp_path,
+            str(output.relative_to(tmp_path)),
+            content if mode == "check" else "// stale\n",
+        )
+    monkeypatch.setattr(generator, "ROOT", tmp_path)
+    monkeypatch.setattr(generator, "OUTPUT", output)
+    monkeypatch.setattr(generator, "application_schema", lambda: {"paths": {}})
+    monkeypatch.setattr(generator.shutil, "which", lambda _name: "fixture-npm")
+    arguments = ["generate_thread_api.py"] + ([] if mode == "generate" else ["--check"])
+    monkeypatch.setattr(sys, "argv", arguments)
+
+    def generate(command, *, cwd, check):
+        assert cwd == tmp_path / "frontend"
+        assert check is True
+        Path(command[command.index("--output") + 1]).write_text(
+            content, encoding="utf-8"
+        )
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(generator.subprocess, "run", generate)
+    assert generator.main() == (1 if mode in {"drift", "missing"} else 0)
+    assert abandoned.read_text(encoding="utf-8") == "// abandoned, deliberately stale\n"
+    if mode in {"generate", "check"}:
+        assert output.read_text(encoding="utf-8") == content
+    elif mode == "drift":
+        assert output.read_text(encoding="utf-8") == "// stale\n"
+    else:
+        assert not output.exists()

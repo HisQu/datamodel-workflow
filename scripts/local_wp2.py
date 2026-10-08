@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -169,7 +169,11 @@ def owned_process(record: dict[str, Any]) -> psutil.Process | None:
     """Never treat a reused PID or another command as a managed process."""
     try:
         process = psutil.Process(record["pid"])
-        if process_record(process) != record:
+        # Reject reused PIDs before inspecting any unrelated command line.
+        if (
+            process.create_time() != record["created"]
+            or process.cmdline() != record["command"]
+        ):
             raise RuntimeError(
                 f"PID {record['pid']} no longer identifies this instance; refusing to manage it."
             )
@@ -564,23 +568,24 @@ def child_environment(
 
 def frontend_environment(profile: LauncherProfile | None = None) -> dict[str, str]:
     """The frontend receives no database, JWT, GitHub or provider configuration."""
+    from datamodel_workflow.projects.config import ProjectConfig
+
     RUNTIME, _, API, _, _, _, PORTS, _ = profile_values(profile)
+    project_id = (
+        "fictional-demo" if profile == DEMO_PROFILE else ProjectConfig().project_id
+    )
+    config_path = RUNTIME / "project.yaml"
+    if config_path.is_file():
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        project_id = config.get("project", {}).get("project_id", project_id)
     env = runtime_environment(RUNTIME)
-    if profile == DEMO_PROFILE:
-        env.update(
-            {
-                "VITE_PROJECT_ID": "fictional-demo",
-                "VITE_API_BASE": "",
-                "DMW_API_PROXY_TARGET": API,
-            }
-        )
-        return env
     env.update(
         {
             "HOST": "127.0.0.1",
             "PORT": str(PORTS["frontend"]),
             "BROWSER": "none",
             "REACT_APP_API_BASE": API,
+            "REACT_APP_PROJECT_ID": project_id,
             "WDS_SOCKET_HOST": "127.0.0.1",
             "CI": "true",
         }
@@ -590,44 +595,14 @@ def frontend_environment(profile: LauncherProfile | None = None) -> dict[str, st
 
 def frontend_command(profile: LauncherProfile | None = None) -> tuple[Path, list[str]]:
     """Resolve one managed frontend process before starting any services."""
-    demo = profile == DEMO_PROFILE
-    frontend = ROOT / "frontend-next" if demo else FRONTEND
-    executable = (os.environ.get("DMW_NODE", "").strip() or "node") if demo else "node"
+    frontend = FRONTEND
+    executable = os.environ.get("DMW_NODE", "").strip() or "node"
     node = shutil.which(executable)
-    script = (
-        frontend
-        / "node_modules"
-        / ("vite/bin/vite.js" if demo else "react-scripts/scripts/start.js")
-    )
+    script = frontend / "node_modules" / "react-scripts" / "scripts" / "start.js"
     if not node or not script.is_file():
         raise RuntimeError(
             f"Install Node and frontend dependencies first: npm ci in {frontend.name}."
         )
-    if demo:
-        version = subprocess.run(
-            [node, "--version"],
-            env=frontend_environment(profile),
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=5,
-        ).stdout.strip()
-        match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", version)
-        if not match or not (
-            int(match[1]) == 24 or (int(match[1]) == 22 and int(match[2]) >= 12)
-        ):
-            raise RuntimeError(
-                "The demo requires Node 22.12+ or Node 24. Set DMW_NODE to a supported Node executable, or update PATH."
-            )
-        return frontend, [
-            node,
-            str(script),
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(DEMO_PROFILE.frontend_port),
-            "--strictPort",
-        ]
     # CRA discovers private dotenv files independently of python-dotenv.
     for name in (".env", ".env.local", ".env.development", ".env.development.local"):
         if (frontend / name).exists():
@@ -699,20 +674,26 @@ def stop_process(record: dict[str, Any]) -> None:
         return
     # Capture descendants only after verifying the parent; recheck identity before
     # every signal, including the timeout escalation, to guard against PID reuse.
-    records = [process_record(child) for child in parent.children(recursive=True)] + [
-        record
-    ]
+    records = []
+    for child in parent.children(recursive=True):
+        with suppress(psutil.NoSuchProcess):
+            records.append(process_record(child))
+    records.append(record)
     waiting = []
     for item in reversed(records):
         process = owned_process(item)
         if process is not None:
-            process.terminate()
+            try:
+                process.terminate()
+            except psutil.NoSuchProcess:
+                continue
             waiting.append(process)
     _, alive = psutil.wait_procs(waiting, timeout=8)
     alive_pids = {process.pid for process in alive}
     for item in records:
         if item["pid"] in alive_pids and (process := owned_process(item)) is not None:
-            process.kill()
+            with suppress(psutil.NoSuchProcess):
+                process.kill()
 
 
 def status(profile: LauncherProfile | None = None) -> None:
@@ -892,16 +873,30 @@ def stop(profile: LauncherProfile | None = None) -> None:
     compose_for_profile = partial(compose, profile=profile) if profile else compose
     state = read_state_for_profile()
     # Validate all saved identities before stopping anything.
-    for record in state.values():
-        owned_process(record)
+    unverified = {}
+    for label, record in state.items():
+        try:
+            owned_process(record)
+        except psutil.AccessDenied:
+            unverified[label] = record
     for label in reversed(SERVICES):
-        if record := state.get(label):
-            stop_process(record)
+        if label not in unverified and (record := state.get(label)):
+            try:
+                stop_process(record)
+            except psutil.NoSuchProcess:
+                pass  # The process exited between verification and stopping.
+            except psutil.AccessDenied:
+                unverified[label] = record
     if (RUNTIME / "empty.env").exists():
         compose_for_profile("stop", "mongo")
-        save_state_for_profile({})
+        save_state_for_profile(unverified)
+    if unverified:
+        print(
+            f"Unverified process records retained: {', '.join(sorted(unverified))}. "
+            "Inaccessible processes were not signalled."
+        )
     print(
-        "WP2 services stopped. Local accounts, database volume and settings are preserved."
+        "Verified local services stopped. Local accounts, database volume and settings are preserved."
     )
 
 

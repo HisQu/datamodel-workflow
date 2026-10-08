@@ -1,172 +1,219 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
-import yaml from "js-yaml";
-import PipelinesWorkspace from "./PipelinesWorkspace";
-import { RecipeSet, RecipeStageType } from "../../threads/recipes";
-import { Thread } from "../../threads/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import PipelinesWorkspace, { type Props } from "./PipelinesWorkspace";
+import { graph, node, prepared, result, source, thread } from "../../pipeline/fixtures.testSupport";
+import type { Schema } from "../../pipeline/types";
 
-let mockOwner = "owner";
+const mockGET = jest.fn();
+const mockPOST = jest.fn();
+const mockPUT = jest.fn();
+let mockOwner = "demo-owner";
 let mockBranch = "main";
-const mockFetch = jest.fn();
-jest.mock("react-router-dom", () => {
-  Object.assign(globalThis, { TextEncoder: require("util").TextEncoder });
-  return jest.requireActual("react-router");
-});
-jest.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ userId: mockOwner, fetchJSON: mockFetch }) }));
+const mockBackend = { GET: mockGET, POST: mockPOST, PUT: mockPUT };
+jest.mock("../../api/useBackendClient", () => ({ __esModule: true, default: () => mockBackend,
+  requireData: (value: { data: unknown }) => value.data }));
+jest.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ userId: mockOwner }) }));
 jest.mock("../../ontologyBranch/OntologyBranchContext", () => ({ useOntologyBranch: () => ({ activeBranch: mockBranch }) }));
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock("../source/SourceSuggestions", () => ({ __esModule: true, default: ({ children }: any) =>
-  children({ comboboxProps: {}, handleKeyDown: () => {} }) }));
+jest.mock("../ontology/TtlMonacoEditor", () => ({ __esModule: true, default: ({ rawTtl }: { rawTtl: string }) => <pre>{rawTtl}</pre> }));
 jest.mock("@xyflow/react", () => ({
-  Background: () => null, Position: { Right: "right", Left: "left" }, MarkerType: { ArrowClosed: "arrow" },
-  ReactFlow: ({ nodes, edges, onNodeClick, onNodesChange }: any) => <nav aria-label="flow">
-    {nodes.map((node: any) => <button key={node.id} type="button" aria-pressed={node.selected}
-      onClick={() => onNodeClick(null, node)} onKeyDown={event => {
-        if (event.key === "Enter") onNodesChange([{ type: "select", id: node.id, selected: true }]);
-      }}>{node.id}</button>)}
-    <output>{edges.map((edge: any) => `${edge.source}->${edge.target}`).join(",")}</output>
+  Background: () => null, Controls: () => null, Handle: () => null, Position: { Left: "left", Right: "right" },
+  ReactFlow: ({ nodes, edges, onNodeClick, onNodesChange, nodesDraggable }: any) => <nav aria-label="Graph">
+    {nodes.map((value: any) => <button key={value.id} aria-pressed={value.selected}
+      onClick={() => onNodeClick(null, value)} onKeyDown={event => {
+        if (event.key === "Enter") onNodesChange([{ type: "select", id: value.id, selected: true }]);
+      }}>{value.id}: {value.data.status}</button>)}
+    <output>{edges.map((value: any) => `${value.source}->${value.target}`).join(",")}</output>
+    <span>{nodesDraggable ? "Editable graph" : "Frozen graph"}</span>
   </nav>,
 }));
 
-const recipe: RecipeSet = { schema_version: 2, id: "opa", stages: [
-  { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "Plan {intent}" }] },
-  { id: "model", parser: "model", validator: "model", inputs: { plan: "plan" },
-    messages: [{ role: "user", template: "Model {input.plan}" }] },
-] };
-const annotation: RecipeSet = { schema_version: 2, id: "ner", stages: [
-  { id: "annotate", parser: "annotation", validator: "annotation", messages: [{ role: "user", template: "Annotate {intent}" }] },
-] };
-const types: RecipeStageType[] = [
-  { type: "plan", output: "plan", tools: [], inputs: [] },
-  { type: "model", output: "model", tools: [], inputs: [{ name: "plan", accepts: "plan", required: true }] },
-];
-const personalSource = { scope: "personal", owner_id: "owner", repository: "prompts", path: "personal/owner/saved.yaml", commit_sha: "a".repeat(40) };
-const run = (id: string, owner = "owner", branch = "main"): Thread => ({
-  _id: id, owner_id: owner, project_id: "project", branch, task: "datamodel", lane: "interactive", revision: 3,
-  status: "needs_review", documents: [{ corpus_id: "collection", project_id: "project", document_id: "collection/record",
-    revision: "b".repeat(64), text_sha256: "e".repeat(64) }],
-  current_attempt_id: `attempt-${id}`, current_draft: null, created_at: "2026-09-01T12:00:00Z",
-  updated_at: "2026-09-02T12:00:00Z", intent_preview: `Intent ${id}`,
-});
+const personalSource: Schema["PromptSource"] = { ...source, scope: "personal", owner_id: "demo-owner", path: "personal/demo-owner/personal_check.yaml", commit_sha: "1".repeat(40) };
+const response = <T,>(data: T) => Promise.resolve({ data });
+let storedRecipe = graph.recipe;
 
-function setup(onOpenThread = jest.fn()) {
-  function Location() { return <output data-testid="url">{useLocation().search}</output>; }
-  return { onOpenThread, ...render(<MemoryRouter initialEntries={["/app?view=pipelines"]}>
-    <PipelinesWorkspace onOpenThread={onOpenThread} /><Location />
-  </MemoryRouter>) };
-}
+beforeAll(() => {
+  Object.assign(globalThis, { structuredClone: (value: unknown) => JSON.parse(JSON.stringify(value)) });
+  Object.defineProperty(globalThis, "crypto", { configurable: true, value: { randomUUID: require("crypto").randomUUID } });
+});
 
 beforeEach(() => {
-  mockOwner = "owner"; mockBranch = "main"; mockFetch.mockReset();
-  mockFetch.mockImplementation((input: string, init?: RequestInit) => {
-    const url = new URL(input, "http://localhost");
-    const path = url.pathname;
-    if (path === "/api/threads") return Promise.resolve([]);
-    if (path.endsWith("/stage-types")) return Promise.resolve({ items: types });
-    if (path.endsWith("/starters")) return Promise.resolve({ items: [{ id: "modern", display_name: "Modern OPA",
-      description: "Installed composition", modified_status: "verified", prompt_set: { ...recipe, id: "modern" }, components: [] }] });
-    if (path.endsWith("/default")) return Promise.resolve({ can_write: true,
-      prompt_set: url.searchParams.get("task") === "annotation" ? annotation : recipe });
-    if (path.endsWith("/preview")) return Promise.resolve({ prompt_sha256: "c".repeat(64),
-      prompt_set: yaml.load(JSON.parse(String(init?.body)).content) });
-    if (init?.method === "PUT") return Promise.resolve({ source: personalSource, blob_sha: "d".repeat(40) });
-    if (path === "/api/prompt-sets/personal") return Promise.resolve({ items: [{ set_id: "saved", source: personalSource }], next_cursor: null });
-    if (path === "/api/prompt-sets/personal/owner/saved") return Promise.resolve({ source: personalSource,
-      prompt_set: { ...recipe, id: "saved" }, blob_sha: "d".repeat(40) });
-    return Promise.reject(new Error(`Unexpected API ${path}`));
+  mockOwner = "demo-owner"; mockBranch = "main"; storedRecipe = graph.recipe;
+  mockGET.mockReset(); mockPOST.mockReset(); mockPUT.mockReset();
+  mockGET.mockImplementation((path: string) => {
+    if (path === "/api/pipelines/starters") return response({ items: [{ id: "check", recipe_id: "check", source, display_name: "Fictional review", prompt_set: graph.recipe }], omitted: [] });
+    if (path === "/api/recipes/{recipe_id}/graph") return response({ ...graph, recipe: storedRecipe, semantic_sha256: storedRecipe.source.scope === "personal" ? "2".repeat(64) : graph.semantic_sha256 });
+    if (path === "/api/recipes/{recipe_id}/layout") return response({ revision: 0, layout: { positions: {} } });
+    if (path === "/api/steps") return response([{ kind: "review", mode: "human", inputs: { target: { types: ["model"], required: true } }, needs: [], output: "decision" }]);
+    if (path === "/api/models/catalog") return response({ models: [] });
+    if (path === "/api/threads/capabilities") return response({ max_batch_documents: 20 });
+    if (path === "/api/runs/{thread_id}") return response(thread);
+    if (path === "/api/runs/{thread_id}/nodes") return response({ run_id: "demo-attempt", input_sha256: "e".repeat(64), recipe_sha256: "d".repeat(64),
+      status: "paused", reason: null, pending_step_id: "review", selection: null, nodes: [node], inputs: [], edges: [] });
+    if (path === "/api/runs/{thread_id}/recording") return response({ prepared, checkpoints: [] });
+    throw new Error(`Unexpected GET ${path}`);
+  });
+  mockPOST.mockImplementation((path: string, options: any) => {
+    if (path === "/api/recipes/{recipe_id}/validate") return response({ ...graph,
+      recipe: { ...JSON.parse(options.body.content), source }, semantic_sha256: "2".repeat(64) });
+    if (path === "/api/threads") return response({ _id: "demo-thread" });
+    if (path === "/api/runs/preview") return response({ ...prepared, recipe: options.body.recipe });
+    if (path === "/api/runs") return response({ ...thread, status: "queued", prepared: { type: "prepared", run_id: "demo-attempt", payload_sha256: "a".repeat(64), input_sha256: prepared.input_sha256, closure_sha256: "f".repeat(64) } });
+    throw new Error(`Unexpected POST ${path}`);
+  });
+  mockPUT.mockImplementation((path: string, options: any) => {
+    if (path === "/api/pipelines/personal/{set_id}") {
+      storedRecipe = { ...JSON.parse(options.body.content), source: personalSource };
+      return response({ saved: true, set_id: "personal_check", source: personalSource, blob_sha: "3".repeat(40) });
+    }
+    throw new Error(`Unexpected PUT ${path}`);
   });
 });
 
-test("direct workspace shows executable relationships without fetching records and keeps keyboard selection synchronized with prompt edits", async () => {
+function setup(props: Partial<Props> = {}) {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const onOpenThread = jest.fn();
+  const view = render(<QueryClientProvider client={queries}><PipelinesWorkspace onOpenThread={onOpenThread} {...props} /></QueryClientProvider>);
+  return { ...view, queries, onOpenThread };
+}
+
+test("configured schema3 graph uses one surface and keyboard-selected prompts", async () => {
   setup();
-  expect(await screen.findByDisplayValue("Plan {intent}")).toBeDisabled();
-  expect(screen.getByText("plan->model")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "threads.recipeTitle" })).toBeNull();
-  fireEvent.keyDown(screen.getByRole("button", { name: "model" }), { key: "Enter" });
-  expect(screen.getByDisplayValue("Model {input.plan}")).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
-  fireEvent.keyDown(screen.getByRole("button", { name: "model" }), { key: "Enter" });
-  fireEvent.change(screen.getByDisplayValue("Model {input.plan}"), { target: { value: "Edited model {input.plan}" } });
-  expect(screen.getByRole("button", { name: "model" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.queryByDisplayValue("Plan {intent}")).toBeNull();
-  expect(screen.getByRole("button", { name: "threads.recipeSave" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "threads.recipeSave" })).toBeEnabled());
-  const preview = mockFetch.mock.calls.find(([input]) => new URL(input).pathname.endsWith("/preview"));
-  const edited = yaml.load(JSON.parse(preview?.[1].body).content) as RecipeSet;
-  expect(edited.stages[0].messages[0].template).toBe("Plan {intent}");
-  expect(edited.stages[1].messages[0].template).toBe("Edited model {input.plan}");
-  expect(edited.stages[1].inputs).toEqual({ plan: "plan" });
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeSave" }));
-  await screen.findByText("threads.recipeSelected");
-  const save = mockFetch.mock.calls.find(([, init]) => init?.method === "PUT");
-  expect(JSON.parse(save?.[1].body).content).toBe(JSON.parse(preview?.[1].body).content);
-  expect(JSON.parse(save?.[1].body).expected_blob_sha).toBeNull();
-  expect(mockFetch.mock.calls.map(([input]) => new URL(input).pathname).every(path =>
-    path.startsWith("/api/prompt-sets/") || path === "/api/threads")).toBe(true);
+  expect(await screen.findByText("external.prior->review,context.sources->review")).toBeVisible();
+  expect(screen.queryByLabelText("pipelines.task")).toBeNull();
+  fireEvent.keyDown(screen.getByRole("button", { name: "review: authored" }), { key: "Enter" });
+  expect(screen.getByLabelText("Initial prompts template 1")).toHaveValue("Review {input.target}");
+  expect(screen.getByLabelText("Bind target")).toHaveValue("external.prior");
+  expect(mockGET.mock.calls.map(([path]) => path).some(path => path.includes("stage-types") || path.includes("regest"))).toBe(false);
 });
 
-test("installed starters and saved personal recipes use the existing revision editor, and NER retains its fixed stage", async () => {
+test("edited templates and shared blocks validate as schema3 and save at a returned immutable revision", async () => {
   setup();
-  const saved = await screen.findByRole("combobox", { name: "threads.recipeSavedBrowse" });
-  fireEvent.change(saved, { target: { value: "saved" } });
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
-  await screen.findByDisplayValue("saved");
-  expect(screen.getByText(/personal\/owner\/saved.yaml/)).toBeTruthy();
-  fireEvent.change(screen.getByRole("combobox", { name: "threads.recipeStarterBrowse" }), { target: { value: "modern" } });
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeUseStarter" }));
-  expect(screen.getByDisplayValue("modern_custom")).toBeTruthy();
-  expect(screen.getByText("plan->model")).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("pipelines.task"), { target: { value: "annotation" } });
-  expect(screen.getByTestId("url").textContent).toContain("pipeline_task=annotation");
-  const installedAnnotation = await screen.findByDisplayValue("Annotate {intent}");
-  expect(installedAnnotation).toBeDisabled();
-  expect(installedAnnotation).toBeVisible();
-  fireEvent.keyDown(screen.getByRole("button", { name: "annotate" }), { key: "Enter" });
-  expect(installedAnnotation).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
-  expect(screen.getByDisplayValue("Annotate {intent}")).toBeEnabled();
-  expect(screen.getByDisplayValue("Annotate {intent}")).toBeVisible();
-  expect(screen.queryByLabelText("threads.recipeStageId")).toBeNull();
-  expect(screen.queryByLabelText("threads.recipeAddPalette")).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "review: authored" }));
+  fireEvent.change(screen.getByLabelText("Initial prompts template 1"), { target: { value: "Changed {block.guide}" } });
+  fireEvent.change(screen.getByLabelText("{block.guide}"), { target: { value: "Fictional checking rule" } });
+  fireEvent.change(screen.getByLabelText("Personal recipe ID"), { target: { value: "personal_check" } });
+  expect(screen.getByRole("button", { name: "Save personal copy" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save personal copy" })).toBeEnabled());
+  const validation = mockPOST.mock.calls.find(([path]) => path.includes("validate"));
+  expect(JSON.parse(validation![1].body.content)).toMatchObject({ schema_version: 3, blocks: { guide: "Fictional checking rule" }, steps: [{ messages: [{ template: "Changed {block.guide}" }] }] });
+  expect(JSON.parse(validation![1].body.content)).not.toHaveProperty("stages");
+  fireEvent.click(screen.getByRole("button", { name: "Save personal copy" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save recipe" })).toBeVisible());
+  expect(mockPUT.mock.calls[0][1].body.expected_blob_sha).toBeNull();
+  expect(await screen.findByText(personalSource.commit_sha)).toBeInTheDocument();
 });
 
-test("history keeps private branch ownership, searches the server and opens the exact originating thread", async () => {
-  const original = mockFetch.getMockImplementation()!;
-  mockFetch.mockImplementation((input: string, init?: RequestInit) => {
-    const url = new URL(input);
-    if (url.pathname === "/api/threads") return Promise.resolve(url.searchParams.has("q") ? [run("older")] :
-      [run("older"), run("foreign", "someone-else"), run("other-branch", "owner", "other")]);
-    return original(input, init);
+test("document props seed a frozen preview and start sends its unchanged command and hash", async () => {
+  setup({ documentIds: ["letter-7"] });
+  await screen.findByRole("button", { name: "review: authored" });
+  expect(screen.getByLabelText("Document IDs")).toHaveValue("letter-7");
+  fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "Check a fictional letter" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview frozen inputs" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Start exact preview" })).toBeEnabled());
+  const previewCall = mockPOST.mock.calls.find(([path]) => path === "/api/runs/preview");
+  expect(previewCall![1].body).toMatchObject({ document_ids: ["letter-7"], expected_revision: 2, recipe_source: source });
+  expect(mockPOST.mock.calls.some(([path]) => path === "/api/runs")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Start exact preview" }));
+  await waitFor(() => expect(mockPOST.mock.calls.some(([path]) => path === "/api/runs")).toBe(true));
+  expect(mockPOST.mock.calls.find(([path]) => path === "/api/runs")![1].body).toEqual({ ...previewCall![1].body, expected_prepared_sha256: prepared.input_sha256 });
+});
+
+test("an input change back to its original text still rejects a late preview", async () => {
+  let resolvePreview!: (value: { data: Schema["RunPreview"] }) => void;
+  const previous = mockPOST.getMockImplementation()!;
+  mockPOST.mockImplementation((path: string, options: any) => path === "/api/runs/preview" ? new Promise(resolve => { resolvePreview = resolve; }) : previous(path, options));
+  setup({ threadId: "demo-thread" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Design" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Design" }));
+  await screen.findByRole("button", { name: "review: authored" });
+  fireEvent.click(screen.getByRole("button", { name: "Preview frozen inputs" }));
+  await waitFor(() => expect(resolvePreview).toBeDefined());
+  const input = screen.getByLabelText("Instruction");
+  const original = (input as HTMLTextAreaElement).value;
+  fireEvent.change(input, { target: { value: "Another fictional instruction" } });
+  fireEvent.change(input, { target: { value: original } });
+  await act(async () => { resolvePreview({ data: prepared }); });
+  expect(screen.getByRole("button", { name: "Start exact preview" })).toBeDisabled();
+});
+
+test("requested thread shows frozen backend status and returns to its original discussion", async () => {
+  mockGET.mockImplementation((path: string) => {
+    if (path === "/api/runs/{thread_id}") return response({ ...thread, status: "paused", prepared: { type: "prepared", run_id: "demo-attempt" } });
+    if (path === "/api/runs/{thread_id}/nodes") return response({ run_id: "demo-attempt", input_sha256: "e".repeat(64), recipe_sha256: "d".repeat(64), status: "paused",
+      reason: "Awaiting review", pending_step_id: "review", selection: null, nodes: [node], inputs: [], edges: [] });
+    if (path === "/api/runs/{thread_id}/recording") return response({ prepared, checkpoints: [] });
+    if (path === "/api/pipelines/starters") return response({ items: [] });
+    if (path === "/api/steps") return response([]);
+    if (path === "/api/models/catalog") return response({ models: [] });
+    throw new Error(`Unexpected GET ${path}`);
   });
-  const { onOpenThread } = setup();
-  const older = await screen.findByRole("button", { name: /Intent older/ });
-  expect(screen.queryByText("Intent foreign")).toBeNull();
-  expect(screen.queryByText("Intent other-branch")).toBeNull();
-  fireEvent.click(older);
-  expect(onOpenThread).toHaveBeenCalledWith("older");
-  fireEvent.change(screen.getByLabelText("threads.find"), { target: { value: "old question" } });
-  await waitFor(() => expect(mockFetch.mock.calls.some(([input]) => {
-    const url = new URL(input);
-    return url.pathname === "/api/threads" && url.searchParams.get("q") === "old question" &&
-      url.searchParams.get("branch") === "main" && url.searchParams.get("task") === "datamodel";
-  })).toBe(true));
+  const view = setup({ threadId: "demo-thread" });
+  expect(await screen.findByRole("button", { name: "review: needs_input" })).toBeVisible();
+  expect(screen.getByText("Frozen graph")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Open thread" }));
+  expect(view.onOpenThread).toHaveBeenCalledWith("demo-thread");
 });
 
-test("an owner change removes old history immediately and ignores the old owner's pending response", async () => {
-  const original = mockFetch.getMockImplementation()!;
-  let finishOld!: (rows: Thread[]) => void;
-  mockFetch.mockImplementation((input: string, init?: RequestInit) => new URL(input).pathname === "/api/threads" ?
-    mockOwner === "owner" ? new Promise(resolve => { finishOld = resolve; }) : Promise.resolve([run("new", "next-owner")]) :
-    original(input, init));
-  const view = setup();
-  await screen.findByDisplayValue("Plan {intent}");
-  mockOwner = "next-owner";
-  view.rerender(<MemoryRouter><PipelinesWorkspace onOpenThread={view.onOpenThread} /></MemoryRouter>);
-  await screen.findByText("Intent new");
-  await act(async () => { finishOld([run("private")]); });
-  expect(screen.queryByText("Intent private")).toBeNull();
-  expect(screen.getByText("Intent new")).toBeTruthy();
+test("an exact intermediate seed remains the explicit binding and recorded context", async () => {
+  const onOpenResult = jest.fn();
+  setup({ resultSeed: result, onOpenResult, documentIds: ["current-letter"] });
+  await screen.findByRole("button", { name: "review: authored" });
+  expect(screen.getByLabelText("Document IDs")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Preview frozen inputs" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Saved-result input"), { target: { value: "external.prior" } });
+  fireEvent.click(screen.getByRole("button", { name: "Open exact result" }));
+  expect(onOpenResult).toHaveBeenCalledWith(result);
+  fireEvent.click(screen.getByRole("button", { name: "Preview frozen inputs" }));
+  await waitFor(() => expect(mockPOST.mock.calls.some(([path]) => path === "/api/runs/preview")).toBe(true));
+  const command = mockPOST.mock.calls.find(([path]) => path === "/api/runs/preview")![1].body;
+  expect(command.input_references["external.prior"]).toEqual(result);
+  expect(command.context_reference).toEqual(result);
+  expect(command.document_ids).toEqual([]);
+  expect(command).not.toHaveProperty("context_choice");
+});
+
+test("ordinary batch preview and start use the same selected recipe and automatic acceptance", async () => {
+  const original = mockPOST.getMockImplementation()!;
+  mockPOST.mockImplementation((path: string, options: any) => {
+    if (path === "/api/batches/preview") return response({ prepared_input_sha256: "8".repeat(64),
+      items: options.body.document_ids.map((id: string) => ({ document_id: id, preview: { prompt: { source, set_id: "check" } } })) });
+    if (path === "/api/batches") return response({ batch_id: options.body.batch_id, finished: 2, total: 2, items: [] });
+    return original(path, options);
+  });
+  const originalGet = mockGET.getMockImplementation()!;
+  mockGET.mockImplementation((path: string, options: any) => path === "/api/batches/{batch_id}" ? response({ batch_id: options.params.path.batch_id, finished: 2, total: 2, items: [] }) : originalGet(path, options));
+  setup({ documentIds: ["letter-7", "letter-8"] });
+  await screen.findByRole("button", { name: "review: authored" });
+  fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "Check fictional letters" } });
+  fireEvent.click(screen.getByLabelText("Automatically accept fully valid results"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Preview batch", hidden: true })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Preview batch", hidden: true }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Start exact batch", hidden: true })).toBeEnabled());
+  const command = mockPOST.mock.calls.find(([path]) => path === "/api/batches/preview")![1].body;
+  expect(command).toMatchObject({ recipe_id: "check", automation: { automatic_acceptance: true }, document_ids: ["letter-7", "letter-8"] });
+  expect(command).not.toHaveProperty("task");
+  fireEvent.click(screen.getByRole("button", { name: "Start exact batch", hidden: true }));
+  await waitFor(() => expect(mockPOST.mock.calls.some(([path]) => path === "/api/batches")).toBe(true));
+  expect(mockPOST.mock.calls.find(([path]) => path === "/api/batches")![1].body).toMatchObject({ ...command, expected_prepared_sha256: "8".repeat(64) });
+});
+
+test("a batch resolving the latest recipe instead of the exact selected revision cannot start", async () => {
+  const original = mockPOST.getMockImplementation()!;
+  mockPOST.mockImplementation((path: string, options: any) => {
+    if (path === "/api/batches/preview") return response({ prepared_input_sha256: "8".repeat(64),
+      items: options.body.document_ids.map((id: string) => ({ document_id: id,
+        preview: { prompt: { source: { ...source, commit_sha: "9".repeat(40) }, set_id: "check" } } })) });
+    return original(path, options);
+  });
+  setup({ documentIds: ["letter-7", "letter-8"] });
+  await screen.findByRole("button", { name: "review: authored" });
+  fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "Check fictional letters" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Preview batch", hidden: true })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Preview batch", hidden: true }));
+  expect(await screen.findByText("The batch resolved a different recipe revision. Reselect the saved recipe before previewing.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Start exact batch", hidden: true })).toBeDisabled();
+  expect(mockPOST.mock.calls.some(([path]) => path === "/api/batches")).toBe(false);
 });

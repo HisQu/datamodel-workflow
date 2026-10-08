@@ -24,7 +24,7 @@ const PRESENTATION: Record<ThreadStatus, { tone: Tone; icon: Icon }> = {
 
 interface Props {
   status: ThreadStatus;
-  task: ThreadTask;
+  task?: ThreadTask;
   compact?: boolean;
 }
 

@@ -1,0 +1,9 @@
+.application-document-sidebar { position: fixed; left: 0; width: 200px; z-index: 40; overflow-y: auto; border-right: 1px solid var(--app-border); }
+.application-content { min-width: 0; min-height: calc(100vh - var(--app-header-offset)); }
+.application-document-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); min-height: inherit; }
+.application-related-threads { min-width: 0; border-left: 1px solid var(--app-border); }
+.application-content .app-resizable-split-pane { min-height: inherit; }
+@media (max-width: 900px) {
+  .application-document-workspace { grid-template-columns: minmax(0, 1fr); }
+  .application-related-threads { border-left: 0; border-top: 1px solid var(--app-border); }
+}

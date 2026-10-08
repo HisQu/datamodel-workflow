@@ -12,9 +12,26 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock("./CorpusImportPanel", () => ({ __esModule: true, default: ({ onActivated }: { onActivated: () => void }) =>
   <button onClick={onActivated}>Finish import</button> }));
 jest.mock("./SourceRevisionPanel", () => ({ __esModule: true, default: () => <div>Source text</div> }));
-jest.mock("../threads/RecordThreadsPanel", () => ({ __esModule: true, default: () => <div>Record threads</div> }));
+jest.mock("../../ontologyBranch/OntologyBranchContext", () => ({ useOntologyBranch: () => ({ activeBranch: "fictional-branch" }) }));
+jest.mock("../../application/RelatedThreads", () => ({ __esModule: true, default: ({ branch, onSelect, onNew }: {
+  branch: string; onSelect: (id: string) => void; onNew: () => void;
+}) => <div data-testid="related-threads" data-branch={branch}>
+  <button onClick={() => onSelect("fictional-thread")}>Open fixture thread</button>
+  <button onClick={onNew}>New fixture thread</button>
+</div> }));
 
 beforeEach(() => jest.clearAllMocks());
+
+test("related thread actions retain the selected document and active branch", async () => {
+  mockRecords.mockResolvedValue({ items: [], next_after: null });
+  const onOpenThread = jest.fn();
+  render(<CorpusWorkspace selectedDocumentId="fictional/a_b" onSelectDocument={jest.fn()} onOpenThread={onOpenThread} />);
+  expect(await screen.findByTestId("related-threads")).toHaveAttribute("data-branch", "fictional-branch");
+  fireEvent.click(screen.getByRole("button", { name: "Open fixture thread" }));
+  expect(onOpenThread).toHaveBeenLastCalledWith("fictional/a_b", "fictional-thread");
+  fireEvent.click(screen.getByRole("button", { name: "New fixture thread" }));
+  expect(onOpenThread).toHaveBeenLastCalledWith("fictional/a_b", null, true);
+});
 
 test("a late older listing cannot replace records refreshed after activation", async () => {
   const pending: Array<(value: unknown) => void> = [];

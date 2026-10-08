@@ -1,19 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PreparePublicationRequest, PublicationPreparation, PublicationReadiness, ReviewedAsk, ReviewedFixtureCQ, ReviewedSelect, Thread } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { SelectDecision, validSelectDecision } from "./ReviewedSelectTable";
 import ReviewedQuestionInput, { AskDecision } from "./ReviewedQuestionInput";
+import type { components } from "../../threads/api.generated";
 
-interface Props {
-  thread: Thread;
+type Schema = components["schemas"];
+type Receipt = Pick<Schema["PublicationReceipt"], "commit_sha" | "tag"> & Partial<Pick<Schema["PublicationReceipt"], "candidate_sha256">>;
+type Props = ({ thread: Thread; modelReference?: Schema["ArtifactRef"] } |
+  { thread: Schema["RecipeThread"]; modelReference: Schema["ArtifactRef"] }) & {
   shapeReviewText: string;
   onReadiness: () => Promise<PublicationReadiness>;
   onPrepare: (request: PreparePublicationRequest) => Promise<PublicationPreparation>;
-  onPublish: (request: { expected_revision: number; draft_item_id: string; draft_revision: number;
-    expected_head_sha: string; acknowledgement_sha256: string; operation_id: string; version: string }) => Promise<{ commit_sha: string; tag: string }>;
-}
+  onPublish: (request: Schema["PublishPublication"]) => Promise<Receipt>;
+  onPublished?: (receipt: Receipt, command: Schema["PublishPublication"]) => void;
+};
 
 function emptySelect(variables: string[]): SelectDecision {
   return { mode: "unset", revision: "", variables, rows: [] };
@@ -52,8 +55,11 @@ export function publicationIdentity(readiness: PublicationReadiness, answers: Re
     answers, selectAnswers, currentAsk, currentSelect, fixtureAsk, fixtureSelect, shapeRevision]);
 }
 
-export default function ThreadPublicationPanel({ thread, shapeReviewText, onReadiness, onPrepare, onPublish }: Props) {
+export default function ThreadPublicationPanel({ thread, modelReference, shapeReviewText, onReadiness, onPrepare, onPublish, onPublished }: Props) {
   const { t } = useTranslation();
+  const versionId = `${useId()}-publication-version`;
+  const threadId = "thread_id" in thread ? thread.thread_id : thread._id;
+  const draft = "current_draft" in thread ? thread.current_draft : undefined;
   const [open, setOpen] = useState(false);
   const [readiness, setReadiness] = useState<PublicationReadiness | null>(null);
   const [answers, setAnswers] = useState<Record<string, AskDecision>>({});
@@ -72,18 +78,23 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<string | null>(null);
   const operation = useRef<{ identity: string; version: string; id: string } | null>(null);
-  const viewIdentity = JSON.stringify([thread._id, thread.revision, thread.current_draft?.item_id]);
+  const viewIdentity = JSON.stringify([thread.owner_id, threadId, thread.revision, draft, modelReference, shapeReviewText]);
   const currentView = useRef(viewIdentity);
   currentView.current = viewIdentity;
   const requestEpoch = useRef(0);
-  const requestToken = () => ({ view: viewIdentity, epoch: requestEpoch.current });
-  const isCurrent = (token: ReturnType<typeof requestToken>) =>
-    currentView.current === token.view && requestEpoch.current === token.epoch;
   const identity = useMemo(() => readiness ? publicationIdentity(readiness, answers, selectAnswers,
     fixtureAsk, fixtureSelect, shapeRevision, currentAsk, currentSelect) : "",
     [readiness, answers, selectAnswers, fixtureAsk, fixtureSelect, shapeRevision, currentAsk, currentSelect]);
   const exactPreparation = prepared?.identity === identity ? prepared.result : null;
-  useEffect(() => {
+  const decisionState = useRef({ identity, epoch: 0 });
+  const versionState = useRef({ version, epoch: 0 });
+  if (decisionState.current.identity !== identity) { decisionState.current.identity = identity; decisionState.current.epoch += 1; }
+  if (versionState.current.version !== version) { versionState.current.version = version; versionState.current.epoch += 1; }
+  const requestToken = () => ({ view: viewIdentity, epoch: requestEpoch.current, decision: decisionState.current.epoch, version: versionState.current.epoch });
+  const isCurrent = (token: ReturnType<typeof requestToken>) => currentView.current === token.view && requestEpoch.current === token.epoch;
+  const sameDecisions = (token: ReturnType<typeof requestToken>) => isCurrent(token) && decisionState.current.epoch === token.decision;
+  const samePublication = (token: ReturnType<typeof requestToken>) => sameDecisions(token) && versionState.current.epoch === token.version;
+  useLayoutEffect(() => {
     requestEpoch.current += 1;
     setReadiness(null); setPrepared(null); setAcknowledged(false); setPublished(null);
     setBusy(false); setError(null); operation.current = null;
@@ -100,7 +111,11 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
     try {
       const current = await onReadiness();
       if (!isCurrent(token)) return;
-      if (current.expected_revision !== thread.revision || current.draft_item_id !== thread.current_draft?.item_id)
+      const origin = modelReference?.origin;
+      if (current.expected_revision !== thread.revision || (modelReference
+        ? modelReference.kind !== "model" || !origin || modelReference.sha256 !== origin.sha256 || origin.thread_id !== threadId
+          || current.draft_item_id !== origin.item_id || current.draft_revision !== origin.draft_revision
+        : current.draft_item_id !== draft?.item_id || current.draft_revision !== draft?.revision))
         throw new Error(t("threads.publicationStale"));
       setReadiness(current);
     }
@@ -138,28 +153,30 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
           const key = JSON.stringify([fixture, questionId]);
           return { ...reviewedAnswer(question, key, fixtureAsk, fixtureSelect), fixture_id: fixture };
         })) as ReviewedFixtureCQ[] });
-      if (isCurrent(token)) setPrepared({ identity, result });
-    } catch (cause) { if (isCurrent(token)) setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
+      if (sameDecisions(token)) setPrepared({ identity, result });
+    } catch (cause) { if (sameDecisions(token)) setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
     finally { if (isCurrent(token)) setBusy(false); }
   };
   const publish = async () => {
     if (!readiness?.draft_item_id || !readiness.draft_revision || !exactPreparation || !acknowledged ||
-      !/^\d+\.\d+\.\d+$/.test(version)) return;
+      exactPreparation.report.blocking || !/^\d+\.\d+\.\d+$/.test(version)) return;
     const token = requestToken();
     if (operation.current?.identity !== identity || operation.current.version !== version)
       operation.current = { identity, version, id: `publish_${crypto.randomUUID().replace(/-/g, "")}` };
     setBusy(true); setError(null);
     try {
-      const result = await onPublish({ expected_revision: readiness.expected_revision,
+      const command: Schema["PublishPublication"] = { expected_revision: readiness.expected_revision,
         draft_item_id: readiness.draft_item_id, draft_revision: readiness.draft_revision,
         expected_head_sha: exactPreparation.expected_head_sha,
         acknowledgement_sha256: exactPreparation.acknowledgement_sha256,
-        operation_id: operation.current.id, version });
-      if (isCurrent(token)) {
+        operation_id: operation.current.id, version };
+      const result = await onPublish(command);
+      if (samePublication(token)) {
         setPublished(`${result.tag} · ${result.commit_sha}`);
         operation.current = null;
+        onPublished?.(result, command);
       }
-    } catch (cause) { if (isCurrent(token)) {
+    } catch (cause) { if (samePublication(token)) {
       setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
       setAcknowledged(false); setPrepared(null);
     } }
@@ -258,10 +275,10 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
       <label><input type="checkbox" checked={acknowledged} disabled={!ownedSourceOpened}
         onChange={event => setAcknowledged(event.target.checked)} />
         {t("threads.acknowledgePublication")}</label>
-      <label className={FORM_LABEL_CLASS} htmlFor="threads-publication-version">{t("threads.publicationVersion")}</label>
-      <input id="threads-publication-version" className={FORM_CONTROL_CLASS} placeholder="1.0.0" value={version}
+      <label className={FORM_LABEL_CLASS} htmlFor={versionId}>{t("threads.publicationVersion")}</label>
+      <input id={versionId} className={FORM_CONTROL_CLASS} placeholder="1.0.0" value={version}
         onChange={event => { setVersion(event.target.value); setAcknowledged(false); }} />
-      <AppButton variant="primary" onClick={() => void publish()} disabled={busy || !acknowledged ||
+      <AppButton variant="primary" onClick={() => void publish()} disabled={busy || !acknowledged || exactPreparation.report.blocking ||
         !/^\d+\.\d+\.\d+$/.test(version)}>{t("threads.publish")}</AppButton>
     </div>}
     {published && <p role="status" className="threads-notice">{t("threads.published")}: {published}</p>}

@@ -4,7 +4,8 @@ import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import SourceRevisionPanel from "./SourceRevisionPanel";
-import RecordThreadsPanel from "../threads/RecordThreadsPanel";
+import RelatedThreads from "../../application/RelatedThreads";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import CorpusImportPanel from "./CorpusImportPanel";
 import { useCorpusRecords } from "./useCorpusRecords";
 
@@ -16,6 +17,7 @@ interface Props {
 
 export default function CorpusWorkspace({ selectedDocumentId, onSelectDocument, onOpenThread }: Props) {
   const { t } = useTranslation();
+  const { activeBranch } = useOntologyBranch();
   const [query, setQuery] = useState("");
   const { records, nextAfter, loading, error, refresh, loadMore } = useCorpusRecords({ query, limit: 50 });
   const [revisionKey, setRevisionKey] = useState(0);
@@ -66,9 +68,9 @@ export default function CorpusWorkspace({ selectedDocumentId, onSelectDocument, 
             <SourceRevisionPanel key={`${selectedDocumentId}:${revisionKey}`} documentId={selectedDocumentId}
               initiallyOpen showDerivatives />
           </section>
-          <section className="app-card p-4"><RecordThreadsPanel documentId={selectedDocumentId}
-            onOpenThread={threadId => onOpenThread(selectedDocumentId, threadId)}
-            onNewThread={() => onOpenThread(selectedDocumentId, null, true)} /></section>
+          <section className="app-card"><RelatedThreads documentId={selectedDocumentId} branch={activeBranch}
+            onSelect={threadId => onOpenThread(selectedDocumentId, threadId)}
+            onNew={() => onOpenThread(selectedDocumentId, null, true)} /></section>
         </> : <section className="app-card p-4"><p className="app-help-text">{t("corpus.selectRecord")}</p></section>}
       </div>
     </div>
