@@ -1,0 +1,112 @@
+# Open questions
+
+Decisions waiting for Johannes. Agents add proposals here instead of changing the design.
+When decided: record the answer, link the ADR or requirement it became, set `decided`.
+
+Format: context · options · input (evidence from v1 or practice) · status.
+
+---
+
+### Q-1 · Language split: what runs in Python, what in Rust?
+
+- **Context:** orchestration likely stays in Python; data- and artifact-heavy code should
+  move to a faster language where it pays off.
+- **Candidates from v1:** RDF parsing and canonical hashing, snapshot closure building,
+  SHACL/SPARQL/reasoning checks, text references and offset conversion, corpus
+  import and segmentation, example retrieval and vector search.
+- **Input:** decide the boundary per component, not up front. Write every cross-component
+  contract as a language-neutral schema first (JSON Schema or protobuf), so the
+  implementation language can change without touching callers. Pure, CPU-heavy functions
+  suit in-process bindings (PyO3/maturin). Stateful engines such as a triplestore
+  suit a separate service behind a capability contract. v1 already did this for the
+  store with `dmw-store-check/1`, implemented by NRESE/OWL-RS.
+- **Status:** open
+
+### Q-2 · Frontend framework and how agnostic to be
+
+- **Context:** a possible full frontend redesign that keeps v1's elements, design and
+  themes in spirit, on a long-term framework, using as few framework-specific features
+  as possible.
+- **v1:** React 19 on Create React App (`react-scripts`, deprecated), Tailwind 3,
+  TanStack Query, `@xyflow/react`, i18next. About 46.7k lines in `frontend/src`.
+- **Input:** keep domain state, API access and view-models in plain TypeScript modules
+  with no framework imports, and let the framework touch only rendering. Generate the API
+  client from the backend schema. The node-graph library constrains the choice: xyflow
+  ships React Flow and Svelte Flow. Design tokens (themes) as CSS custom properties work
+  with any framework.
+- **Status:** open
+
+### Q-3 · Persistence
+
+- **Context:** v1 stores everything in MongoDB (through MongoDBAPI), with Git for
+  ontology sources and content-addressed blobs for snapshots.
+- **Options:** keep MongoDB; PostgreSQL (relational + JSONB, transactions, mature
+  migrations); SQLite for single-node installs. Possibly an append-only event log for
+  threads and provenance, plus a content-addressed blob store for artifacts.
+- **Input:** v1 needed compare-and-set revisions, append-only histories, operation
+  replay and a replica-set check to get transactions out of MongoDB. Those needs suggest
+  evaluating a transactional relational store.
+- **Status:** open
+
+### Q-4 · Triplestore and reasoning boundary
+
+- **Context:** v1 decided DMW owns frozen inputs, comparisons and decisions, while an
+  external store owns SHACL, query and reasoning execution, behind a capability-based
+  contract tested with mocks.
+- **Open:** keep this boundary? Which store(s) for production: Fuseki, QLever, OWL-RS/NRESE?
+  Is ResearchSpace integration a requirement?
+- **Status:** open
+
+### Q-5 · Deployment model
+
+- **Context:** "easy deployment", production-ready, work-agnostic.
+- **Options:** single-host container stack (Compose) as the reference install; optional
+  Kubernetes/Helm later; desktop/local mode for developers. One installation per
+  organisation (v1 non-goal: several customers on one installation).
+- **Status:** open
+
+### Q-6 · Model provider layer
+
+- **Context:** v1 depends on GTA for all provider communication and adds DMW Connect (a
+  paired local runner for subscription logins).
+- **Open:** keep GTA as an external dependency with a contract? Is the local runner in
+  v2's first release? Which providers must work on day one (KISSKI, OpenAI, Gemini,
+  Anthropic)?
+- **Status:** open
+
+### Q-7 · Workflow execution engine
+
+- **Context:** v1 built its own queue, worker, checkpoints and resume on MongoDB.
+- **Options:** keep a minimal own runner (one recipe, one loop); use a durable-execution
+  engine (e.g. Temporal); a task queue (e.g. Celery or Dramatiq) with own checkpoints.
+- **Input:** requirements drive this: human pauses that last days, no repeated paid
+  calls after a crash, and resume from the last completed step.
+- **Status:** open
+
+### Q-8 · Source of truth for the datamodel
+
+- **Context:** v1 reads and publishes ontology modules through a GitHub App on the
+  Ontology-Development repository.
+- **Open:** stay Git-hosted (GitHub only, or any Git)? How do ODK/ROBOT checks fit in?
+- **Status:** open
+
+### Q-9 · Authentication and authorisation
+
+- **Context:** v1 has its own JWT login, email via Resend, and project roles (reader,
+  researcher, reviewer, curator, admin) with task permissions.
+- **Options:** keep own auth; OIDC (institutional login, shared with ResearchSpace).
+- **Status:** open
+
+### Q-10 · Migration from v1
+
+- **Open:** must v2 import v1 data (corpus in `RG_raw`, annotations, threads, results)? Or
+  is v2 a fresh start with only the corpus re-imported?
+- **Status:** open
+
+### Q-11 · Repository layout for a polyglot codebase
+
+- **Context:** Python, Rust and TypeScript in one product.
+- **Options:** one monorepo with per-language workspaces (uv workspace, Cargo workspace,
+  npm/pnpm workspace) and a shared `contracts/` folder for schemas; or separate repos
+  per component.
+- **Status:** open

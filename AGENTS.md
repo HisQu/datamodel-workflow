@@ -1,0 +1,44 @@
+# Agent instructions (DMW v2)
+
+## Current phase: design on paper
+
+DMW v2 is a clean-room redesign. Until Johannes approves the architecture, this branch
+holds **design documents only**. Do not write production code, scaffolding or
+prototypes unless explicitly asked.
+
+- **Johannes designs; agents give input.** Answer the question asked and back it with
+  evidence from v1 (`../legacy/`) or established practice. Do not edit the requirements
+  or architecture on your own initiative. Put a proposal in
+  [docs/open-questions.md](docs/open-questions.md) instead.
+- **Top-down order:** requirements → architecture → component specs → carry-over.
+  A lower document never decides something a higher one leaves open; raise it as an
+  open question.
+- **v1 is evidence, not a template.** Cite v1 as `legacy/<group>/<repo>/<path>`. Nothing
+  enters v2 by default. It enters through an explicit row in
+  `docs/carry-over/carry-over-matrix.md` (created once the components exist).
+- **Decisions** that are hard to reverse get an ADR in `docs/adr/`. Johannes accepts ADRs.
+- **Writing:** plain English, short sentences, no filler. Stable IDs (`FR-…`, `NFR-…`,
+  `C-…`, `ADR-…`, `Q-…`) so items can be discussed by ID. Diagrams in Mermaid.
+
+## Workspace rules
+
+- `../legacy/` is read-only reference. Don't commit, push, rebase or clean anything there
+  without being asked. Its repos contain uncommitted and local-only work.
+- One checkout. Don't create worktrees, receipt folders, hash proofs or parked candidate
+  branches. Commit small, coherent changes. Push only when asked.
+
+## Privacy and diagnostic access (carried from v1)
+
+- Never access, search, collect or expose personal data. Existing sign-ins or browser
+  permissions do not authorize access to personal content.
+- Do not read secret files (`.env`, `*.pem`, keyrings, tokens). A configuration check may
+  report whether a value is present, never its value.
+- Never access the server database, real user records or personal threads. Database work
+  uses disposable test databases with fictional fixtures only.
+- Screenshots and reports show fictional or sanitized content only.
+
+## Delegation
+
+Start subagents with the `t3-agents` MCP server's `spawn_agent` so their threads are
+visible in T3, and oversee them with `agent_status`, `agent_read` and `agent_send`.
+Include these rules in every handoff.
