@@ -1,11 +1,11 @@
 # 1 · Requirements specification
 
-Status: **skeleton** · Owner: Johannes
+Outline for sorting notes into `docs/requirements.md`. Not filled in directly.
 
-Structure follows ISO/IEC/IEEE 29148 (software requirements), condensed. Fill sections
-in order; the guidance in *italics* can be deleted once a section is written.
+Structure follows ISO/IEC/IEEE 29148 (software requirements), condensed. The text in
+*italics* says what belongs in each section.
 Candidates from v1 are listed in
-[carry-over/v1-requirements-digest.md](carry-over/v1-requirements-digest.md). Pull them
+[carry-over/v1-requirements-digest.md](../carry-over/v1-requirements-digest.md). Pull them
 in explicitly by ID, or leave them behind.
 
 ---

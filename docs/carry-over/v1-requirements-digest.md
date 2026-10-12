@@ -1,7 +1,7 @@
 # v1 requirements digest
 
 Everything v1 required, in one list with stable IDs, so each item can be adopted into
-[01-requirements.md](../01-requirements.md), reworded, or deliberately left behind.
+the requirements (via [notes](../notes/README.md)), reworded, or deliberately left behind.
 "Observation" notes record what happened in v1. They are not decisions.
 
 Sources: original plan `legacy/dmw/datamodel-workflow/docs/refactor_plan.md` (draft v5,

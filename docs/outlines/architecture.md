@@ -1,6 +1,6 @@
 # 2 · Architecture
 
-Status: **skeleton** · Owner: Johannes · Depends on: [01-requirements.md](01-requirements.md)
+Outline for sorting notes into `docs/architecture.md`. Not filled in directly. Comes after the requirements.
 
 Structure follows arc42, condensed, with C4-style diagrams in Mermaid. Start once the
 requirements are at least in `review`.
@@ -37,7 +37,7 @@ technology, responsibility, what it talks to and how.*
 ### 4.2 Components
 
 *Inside each container: the components, their single responsibility and the interfaces
-between them. Each component gets a spec in [components/](components/README.md).*
+between them. Each component gets a spec in `docs/components/` (outline: [component.md](component.md)).*
 
 | Component | Responsibility (one sentence) | Owns data | Provides | Requires | Spec |
 |---|---|---|---|---|---|

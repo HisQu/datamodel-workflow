@@ -6,10 +6,11 @@ DMW v2 is a clean-room redesign. Until Johannes approves the architecture, this 
 holds **design documents only**. Do not write production code, scaffolding or
 prototypes unless explicitly asked.
 
-- **Johannes designs; agents give input.** Answer the question asked and back it with
-  evidence from v1 (`../legacy/`) or established practice. Do not edit the requirements
-  or architecture on your own initiative. Put a proposal in
-  [docs/open-questions.md](docs/open-questions.md) instead.
+- **Johannes designs; agents give input.** Johannes writes plain-English notes in
+  `docs/notes/`. When asked, sort them into design documents using `docs/outlines/`. Keep
+  his intent, link each item back to its note, and ask instead of filling gaps. Never
+  edit his notes. Answer questions with evidence from v1 (`../legacy/`) or established
+  practice. Put your own proposals in [docs/open-questions.md](docs/open-questions.md).
 - **Top-down order:** requirements → architecture → component specs → carry-over.
   A lower document never decides something a higher one leaves open; raise it as an
   open question.
