@@ -105,6 +105,35 @@ the normal regest-loading flow then fetches its full data.
 - `tests/test_regest_fulltext_search.py` covers result-type selection,
   pagination metadata, and reuse of a known total on later pages.
 
+## Measuring search response times
+
+Use `scripts/benchmark_fulltext_search.py` to measure the HTTP request used by
+the frontend against a running backend:
+
+```bash
+uv run python scripts/benchmark_fulltext_search.py "Henricus AND Bocholdia"
+```
+
+The query is URL-encoded in the same way as the frontend request. By default,
+the script targets `http://localhost:8000`, searches branch `main`, requests
+the first page with 20 results, performs one unmeasured warm-up request, and
+then measures five requests. It prints each duration and a summary with the
+minimum, median, 95th percentile, and maximum.
+
+Options allow selecting another backend with `--base-url` (or the
+`DMW_API_BASE_URL` environment variable), branch, result type, page, page size,
+known total, number of measured runs, warm-up count, and timeout. For example:
+
+```bash
+uv run python scripts/benchmark_fulltext_search.py "Bocholdia" \
+  --branch main --runs 10 --warmup 2
+```
+
+These values measure the complete HTTP round trip and JSON response parsing,
+not just MongoDB Search execution. For comparable results, use the same
+environment and dataset, and ensure the MongoDB Search index has finished
+building.
+
 ## Search engine and scoring
 
 The full-text search is powered by Lucene. It uses an inverted index to find
