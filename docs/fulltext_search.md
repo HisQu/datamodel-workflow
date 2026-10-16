@@ -104,3 +104,62 @@ the normal regest-loading flow then fetches its full data.
   phrases, fuzzy terms, and empty or incomplete input.
 - `tests/test_regest_fulltext_search.py` covers result-type selection,
   pagination metadata, and reuse of a known total on later pages.
+
+## Search engine and scoring
+
+The full-text search is powered by Lucene. It uses an inverted index to find
+matching documents and BM25 to rank the results. The index and ranking are
+managed by MongoDB Search and can be configured independently.
+
+### Inverted index
+
+When documents are indexed, Lucene splits their text into tokens and records
+which documents contain each token. A query uses this index to find matching
+documents instead of scanning the collection.
+
+### BM25 ranking
+
+BM25 ranks matches using factors that include term frequency, term rarity, and
+field length. Repeated occurrences of a term increase a document's score, but
+with diminishing gains (`k1`). Matches in shorter fields count more than
+matches in longer fields (`b`).
+
+The `k1` and `b` parameters are fixed internally at `1.2` and `0.75`,
+respectively, and cannot be configured.
+
+### Configuring the ranking
+
+The `score.function` option can replace the calculated score for a search
+operator. For example, a `constant` score gives all matches the same score and
+therefore ignores differences in term frequency and field length.
+
+For `string` and `autocomplete` fields, the index definition can instead set
+`similarity.type` to one of these alternatives:
+
+- **`boolean`** assigns one point for each distinct query term found in a
+  document. It ignores term frequency, field length, and term rarity. Queries
+  with multiple terms can still produce different scores.
+- **`stableTfl`** estimates term rarity from word length rather than corpus
+  statistics. Longer terms are treated as rarer, following Zipf's law. Term
+  frequency still contributes to the score with diminishing gains.
+
+These alternatives are recommended when scores need to remain consistent
+across search nodes, for example during pagination. BM25 remains the default,
+but its scores can differ between nodes.
+
+Fuzzy search needs separate consideration: a constant score removes the score
+difference between exact and fuzzy matches, and the behavior of `constant` with
+`fuzzy` has not been tested. BM25 is the available fallback.
+
+### Search architecture
+
+MongoDB Search runs in a separate process called `mongot`, alongside `mongod`.
+The application sends a `$search` stage to `mongod`, which forwards the query
+to `mongot`. The search process uses the Lucene index to find document IDs and
+scores; `mongod` then loads the matching documents and returns them to the
+application.
+
+`mongot` builds the index by first syncing existing documents and then
+following the collection's change streams. Because updates are applied
+asynchronously, newly added or changed documents may take a short time to
+become searchable.
