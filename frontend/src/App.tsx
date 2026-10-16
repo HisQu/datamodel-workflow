@@ -121,6 +121,7 @@ const AppInner: React.FC = () => {
   const [fulltextSearchTotalPages, setFulltextSearchTotalPages] = useState(0);
   const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
   const [fulltextSearchLoadingMore, setFulltextSearchLoadingMore] = useState(false);
+  const [fulltextSearchOntologyBoxes, setFulltextSearchOntologyBoxes] = useState(false);
   const fulltextSearchRequestSeqRef = useRef(0);
   const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
 
@@ -182,7 +183,12 @@ const AppInner: React.FC = () => {
   );
 
   const loadFulltextSearchResults = useCallback(
-    async (query: string, page: number = 1, append: boolean = false) => {
+    async (
+      query: string,
+      page: number = 1,
+      append: boolean = false,
+      searchOntologyBoxes: boolean = false
+    ) => {
       const requestSeq = ++fulltextSearchRequestSeqRef.current;
       const isFirstPage = page === 1 && !append;
       if (isFirstPage) {
@@ -196,16 +202,14 @@ const AppInner: React.FC = () => {
           setFulltextSearchLoadingMore(true);
         }
 
-        const baseUrl = apiUrl(
-          withBranchQuery(
-            `/api/regests/fulltext/${encodeURIComponent(query)}`,
-            activeBranch
-          )
-        );
+        const endpoint = searchOntologyBoxes
+          ? `/api/get/fulltextontology/${encodeURIComponent(query)}`
+          : `/api/regests/fulltext/${encodeURIComponent(query)}`;
+        const baseUrl = apiUrl(withBranchQuery(endpoint, activeBranch));
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
-        if (activeType !== "all") {
+        if (!searchOntologyBoxes && activeType !== "all") {
           url.searchParams.set("regest_type", activeType);
         }
         if (page > 1 && fulltextSearchTotal > 0) {
@@ -276,12 +280,14 @@ const AppInner: React.FC = () => {
     setFulltextSearchTotalPages(0);
     setFulltextSearchLoading(false);
     setFulltextSearchLoadingMore(false);
+    setFulltextSearchOntologyBoxes(false);
   }, []);
 
   const handleFulltextSearch = useCallback(
-    async (query: string) => {
+    async (query: string, searchOntologyBoxes: boolean = false) => {
       clearFulltextSearch();
-      await loadFulltextSearchResults(query, 1, false);
+      setFulltextSearchOntologyBoxes(searchOntologyBoxes);
+      await loadFulltextSearchResults(query, 1, false, searchOntologyBoxes);
     },
     [clearFulltextSearch, loadFulltextSearchResults]
   );
@@ -289,10 +295,21 @@ const AppInner: React.FC = () => {
   const loadMoreFulltextSearchResults = useCallback(
     (query: string) => {
       if (fulltextSearchHasNext && !fulltextSearchLoadingMore) {
-        void loadFulltextSearchResults(query, fulltextSearchPage + 1, true);
+        void loadFulltextSearchResults(
+          query,
+          fulltextSearchPage + 1,
+          true,
+          fulltextSearchOntologyBoxes
+        );
       }
     },
-    [fulltextSearchHasNext, fulltextSearchLoadingMore, fulltextSearchPage, loadFulltextSearchResults]
+    [
+      fulltextSearchHasNext,
+      fulltextSearchLoadingMore,
+      fulltextSearchPage,
+      fulltextSearchOntologyBoxes,
+      loadFulltextSearchResults,
+    ]
   );
 
   const loadRegestsMetadata = useCallback(async (page: number = 1, append: boolean = false) => {

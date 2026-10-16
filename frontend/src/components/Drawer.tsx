@@ -38,7 +38,7 @@ interface NavigationDrawerProps {
   fulltextSearchLoading?: boolean;
   fulltextSearchLoadingMore?: boolean;
   fulltextSearchHasNext?: boolean;
-  onFulltextSearch?: (query: string) => Promise<void>;
+  onFulltextSearch?: (query: string, searchOntologyBoxes?: boolean) => Promise<void>;
   onLoadMoreFulltextSearchResults?: (query: string) => void;
   onClearFulltextSearch?: () => void;
   activeType: RegestTypeFilter;
@@ -160,6 +160,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     const saved = localStorage.getItem("useShortRegestIds");
     return saved ? JSON.parse(saved) : false;
   });
+  const [searchOntologyBoxes, setSearchOntologyBoxes] = useState(false);
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
@@ -361,7 +362,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         setSearchResultEntries(null);
         setSearchResultType(null);
         setFulltextSearchQuery(trimmedQuery);
-        await onFulltextSearch(trimmedQuery);
+        await onFulltextSearch(trimmedQuery, searchOntologyBoxes);
         setSearchQuery("");
       } catch {
         setSearchError(t("drawer.searchFailed"));
@@ -595,6 +596,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           onRandom={handleRandomSelection}
           useShortRegestIds={useShortRegestIds}
           onToggleShortRegestIds={setUseShortRegestIds}
+          searchOntologyBoxes={searchOntologyBoxes}
+          onToggleSearchOntologyBoxes={setSearchOntologyBoxes}
           onCloseDrawer={() => setOpen(false)}
           onOpenBatchDialog={() => setBatchDialogOpen(true)}
           onOpenExportDialog={() => setExportDialogOpen(true)}

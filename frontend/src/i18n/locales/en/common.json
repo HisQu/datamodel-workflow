@@ -90,6 +90,7 @@
     "regestConflict": "Regest is in conflict with other regests",
     "regestLabel": "Regest {{id}}",
     "shortIdFormat": "Short-ID format",
+    "searchOntologyBoxes": "Search T-/A-boxes",
     "searchInputFormatHint": "Full ID (e.g. 10300057) or short form (e.g. 3/57).",
     "searchPlaceholderFull": "i.e. 10300057",
     "searchPlaceholderShort": "i.e. 3/57",

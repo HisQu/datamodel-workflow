@@ -23,6 +23,8 @@ interface DrawerSidebarControlsProps {
   onRandom: () => void;
   useShortRegestIds: boolean;
   onToggleShortRegestIds: (vaule: boolean) => void;
+  searchOntologyBoxes: boolean;
+  onToggleSearchOntologyBoxes: (value: boolean) => void;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
@@ -43,6 +45,8 @@ export default function DrawerSidebarControls({
   onRandom,
   useShortRegestIds,
   onToggleShortRegestIds,
+  searchOntologyBoxes,
+  onToggleSearchOntologyBoxes,
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
@@ -139,6 +143,19 @@ export default function DrawerSidebarControls({
             />
             <span className="text-xs app-text-muted">
               {t("drawer.shortIdFormat")}
+            </span>
+          </label>
+        </div>
+        <div className="mt-2 px-2">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={searchOntologyBoxes}
+              onChange={(e) => onToggleSearchOntologyBoxes(e.target.checked)}
+              className="app-checkbox"
+            />
+            <span className="text-xs app-text-muted">
+              {t("drawer.searchOntologyBoxes")}
             </span>
           </label>
         </div>

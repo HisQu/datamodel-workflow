@@ -86,6 +86,7 @@
     "regestConflict": "Regest steht in Konflikt mit anderen Regesten",
     "regestLabel": "Regest {{id}}",
     "shortIdFormat": "Kurz-ID Format",
+    "searchOntologyBoxes": "T-/A-Boxen durchsuchen",
     "searchInputFormatHint": "Volle ID (z.B. 10300057) oder Kurzform (z.B. 3/57).",
     "searchPlaceholderFull": "z.B. 10300057",
     "searchPlaceholderShort": "z.B. 3/57",
