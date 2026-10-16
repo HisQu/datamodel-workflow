@@ -222,6 +222,76 @@ def create_regests_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             )
 
+    @router.get("/api/get/fulltextontology/{query}")
+    async def get_fulltext_ontology(
+        query: str,
+        http_request: Request,
+        page: int = 1,
+        page_size: int = 50,
+        known_total: Optional[int] = None,
+        branch: str = branch_storage.MAIN_BRANCH,
+    ):
+        """Search T-box and A-box ontology content by full-text query."""
+        try:
+            logger.info(
+                "Fetching fulltext ontology for query=%s page=%s page_size=%s known_total=%s branch=%s",
+                query,
+                page,
+                page_size,
+                known_total,
+                branch,
+            )
+
+            parsed_query = regest_search_parser.parse_regest_search_query(query)
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            if page > 1 and known_total is not None and known_total >= 0:
+                total = known_total
+            else:
+                total = await branch_storage.count_ontology_by_fulltext(
+                    branch_context, parsed_query
+                )
+            if total is None:
+                raise RuntimeError("Ontology fulltext count could not be retrieved.")
+
+            data = await branch_storage.get_ontology_by_fulltext(
+                branch_context, parsed_query, page, page_size
+            )
+            if data is None:
+                if (page - 1) * page_size < total:
+                    raise RuntimeError(
+                        "Ontology fulltext results could not be retrieved."
+                    )
+                data = []
+
+            results = [
+                {
+                    "id": str(item["regest_id"]),
+                    "type": "ontology",
+                    "score": item.get("score"),
+                }
+                for item in data
+            ]
+
+            return {
+                "success": True,
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "has_next": page * page_size < total,
+                "results": results,
+            }
+
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error(
+                "Error fetching fulltext ontology for query %s: %s", query, exc
+            )
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
     @router.get("/api/regest/{regest_id}")
     @router.get("/api/regest/{regest_id}/{version}")
     @router.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}")

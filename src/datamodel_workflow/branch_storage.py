@@ -9,8 +9,8 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 
+from MongoDBAPI import collection_scopes, ontologies as mongo_ontologies
 from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
-from MongoDBAPI import collection_scopes
 from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
 
@@ -612,3 +612,15 @@ async def update_ontology(
 
 async def delete_ontology(context: BranchContext, mongo_id: str) -> bool:
     return await _repository(context).ontologies.delete(mongo_id)
+
+
+async def get_ontology_by_fulltext(
+    _context: BranchContext, query: dict, page: int, page_size: int
+) -> Optional[list[dict[str, Any]]]:
+    return await mongo_ontologies.get_ontology_by_fulltext(query, page, page_size)
+
+
+async def count_ontology_by_fulltext(
+    _context: BranchContext, query: dict
+) -> Optional[int]:
+    return await mongo_ontologies.count_ontology_by_fulltext(query)
