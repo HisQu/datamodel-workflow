@@ -56,9 +56,30 @@ sequenceDiagram
   R->>UI: share the proposal with the team for discussion
 ```
 
-Later, mass extraction is the same thing at scale: one Workflow, many documents, each
-document its own Thread (or sub-thread) that can be inspected and rerun. (Intent §5,
-¶2.)
+### Mass extraction
+
+Mass extraction runs differently from modelling (answer to Q-12):
+
+1. **Vet on a few runs.** The team runs the extraction Workflow on a few documents
+   and checks the results.
+2. **One call to an orchestrator.** The user then makes a single call to an agent
+   orchestrator, which sets up the whole run. The user decides; the agents organise
+   themselves.
+3. **Cheap by design.** The orchestrator picks the right model for each job, and
+   compacts and condenses context wherever it can.
+
+Both modelling and extraction can run locally, through the user's connector. Running
+with the user's own API keys also works.
+
+The Workflow that comes out of this is a result in its own right, as much as the
+datamodel ("the overall workflow building is as much a result as the datamodelling
+itself").
+
+**Proposal:** the orchestrator is not a new part. It is itself a Workflow whose step
+has tools to plan the run, pick models per job, and start, watch and retry child
+Threads, one per document or batch. So it reuses the step, the Thread tree and the
+gateway. Each document's result stays inspectable and can be rerun, and the
+orchestrator Workflow can be versioned and improved like any other.
 
 ## 4. The parts
 
@@ -98,7 +119,7 @@ flowchart LR
 | 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
 | 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the Thread tree, forks and reruns. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread nodes |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
-| 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. | call log, usage |
+| 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
 | – | **Discussions** | Comments, hand-offs and curation marks attached to any item by reference. Small and shared by all parts. | comments, marks |
 | – | **DMW MCP server** | Exposes parts 2, 3 and 5 as tools for the LLM. No logic of its own. | none |
 | – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
@@ -162,10 +183,12 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-16:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-18:
 
-- **Q-12** Where do mass-extraction LLM calls run, if keys stay on people's PCs?
+- **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** What does the "Agents on the social media channels at Anthropic" comparison mean for collaboration?
 - **Q-14** When a Thread is forked with newer data, what reruns?
 - **Q-15** What does "curating an output" do?
 - **Q-16** Which parts belong in the first build?
+- **Q-17** How are per-user API keys stored safely?
+- **Q-18** What do the vetting runs have to show before the orchestrated run?

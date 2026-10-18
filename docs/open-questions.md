@@ -123,7 +123,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
   ("Connect", see the [glossary](glossary.md)). Subscription logins (chat plans) are
   usually meant for interactive use, so pay-per-use API keys are the safer basis for
   corpus-scale runs.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-12-where-mass-extraction-llm-calls-run-same-day-verbatim)):**
+  modelling and extraction can both run locally. Extraction is first vetted on a few
+  runs. Then the user makes a single call to an agent orchestrator, which sets up the
+  whole run, picks the right model for each job and condenses context to keep cost
+  down. Running with the user's own API keys also works, which needs a safe per-user
+  key store (Q-17). The Workflow built this way is as much a result as the datamodel.
+- **Status:** answered; goes into the requirements once the overview is agreed.
 
 ### Q-13 · What the "Agents on social media channels" comparison means
 
@@ -162,4 +169,38 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** first build is one Workflow (annotate, feedback, propose) on a small
   fictional corpus, two users, the connector, Thread forking, and an ontology change
   checked with SHACL. Export and sync come next.
+- **Status:** open
+
+### Q-17 · Safe storage of per-user API keys
+
+- **Context:** users can run with their own API keys, which needs "some safe space to
+  store those per user without any leakage"
+  ([answer to Q-12](sources/johannes-intent-2026-10-19.md#answer-to-q-12-where-mass-extraction-llm-calls-run-same-day-verbatim)).
+- **Options:** (a) keys never reach the server: they stay in the connector on the
+  user's PC, in the operating system's keychain; (b) an encrypted per-user store on
+  the server, for runs that must continue while the PC is off; (c) both, with (a) as
+  the default.
+- **Input:** for (b), established practice is:
+  - encrypt each key with a master key held outside the database (environment
+    secret or a key-management service);
+  - decrypt only inside the gateway, at the moment of the call;
+  - the browser can set or replace a key, but can never read it back;
+  - keys are kept out of logs, Thread history, exports, backups in clear text and
+    LLM context.
+  v1 already separated personal keys, instance keys and the local runner
+  ([glossary](glossary.md): "Connection", "Connect"). Recommendation: (c).
+- **Status:** open
+
+### Q-18 · Vetting before an orchestrated extraction run
+
+- **Context:** extraction runs are "first vetted on a few runs", then handed to an
+  agent orchestrator with a single call
+  ([answer to Q-12](sources/johannes-intent-2026-10-19.md#answer-to-q-12-where-mass-extraction-llm-calls-run-same-day-verbatim)).
+- **Open:** what must the few runs show before the big run starts? Who signs off: the
+  user who starts it, or someone else in the team? Should the orchestrator stop by
+  itself on a cost ceiling, or when error or SHACL-violation rates are too high?
+- **Proposal:** the orchestrator is a Workflow, not a separate part (see
+  [overview §3](overview.md#mass-extraction)). The user sets a budget and stop
+  conditions in the single call; the orchestrator shows its plan and the expected
+  cost before it starts.
 - **Status:** open

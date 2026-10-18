@@ -45,3 +45,9 @@ I want to have an overview of how things work before we actually start so can yo
 - NRESE is the Rust RDF triplestore with OWL reasoning and SHACL in
   `Documents/OWL-RS` (its `README.md`).
 - The v1 NER and OPA pipelines are `legacy/pipelines/NER` and `legacy/pipelines/OPA`.
+
+## Answer to Q-12 (where mass-extraction LLM calls run), same day, verbatim
+
+Yes the Datamodelling and the extraction can run locally, but the extraction runs will have to be done differently: The Extraction runs will first be vetted on a view runs, and then we might actually use an agent orchestrator that the user can call with a single call to properly set up the overall runs. After all its best if the agents can orchestrate themselves, and that is also in the terms of use, the user will just call the shots, after all its just an abstraction and the overall harness will help to navigate how to make the extraction as cheap as possible, using jsut the right model for each job while compacting and condensing context wherever possible. The overall workflow building is as much a result as the datamodellign itself.
+
+But ofc, runnign with the own API keys also works. The thing is, we will need some safe space to store those per user without any leakage that is dangeorus
