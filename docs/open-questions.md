@@ -137,7 +137,27 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** v1 has its own JWT login, email via Resend, and project roles (reader,
   researcher, reviewer, curator, admin) with task permissions.
 - **Options:** keep own auth; OIDC (institutional login, shared with ResearchSpace).
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-9-login-same-day-verbatim)):**
+  DMW needs its own accounts (email and password, invitations), so it works offline and
+  locally. Because integrations such as the CQ Manager are an integral part of the
+  design, DMW also needs the option of OAuth shared between apps. The apps can then
+  live under one roof, share one login, and transfer data directly with each other.
+- **Proposal (Claude):**
+  - DMW always has its own accounts. That is all a local install needs.
+  - DMW also speaks OpenID Connect (OIDC, the login layer on top of OAuth 2). On a
+    server, the operator can switch on one shared identity provider that DMW, the CQ
+    Manager, ResearchSpace and later apps all trust. Free options include Keycloak
+    (complete but heavy), Authentik, and Zitadel.
+  - App-to-app data transfer uses OAuth tokens with narrow scopes, for example
+    "read questions of project X". DMW never forwards a user's password or its own
+    session token to another app.
+  - Permissions (curators, who may write in a Thread) stay in DMW regardless of how
+    someone logged in.
+  - Whether ResearchSpace's deployed version supports OIDC must be checked before
+    relying on it.
+- **Still open:** which identity provider, chosen when the first integration is built.
+- **Status:** answered; login approach as above, provider choice deferred.
 
 ### Q-10 · Migration from v1
 
@@ -337,3 +357,34 @@ Format: context · options · input (evidence from v1 or practice) · status.
   linked new versions come up together; a change that comes up alone is reviewed alone.
 - **Status:** answered; see [overview §5](overview.md#5-where-data-lives).
 
+
+### Q-23 · Competency questions: inside DMW or in the CQ Manager
+
+- **Context:** Johannes: "maybe we don't need the CQ Manager, as Competency Questions
+  would be easier managed inside DMW? But who knows"
+  ([answer to Q-9](sources/johannes-intent-2026-10-19.md#answer-to-q-9-login-same-day-verbatim)).
+  DMW finds competency questions bottom-up while working with the data (intent §2).
+- **Evidence:** CQ Manager (`HisQu/CQ-Manager-Backend` and `-Frontend`, last pushed
+  2026-10-16) is a student project in Python (Litestar, SQLAlchemy) with its own login
+  (email and password, JWT). It has these domains:
+  - projects and groups, with manager, engineer and member roles;
+  - questions, each with text, a comment, a reference, an example answer, a type, an
+    optional SPARQL query and a catalogue index;
+  - versions of each question;
+  - comments, ratings, history, tags and topics;
+  - consolidations: an engineer merges several questions into one result question;
+  - terms (terminology), each with a definition, an optional concept IRI and annotated
+    text passages.
+- **Input:** with [ADR-0003](adr/0003-built-in-versioning-and-collaboration.md), DMW
+  already gets versions, reviews, comments, issues, projects and roles. Most of the CQ
+  Manager overlaps with that. Inside DMW, a competency question would be one more
+  versioned item: text, an optional SPARQL query, an example answer and tags. The
+  agent can propose questions in a Thread, and they go through the normal review.
+  Consolidation becomes a merge, and terms are close to the annotation label list.
+- **Options:** (a) manage competency questions inside DMW, and import existing ones
+  from the CQ Manager once; (b) keep the CQ Manager as the place for questions and
+  sync them both ways; (c) inside DMW, with a live link to the CQ Manager for teams
+  who already use it.
+- **Recommendation:** (a). DMW gains one item type and loses a whole integration. The
+  shared login of Q-9 stays useful for ResearchSpace and later apps.
+- **Status:** open

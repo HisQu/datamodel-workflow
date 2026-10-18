@@ -142,7 +142,7 @@ flowchart LR
 
 | # | Part | What it does | Main data |
 |---|---|---|---|
-| 1 | **Accounts and projects** | Login, users, project members and roles. | users, projects, members |
+| 1 | **Accounts and projects** | Own accounts (email and password, invitations), so DMW runs locally. Optional shared login (OIDC) with sibling apps such as ResearchSpace or the CQ Manager, and scoped OAuth tokens for app-to-app data transfer (Q-9). Project members and roles. | users, projects, members |
 | 2 | **Corpus** | Imports a document stack and keeps document versions. Gives documents and their parts to the other parts. | documents, versions |
 | 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
 | 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
@@ -224,7 +224,7 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-22:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-23:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
@@ -237,3 +237,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-22:
 - **Q-20** What becomes a memory, and who can see it?
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.
+- **Q-23** Competency questions inside DMW, or in the CQ Manager?

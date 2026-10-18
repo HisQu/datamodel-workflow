@@ -91,3 +91,9 @@ i would like to just have some git like source control build in with the collabo
 ## Decision on Q-8, same day, verbatim
 
 So yes we take it
+
+## Answer to Q-9 (login), same day, verbatim
+
+Quoted option (a), "DMW's own accounts. Email and password, with invitations. This works fully offline and locally.", and answered:
+
+We need thios but since the CQ Manager integration and other possible Software Integrations are integral part of the design (maybe we don't need the CQ Manager, as Competency Questions would be easier manged inside DMW? But who knows, you can take a look at its design too) we still need the option to have oAuth shared between apps so that they can live udner one hood and diectly transfer data with one another and have a shared authentification system
