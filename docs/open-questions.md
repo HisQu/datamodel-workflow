@@ -75,6 +75,33 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) NRESE as the check engine from the start; (b) an embedded
   pySHACL/Oxigraph engine first, NRESE plugged in later behind the same contract;
   (c) both behind the contract, chosen per installation.
+- **Johannes (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#reply-on-q-4-check-engine-same-day-verbatim)):**
+  leans towards (b) moving into (c) too, but wants an engine that also reasons:
+  "Konclude on its branch + Oxigraph or something", or "just HermiT or Openllet".
+- **Input (Claude), checked on GitHub 2026-10-19:**
+  - *Two kinds of reasoning are needed.* TBox reasoning after an ontology change
+    (is it consistent, which classes are unsatisfiable, the inferred hierarchy) needs
+    an OWL 2 DL reasoner. Data checks (SHACL, competency-question SPARQL) need data
+    with inferences added, for which OWL 2 RL rules are usually enough.
+  - *ROBOT* (`ontodev/robot`, BSD-3, release 1.9.11 on 2026-10-01) is one Java tool
+    that bundles HermiT and ELK. It also converts formats, runs SPARQL and writes
+    quality reports, and it is what ODK uses. HermiT is maintained in the `owlcs` fork
+    (pushed 2026-10).
+  - *Konclude* (`konclude/Konclude`, C++) is much faster on large ontologies. Its
+    last release is v0.7.0 from 2021, but a fix for a classification deadlock was
+    merged on 2026-10-18.
+  - *Openllet* (`Galigator/openllet`): last release 2.6.5 in 2019. Not recommended.
+  - *Oxigraph* (pushed 2026-10-18) is a fast embeddable SPARQL store with no reasoning
+    and no SHACL. *pySHACL* can add RDFS or OWL 2 RL inferences before validating
+    (via the `owlrl` package).
+- **Proposal:**
+  - TBox reasoning: ROBOT with HermiT (ELK for large, simple ontologies). Konclude can
+    be added behind the same contract when speed matters.
+  - Data checks: Oxigraph (or rdflib) plus pySHACL with OWL 2 RL inference, for SHACL
+    shapes and competency-question SPARQL.
+  - NRESE later replaces both behind the same check contract on servers.
+  - Cost: a Java runtime in the deployment, for ROBOT.
 - **Status:** open
 
 ### Q-5 · Deployment model

@@ -101,3 +101,13 @@ We need thios but since the CQ Manager integration and other possible Software I
 ## Answer to Q-23 (competency questions inside DMW), same day, verbatim
 
 (a) then, we already have SHACL and we will need to probably have some way of also checking CQs later as SPARQL against the datamodel built
+
+## Reply on Q-4 (check engine), same day, verbatim
+
+Quoting Claude's lean "(b) moving into (c)", Johannes answered:
+
+I lean towards that too, however maybe we can use something that actually supports reasoningtoo? Like konklude on its branch + oxygraph or sth?
+
+Follow-up message, verbatim:
+
+or just hermit or openllt
