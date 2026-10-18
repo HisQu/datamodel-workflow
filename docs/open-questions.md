@@ -110,3 +110,56 @@ Format: context · options · input (evidence from v1 or practice) · status.
   npm/pnpm workspace) and a shared `contracts/` folder for schemas; or separate repos
   per component.
 - **Status:** open
+
+### Q-12 · Where mass-extraction LLM calls run
+
+- **Context:** keys and subscriptions stay on people's PCs, behind a local connector
+  ([intent §3](sources/johannes-intent-2026-10-19.md)). Mass extraction over a whole
+  corpus can take hours.
+- **Options:** (a) extraction runs only through connected PCs, so a PC has to stay
+  online while it runs; (b) a project may also store API keys on the server for
+  unattended runs; (c) both, chosen per run.
+- **Input:** v1 had both kinds: personal or instance keys, plus a local runner
+  ("Connect", see the [glossary](glossary.md)). Subscription logins (chat plans) are
+  usually meant for interactive use, so pay-per-use API keys are the safer basis for
+  corpus-scale runs.
+- **Status:** open
+
+### Q-13 · What the "Agents on social media channels" comparison means
+
+- **Context:** intent ¶3 compares collaboration to "the Agents on the social media
+  channels at Anthropic": hand off, share and collaborate on Workflows, and curate
+  outputs.
+- **Open:** which parts of that matter? For example: others can watch a Thread live;
+  others can continue someone's Thread; a Thread can be handed to a colleague; a feed
+  of team activity. Who may write into another person's Thread, and who may only comment?
+- **Status:** open
+
+### Q-14 · What reruns when a Thread is forked
+
+- **Context:** a Thread can be forked at any output and repeated with new versions of
+  the data from that point on (intent ¶2).
+- **Options:** (a) the fork starts at that point and the user steps it forward;
+  (b) the fork reruns the rest of the Workflow automatically, pausing at human steps;
+  (c) the user chooses each time.
+- **Input:** v1 lesson: resume and rerun must never repeat paid calls silently
+  (V1-K5 in [v1-retrospective.md](carry-over/v1-retrospective.md)).
+- **Status:** open
+
+### Q-15 · What curating an output does
+
+- **Context:** outputs must be curatable at any point, and "good prompts win and get
+  saved and improved" (intent ¶2, ¶3).
+- **Open:** does curating mark an output good or bad, accept it into the extracted
+  data, make it a prompt example, promote its prompt into a new Workflow version, or
+  some of these? Who may curate?
+- **Status:** open
+
+### Q-16 · First build scope
+
+- **Context:** the [overview](overview.md) names six backend parts, an MCP server and
+  a PC connector.
+- **Proposal:** first build is one Workflow (annotate, feedback, propose) on a small
+  fictional corpus, two users, the connector, Thread forking, and an ontology change
+  checked with SHACL. Export and sync come next.
+- **Status:** open

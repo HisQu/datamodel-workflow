@@ -1,0 +1,47 @@
+# Johannes's statement of intent, 2026-10-19
+
+**Source ID:** SRC-JOHANNES-INTENT-001. **Date:** 2026-10-19.
+**Context:** answer in the repository chat to "Theme 1: why DMW exists and who it is
+for", given after the earlier agent-written v2 draft was scrapped.
+**Status:** Johannes's own words, recorded verbatim. Not edited, not interpreted.
+Design documents cite this file; questions about it go to
+[open-questions.md](../open-questions.md).
+
+## Verbatim
+
+1. Researchers can or should be able to with DMW:
+ - Collaborate and create data models from textual corpora together
+ - Do that consistently with helpers to mirror their intent for the data model
+ - Reuse and fully rerun pipelines and workflows they create during this process
+ - Discuss the data and the model with the LLM directly embedded in the app with Skills to meaningfully shape the context and condense it to relevant data and parts of the existing model
+ - Do so iteratively over the corpus at their own pace, however they like
+2. The DMW is for Researchers and Domain Experts collaborating with Ontology Engineers, coming from a bottom-up approach -> giving other means than defining top-down CQs, but instead extracting them while working with the actual data itself and shaping the intent of the researchers over time into a consistent data model -> This means it should be agnostic to the corpus at hand, but the restriction is that the corpus must be a stack of documents similar to one another; the RG is a case study and exemplary.
+3. The DMW needs to be able to be spun up locally, and also on a server where no GPU resources are available, and then navigate and work collaboratively and through local connectors for LLMs, so that people can bring their own subscriptions or API keys for various services.
+4. We can assume users will work together with people on the DMW usage front who have more knowledge of the RDF, LLM, and ontology stuff, but we should also assume the main users who shape their research questions are Domain Experts.
+5. Two things the DMW should do well: 1. Create the data model, 2. Run the mass extraction, but this all should be scalable and FAIR first and foremost, so we can input any corpus and export to any other software that will work with the data later, or where we can transfer data back and forth. I would target, for example, ResearchSpace with QLever as the output target and then NRESE (in the OWL-RS folder currently being worked on) as the second target alongside ResearchSpace as the frontend, but we will also have to connect and export a stripped-down version with FactGrid later.
+6. And the ultimate goal would be to be able to answer research questions on the data afterwards that wouldn't have been able to be answered before, so that's why we need to make the ontology extendable and the whole process sound; the process is the goal really, so that any extension is possible.
+
+How this was originally planned was that we have a workflow kind of structure connecting process nodes with many different tools available per process, so that an example could be similar to the old NER + OPA pipelines. That would be one example process where, for example, the process of the NER and OPA nodes are both built on the same underlying process step that then gets shaped by the prompt and the tool calls in the prompt chosen by inserting, for example, {tags} via selectors, etc.
+
+One Chat-Thread that can be forked at any given output to be repeated with new versions of the data from that point on would be an instantiated workflow. Both Workflows and Threads need to be versioned and saved and be available for selection and continuation. We need to be able to redo processes and offer processes for common tasks. It's like an ultimate 'upper-level' language for how to build these interactive processes with the LLM and have good prompts win and be saved and improved.
+
+This process needs to also be curatable and discussable at any point. Maybe you've heard of the Agents on the social media channels at Anthropic—kinda like that, we need to be able to hand off and share and basically collaborate on these workflows, and also curate outputs, etc. The whole thing is pretty complex, I know, but actually the amount of components and the systems required to make that happen should be pretty straightforward and fit like gears together with minimal code, making it as easy as possible for us and as maintainable as possible to build the perfect frontend later, where we can have:
+- Good search functionality
+- Good interactive design for the users working with the app
+- Intuitive design (so definitely use the Frontend Design Skill from Anthropic if you want to also create a mockup)
+- And we should also have the thing be performant and multitaskable. I would take T3 code as some kind of example of what the Thread Overview could look like.
+
+So from my perspective, we need some frontend solutions with auth and user management, and possibly some Mongo collections and data models for those structures. Then we need some LLM Provider local connector on the PC that people can connect to with their subscriptions, etc., as a proxy, and we also need an overall plan for LLM interfacing with rate limits, thread history, and so on, yada yada yada, while the App Thread and process flow needs to be its own component, having a hierarchical kind of tree structure for the thread and workflow procedure. Then we need good data management for the versioning system and the overall data storage for consistency layers with the Ontology modules and shapes, where we probably employ SHACL for TBox changes, as we want to make data models as Ontologies; it's the best design I can come up with so far.
+
+And last but not least, we need some example process instantiated with all the MCP servers and skills used that we can use for the LLM's access to the various data and components that it needs. Like the whole haiu process would be nice to condense down to a simple python script or two or three instead of the whole big backlog, we need to skin this down to its core
+
+I want to have an overview of how things work before we actually start so can you continue
+
+## Reference notes (added by the recorder, not part of the statement)
+
+- `haiu` is "HisQu AI Utilities", a dependency of OPA
+  (`legacy/pipelines/OPA/pyproject.toml`, line 48); a review copy has about 53,000
+  lines of Python under `legacy/dmw/datamodel-workflow/.local/review/haiu-main/src`.
+- NRESE is the Rust RDF triplestore with OWL reasoning and SHACL in
+  `Documents/OWL-RS` (its `README.md`).
+- The v1 NER and OPA pipelines are `legacy/pipelines/NER` and `legacy/pipelines/OPA`.

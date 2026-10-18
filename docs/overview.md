@@ -1,0 +1,171 @@
+# How DMW v2 works: overview
+
+**Status:** draft for discussion, 2026-10-19. This is not the requirements or the
+architecture yet. It says how the pieces could fit together so Johannes can correct
+the picture before anything is specified. The source is
+[Johannes's statement of intent](sources/johannes-intent-2026-10-19.md), cited below
+as *intent §n* (points 1–6) and *intent ¶n* (the paragraphs after them, counted from
+¶1). Everything marked **proposal** is Claude's input, not his.
+
+## 1. In one paragraph
+
+Researchers, domain experts and ontology engineers load a corpus of similar documents.
+They work through it at their own pace in chat **Threads** with an embedded LLM. Each
+Thread runs a saved **Workflow**, a chain of generic **steps**. A step is one prompt plus
+the tools and data it may use. As they go, the team shapes a shared **ontology** of
+modules and SHACL shapes, version by version. When the model is good enough, the same
+kind of Workflow runs over the whole corpus as a mass extraction. The results go out to
+ResearchSpace, QLever, NRESE or FactGrid, and can come back again. Everything is
+versioned, can be rerun, and can be discussed and curated by the team. (Intent §1, §5,
+§6, ¶1–¶4.)
+
+## 2. Seven ideas
+
+| Idea | What it is | From |
+|---|---|---|
+| **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
+| **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front. TBox changes are checked with SHACL. | intent §2, §6, ¶4 |
+| **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools and skills the LLM may call. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1 |
+| **Workflow** | A saved, versioned chain or graph of steps. The library holds Workflows for common tasks, and good prompts get kept and improved. | intent §1, ¶2 |
+| **Thread** | One run of a Workflow, shown as a chat. It is a tree: you can fork at any output and continue from there with newer data, model or Workflow versions. Threads are versioned, saved and can be continued. | intent ¶2, ¶4 |
+| **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
+| **Discussion and curation** | Any item can be commented on, handed off, shared and curated: a Workflow, a Thread point, an output, an ontology change. | intent ¶3 |
+
+## 3. A session, start to finish
+
+```mermaid
+sequenceDiagram
+  actor R as Researcher
+  participant UI as DMW app
+  participant T as Threads
+  participant G as LLM gateway
+  participant C as Connector on the researcher's PC
+  participant M as DMW MCP tools
+  R->>UI: pick documents + a Workflow (e.g. "annotate, then propose classes")
+  UI->>T: start Thread
+  T->>T: step 1: fill prompt template ({tags} from current ontology)
+  T->>G: LLM call with allowed tools
+  G->>C: forward to the researcher's own subscription or key
+  C-->>M: LLM calls tools (read document, read ontology slice)
+  C-->>G: answer
+  G-->>T: answer, usage
+  T-->>UI: output appears in the chat
+  R->>UI: discuss, give feedback, or fork at this output
+  UI->>T: next step: propose ontology change
+  T->>M: check proposed TBox change with SHACL
+  R->>UI: share the proposal with the team for discussion
+```
+
+Later, mass extraction is the same thing at scale: one Workflow, many documents, each
+document its own Thread (or sub-thread) that can be inspected and rerun. (Intent §5,
+¶2.)
+
+## 4. The parts
+
+**Proposal.** Six backend parts, one thin MCP layer and one program on the user's PC.
+Each part owns its own data. The others reach that data through the part's API, never
+directly.
+
+```mermaid
+flowchart LR
+  subgraph PC[Researcher's PC]
+    CON[Connector<br/>own subscriptions and API keys]
+  end
+  subgraph Server[DMW server, no GPU needed]
+    UI[Web app]
+    ACC[1 Accounts and projects]
+    COR[2 Corpus]
+    ONT[3 Ontology]
+    THR[4 Workflows and Threads<br/>incl. the runner]
+    DAT[5 Knowledge data and exchange]
+    GW[6 LLM gateway]
+    DIS[Discussions]
+    MCP[DMW MCP server]
+  end
+  EXT[ResearchSpace · QLever · NRESE · FactGrid]
+  UI --> ACC & COR & ONT & THR & DAT & DIS
+  THR --> GW
+  GW <--> CON
+  CON --> MCP
+  MCP --> COR & ONT & DAT
+  DAT <--> EXT
+```
+
+| # | Part | What it does | Main data |
+|---|---|---|---|
+| 1 | **Accounts and projects** | Login, users, project members and roles. | users, projects, members |
+| 2 | **Corpus** | Imports a document stack and keeps document versions. Gives documents and their parts to the other parts. | documents, versions |
+| 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
+| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the Thread tree, forks and reruns. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread nodes |
+| 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
+| 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. | call log, usage |
+| – | **Discussions** | Comments, hand-offs and curation marks attached to any item by reference. Small and shared by all parts. | comments, marks |
+| – | **DMW MCP server** | Exposes parts 2, 3 and 5 as tools for the LLM. No logic of its own. | none |
+| – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
+
+(Intent §3, ¶4.)
+
+## 5. Where data lives
+
+**Proposal**, to be decided under [Q-3](open-questions.md#q-3--persistence) and
+[Q-8](open-questions.md#q-8--source-of-truth-for-the-datamodel):
+
+- **MongoDB** for app records: users, projects, corpus documents, Workflow versions,
+  Thread trees, discussions and the call log (intent ¶4).
+- **Ontology** as Turtle modules plus SHACL shapes in a Git repository, so each
+  version is a commit. Whether Git or DMW is the source of truth is Q-8.
+- **Extracted data** as RDF, one named graph per document run, with provenance.
+  It is pushed to QLever/ResearchSpace or NRESE for querying.
+
+Versioning rule for everything: nothing is overwritten. A change makes a new version,
+and a Thread node records the exact versions it used. That is what makes "fork here
+and rerun with newer data" possible (intent ¶2).
+
+## 6. The small core
+
+Intent ¶5 asks for the haiu process (about 53,000 lines today) to shrink to "a simple
+python script or two or three". **Proposal:** the core is three small pieces:
+
+1. **`step`**: fill the template using the selectors, call the LLM through the gateway
+   with the allowed MCP tools, and store the answer as a Thread node with the versions
+   it used.
+2. **`workflow`**: walk the steps of a Workflow, pause where a human answers, and fork
+   or rerun from a node.
+3. **`mcp_server`**: tools over corpus, ontology and data.
+
+The old NER + OPA pipeline then becomes a Workflow definition, not code. This is an
+illustration only, not a format decision:
+
+```yaml
+workflow: annotate-and-model
+version: 3
+steps:
+  - id: annotate                    # was NER
+    prompt: prompts/annotate.md     # uses {document} and {tags}
+    selectors:
+      tags: ontology.classes(module="core")
+    tools: [corpus.read, ontology.search]
+  - id: feedback
+    human: true                     # researcher comments or edits
+  - id: propose                     # was OPA
+    prompt: prompts/propose-classes.md
+    inputs: [annotate, feedback]
+    tools: [ontology.search, ontology.check_shacl]
+```
+
+## 7. The app
+
+Four entry points: Workflows, Threads, Corpus and Ontology. The Thread overview is
+modelled on T3 Code: many Threads side by side, their status at a glance, and
+multitasking. Search everywhere. Mockups come after this overview is agreed, using
+the frontend design skill (intent ¶3).
+
+## 8. Questions for Johannes
+
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-16:
+
+- **Q-12** Where do mass-extraction LLM calls run, if keys stay on people's PCs?
+- **Q-13** What does the "Agents on the social media channels at Anthropic" comparison mean for collaboration?
+- **Q-14** When a Thread is forked with newer data, what reruns?
+- **Q-15** What does "curating an output" do?
+- **Q-16** Which parts belong in the first build?

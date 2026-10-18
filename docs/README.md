@@ -18,6 +18,8 @@ flowchart LR
 | Path | What it holds |
 |---|---|
 | [notes/](notes/README.md) | **Where to write.** Free-form notes plus a short guide on what's worth covering. |
+| [sources/](sources/) | Johannes's statements from chat, recorded verbatim, that the design cites. |
+| [overview.md](overview.md) | Draft picture of how DMW v2 works, for discussion before the requirements. |
 | [outlines/](outlines/README.md) | The structures Claude sorts notes into (requirements, architecture, component). Not filled in directly. |
 | [carry-over/](carry-over/README.md) | v1 inventory, retrospective, digest of v1 requirements; later, the carry-over matrix |
 | [adr/](adr/README.md) | Decisions that are hard to reverse |
