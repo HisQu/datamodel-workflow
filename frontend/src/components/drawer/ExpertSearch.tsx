@@ -49,6 +49,10 @@ export default function ExpertSearch({
   const [annotationTypesError, setAnnotationTypesError] = useState<
     string | null
   >(null);
+  const [selectedHeaderTypes, setSelectedHeaderTypes] = useState<string[]>([]);
+  const [selectedSubentryTypes, setSelectedSubentryTypes] = useState<string[]>(
+    []
+  );
   const { fetchJSON } = useAuth();
   const { activeBranch } = useOntologyBranch();
 
@@ -200,57 +204,84 @@ export default function ExpertSearch({
                   {t("drawer.searchOntologyBoxes")}
                 </span>
               </label>
-              <section aria-labelledby="annotation-labels-title">
-                <h3
-                  id="annotation-labels-title"
-                  className={FORM_LABEL_CLASS}
-                >
-                  {t("drawer.annotationLabels")}
-                </h3>
-                {annotationTypesLoading ? (
-                  <p className="app-dropdown-panel-text">
-                    {t("common.loading")}
-                  </p>
-                ) : annotationTypesError ? (
-                  <p role="alert" className="app-dropdown-panel-text">
-                    {annotationTypesError}
-                  </p>
-                ) : annotationTypes ? (
-                  <div className="mt-2 space-y-3">
-                    <div>
-                      <h4 className="text-xs font-medium">
-                        {t("drawer.headerEntityLabels")}
-                      </h4>
-                      {annotationTypes.header_entities.length ? (
-                        <ul className="mt-1 list-inside list-disc text-xs app-text-muted">
-                          {annotationTypes.header_entities.map((label) => (
-                            <li key={label}>{label}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="app-dropdown-panel-text">
-                          {t("drawer.noAnnotationLabels")}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-medium">
-                        {t("drawer.subentryEntityLabels")}
-                      </h4>
-                      {annotationTypes.subentry_entities.length ? (
-                        <ul className="mt-1 list-inside list-disc text-xs app-text-muted">
-                          {annotationTypes.subentry_entities.map((label) => (
-                            <li key={label}>{label}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="app-dropdown-panel-text">
-                          {t("drawer.noAnnotationLabels")}
-                        </p>
-                      )}
-                    </div>
+              <section
+                aria-label={t("drawer.annotationLabels")}
+                className="grid grid-cols-2 gap-3"
+              >
+                {(
+                  [
+                    {
+                      title: t("drawer.headerEntityLabels"),
+                      labels: annotationTypes?.header_entities ?? [],
+                      selected: selectedHeaderTypes,
+                      setSelected: setSelectedHeaderTypes,
+                    },
+                    {
+                      title: t("drawer.subentryEntityLabels"),
+                      labels: annotationTypes?.subentry_entities ?? [],
+                      selected: selectedSubentryTypes,
+                      setSelected: setSelectedSubentryTypes,
+                    },
+                  ] as const
+                ).map(({ title, labels, selected, setSelected }) => (
+                  <div key={title} className="min-w-0">
+                    <h3 className={FORM_LABEL_CLASS}>{title}</h3>
+                    <details className="relative mt-2">
+                      <summary
+                        className={`${FORM_SELECT_CLASS} flex cursor-pointer list-none items-center justify-between gap-2`}
+                      >
+                        <span className="truncate">
+                          {selected.length
+                            ? t("drawer.annotationLabelsSelected", {
+                                count: selected.length,
+                              })
+                            : t("drawer.selectAnnotationLabels")}
+                        </span>
+                        <span aria-hidden="true">▾</span>
+                      </summary>
+                      <div className="app-dropdown-panel mt-1 max-h-48 w-full overflow-y-auto p-2">
+                        {annotationTypesLoading ? (
+                          <p className="app-dropdown-panel-text">
+                            {t("common.loading")}
+                          </p>
+                        ) : annotationTypesError ? (
+                          <p role="alert" className="app-dropdown-panel-text">
+                            {annotationTypesError}
+                          </p>
+                        ) : labels.length ? (
+                          labels.map((label) => (
+                            <label
+                              key={label}
+                              className="flex cursor-pointer items-center gap-2 py-1 text-xs"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(label)}
+                                onChange={(event) =>
+                                  setSelected((current) =>
+                                    event.target.checked
+                                      ? [...current, label]
+                                      : current.filter(
+                                          (item) => item !== label
+                                        )
+                                  )
+                                }
+                                className="app-checkbox"
+                              />
+                              <span className="break-words app-text-muted">
+                                {label}
+                              </span>
+                            </label>
+                          ))
+                        ) : (
+                          <p className="app-dropdown-panel-text">
+                            {t("drawer.noAnnotationLabels")}
+                          </p>
+                        )}
+                      </div>
+                    </details>
                   </div>
-                ) : null}
+                ))}
               </section>
             </div>
           </div>,

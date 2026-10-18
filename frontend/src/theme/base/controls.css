@@ -170,6 +170,10 @@
   transform: translate(-50%, -50%);
 }
 
+.app-expert-search-popover .app-dropdown-panel-content {
+  max-height: calc(100vh - 2rem);
+}
+
 .app-dropdown-panel {
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-lg);
