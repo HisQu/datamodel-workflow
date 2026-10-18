@@ -102,6 +102,20 @@ Format: context · options · input (evidence from v1 or practice) · status.
     shapes and competency-question SPARQL.
   - NRESE later replaces both behind the same check contract on servers.
   - Cost: a Java runtime in the deployment, for ROBOT.
+- **Johannes (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#on-konclude-and-nrese-q-4-same-day-verbatim)):**
+  he is in contact with Konclude's author, Andreas Steigmüller. NRESE is already on par
+  in many areas, so using it is "only a matter of time".
+- **Evidence (NRESE `docs/STATUS.md`):** OWL 2 DL coverage of 410 right and 0 wrong on the
+  W3C suite (7 October); consistency on commit, classification and realisation in the
+  store. Its reference runner (`benches/reasoning/dl`) runs HermiT, ELK, Openllet and
+  KoncludeCLI, and records 30 wrong answers from Konclude 0.7. Performance gates are
+  still open.
+- **Revised proposal:** NRESE is the target engine for all checks: SHACL, competency
+  questions and DL reasoning. DMW talks to it only through a narrow check contract.
+  Until NRESE is ready to deploy, a stand-in implements the same contract: ROBOT with
+  HermiT for the TBox, and pySHACL with OWL 2 RL plus Oxigraph for data. Konclude is
+  not needed in DMW.
 - **Status:** open
 
 ### Q-5 · Deployment model

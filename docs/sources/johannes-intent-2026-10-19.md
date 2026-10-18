@@ -111,3 +111,9 @@ I lean towards that too, however maybe we can use something that actually suppor
 Follow-up message, verbatim:
 
 or just hermit or openllt
+
+## On Konclude and NRESE (Q-4), same day, verbatim
+
+Konkldue: I got in contact with the author you can check my emails there i think the correct fork is tracked by the nrese project for reference too, not sure though. But the author of the conclude andreas steigmüller sent me some idea and reference. But honestly, on many things we are already even on nrese so its only a matter of time to be able to use that :)
+
+(Recorder's note: the emails were not opened, under the privacy rule in AGENTS.md.)
