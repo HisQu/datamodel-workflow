@@ -289,4 +289,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
   together or not at all; each curator still approves their own items.
 - **Input:** (b) is how a Git pull request touching several files works. It prevents a
   new ontology version going live without the label list and examples that belong to it.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-22-reviewing-linked-version-changes-together-same-day-verbatim)):**
+  if the changes appear together, they are reviewed together. So option (b) whenever
+  linked new versions come up together; a change that comes up alone is reviewed alone.
+- **Status:** answered; see [overview §5](overview.md#5-where-data-lives).
+

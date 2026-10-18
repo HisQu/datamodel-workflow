@@ -75,3 +75,7 @@ Kinda that but not always, it could also be a send back to do again, it is more 
 
 A Review is only then necessary if something is cahnged that warrants a version change of any kind. Andd different processes might have different curators for permisions.
 -> anythign that  gets a version system assigned by the operators7users of the plattform that gets made into a datable thing, may it be the process, workflow, the ontology datamodel itself, Fewshot examples for said version or just some annotation label list, it could all warrant a review
+
+## Answer to Q-22 (reviewing linked version changes together), same day, verbatim
+
+if the changes all appear all together they are reviewed together

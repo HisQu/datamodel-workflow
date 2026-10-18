@@ -172,6 +172,9 @@ version starts as a proposal, a curator merges, sends back or scraps it, and mer
 versions never change again. Each part stores its own content and uses the shared
 mechanism for versions and reviews, so review works the same everywhere.
 
+New versions that come up together, such as an ontology change with its label list and
+examples, are reviewed together as one change set (answer to Q-22).
+
 Versioning rule for everything: nothing is overwritten. A change makes a new version,
 and a Thread node records the exact versions it used. That is what makes "fork here
 and rerun with newer data" possible (intent ¶2).
@@ -229,4 +232,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-22:
 - **Q-19** When does the agent answer in a shared Thread, and how are simultaneous messages handled?
 - **Q-20** What becomes a memory, and who can see it?
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
-- **Q-22** Are linked version changes reviewed together?
+- **Q-22** Linked changes: answered, see §5.
