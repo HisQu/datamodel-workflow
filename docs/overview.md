@@ -159,18 +159,22 @@ flowchart LR
 **Proposal**, to be decided under [Q-3](open-questions.md#q-3--persistence) and
 [Q-8](open-questions.md#q-8--source-of-truth-for-the-datamodel):
 
-- **MongoDB** for app records: users, projects, corpus documents, Workflow versions,
-  Thread trees, discussions and the call log (intent ¶4).
-- **Ontology** as Turtle modules plus SHACL shapes in a Git repository, so each
-  version is a commit. Whether Git or DMW is the source of truth is Q-8.
+- **One Git repository per project, on DMW's own disk**, for every versioned item:
+  ontology modules, SHACL shapes, Workflow and step definitions, prompts, label lists
+  and few-shot examples. No Git host is needed to run locally. Optionally the
+  repository is mirrored to a Git host: Forgejo/Gitea on the same server, GitLab or
+  GitHub (Q-8, awaiting decision).
+- **MongoDB** for app records: users, projects, corpus documents, Thread trees,
+  memories, comments, review records and the call log (intent ¶4).
 - **Extracted data** as RDF, one named graph per document run, with provenance.
   It is pushed to QLever/ResearchSpace or NRESE for querying.
 
-**Proposal: one versioning and review mechanism for every kind of item.** Steps,
-Workflows, ontology modules, example sets and label lists all work the same way. A new
-version starts as a proposal, a curator merges, sends back or scraps it, and merged
-versions never change again. Each part stores its own content and uses the shared
-mechanism for versions and reviews, so review works the same everywhere.
+**Proposal: one versioning and review mechanism for every kind of item, built on
+that Git repository.** Steps, Workflows, ontology modules, example sets and label lists
+all work the same way. A new version starts as a proposal branch. A curator merges it,
+sends it back or scraps it, and merged versions never change again. DMW keeps the review
+record and is the only place reviews happen. Changes pushed to a mirror from outside
+come back as a proposal branch.
 
 New versions that come up together, such as an ontology change with its label list and
 examples, are reviewed together as one change set (answer to Q-22).

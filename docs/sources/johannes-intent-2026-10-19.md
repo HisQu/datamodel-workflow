@@ -79,3 +79,7 @@ A Review is only then necessary if something is cahnged that warrants a version 
 ## Answer to Q-22 (reviewing linked version changes together), same day, verbatim
 
 if the changes all appear all together they are reviewed together
+
+## Reply to Q-8 (source of truth for the datamodel), same day, verbatim
+
+We should instead of having Github as the sole object to push to, maybe have our own git instance we can control on our server, but maybe thats too much? What do you think on this. If it should be fully locally runable then wem ight as well have the git host option included

@@ -88,7 +88,27 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** v1 reads and publishes ontology modules through a GitHub App on the
   Ontology-Development repository.
 - **Open:** stay Git-hosted (GitHub only, or any Git)? How do ODK/ROBOT checks fit in?
-- **Status:** open
+- **Johannes (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#reply-to-q-8-source-of-truth-for-the-datamodel-same-day-verbatim)):**
+  GitHub should not be the only place to push to. Perhaps an own Git instance on the
+  server; since DMW must run fully locally, a Git host option might as well be included.
+  He asked whether that is too much.
+- **Input (Claude):** separate Git *storage* from a Git *host*.
+  - Git itself needs no server: a repository is a folder. DMW can keep one Git
+    repository per project on its own disk and run fully locally with nothing extra.
+  - Versioned items are text: ontology modules, SHACL shapes, Workflow and step
+    definitions, prompts, label lists, few-shot examples. All of them fit in that
+    repository, so Git *is* the one versioning mechanism: a proposal is a branch, a
+    merge is a merge commit, and a change set (Q-22) is one branch touching several files.
+  - Review state (who reviewed, sent back, scrapped) lives in DMW, pointing at commits.
+    DMW's review is the only review, so there are not two pull-request systems.
+  - A Git host is then optional: DMW can mirror the repository to Forgejo/Gitea on the
+    same server, GitLab or GitHub. Forgejo is one small container, so offering it in
+    the deployment is cheap. Changes pushed there from outside come back into DMW as
+    a proposal branch for review.
+  - Not in Git: Threads, users, comments, the call log (MongoDB) and extracted data
+    (RDF stores), because they are large or change constantly.
+- **Status:** recommendation awaiting Johannes's decision.
 
 ### Q-9 · Authentication and authorisation
 
