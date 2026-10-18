@@ -146,3 +146,7 @@ And for the questions: That should be configurable by the user: Configurability 
 ## Answer to Q-25 (assessing models for tasks), same day, verbatim
 
 both but honestly, we first just need to sort not to have non reasonign models to do reasoning, non text models to do text, or any model that can'T interact with MCP or skills to use skills. We just need to sort on raw capabilities first
+
+## Answer to Q-19 (who runs the agent in a shared Thread), same day, verbatim
+
+shared threads need to be shared by a host, so the host runs it, and it becomes offline/saved and only pickup possible for people from the cloud/server backup -> that is a fork however and not a shared thread when its offline that runs live. So yes, we need to route that properly, so that we don't get data desyncs

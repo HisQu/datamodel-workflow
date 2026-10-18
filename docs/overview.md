@@ -68,6 +68,28 @@ humans (answer to Q-13):
 - **Hand-off:** a user can hand a Thread to a colleague, who carries on from there.
 - **Comments** stay available on any item, in addition to the chat.
 
+**Every shared Thread has a host** (answer to Q-19):
+
+- The host's connector runs the agent for everyone in the Thread, on the host's PC,
+  subscription and local workspace.
+- While the host is online, the Thread is **live**: others write in it and see the
+  agent's answers as they come.
+- When the host goes offline, the Thread is saved on the server and stops. Others can
+  pick it up only from that saved copy, and doing so is a **fork**: a new Thread with
+  themselves as host, not a continuation of the shared one.
+
+**Proposal: how to avoid desyncs.**
+
+- The server keeps the one authoritative, ordered log of every Thread. Every message
+  and every agent result gets the next number there, so there is only ever one order.
+- Participants send messages to the server, never to the host directly. The server
+  passes them to the host's connector.
+- The connector posts each result with the log number it answered. If the log has moved
+  on, the server records the result in order, and the agent sees the newer messages on
+  its next turn. Nothing is overwritten.
+- Files in the host's local workspace stay on the host's PC. The Thread records what
+  the agent read and produced, not a copy of the workspace.
+
 **Proposal: two kinds of entries in a Thread.**
 
 | Entry | What it is | What happens to it |

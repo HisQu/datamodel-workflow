@@ -425,7 +425,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
   them to the agent together on its next turn.
 - **Proposal:** (b) as the default. New messages that arrive while the agent is working
   are queued, and every message shows its author.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19, [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-19-who-runs-the-agent-in-a-shared-thread-same-day-verbatim)):** a
+  shared Thread is shared by a host, and the host runs it. When the host is offline,
+  the Thread is saved, and others can pick it up only from the server copy. That is a
+  fork, not a live shared Thread. Routing must prevent data desyncs.
+- **Still open:** when the agent answers: every message, or only when addressed.
+  Does hand-off (answer to Q-13) mean passing the host role to someone else while
+  the Thread is live? See Q-26.
+- **Status:** partly answered; see [overview §3](overview.md#shared-threads).
 
 ### Q-20 · What becomes a memory
 
@@ -567,3 +574,15 @@ Format: context · options · input (evidence from v1 or practice) · status.
     A model with unknown capabilities is shown as unknown, not as suitable.
   - Scores from reviewed outputs (option (b)) come later.
 - **Status:** answered; first version is capability filtering.
+
+### Q-26 · Hand-off and the host role
+
+- **Context:** hand-off is required (answer to Q-13). A shared Thread has one host who
+  runs it; when the host is offline, others can only fork it (answer to Q-19).
+- **Options:** (a) hand-off passes the host role to another participant while the
+  Thread is live, and from then on their connector runs it, in the same Thread;
+  (b) hand-off is just a fork that the old host offers to someone; (c) both.
+- **Input:** with (a), the agent's next turn may run on another PC with other local
+  files and other models. The Thread must record the host change, and steps that
+  relied on the old host's local workspace may not be repeatable by the new host.
+- **Status:** open
