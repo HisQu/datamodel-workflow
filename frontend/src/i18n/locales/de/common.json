@@ -82,9 +82,9 @@
     "batch": "Batch",
     "export": "Export",
     "navigation": "Navigation",
-    "filter": "Filter",
     "regestConflict": "Regest steht in Konflikt mit anderen Regesten",
     "regestLabel": "Regest {{id}}",
+    "expertSearch": "Experten Suche",
     "shortIdFormat": "Kurz-ID Format",
     "searchOntologyBoxes": "T-/A-Boxen durchsuchen",
     "searchInputFormatHint": "Volle ID (z.B. 10300057) oder Kurzform (z.B. 3/57).",
@@ -233,10 +233,8 @@
     "unknownError": "Unbekannter Fehler"
   },
   "filter": {
-    "title": "Regeste filtern",
     "regestType": "Regest-Typ",
     "sortBy": "Sortieren nach",
-    "apply": "Anwenden",
     "type": {
       "all": "Alle Regest-Typen",
       "raw": "Rohtext Regeste",

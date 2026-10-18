@@ -1,9 +1,10 @@
 import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import { FunnelIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
+import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
+import ExpertSearch from "./ExpertSearch";
 import {
   FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
@@ -14,6 +15,9 @@ import { RegestTypeFilter } from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
   activeType: RegestTypeFilter;
+  onTypeFilterChange: (type: RegestTypeFilter) => void;
+  activeSortBy: "id" | "created_at" | "version";
+  onSortByChange: (sortBy: "id" | "created_at" | "version") => void;
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
@@ -22,13 +26,12 @@ interface DrawerSidebarControlsProps {
   searchError: string | null;
   onRandom: () => void;
   useShortRegestIds: boolean;
-  onToggleShortRegestIds: (vaule: boolean) => void;
+  onToggleShortRegestIds: (value: boolean) => void;
   searchOntologyBoxes: boolean;
   onToggleSearchOntologyBoxes: (value: boolean) => void;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
-  onOpenFilterDialog: () => void;
   onSearchQueryChange: (value: string) => void;
   onSearchSubmit: (event: React.FormEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -36,6 +39,9 @@ interface DrawerSidebarControlsProps {
 
 export default function DrawerSidebarControls({
   activeType,
+  onTypeFilterChange,
+  activeSortBy,
+  onSortByChange,
   randomEnabled,
   randomLoading,
   randomError,
@@ -50,7 +56,6 @@ export default function DrawerSidebarControls({
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
-  onOpenFilterDialog,
   onSearchQueryChange,
   onSearchSubmit,
   t,
@@ -100,16 +105,6 @@ export default function DrawerSidebarControls({
           {t("drawer.navigation")}
         </p>
 
-        <AppButton
-          onClick={onOpenFilterDialog}
-          fullWidth={true}
-          variant="secondary"
-          className="mb-2 inline-flex items-center justify-center gap-2"
-        >
-          <FunnelIcon className="h-4 w-4" />
-          {t("drawer.filter")} {activeType === "all" ? "(alle)" : activeType === "annotated" ? "(ann.)" : `(${activeType})`}
-        </AppButton>
-
         <form onSubmit={onSearchSubmit} className="relative">
           <div className="relative">
             <div className="absolute left-3 top-1/2 -translate-y-1/2">
@@ -133,31 +128,18 @@ export default function DrawerSidebarControls({
             {searchLoading ? <LoadingIndicator label="" className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden" /> : null}
           </div>
         </form>
-        <div className="mt-2 px-2">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useShortRegestIds}
-              onChange={(e) => onToggleShortRegestIds(e.target.checked)}
-              className="app-checkbox"
-            />
-            <span className="text-xs app-text-muted">
-              {t("drawer.shortIdFormat")}
-            </span>
-          </label>
-        </div>
-        <div className="mt-2 px-2">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={searchOntologyBoxes}
-              onChange={(e) => onToggleSearchOntologyBoxes(e.target.checked)}
-              className="app-checkbox"
-            />
-            <span className="text-xs app-text-muted">
-              {t("drawer.searchOntologyBoxes")}
-            </span>
-          </label>
+        <div className="mt-2">
+          <ExpertSearch
+            activeType={activeType}
+            onTypeFilterChange={onTypeFilterChange}
+            activeSortBy={activeSortBy}
+            onSortByChange={onSortByChange}
+            useShortRegestIds={useShortRegestIds}
+            onToggleShortRegestIds={onToggleShortRegestIds}
+            searchOntologyBoxes={searchOntologyBoxes}
+            onToggleSearchOntologyBoxes={onToggleSearchOntologyBoxes}
+            t={t}
+          />
         </div>
         {searchError ? <p className={FORM_ERROR_TEXT_CLASS}>{searchError}</p> : null}
         {randomError ? <p className={FORM_ERROR_TEXT_CLASS}>{randomError}</p> : null}

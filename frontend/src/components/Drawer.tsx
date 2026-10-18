@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { IRegestaEntry, RegestType, RegestTypeFilter } from "../types/regestTypes";
-import Filter, { FilterSettings } from "./Filter";
 import BatchE2EDialog from "./BatchE2EDialog";
 import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
@@ -164,7 +163,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
-  const [filterOpen, setFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -587,6 +585,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       >
         <DrawerSidebarControls
           activeType={activeType}
+          onTypeFilterChange={(type) =>
+            onApplyFilters({ type, sortBy: activeSortBy })
+          }
+          activeSortBy={activeSortBy}
+          onSortByChange={(sortBy) =>
+            onApplyFilters({ type: activeType, sortBy })
+          }
           randomEnabled={Boolean(onSelectRandomRegest)}
           randomLoading={randomLoading}
           randomError={randomError}
@@ -601,7 +606,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           onCloseDrawer={() => setOpen(false)}
           onOpenBatchDialog={() => setBatchDialogOpen(true)}
           onOpenExportDialog={() => setExportDialogOpen(true)}
-          onOpenFilterDialog={() => setFilterOpen(true)}
           onSearchQueryChange={setSearchQuery}
           onSearchSubmit={handleSearch}
           t={t}
@@ -653,17 +657,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           />
         </nav>
       </div>
-
-      <Filter
-        isOpen={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        currentTypes={activeType}
-        currentSortBy={activeSortBy}
-        onApplyFilters={(filters: FilterSettings) => {
-          onApplyFilters(filters);
-          setFilterOpen(false);
-        }}
-      />
 
       <BatchE2EDialog
         isOpen={batchDialogOpen}
