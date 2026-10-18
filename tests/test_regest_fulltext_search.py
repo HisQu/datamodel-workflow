@@ -176,6 +176,53 @@ def test_fulltext_search_second_page_returns_remaining_results_and_total_count(m
     assert payload["has_next"] is True
 
 
+def test_annotation_types_are_loaded_from_selected_branch_collection(monkeypatch):
+    requested_collection_names = []
+    distinct_fields = []
+
+    class _AnnotationCollection:
+        async def distinct(self, field):
+            distinct_fields.append(field)
+            if field == "header_entities.type":
+                return ["Person", "Person", None, "  ", "Place"]
+            return ["Event", "Person"]
+
+    async def _fake_resolve_branch(branch):
+        assert branch == "research"
+        return type(
+            "BranchContext",
+            (),
+            {"annotation_collection": "annotations__research"},
+        )()
+
+    async def _fake_get_collection(_db_name, collection_name):
+        requested_collection_names.append(collection_name)
+        return _AnnotationCollection()
+
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
+    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+
+    response = _build_test_client().get(
+        "/api/regests/annotation-types?branch=research"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "success": True,
+        "header_entities": ["Person", "Place"],
+        "subentry_entities": ["Event", "Person"],
+    }
+    assert requested_collection_names == ["annotations__research"]
+    assert set(distinct_fields) == {
+        "header_entities.type",
+        "subentry_entities.type",
+    }
+
+
 def test_fulltext_ontology_search_returns_paginated_results(monkeypatch):
     branch_context = branch_storage.build_branch_context("main")
     calls = {}

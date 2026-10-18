@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import random
 from datetime import date, datetime
@@ -101,6 +102,48 @@ def create_regests_router(
     ontology_collection_name: str,
 ) -> APIRouter:
     router = APIRouter()
+
+    @router.get("/api/regests/annotation-types")
+    async def get_annotation_types(
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+    ):
+        """Return annotation entity types available in the selected branch."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            annotation_collection = await get_collection(
+                db_name, branch_context.annotation_collection
+            )
+            header_types, subentry_types = await asyncio.gather(
+                annotation_collection.distinct("header_entities.type"),
+                annotation_collection.distinct("subentry_entities.type"),
+            )
+
+            def normalize_types(values: list[Any]) -> list[str]:
+                return sorted(
+                    {
+                        value.strip()
+                        for value in values
+                        if isinstance(value, str) and value.strip()
+                    },
+                    key=str.casefold,
+                )
+
+            return {
+                "success": True,
+                "header_entities": normalize_types(header_types),
+                "subentry_entities": normalize_types(subentry_types),
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error(
+                "Error fetching annotation types for branch %s: %s", branch, exc
+            )
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     @router.get("/api/regests/fulltext/{query}")
     async def get_fulltext_regests(

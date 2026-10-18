@@ -8,6 +8,16 @@ import {
   FORM_SELECT_CLASS,
 } from "../ui/formStyles";
 import { RegestTypeFilter } from "../../types/regestTypes";
+import { useAuth } from "../../auth/AuthContext";
+import { apiUrl } from "../../config/api";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../../ontologyBranch/branchUrls";
+
+interface AnnotationTypesResponse {
+  success: boolean;
+  header_entities: string[];
+  subentry_entities: string[];
+}
 
 interface ExpertSearchProps {
   activeType: RegestTypeFilter;
@@ -33,6 +43,54 @@ export default function ExpertSearch({
   t,
 }: ExpertSearchProps) {
   const [open, setOpen] = useState(false);
+  const [annotationTypes, setAnnotationTypes] =
+    useState<AnnotationTypesResponse | null>(null);
+  const [annotationTypesLoading, setAnnotationTypesLoading] = useState(false);
+  const [annotationTypesError, setAnnotationTypesError] = useState<
+    string | null
+  >(null);
+  const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    const loadAnnotationTypes = async () => {
+      setAnnotationTypesLoading(true);
+      setAnnotationTypesError(null);
+      try {
+        const response = await fetchJSON<AnnotationTypesResponse>(
+          apiUrl(
+            withBranchQuery("/api/regests/annotation-types", activeBranch)
+          )
+        );
+        if (!response?.success) {
+          throw new Error(t("drawer.annotationLabelsLoadFailed"));
+        }
+        if (!cancelled) {
+          setAnnotationTypes(response);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAnnotationTypesError(
+            error instanceof Error
+              ? error.message
+              : t("drawer.annotationLabelsLoadFailed")
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setAnnotationTypesLoading(false);
+        }
+      }
+    };
+
+    void loadAnnotationTypes();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeBranch, fetchJSON, open, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,14 +200,58 @@ export default function ExpertSearch({
                   {t("drawer.searchOntologyBoxes")}
                 </span>
               </label>
-              <p className="app-dropdown-panel-text">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed
-                do eiusmod tempor incididunt ut labore et dolore magna aliqua.
-                Ut enim ad minim veniam, quis nostrud exercitation ullamco
-                laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure
-                dolor in reprehenderit in voluptate velit esse cillum dolore eu
-                fugiat nulla pariatur.
-              </p>
+              <section aria-labelledby="annotation-labels-title">
+                <h3
+                  id="annotation-labels-title"
+                  className={FORM_LABEL_CLASS}
+                >
+                  {t("drawer.annotationLabels")}
+                </h3>
+                {annotationTypesLoading ? (
+                  <p className="app-dropdown-panel-text">
+                    {t("common.loading")}
+                  </p>
+                ) : annotationTypesError ? (
+                  <p role="alert" className="app-dropdown-panel-text">
+                    {annotationTypesError}
+                  </p>
+                ) : annotationTypes ? (
+                  <div className="mt-2 space-y-3">
+                    <div>
+                      <h4 className="text-xs font-medium">
+                        {t("drawer.headerEntityLabels")}
+                      </h4>
+                      {annotationTypes.header_entities.length ? (
+                        <ul className="mt-1 list-inside list-disc text-xs app-text-muted">
+                          {annotationTypes.header_entities.map((label) => (
+                            <li key={label}>{label}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="app-dropdown-panel-text">
+                          {t("drawer.noAnnotationLabels")}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-medium">
+                        {t("drawer.subentryEntityLabels")}
+                      </h4>
+                      {annotationTypes.subentry_entities.length ? (
+                        <ul className="mt-1 list-inside list-disc text-xs app-text-muted">
+                          {annotationTypes.subentry_entities.map((label) => (
+                            <li key={label}>{label}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="app-dropdown-panel-text">
+                          {t("drawer.noAnnotationLabels")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </section>
             </div>
           </div>,
           document.body
