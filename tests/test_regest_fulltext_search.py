@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -172,3 +174,138 @@ def test_fulltext_search_second_page_returns_remaining_results_and_total_count(m
     assert payload["page_size"] == 2
     assert payload["results"] == [{"id": "9003", "type": "raw", "score": 8.2}]
     assert payload["has_next"] is True
+
+
+def test_fulltext_ontology_search_returns_paginated_results(monkeypatch):
+    branch_context = branch_storage.build_branch_context("main")
+    calls = {}
+
+    async def _fake_resolve_branch_context(branch):
+        calls["branch"] = branch
+        return branch_context
+
+    async def _fake_count_ontology_by_fulltext(context, query):
+        calls["count"] = (context, query)
+        return 3
+
+    async def _fake_get_ontology_by_fulltext(context, query, page, page_size):
+        calls["get"] = (context, query, page, page_size)
+        return [
+            {"regest_id": "9001", "score": 9.1},
+            {"regest_id": "9002", "score": 8.9},
+        ]
+
+    monkeypatch.setattr(
+        branch_storage, "resolve_branch_context", _fake_resolve_branch_context
+    )
+    monkeypatch.setattr(
+        branch_storage, "count_ontology_by_fulltext", _fake_count_ontology_by_fulltext
+    )
+    monkeypatch.setattr(
+        branch_storage, "get_ontology_by_fulltext", _fake_get_ontology_by_fulltext
+    )
+
+    response = _build_test_client().get(
+        "/api/get/fulltextontology/bocholdia?page=1&page_size=2&branch=main"
+    )
+
+    assert response.status_code == 200
+    assert calls == {
+        "branch": "main",
+        "count": (branch_context, {"type": "phrase", "value": "bocholdia"}),
+        "get": (branch_context, {"type": "phrase", "value": "bocholdia"}, 1, 2),
+    }
+    assert response.json() == {
+        "success": True,
+        "page": 1,
+        "page_size": 2,
+        "total": 3,
+        "has_next": True,
+        "results": [
+            {"id": "9001", "type": "ontology", "score": 9.1},
+            {"id": "9002", "type": "ontology", "score": 8.9},
+        ],
+    }
+
+
+def test_fulltext_ontology_search_second_page_reuses_known_total(monkeypatch):
+    branch_context = branch_storage.build_branch_context("main")
+    calls = {}
+
+    async def _fake_resolve_branch_context(_branch):
+        return branch_context
+
+    async def _unexpected_count(_context, _query):
+        calls["count"] = True
+        return 99
+
+    async def _fake_get_ontology_by_fulltext(context, query, page, page_size):
+        calls["get"] = (context, query, page, page_size)
+        return [{"regest_id": "9003", "score": 8.2}]
+
+    monkeypatch.setattr(
+        branch_storage, "resolve_branch_context", _fake_resolve_branch_context
+    )
+    monkeypatch.setattr(branch_storage, "count_ontology_by_fulltext", _unexpected_count)
+    monkeypatch.setattr(
+        branch_storage, "get_ontology_by_fulltext", _fake_get_ontology_by_fulltext
+    )
+
+    response = _build_test_client().get(
+        "/api/get/fulltextontology/bocholdia?page=2&page_size=2&known_total=3"
+    )
+
+    assert response.status_code == 200
+    assert calls == {
+        "get": (
+            branch_context,
+            {"type": "phrase", "value": "bocholdia"},
+            2,
+            2,
+        )
+    }
+    assert response.json() == {
+        "success": True,
+        "page": 2,
+        "page_size": 2,
+        "total": 3,
+        "has_next": False,
+        "results": [{"id": "9003", "type": "ontology", "score": 8.2}],
+    }
+
+
+def test_branch_storage_forwards_ontology_fulltext_functions(monkeypatch):
+    context = branch_storage.build_branch_context("main")
+    query = {"type": "phrase", "value": "bocholdia"}
+    calls = {}
+
+    async def _fake_get_ontology_by_fulltext(actual_query, page, page_size):
+        calls["get"] = (actual_query, page, page_size)
+        return [{"regest_id": "9001", "score": 9.1}]
+
+    async def _fake_count_ontology_by_fulltext(actual_query):
+        calls["count"] = actual_query
+        return 1
+
+    monkeypatch.setattr(
+        branch_storage.mongo_ontologies,
+        "get_ontology_by_fulltext",
+        _fake_get_ontology_by_fulltext,
+    )
+    monkeypatch.setattr(
+        branch_storage.mongo_ontologies,
+        "count_ontology_by_fulltext",
+        _fake_count_ontology_by_fulltext,
+    )
+
+    results = asyncio.run(
+        branch_storage.get_ontology_by_fulltext(context, query, 2, 10)
+    )
+    total = asyncio.run(branch_storage.count_ontology_by_fulltext(context, query))
+
+    assert calls == {
+        "get": (query, 2, 10),
+        "count": query,
+    }
+    assert results == [{"regest_id": "9001", "score": 9.1}]
+    assert total == 1
