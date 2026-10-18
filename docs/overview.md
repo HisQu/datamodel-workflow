@@ -19,17 +19,18 @@ ResearchSpace, QLever, NRESE or FactGrid, and can come back again. Everything is
 versioned, can be rerun, and can be discussed and curated by the team. (Intent §1, §5,
 §6, ¶1–¶4.)
 
-## 2. Seven ideas
+## 2. Eight ideas
 
 | Idea | What it is | From |
 |---|---|---|
 | **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
 | **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front. TBox changes are checked with SHACL. | intent §2, §6, ¶4 |
 | **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools and skills the LLM may call. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1 |
-| **Workflow** | A saved, versioned chain or graph of steps. The library holds Workflows for common tasks, and good prompts get kept and improved. | intent §1, ¶2 |
-| **Thread** | One run of a Workflow, shown as a chat. It is a tree: you can fork at any output and continue from there with newer data, model or Workflow versions. Threads are versioned, saved and can be continued. | intent ¶2, ¶4 |
+| **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
+| **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree: you can fork at any output and continue from there with newer data, model or Workflow versions. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13 answer |
+| **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
-| **Discussion and curation** | Any item can be commented on, handed off, shared and curated: a Workflow, a Thread point, an output, an ontology change. | intent ¶3 |
+| **Discussion and curation** | Any item can be commented on and curated: a Workflow, a Thread point, an output, an ontology change. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13 answer |
 
 ## 3. A session, start to finish
 
@@ -55,6 +56,26 @@ sequenceDiagram
   T->>M: check proposed TBox change with SHACL
   R->>UI: share the proposal with the team for discussion
 ```
+
+### Shared Threads
+
+A Thread works like a team chat channel with an agent in it that listens to the
+humans (answer to Q-13):
+
+- **Several users write in the same Thread**, and the agent answers them. This goes
+  on continuously, not as one-off runs.
+- **Hand-off:** a user can hand a Thread to a colleague, who carries on from there.
+- **Comments** stay available on any item, in addition to the chat.
+
+**Proposal: two kinds of entries in a Thread.**
+
+| Entry | What it is | What happens to it |
+|---|---|---|
+| **Step** | A prompt-driven exchange with the agent: template, selectors, tools, output. | It can be saved into a Workflow. "Save as Workflow" collects the steps and the kinds of prompts used, so the Workflow grows out of real work. |
+| **Talk** | Looser messages between humans, or with the agent, about the datamodel. | It is not turned into Workflow steps. It can be kept as a **memory** that the team and the agent can find later, through an MCP tool such as `memory.search`. |
+
+The Thread tree still holds both kinds of entry in order, so the full history is never lost.
+Only the step entries go into a saved Workflow.
 
 ### Mass extraction
 
@@ -117,11 +138,11 @@ flowchart LR
 | 1 | **Accounts and projects** | Login, users, project members and roles. | users, projects, members |
 | 2 | **Corpus** | Imports a document stack and keeps document versions. Gives documents and their parts to the other parts. | documents, versions |
 | 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
-| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the Thread tree, forks and reruns. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread nodes |
+| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
 | 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
-| – | **Discussions** | Comments, hand-offs and curation marks attached to any item by reference. Small and shared by all parts. | comments, marks |
-| – | **DMW MCP server** | Exposes parts 2, 3 and 5 as tools for the LLM. No logic of its own. | none |
+| – | **Discussions** | Comments and curation marks attached to any item by reference. Small and shared by all parts. Conversation itself lives in Threads. | comments, marks |
+| – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
 | – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
 
 (Intent §3, ¶4.)
@@ -183,12 +204,14 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-18:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-20:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
-- **Q-13** What does the "Agents on the social media channels at Anthropic" comparison mean for collaboration?
+- **Q-13** Collaboration: answered, see "Shared Threads" in §3.
 - **Q-14** When a Thread is forked with newer data, what reruns?
 - **Q-15** What does "curating an output" do?
 - **Q-16** Which parts belong in the first build?
 - **Q-17** How are per-user API keys stored safely?
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
+- **Q-19** When does the agent answer in a shared Thread, and how are simultaneous messages handled?
+- **Q-20** What becomes a memory, and who can see it?

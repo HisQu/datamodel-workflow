@@ -51,3 +51,11 @@ I want to have an overview of how things work before we actually start so can yo
 Yes the Datamodelling and the extraction can run locally, but the extraction runs will have to be done differently: The Extraction runs will first be vetted on a view runs, and then we might actually use an agent orchestrator that the user can call with a single call to properly set up the overall runs. After all its best if the agents can orchestrate themselves, and that is also in the terms of use, the user will just call the shots, after all its just an abstraction and the overall harness will help to navigate how to make the extraction as cheap as possible, using jsut the right model for each job while compacting and condensing context wherever possible. The overall workflow building is as much a result as the datamodellign itself.
 
 But ofc, runnign with the own API keys also works. The thing is, we will need some safe space to store those per user without any leakage that is dangeorus
+
+## Answer to Q-13 (collaboration and the agent comparison), same day, verbatim
+
+the anthropic agent was like an agent that is in Slack, and listens to the humans. We need some interactive layer where we not only have commenting but also
+- thread hand off
+- users writing in the same shared threads
+- and overall having the workflow support multiple users interacting with agents on such type of chat thread continuously
+But the main purpose is still to model the workflow overall and be able to safe it based on what types of prompts are used. But also the talking aboutthe datamodel might be more loose, and it might not always resemble something worth to safe when its just the humans interacting, as a workflow process, maybe though as memories so we can reference those when something goes different directions

@@ -140,7 +140,17 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Open:** which parts of that matter? For example: others can watch a Thread live;
   others can continue someone's Thread; a Thread can be handed to a colleague; a feed
   of team activity. Who may write into another person's Thread, and who may only comment?
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)):**
+  it means an agent that sits in a Slack-like chat and listens to the humans. Beyond
+  comments, DMW needs Thread hand-off, several users writing in the same shared Thread,
+  and Workflows that support several users talking with agents in such a Thread
+  continuously. The main purpose is still to model the Workflow and save it based on
+  the kinds of prompts used. Looser human talk about the datamodel need not become
+  Workflow steps; it may be kept as memories to refer back to.
+- **Still open:** who may write in or take over someone else's Thread (permissions) is
+  part of Q-9.
+- **Status:** answered; see [overview §3](overview.md#shared-threads).
 
 ### Q-14 · What reruns when a Thread is forked
 
@@ -203,4 +213,33 @@ Format: context · options · input (evidence from v1 or practice) · status.
   [overview §3](overview.md#mass-extraction)). The user sets a budget and stop
   conditions in the single call; the orchestrator shows its plan and the expected
   cost before it starts.
+- **Status:** open
+
+### Q-19 · When the agent answers in a shared Thread
+
+- **Context:** several users write in one Thread and the agent "listens to the humans"
+  ([answer to Q-13](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)).
+- **Options:** (a) the agent answers every message; (b) the agent answers only when
+  addressed (for example `@agent`) or when a Workflow step is due; (c) a per-Thread
+  setting.
+- **Input:** chat agents in Slack usually answer only when mentioned, so humans can talk
+  to each other without paying for or waiting on a model call. If two people write
+  while the agent is working, the usual pattern is to queue the new messages and give
+  them to the agent together on its next turn.
+- **Proposal:** (b) as the default. New messages that arrive while the agent is working
+  are queued, and every message shows its author.
+- **Status:** open
+
+### Q-20 · What becomes a memory
+
+- **Context:** loose talk about the datamodel may be kept "as memories so we can
+  reference those when something goes different directions"
+  ([answer to Q-13](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)).
+- **Options:** (a) a user marks messages, or a passage, as a memory; (b) the agent
+  proposes a short memory at the end of a talk and a user confirms it; (c) both.
+- **Open:** are memories visible to the whole project? Can they be edited or retired
+  when the model moves on? Should a memory link to the Thread point and ontology
+  version it was about?
+- **Proposal:** (c). Each memory links to its Thread point and ontology version, is
+  visible project-wide, and can be marked outdated but never silently deleted.
 - **Status:** open
