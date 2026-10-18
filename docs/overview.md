@@ -25,7 +25,7 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 |---|---|---|
 | **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
 | **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front, and live in DMW (Q-23). TBox changes are checked with SHACL; competency questions are checked as SPARQL against the datamodel built. | intent §2, §6, ¶4 |
-| **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
+| **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. It also declares the model capabilities it needs (reasoning, text, tools/MCP, skills), so only fitting models can be picked (Q-25). NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
 | **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
 | **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
 | **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
@@ -239,4 +239,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-22** Linked changes: answered, see §5.
 - **Q-23** Competency questions: decided, they live in DMW.
 - **Q-24** Agent permissions on the PC: answered, configurable by the user.
-- **Q-25** How is it assessed which models can do which tasks?
+- **Q-25** Model fitness: answered, first sort by raw capabilities.

@@ -553,4 +553,17 @@ Format: context · options · input (evidence from v1 or practice) · status.
   their models.
 - **Proposal:** (c). The step picker shows each model's score and cost for that step,
   and flags models with no evidence yet.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19, [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-25-assessing-models-for-tasks-same-day-verbatim)):** both
+  eventually, but first only sort by raw capabilities: no non-reasoning model for
+  reasoning, no non-text model for text, and no model that cannot use MCP or skills
+  for steps that use them.
+- **Proposal for the first version:**
+  - Each step declares the capabilities it needs, for example `reasoning`, `text`,
+    `tools` (MCP), `skills`, `image input`, and a minimum context size.
+  - Each model the connector reports has the same capability list. It comes from the
+    provider or agent where they report it, otherwise from a capability file that
+    DMW maintains, as T3 Code does with its model manifest.
+  - The step picker offers only models that have every capability the step needs.
+    A model with unknown capabilities is shown as unknown, not as suitable.
+  - Scores from reviewed outputs (option (b)) come later.
+- **Status:** answered; first version is capability filtering.

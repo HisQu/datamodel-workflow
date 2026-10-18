@@ -142,3 +142,7 @@ and the API keys i would like basically added on top and then the route be choic
 -> the connector and all needs to run from the users PC so the Users IP actualyl connects to the Providers servers
 
 And for the questions: That should be configurable by the user: Configurability is a big plus here, and having local workspaces set up can have huge benefits for some actions the agents can otherwise not do as they don't want to do data accesssing o nthe server. We sutill need to check that the users udnerstand the models limits however, so it must be fairly assessed which tasks can be done with which models
+
+## Answer to Q-25 (assessing models for tasks), same day, verbatim
+
+both but honestly, we first just need to sort not to have non reasonign models to do reasoning, non text models to do text, or any model that can'T interact with MCP or skills to use skills. We just need to sort on raw capabilities first
