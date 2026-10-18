@@ -147,10 +147,10 @@ flowchart LR
 | 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
 | 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
-| 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
+| 6 | **LLM gateway** | Hands each step to the right user's connector and records what comes back in the Thread. Queues steps and keeps per-user rate limits. It never calls a provider itself: all provider traffic goes from the user's PC, from the user's IP (statement on provider traffic). | queue, call log, usage |
 | – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).) | Git repository; issues, comments, reviews |
 | – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
-| – | **Connector** (on the PC) | Barebones T3 Code. Connects outward to the server, so no open ports are needed. Runs each step through the agent the user is logged into (Claude Code, Codex, and others via the Agent Client Protocol), with DMW's MCP server scoped to the Thread. Can also call providers directly with the user's API keys. The route is chosen per Thread or step (Q-6). | none on the server |
+| – | **Connector** (on the PC) | Barebones T3 Code. Connects outward to the server, so no open ports are needed. Runs each step through the agent the user is logged into (Claude Code, Codex, and others via the Agent Client Protocol), with DMW's MCP server scoped to the Thread. Can also call providers directly with the user's API keys, stored on the PC. The route is chosen per Thread or step (Q-6). The user configures what the agent may do there, including local workspaces (Q-24). | none on the server |
 
 (Intent §3, ¶4.)
 
@@ -224,7 +224,7 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-24:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
@@ -238,4 +238,5 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-24:
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.
 - **Q-23** Competency questions: decided, they live in DMW.
-- **Q-24** What may an agent do on the user's PC?
+- **Q-24** Agent permissions on the PC: answered, configurable by the user.
+- **Q-25** How is it assessed which models can do which tasks?

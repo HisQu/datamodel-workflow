@@ -136,3 +136,9 @@ look at t3 code, i just want something that works in the way like t3 code for th
 Follow-up message, verbatim:
 
 and the API keys i would like basically added on top and then the route be choice
+
+## On provider traffic and Q-24 (agent permissions on the PC), same day, verbatim
+
+-> the connector and all needs to run from the users PC so the Users IP actualyl connects to the Providers servers
+
+And for the questions: That should be configurable by the user: Configurability is a big plus here, and having local workspaces set up can have huge benefits for some actions the agents can otherwise not do as they don't want to do data accesssing o nthe server. We sutill need to check that the users udnerstand the models limits however, so it must be fairly assessed which tasks can be done with which models

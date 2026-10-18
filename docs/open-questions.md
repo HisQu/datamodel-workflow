@@ -178,8 +178,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
     server, reports which agents and models are available, and runs each step it
     receives through ACP. The agent gets DMW's MCP server, scoped to that one Thread,
     and the connector streams the session back.
-  - *API-key route*: the gateway, or the connector, calls the provider directly with
-    the user's key. Most providers (OpenAI, Gemini, Anthropic, KISSKI, Ollama) accept
+  - *API-key route*: the connector calls the provider directly with the user's key.
+    All provider traffic leaves from the user's PC (see Q-17). Most providers (OpenAI, Gemini, Anthropic, KISSKI, Ollama) accept
     the OpenAI-compatible chat format, so one thin client covers them.
   - *Route choice*: per Thread or per step, the user picks "my agent subscription
     through my connector" or "API key X". The gateway only routes; the Thread records
@@ -392,7 +392,11 @@ Format: context · options · input (evidence from v1 or practice) · status.
     LLM context.
   v1 already separated personal keys, instance keys and the local runner
   ([glossary](glossary.md): "Connection", "Connect"). Recommendation: (c).
-- **Status:** open
+- **Since then (Johannes, 2026-10-19, [verbatim](sources/johannes-intent-2026-10-19.md#on-provider-traffic-and-q-24-agent-permissions-on-the-pc-same-day-verbatim)):** the connector and everything else
+  must run from the user's PC, so that the user's own IP connects to the providers.
+  The server never calls a provider. Read with this, keys belong on the PC (option
+  (a)). The server store (b) would only serve server-side calls, which are ruled out.
+- **Status:** implied (a); to confirm with Johannes.
 
 ### Q-18 · Vetting before an orchestrated extraction run
 
@@ -524,4 +528,29 @@ Format: context · options · input (evidence from v1 or practice) · status.
   machine. (a) prevents that becoming access to your files. Thread content stays on
   the server either way.
 - **Proposal:** (a) by default, (b) only by the PC owner's explicit choice.
+- **Answer (Johannes, 2026-10-19, [verbatim](sources/johannes-intent-2026-10-19.md#on-provider-traffic-and-q-24-agent-permissions-on-the-pc-same-day-verbatim)):**
+  configurable by the user. Configurability is a big plus: local workspaces let agents
+  do things they otherwise can't, because they won't access data on the server. Users
+  must still understand the models' limits, so which tasks each model can do must be
+  fairly assessed (Q-25).
+- **Status:** answered. DMW-only tools as the safe default stays a proposal.
+
+### Q-25 · Assessing which models can do which tasks
+
+- **Context:** "it must be fairly assessed which tasks can be done with which models",
+  so users understand the models' limits ([verbatim](sources/johannes-intent-2026-10-19.md#on-provider-traffic-and-q-24-agent-permissions-on-the-pc-same-day-verbatim)).
+  Extraction should also use "just the right model for each job" (answer to Q-12).
+- **Options:**
+  - (a) Curated labels: maintainers mark each step type with the models known to
+    work, and the UI warns otherwise.
+  - (b) Measured per project: reviewed (merged) outputs become test sets, and each
+    model is scored on them for each step. The vetting runs of Q-18 produce exactly
+    this evidence.
+  - (c) Both: (a) as a start, replaced by (b) as reviewed data accumulates.
+- **Input:** public benchmarks say little about a specific corpus and ontology. The
+  team's own reviewed outputs are the fairest test. Each score should name the model,
+  the step and Workflow versions, the test set and the date, because providers change
+  their models.
+- **Proposal:** (c). The step picker shows each model's score and cost for that step,
+  and flags models with no evidence yet.
 - **Status:** open
