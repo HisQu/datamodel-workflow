@@ -55,6 +55,26 @@ Format: context · options · input (evidence from v1 or practice) · status.
   contract tested with mocks.
 - **Open:** keep this boundary? Which store(s) for production: Fuseki, QLever, OWL-RS/NRESE?
   Is ResearchSpace integration a requirement?
+- **Since then:** checks inside DMW are SHACL on TBox changes
+  ([intent ¶4](sources/johannes-intent-2026-10-19.md)) and competency questions run
+  as SPARQL against the datamodel built
+  ([answer to Q-23](sources/johannes-intent-2026-10-19.md#answer-to-q-23-competency-questions-inside-dmw-same-day-verbatim)).
+  The targets for finished data are ResearchSpace with QLever, and NRESE (intent §5).
+- **Input (Claude):**
+  - A competency question asks about instances, so its SPARQL needs data: the
+    model's few-shot examples or extracted data for a model version. On the ontology
+    alone, DMW can only check that the classes and properties the query uses exist.
+  - NRESE (`Documents/OWL-RS`) already does SPARQL 1.1, SHACL Core and SHACL-SPARQL, and
+    OWL reasoning. Its README calls it a hobby project; its development branch has
+    open performance and resource work (`docs/STATUS.md`).
+  - pySHACL plus rdflib or Oxigraph are small, embeddable and mature. They are slower
+    and have less reasoning.
+  - DMW only needs a narrow check contract: "run these shapes and these queries on
+    this model version plus this data, return a report". v1 already had one
+    (`dmw-store-check/1`, see Q-1).
+- **Options:** (a) NRESE as the check engine from the start; (b) an embedded
+  pySHACL/Oxigraph engine first, NRESE plugged in later behind the same contract;
+  (c) both behind the contract, chosen per installation.
 - **Status:** open
 
 ### Q-5 · Deployment model
@@ -387,4 +407,10 @@ Format: context · options · input (evidence from v1 or practice) · status.
   who already use it.
 - **Recommendation:** (a). DMW gains one item type and loses a whole integration. The
   shared login of Q-9 stays useful for ResearchSpace and later apps.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-23-competency-questions-inside-dmw-same-day-verbatim)):**
+  (a). Besides the SHACL checks, competency questions will later need to be checked as
+  SPARQL against the datamodel that was built.
+- **Status:** decided 2026-10-19. Competency questions are a versioned item in DMW.
+  Existing questions are imported from the CQ Manager once. No live integration.
+  Which engine runs the checks is Q-4.

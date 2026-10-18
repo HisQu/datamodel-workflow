@@ -24,13 +24,13 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 | Idea | What it is | From |
 |---|---|---|
 | **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
-| **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front. TBox changes are checked with SHACL. | intent §2, §6, ¶4 |
+| **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front, and live in DMW (Q-23). TBox changes are checked with SHACL; competency questions are checked as SPARQL against the datamodel built. | intent §2, §6, ¶4 |
 | **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
 | **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
 | **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
 | **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
-| **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology datamodel, the few-shot examples for a version, an annotation label list. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
+| **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology datamodel, the few-shot examples for a version, an annotation label list, a competency question. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
 | **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating means reviewing a proposed new version, like a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15, Q-21 answers |
 
 ## 3. A session, start to finish
@@ -237,4 +237,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-23:
 - **Q-20** What becomes a memory, and who can see it?
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.
-- **Q-23** Competency questions inside DMW, or in the CQ Manager?
+- **Q-23** Competency questions: decided, they live in DMW.
