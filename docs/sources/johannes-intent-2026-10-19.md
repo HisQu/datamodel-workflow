@@ -59,3 +59,7 @@ the anthropic agent was like an agent that is in Slack, and listens to the human
 - users writing in the same shared threads
 - and overall having the workflow support multiple users interacting with agents on such type of chat thread continuously
 But the main purpose is still to model the workflow overall and be able to safe it based on what types of prompts are used. But also the talking aboutthe datamodel might be more loose, and it might not always resemble something worth to safe when its just the humans interacting, as a workflow process, maybe though as memories so we can reference those when something goes different directions
+
+## Answer to Q-14 (what reruns when a Thread is forked), same day, verbatim
+
+No it is just like a thread fork in ChatGPT, where you can recontinue that instatiated workflow but with othjer process nodes, and therfore opther inputs and versions of the rest of the artifacts, liek a newer datamdoel, or description of what annotation labels might be important, or a better compaction method in use etc etc or other skill servers, etc.

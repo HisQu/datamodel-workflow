@@ -25,9 +25,9 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 |---|---|---|
 | **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
 | **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front. TBox changes are checked with SHACL. | intent §2, §6, ¶4 |
-| **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools and skills the LLM may call. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1 |
+| **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
 | **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
-| **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree: you can fork at any output and continue from there with newer data, model or Workflow versions. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13 answer |
+| **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
 | **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
 | **Discussion and curation** | Any item can be commented on and curated: a Workflow, a Thread point, an output, an ontology change. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13 answer |
@@ -76,6 +76,12 @@ humans (answer to Q-13):
 
 The Thread tree still holds both kinds of entry in order, so the full history is never lost.
 Only the step entries go into a saved Workflow.
+
+**Proposal: forks are how good prompts win.** Each fork is a variant of the Workflow
+from its fork point on: other steps, prompts, compaction or skill servers. Sibling forks
+from the same output can be compared side by side. Saving the better branch as a
+Workflow makes it a new Workflow version, which links back to the Thread and fork it
+came from.
 
 ### Mass extraction
 
@@ -208,7 +214,7 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-20:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
-- **Q-14** When a Thread is forked with newer data, what reruns?
+- **Q-14** Forking: answered, see §2 (Thread).
 - **Q-15** What does "curating an output" do?
 - **Q-16** Which parts belong in the first build?
 - **Q-17** How are per-user API keys stored safely?

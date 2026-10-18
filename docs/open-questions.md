@@ -161,7 +161,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
   (c) the user chooses each time.
 - **Input:** v1 lesson: resume and rerun must never repeat paid calls silently
   (V1-K5 in [v1-retrospective.md](carry-over/v1-retrospective.md)).
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-14-what-reruns-when-a-thread-is-forked-same-day-verbatim)):**
+  closest to (a), with more freedom. A fork works like a thread fork in ChatGPT: the instantiated Workflow
+  continues from the chosen output, but with other process nodes. So the rest gets
+  other inputs and versions: a newer datamodel, another description of which
+  annotation labels matter, a better compaction method, other skill servers. Nothing
+  reruns automatically.
+- **Status:** answered; see [overview §2](overview.md#2-eight-ideas).
 
 ### Q-15 · What curating an output does
 
