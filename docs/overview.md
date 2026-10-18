@@ -148,7 +148,7 @@ flowchart LR
 | 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
 | 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
-| – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. (Q-8, proposal.) | Git repository; issues, comments, reviews |
+| – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).) | Git repository; issues, comments, reviews |
 | – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
 | – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
 
@@ -163,14 +163,14 @@ flowchart LR
   ontology modules, SHACL shapes, Workflow and step definitions, prompts, label lists
   and few-shot examples. No Git host is needed to run locally. Optionally the
   repository is mirrored to a Git host: Forgejo/Gitea on the same server, GitLab or
-  GitHub (Q-8, awaiting decision).
+  GitHub ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)).
 - **MongoDB** for app records: users, projects, corpus documents, Thread trees,
   memories, comments, review records and the call log (intent ¶4).
 - **Extracted data** as RDF, one named graph per document run, with provenance.
   It is pushed to QLever/ResearchSpace or NRESE for querying.
 
-**Proposal: one versioning and review mechanism for every kind of item, built on
-that Git repository.** Steps, Workflows, ontology modules, example sets and label lists
+**One versioning and review mechanism for every kind of item, built on that Git
+repository** (decided, [ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)). Steps, Workflows, ontology modules, example sets and label lists
 all work the same way. A new version starts as a proposal branch. A curator merges it,
 sends it back or scraps it, and merged versions never change again. DMW keeps the review
 record and is the only place reviews happen. Changes pushed to a mirror from outside

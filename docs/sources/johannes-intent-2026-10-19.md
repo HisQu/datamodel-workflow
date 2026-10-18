@@ -87,3 +87,7 @@ We should instead of having Github as the sole object to push to, maybe have our
 ## Follow-up on Q-8 (built-in source control), same day, verbatim
 
 i would like to just have some git like source control build in with the collaborative stuff too, after all we need things like comments nad issues etc too so that is kidna an issue for us. Is there an easy version for this to set up? free? or should we implement that ourselves, the git features we need are fairly limited and we ave have UI for those anyways
+
+## Decision on Q-8, same day, verbatim
+
+So yes we take it

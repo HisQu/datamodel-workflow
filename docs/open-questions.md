@@ -129,7 +129,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
     A Git host would not do that for us.
   - **Recommendation: build the thin layer.** Keep the optional mirror push to any
     Git host for FAIR publication and ODK checks.
-- **Status:** recommendation awaiting Johannes's decision.
+- **Status:** decided 2026-10-19 ("So yes we take it"): build the thin layer.
+  See [ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).
 
 ### Q-9 · Authentication and authorisation
 
