@@ -63,3 +63,10 @@ But the main purpose is still to model the workflow overall and be able to safe 
 ## Answer to Q-14 (what reruns when a Thread is forked), same day, verbatim
 
 No it is just like a thread fork in ChatGPT, where you can recontinue that instatiated workflow but with othjer process nodes, and therfore opther inputs and versions of the rest of the artifacts, liek a newer datamdoel, or description of what annotation labels might be important, or a better compaction method in use etc etc or other skill servers, etc.
+
+## Answer to Q-15 (what curating an output does), same day, verbatim
+
+Asked with options (a) rate it, (b) accept it as data, (c) make it an example,
+(d) promote its prompt. Johannes quoted option (b) and answered:
+
+Kinda that but not always, it could also be a send back to do again, it is more like a reviewer on a git pull request giving feedback if thigns are not ready or merging it, or even scrapping it as redundant/obsolete or outdated or sth like that.

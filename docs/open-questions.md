@@ -177,7 +177,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Open:** does curating mark an output good or bad, accept it into the extracted
   data, make it a prompt example, promote its prompt into a new Workflow version, or
   some of these? Who may curate?
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-15-what-curating-an-output-does-same-day-verbatim)):**
+  curating works like a reviewer on a Git pull request. The reviewer can merge it
+  (for example into the extracted data), send it back to be done again with feedback
+  when it isn't ready, or scrap it as redundant, obsolete or outdated.
+- **Still open:** who may curate is part of Q-9; what exactly is reviewed as one unit
+  is Q-21.
+- **Status:** answered; see [overview §2](overview.md#2-eight-ideas).
 
 ### Q-16 · First build scope
 
@@ -249,4 +256,17 @@ Format: context · options · input (evidence from v1 or practice) · status.
   version it was about?
 - **Proposal:** (c). Each memory links to its Thread point and ontology version, is
   visible project-wide, and can be marked outdated but never silently deleted.
+- **Status:** open
+
+### Q-21 · What one review covers
+
+- **Context:** curating works like reviewing a Git pull request: merge, send back, or
+  scrap ([answer to Q-15](sources/johannes-intent-2026-10-19.md#answer-to-q-15-what-curating-an-output-does-same-day-verbatim)).
+- **Options:** (a) one output at a time, such as one proposed ontology change or one
+  document's extracted data; (b) a whole Thread branch, with all the changes it made
+  since its fork point, like a pull request from a branch; (c) either, chosen by the
+  person asking for review.
+- **Input:** in Git, a pull request is a branch, and a review covers all its commits.
+  If (b), the shared datamodel would work like a main branch, and a Thread branch would
+  propose changes against the version it started from.
 - **Status:** open

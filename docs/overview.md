@@ -30,7 +30,7 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 | **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
 | **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
-| **Discussion and curation** | Any item can be commented on and curated: a Workflow, a Thread point, an output, an ontology change. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13 answer |
+| **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating works like reviewing a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15 answers |
 
 ## 3. A session, start to finish
 
@@ -210,14 +210,15 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-20:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-21:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
 - **Q-14** Forking: answered, see §2 (Thread).
-- **Q-15** What does "curating an output" do?
+- **Q-15** Curating: answered, see §2 (Discussion and curation).
 - **Q-16** Which parts belong in the first build?
 - **Q-17** How are per-user API keys stored safely?
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
 - **Q-19** When does the agent answer in a shared Thread, and how are simultaneous messages handled?
 - **Q-20** What becomes a memory, and who can see it?
+- **Q-21** What does one review cover: one output, or a whole Thread branch?
