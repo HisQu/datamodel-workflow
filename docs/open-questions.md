@@ -269,4 +269,24 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** in Git, a pull request is a branch, and a review covers all its commits.
   If (b), the shared datamodel would work like a main branch, and a Thread branch would
   propose changes against the version it started from.
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-21-what-one-review-covers-same-day-verbatim)):**
+  a review is needed only when a change warrants a new version of something. Anything
+  the operators or users put under versioning can warrant a review: a process, a
+  Workflow, the ontology datamodel, the few-shot examples for a version, or an
+  annotation label list. Different processes can have different curators.
+- **Status:** answered; see [overview §2](overview.md#2-eight-ideas). Whether several
+  linked version changes are reviewed together is Q-22.
+
+### Q-22 · Reviewing linked version changes together
+
+- **Context:** anything versioned can warrant a review, and changes are often linked: an
+  ontology change can make the annotation label list and the few-shot examples for
+  that version change too
+  ([answer to Q-21](sources/johannes-intent-2026-10-19.md#answer-to-q-21-what-one-review-covers-same-day-verbatim)).
+- **Options:** (a) each item's new version is reviewed on its own, by that item's
+  curator; (b) linked new versions are proposed together as one change set and merged
+  together or not at all; each curator still approves their own items.
+- **Input:** (b) is how a Git pull request touching several files works. It prevents a
+  new ontology version going live without the label list and examples that belong to it.
 - **Status:** open

@@ -70,3 +70,8 @@ Asked with options (a) rate it, (b) accept it as data, (c) make it an example,
 (d) promote its prompt. Johannes quoted option (b) and answered:
 
 Kinda that but not always, it could also be a send back to do again, it is more like a reviewer on a git pull request giving feedback if thigns are not ready or merging it, or even scrapping it as redundant/obsolete or outdated or sth like that.
+
+## Answer to Q-21 (what one review covers), same day, verbatim
+
+A Review is only then necessary if something is cahnged that warrants a version change of any kind. Andd different processes might have different curators for permisions.
+-> anythign that  gets a version system assigned by the operators7users of the plattform that gets made into a datable thing, may it be the process, workflow, the ontology datamodel itself, Fewshot examples for said version or just some annotation label list, it could all warrant a review

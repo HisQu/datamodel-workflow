@@ -19,7 +19,7 @@ ResearchSpace, QLever, NRESE or FactGrid, and can come back again. Everything is
 versioned, can be rerun, and can be discussed and curated by the team. (Intent §1, §5,
 §6, ¶1–¶4.)
 
-## 2. Eight ideas
+## 2. Nine ideas
 
 | Idea | What it is | From |
 |---|---|---|
@@ -30,7 +30,8 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 | **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
 | **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
-| **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating works like reviewing a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15 answers |
+| **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology datamodel, the few-shot examples for a version, an annotation label list. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
+| **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating means reviewing a proposed new version, like a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15, Q-21 answers |
 
 ## 3. A session, start to finish
 
@@ -165,6 +166,12 @@ flowchart LR
 - **Extracted data** as RDF, one named graph per document run, with provenance.
   It is pushed to QLever/ResearchSpace or NRESE for querying.
 
+**Proposal: one versioning and review mechanism for every kind of item.** Steps,
+Workflows, ontology modules, example sets and label lists all work the same way. A new
+version starts as a proposal, a curator merges, sends back or scraps it, and merged
+versions never change again. Each part stores its own content and uses the shared
+mechanism for versions and reviews, so review works the same everywhere.
+
 Versioning rule for everything: nothing is overwritten. A change makes a new version,
 and a Thread node records the exact versions it used. That is what makes "fork here
 and rerun with newer data" possible (intent ¶2).
@@ -210,7 +217,7 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-21:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-22:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
@@ -221,4 +228,5 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-21:
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
 - **Q-19** When does the agent answer in a shared Thread, and how are simultaneous messages handled?
 - **Q-20** What becomes a memory, and who can see it?
-- **Q-21** What does one review cover: one output, or a whole Thread branch?
+- **Q-21** What a review covers: answered, see §2 (Versioned item).
+- **Q-22** Are linked version changes reviewed together?
