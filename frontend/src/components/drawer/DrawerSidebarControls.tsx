@@ -29,6 +29,14 @@ interface DrawerSidebarControlsProps {
   onToggleShortRegestIds: (value: boolean) => void;
   searchOntologyBoxes: boolean;
   onToggleSearchOntologyBoxes: (value: boolean) => void;
+  headerAnnotationLabels: string[];
+  onHeaderAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
+  subentryAnnotationLabels: string[];
+  onSubentryAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
@@ -53,6 +61,10 @@ export default function DrawerSidebarControls({
   onToggleShortRegestIds,
   searchOntologyBoxes,
   onToggleSearchOntologyBoxes,
+  headerAnnotationLabels,
+  onHeaderAnnotationLabelsChange,
+  subentryAnnotationLabels,
+  onSubentryAnnotationLabelsChange,
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
@@ -138,6 +150,10 @@ export default function DrawerSidebarControls({
             onToggleShortRegestIds={onToggleShortRegestIds}
             searchOntologyBoxes={searchOntologyBoxes}
             onToggleSearchOntologyBoxes={onToggleSearchOntologyBoxes}
+            headerAnnotationLabels={headerAnnotationLabels}
+            onHeaderAnnotationLabelsChange={onHeaderAnnotationLabelsChange}
+            subentryAnnotationLabels={subentryAnnotationLabels}
+            onSubentryAnnotationLabelsChange={onSubentryAnnotationLabelsChange}
             t={t}
           />
         </div>

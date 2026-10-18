@@ -37,7 +37,12 @@ interface NavigationDrawerProps {
   fulltextSearchLoading?: boolean;
   fulltextSearchLoadingMore?: boolean;
   fulltextSearchHasNext?: boolean;
-  onFulltextSearch?: (query: string, searchOntologyBoxes?: boolean) => Promise<void>;
+  onFulltextSearch?: (
+    query: string,
+    searchOntologyBoxes?: boolean,
+    headerAnnotationLabels?: string[],
+    subentryAnnotationLabels?: string[]
+  ) => Promise<void>;
   onLoadMoreFulltextSearchResults?: (query: string) => void;
   onClearFulltextSearch?: () => void;
   activeType: RegestTypeFilter;
@@ -160,6 +165,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     return saved ? JSON.parse(saved) : false;
   });
   const [searchOntologyBoxes, setSearchOntologyBoxes] = useState(false);
+  const [headerAnnotationLabels, setHeaderAnnotationLabels] = useState<string[]>([]);
+  const [subentryAnnotationLabels, setSubentryAnnotationLabels] = useState<string[]>([]);
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
@@ -360,7 +367,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         setSearchResultEntries(null);
         setSearchResultType(null);
         setFulltextSearchQuery(trimmedQuery);
-        await onFulltextSearch(trimmedQuery, searchOntologyBoxes);
+        await onFulltextSearch(
+          trimmedQuery,
+          searchOntologyBoxes,
+          headerAnnotationLabels,
+          subentryAnnotationLabels
+        );
         setSearchQuery("");
       } catch {
         setSearchError(t("drawer.searchFailed"));
@@ -603,6 +615,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           onToggleShortRegestIds={setUseShortRegestIds}
           searchOntologyBoxes={searchOntologyBoxes}
           onToggleSearchOntologyBoxes={setSearchOntologyBoxes}
+          headerAnnotationLabels={headerAnnotationLabels}
+          onHeaderAnnotationLabelsChange={setHeaderAnnotationLabels}
+          subentryAnnotationLabels={subentryAnnotationLabels}
+          onSubentryAnnotationLabelsChange={setSubentryAnnotationLabels}
           onCloseDrawer={() => setOpen(false)}
           onOpenBatchDialog={() => setBatchDialogOpen(true)}
           onOpenExportDialog={() => setExportDialogOpen(true)}

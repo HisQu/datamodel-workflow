@@ -28,6 +28,14 @@ interface ExpertSearchProps {
   onToggleShortRegestIds: (value: boolean) => void;
   searchOntologyBoxes: boolean;
   onToggleSearchOntologyBoxes: (value: boolean) => void;
+  headerAnnotationLabels: string[];
+  onHeaderAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
+  subentryAnnotationLabels: string[];
+  onSubentryAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -40,6 +48,10 @@ export default function ExpertSearch({
   onToggleShortRegestIds,
   searchOntologyBoxes,
   onToggleSearchOntologyBoxes,
+  headerAnnotationLabels,
+  onHeaderAnnotationLabelsChange,
+  subentryAnnotationLabels,
+  onSubentryAnnotationLabelsChange,
   t,
 }: ExpertSearchProps) {
   const [open, setOpen] = useState(false);
@@ -49,10 +61,6 @@ export default function ExpertSearch({
   const [annotationTypesError, setAnnotationTypesError] = useState<
     string | null
   >(null);
-  const [selectedHeaderTypes, setSelectedHeaderTypes] = useState<string[]>([]);
-  const [selectedSubentryTypes, setSelectedSubentryTypes] = useState<string[]>(
-    []
-  );
   const { fetchJSON } = useAuth();
   const { activeBranch } = useOntologyBranch();
 
@@ -213,14 +221,14 @@ export default function ExpertSearch({
                     {
                       title: t("drawer.headerEntityLabels"),
                       labels: annotationTypes?.header_entities ?? [],
-                      selected: selectedHeaderTypes,
-                      setSelected: setSelectedHeaderTypes,
+                      selected: headerAnnotationLabels,
+                      setSelected: onHeaderAnnotationLabelsChange,
                     },
                     {
                       title: t("drawer.subentryEntityLabels"),
                       labels: annotationTypes?.subentry_entities ?? [],
-                      selected: selectedSubentryTypes,
-                      setSelected: setSelectedSubentryTypes,
+                      selected: subentryAnnotationLabels,
+                      setSelected: onSubentryAnnotationLabelsChange,
                     },
                   ] as const
                 ).map(({ title, labels, selected, setSelected }) => (

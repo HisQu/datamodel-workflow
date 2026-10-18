@@ -150,6 +150,44 @@ def test_fulltext_search_returns_total_and_has_next_for_paginated_results(monkey
     assert len(payload["results"]) == 2
 
 
+def test_fulltext_search_accepts_annotation_label_query_parameters(monkeypatch):
+    _configure_branch_collections(monkeypatch)
+
+    async def _fake_count_regests_by_fulltext(_parsed_query):
+        return 0
+
+    async def _fake_get_regests_by_fulltext(_parsed_query, _page, _page_size):
+        return []
+
+    monkeypatch.setattr(
+        regests_module.rg_raw,
+        "count_regests_by_fulltext",
+        _fake_count_regests_by_fulltext,
+    )
+    monkeypatch.setattr(
+        regests_module.rg_raw,
+        "get_regests_by_fulltext",
+        _fake_get_regests_by_fulltext,
+    )
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/fulltext/person"
+        "?header_annotation_labels=Person"
+        "&header_annotation_labels=Place"
+        "&subentry_annotation_labels=Event"
+    )
+
+    assert response.status_code == 200
+    parameters = client.get("/openapi.json").json()["paths"][
+        "/api/regests/fulltext/{query}"
+    ]["get"]["parameters"]
+    assert {parameter["name"] for parameter in parameters} >= {
+        "header_annotation_labels",
+        "subentry_annotation_labels",
+    }
+
+
 def test_fulltext_search_second_page_returns_remaining_results_and_total_count(monkeypatch):
     _configure_branch_collections(monkeypatch)
 

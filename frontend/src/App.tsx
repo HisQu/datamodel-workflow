@@ -122,6 +122,12 @@ const AppInner: React.FC = () => {
   const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
   const [fulltextSearchLoadingMore, setFulltextSearchLoadingMore] = useState(false);
   const [fulltextSearchOntologyBoxes, setFulltextSearchOntologyBoxes] = useState(false);
+  const [fulltextSearchHeaderAnnotationLabels, setFulltextSearchHeaderAnnotationLabels] =
+    useState<string[]>([]);
+  const [
+    fulltextSearchSubentryAnnotationLabels,
+    setFulltextSearchSubentryAnnotationLabels,
+  ] = useState<string[]>([]);
   const fulltextSearchRequestSeqRef = useRef(0);
   const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
 
@@ -187,7 +193,9 @@ const AppInner: React.FC = () => {
       query: string,
       page: number = 1,
       append: boolean = false,
-      searchOntologyBoxes: boolean = false
+      searchOntologyBoxes: boolean = false,
+      headerAnnotationLabels: string[] = [],
+      subentryAnnotationLabels: string[] = []
     ) => {
       const requestSeq = ++fulltextSearchRequestSeqRef.current;
       const isFirstPage = page === 1 && !append;
@@ -209,6 +217,12 @@ const AppInner: React.FC = () => {
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+        headerAnnotationLabels.forEach((label) =>
+          url.searchParams.append("header_annotation_labels", label)
+        );
+        subentryAnnotationLabels.forEach((label) =>
+          url.searchParams.append("subentry_annotation_labels", label)
+        );
         if (!searchOntologyBoxes && activeType !== "all") {
           url.searchParams.set("regest_type", activeType);
         }
@@ -281,13 +295,29 @@ const AppInner: React.FC = () => {
     setFulltextSearchLoading(false);
     setFulltextSearchLoadingMore(false);
     setFulltextSearchOntologyBoxes(false);
+    setFulltextSearchHeaderAnnotationLabels([]);
+    setFulltextSearchSubentryAnnotationLabels([]);
   }, []);
 
   const handleFulltextSearch = useCallback(
-    async (query: string, searchOntologyBoxes: boolean = false) => {
+    async (
+      query: string,
+      searchOntologyBoxes: boolean = false,
+      headerAnnotationLabels: string[] = [],
+      subentryAnnotationLabels: string[] = []
+    ) => {
       clearFulltextSearch();
       setFulltextSearchOntologyBoxes(searchOntologyBoxes);
-      await loadFulltextSearchResults(query, 1, false, searchOntologyBoxes);
+      setFulltextSearchHeaderAnnotationLabels(headerAnnotationLabels);
+      setFulltextSearchSubentryAnnotationLabels(subentryAnnotationLabels);
+      await loadFulltextSearchResults(
+        query,
+        1,
+        false,
+        searchOntologyBoxes,
+        headerAnnotationLabels,
+        subentryAnnotationLabels
+      );
     },
     [clearFulltextSearch, loadFulltextSearchResults]
   );
@@ -299,7 +329,9 @@ const AppInner: React.FC = () => {
           query,
           fulltextSearchPage + 1,
           true,
-          fulltextSearchOntologyBoxes
+          fulltextSearchOntologyBoxes,
+          fulltextSearchHeaderAnnotationLabels,
+          fulltextSearchSubentryAnnotationLabels
         );
       }
     },
@@ -308,6 +340,8 @@ const AppInner: React.FC = () => {
       fulltextSearchLoadingMore,
       fulltextSearchPage,
       fulltextSearchOntologyBoxes,
+      fulltextSearchHeaderAnnotationLabels,
+      fulltextSearchSubentryAnnotationLabels,
       loadFulltextSearchResults,
     ]
   );

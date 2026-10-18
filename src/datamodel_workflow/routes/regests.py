@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Any, Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
@@ -153,6 +153,8 @@ def create_regests_router(
         page_size: int = 50,
         known_total: Optional[int] = None,
         regest_type: Optional[str] = None,
+        header_annotation_labels: list[str] = Query(default=[]),
+        subentry_annotation_labels: list[str] = Query(default=[]),
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search regests by full-text query and return paginated matches."""
@@ -272,6 +274,8 @@ def create_regests_router(
         page: int = 1,
         page_size: int = 50,
         known_total: Optional[int] = None,
+        header_annotation_labels: list[str] = Query(default=[]),
+        subentry_annotation_labels: list[str] = Query(default=[]),
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search T-box and A-box ontology content by full-text query."""
