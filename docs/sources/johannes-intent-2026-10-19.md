@@ -83,3 +83,7 @@ if the changes all appear all together they are reviewed together
 ## Reply to Q-8 (source of truth for the datamodel), same day, verbatim
 
 We should instead of having Github as the sole object to push to, maybe have our own git instance we can control on our server, but maybe thats too much? What do you think on this. If it should be fully locally runable then wem ight as well have the git host option included
+
+## Follow-up on Q-8 (built-in source control), same day, verbatim
+
+i would like to just have some git like source control build in with the collaborative stuff too, after all we need things like comments nad issues etc too so that is kidna an issue for us. Is there an easy version for this to set up? free? or should we implement that ourselves, the git features we need are fairly limited and we ave have UI for those anyways

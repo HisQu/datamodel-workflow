@@ -108,6 +108,27 @@ Format: context · options · input (evidence from v1 or practice) · status.
     a proposal branch for review.
   - Not in Git: Threads, users, comments, the call log (MongoDB) and extracted data
     (RDF stores), because they are large or change constantly.
+- **Johannes, follow-up (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#follow-up-on-q-8-built-in-source-control-same-day-verbatim)):**
+  he wants Git-like source control built in, together with the collaboration features
+  (comments, issues). He asks whether there is an easy, free option, or whether DMW
+  should implement it, since the Git features needed are limited and DMW has its own UI.
+- **Input (Claude) on build or embed:**
+  - *Embed Forgejo or Gitea* (free; Gitea is MIT, Forgejo GPLv3+). Its API gives
+    branches, pull requests, reviews, issues and comments. But comments and issues
+    there attach to repositories, files and lines. They cannot point at a Thread
+    entry, an ontology class, a corpus document or a few-shot example. It also brings
+    a second user and permission system to keep in sync with DMW's, and a second UI
+    that DMW would hide.
+  - *Build a thin layer* on a Git library (pygit2 or dulwich) for commit, branch,
+    diff, merge, log and tag, plus three MongoDB collections: issues, comments and
+    reviews. Each comment or issue points at any DMW item, including a commit or
+    branch. Permissions come from DMW's own projects and curators.
+  - The one hard part is the same either way: diffs and merges of Turtle should
+    compare triples, not text lines, so reviewers see "class X gained property Y".
+    A Git host would not do that for us.
+  - **Recommendation: build the thin layer.** Keep the optional mirror push to any
+    Git host for FAIR publication and ODK checks.
 - **Status:** recommendation awaiting Johannes's decision.
 
 ### Q-9 · Authentication and authorisation

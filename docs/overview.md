@@ -128,7 +128,7 @@ flowchart LR
     THR[4 Workflows and Threads<br/>incl. the runner]
     DAT[5 Knowledge data and exchange]
     GW[6 LLM gateway]
-    DIS[Discussions]
+    DIS[Versions, reviews, issues, comments]
     MCP[DMW MCP server]
   end
   EXT[ResearchSpace · QLever · NRESE · FactGrid]
@@ -148,7 +148,7 @@ flowchart LR
 | 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
 | 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
-| – | **Discussions** | Comments and curation marks attached to any item by reference. Small and shared by all parts. Conversation itself lives in Threads. | comments, marks |
+| – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. (Q-8, proposal.) | Git repository; issues, comments, reviews |
 | – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
 | – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
 
