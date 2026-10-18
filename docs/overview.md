@@ -150,7 +150,7 @@ flowchart LR
 | 6 | **LLM gateway** | Sends each LLM call to a connector or provider. Handles queues and rate limits, and records each call in the Thread history. Holds the per-user key store (Q-17). | call log, usage, encrypted keys |
 | – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).) | Git repository; issues, comments, reviews |
 | – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
-| – | **Connector** (on the PC) | Connects outward to the server, so no open ports are needed. Runs the call with the user's own subscription or key. The key never leaves the PC. | none on the server |
+| – | **Connector** (on the PC) | Barebones T3 Code. Connects outward to the server, so no open ports are needed. Runs each step through the agent the user is logged into (Claude Code, Codex, and others via the Agent Client Protocol), with DMW's MCP server scoped to the Thread. Can also call providers directly with the user's API keys. The route is chosen per Thread or step (Q-6). | none on the server |
 
 (Intent §3, ¶4.)
 
@@ -224,7 +224,7 @@ the frontend design skill (intent ¶3).
 
 ## 8. Questions for Johannes
 
-New questions are in [open-questions.md](open-questions.md), Q-12 to Q-23:
+New questions are in [open-questions.md](open-questions.md), Q-12 to Q-24:
 
 - **Q-12** Where mass-extraction calls run: answered, see §3.
 - **Q-13** Collaboration: answered, see "Shared Threads" in §3.
@@ -238,3 +238,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-23:
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.
 - **Q-23** Competency questions: decided, they live in DMW.
+- **Q-24** What may an agent do on the user's PC?

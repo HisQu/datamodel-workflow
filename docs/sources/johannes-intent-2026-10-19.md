@@ -128,3 +128,11 @@ well ROBOT is nice, so what could we do if we needed somethign like it? Is ROBOT
 in a markdown block:
 
 But for now we can probably live with your proposed solution yes
+
+## Answer to Q-6 (what the connector runs), same day, verbatim
+
+look at t3 code, i just want something that works in the way like t3 code for the connector for the thread management overall, is that hard to do? i don'T need all the brimborium like context hand off i just need the barebones functionality really
+
+Follow-up message, verbatim:
+
+and the API keys i would like basically added on top and then the route be choice

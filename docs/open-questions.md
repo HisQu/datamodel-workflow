@@ -160,7 +160,36 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Open:** keep GTA as an external dependency with a contract? Is the local runner in
   v2's first release? Which providers must work on day one (KISSKI, OpenAI, Gemini,
   Anthropic)?
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-6-what-the-connector-runs-same-day-verbatim)):**
+  the connector and Thread handling should work like T3 Code, but barebones: no
+  extras such as context hand-off between providers. API keys come on top as a second
+  route, and the route is a choice.
+- **Evidence (T3 Code, `pingdotgg/t3code`, MIT, TypeScript, checked 2026-10-19):**
+  a local server starts the agent CLIs the user is already logged into (Claude Code,
+  Codex, Cursor, OpenCode and others) and gives each Thread an MCP connection back
+  to the app. Its orchestration adds provider switching, context hand-off, subagent
+  graphs, checkpoints and rollback (`docs/orchestration-v2/`). Several providers are
+  driven through the Agent Client Protocol (ACP, `agentclientprotocol`, Apache-2.0,
+  with a Python SDK). Claude Code (`zed-industries/claude-agent-acp`) and Codex
+  (`zed-industries/codex-acp`) have ACP adapters.
+- **Proposal (barebones):**
+  - *Connector*: a small program on the user's PC. It connects outward to the DMW
+    server, reports which agents and models are available, and runs each step it
+    receives through ACP. The agent gets DMW's MCP server, scoped to that one Thread,
+    and the connector streams the session back.
+  - *API-key route*: the gateway, or the connector, calls the provider directly with
+    the user's key. Most providers (OpenAI, Gemini, Anthropic, KISSKI, Ollama) accept
+    the OpenAI-compatible chat format, so one thin client covers them.
+  - *Route choice*: per Thread or per step, the user picks "my agent subscription
+    through my connector" or "API key X". The gateway only routes; the Thread records
+    which route, model and usage each step had.
+  - *Thread store*: a Thread, its entries in order (author, message, tool call,
+    result, versions used), and its runs. A fork is a new Thread pointing at its
+    parent and fork point. Continuing a fork starts a fresh agent session with the
+    entries up to the fork point as context, which works for any provider. There is
+    no provider-native fork and no hand-off machinery.
+- **Status:** answered.
 
 ### Q-7 · Workflow execution engine
 
@@ -482,3 +511,17 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Status:** decided 2026-10-19. Competency questions are a versioned item in DMW.
   Existing questions are imported from the CQ Manager once. No live integration.
   Which engine runs the checks is Q-4.
+
+### Q-24 · What an agent may do on the user's PC
+
+- **Context:** on the subscription route, the connector starts Claude Code, Codex or a
+  similar agent on the user's own PC (Q-6). These agents can normally read and write
+  files and run shell commands.
+- **Options:** (a) DMW tools only: the agent runs in an empty folder, its file and shell
+  tools are switched off, and only DMW's MCP server and approved skills are allowed;
+  (b) the user may allow selected local folders or tools per Thread; (c) no limits.
+- **Input:** a shared Thread means other people's messages steer an agent on your
+  machine. (a) prevents that becoming access to your files. Thread content stays on
+  the server either way.
+- **Proposal:** (a) by default, (b) only by the PC owner's explicit choice.
+- **Status:** open
