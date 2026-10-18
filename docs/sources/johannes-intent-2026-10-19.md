@@ -121,3 +121,10 @@ Konkldue: I got in contact with the author you can check my emails there i think
 ## Constraint on Q-4 (no Java, low memory), same day, verbatim
 
 We don'T want Java if possible, anythign thats RAM hogging is not possible for us, so thats why we leaned towards QLever isntead
+
+## Decision on Q-4 and question about ROBOT, same day, verbatim
+
+well ROBOT is nice, so what could we do if we needed somethign like it? Is ROBOT compeltely repalceable by NRESE in the future? If so can you give me a target list of checkpoints it must reach first?
+in a markdown block:
+
+But for now we can probably live with your proposed solution yes

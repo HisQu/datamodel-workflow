@@ -138,7 +138,12 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Query and export target: QLever behind ResearchSpace, and NRESE (intent §5).
   - Everything sits behind the one check contract, so NRESE replaces the stand-ins
     without changing DMW.
-- **Status:** open
+- **Status:** decided for now, 2026-10-19 ("for now we can probably live with your proposed
+  solution yes"): the no-Java proposal above. Data checks use pySHACL with `reasonable`
+  on Oxigraph or rdflib. TBox reasoning uses NRESE once it can be deployed, with
+  `reasonable` and optional Konclude until then. QLever and NRESE are the query and
+  export targets. Everything sits behind one check contract. NRESE's path to replacing
+  ROBOT was given to Johannes as a checkpoint list in chat on 2026-10-19.
 
 ### Q-5 · Deployment model
 
