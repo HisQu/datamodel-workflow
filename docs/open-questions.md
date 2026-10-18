@@ -116,6 +116,28 @@ Format: context · options · input (evidence from v1 or practice) · status.
   Until NRESE is ready to deploy, a stand-in implements the same contract: ROBOT with
   HermiT for the TBox, and pySHACL with OWL 2 RL plus Oxigraph for data. Konclude is
   not needed in DMW.
+- **Johannes (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#constraint-on-q-4-no-java-low-memory-same-day-verbatim)):**
+  no Java if possible; anything that uses a lot of memory is ruled out. That is why
+  the team leaned towards QLever.
+- **Input (Claude), checked on GitHub 2026-10-19:** native, light options with no JVM:
+  - `reasonable` (Rust, BSD-3, Python bindings, pushed 2026-10-05): OWL 2 RL rules
+    on RDF, for adding inferences before data checks.
+  - `whelk-rs` (Rust, MIT, pushed 2026-06): OWL EL classification.
+  - `horned-owl` (Rust, LGPL-3.0, pushed 2026-10-11): reads and writes OWL.
+  - Oxigraph (Rust) for SPARQL; pySHACL for SHACL.
+  - Konclude (C++, native binary) for full OWL 2 DL, as an optional process.
+  - QLever (C++, Apache-2.0, pushed 2026-10-18): fast SPARQL on large data, but no
+    reasoning and no SHACL. It suits the published output, not the checks.
+- **Revised proposal (no Java):**
+  - Data checks: pySHACL plus `reasonable` for OWL 2 RL inferences, on an
+    Oxigraph or rdflib graph. Competency questions run as SPARQL on the same graph.
+  - TBox reasoning: NRESE as soon as it can be deployed. Until then, OWL 2 RL
+    consistency checks through `reasonable`, plus Konclude as an optional native
+    binary for full DL classification.
+  - Query and export target: QLever behind ResearchSpace, and NRESE (intent §5).
+  - Everything sits behind the one check contract, so NRESE replaces the stand-ins
+    without changing DMW.
 - **Status:** open
 
 ### Q-5 · Deployment model

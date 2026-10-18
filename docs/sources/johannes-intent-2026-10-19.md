@@ -117,3 +117,7 @@ or just hermit or openllt
 Konkldue: I got in contact with the author you can check my emails there i think the correct fork is tracked by the nrese project for reference too, not sure though. But the author of the conclude andreas steigmüller sent me some idea and reference. But honestly, on many things we are already even on nrese so its only a matter of time to be able to use that :)
 
 (Recorder's note: the emails were not opened, under the privacy rule in AGENTS.md.)
+
+## Constraint on Q-4 (no Java, low memory), same day, verbatim
+
+We don'T want Java if possible, anythign thats RAM hogging is not possible for us, so thats why we leaned towards QLever isntead
