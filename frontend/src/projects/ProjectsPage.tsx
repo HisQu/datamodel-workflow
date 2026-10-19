@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createProject } from "../api/projectsApi";
 import ErrorNotice from "../errors/ErrorNotice";
 import { useSession } from "../session/sessionContext";
+import { sessionPermits } from "../session/sessionMachine";
 import { useSubmission } from "../shared/state/useSubmission";
 import AppButton from "../ui/buttons/AppButton";
 import LoadingIndicator from "../ui/feedback/LoadingIndicator";
@@ -13,13 +14,15 @@ import { useProjects } from "./projectContext";
 
 /**
  * `/projects`: the projects the user can see, which one is chosen, the chosen one's permission
- * history (for those who manage its members), and (administrators) a new project.
+ * history (for those who manage its members), and a new project where the session permits
+ * `create_project` (administrators, and members unless the installation switched it off).
  */
 export default function ProjectsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
   const { projects, selectedProjectId, selectProject, reloadProjects } = useProjects();
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+  const mayCreateProjects = sessionPermits(session, "create_project");
 
   return (
     <div className="max-w-2xl space-y-6 p-4">
@@ -28,7 +31,7 @@ export default function ProjectsPage() {
       {projects.status === "failed" ? <ErrorNotice error={projects.error} onRetry={reloadProjects} /> : null}
       {projects.status === "loaded" && projects.value.length === 0 ? (
         <p className="app-text-muted text-sm">
-          {isAdministrator ? t("projects.emptyForAdministrator") : t("projects.emptyForMember")}
+          {t(emptyTextKey(isAdministrator, mayCreateProjects))}
         </p>
       ) : null}
       {projects.status === "loaded" && projects.value.length > 0 ? (
@@ -56,9 +59,16 @@ export default function ProjectsPage() {
         </ul>
       ) : null}
       {selectedProjectId !== null ? <PermissionHistoryPanel key={selectedProjectId} projectId={selectedProjectId} /> : null}
-      {isAdministrator ? <CreateProjectForm onCreated={(projectId) => { reloadProjects(); selectProject(projectId); }} /> : null}
+      {mayCreateProjects ? <CreateProjectForm onCreated={(projectId) => { reloadProjects(); selectProject(projectId); }} /> : null}
     </div>
   );
+}
+
+function emptyTextKey(isAdministrator: boolean, mayCreateProjects: boolean): string {
+  if (isAdministrator) {
+    return "projects.emptyForAdministrator";
+  }
+  return mayCreateProjects ? "projects.emptyForProjectCreator" : "projects.emptyForMember";
 }
 
 function CreateProjectForm({ onCreated }: { onCreated: (projectId: string) => void }) {

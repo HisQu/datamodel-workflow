@@ -2,6 +2,7 @@ import { isProblemWithCode, toUiError } from "../errors/uiError";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
 import { readBoolean, readLiteral, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
 /**
  * Accounts (module A, FR-ACCESS-1; `docs/components/accounts.md`): first-administrator setup,
@@ -25,6 +26,8 @@ export interface BrowserSession {
   readonly csrfToken: string;
   /** ISO 8601. The session ends then; there is no refresh. */
   readonly expiresAt: string;
+  /** The installation actions the account may take, such as `create_project`. */
+  readonly permittedActions: ReadonlySet<PermittedAction>;
 }
 
 export interface SignInCredentials {
@@ -245,5 +248,6 @@ function decodeBrowserSession(session: JsonObject): BrowserSession {
     // `null` only for bearer sessions; a cookie session without it breaks the contract.
     csrfToken: readString(session, "csrf_token"),
     expiresAt: readString(session, "expires_at"),
+    permittedActions: readPermittedActions(session["permitted_actions"]),
   };
 }

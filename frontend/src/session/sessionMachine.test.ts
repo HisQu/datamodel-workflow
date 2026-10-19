@@ -5,6 +5,7 @@ import {
   csrfTokenOf,
   INITIAL_SESSION_STATE,
   sessionAllowsAppAccess,
+  sessionPermits,
   transitionSession,
   type SessionState,
 } from "./sessionMachine";
@@ -18,6 +19,7 @@ const SESSION: BrowserSession = {
   },
   csrfToken: "fictional-csrf-token",
   expiresAt: "2026-10-26T10:00:00Z",
+  permittedActions: new Set(["create_project"]),
 };
 const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 
@@ -70,12 +72,15 @@ describe("session state machine", () => {
     expect(() => transitionSession(state, event)).toThrow(IllegalStateTransitionError);
   });
 
-  it("opens the app and sends a CSRF token only when signed in", () => {
+  it("opens the app, sends a CSRF token and permits actions only when signed in", () => {
     expect(sessionAllowsAppAccess(SIGNED_IN)).toBe(true);
     expect(csrfTokenOf(SIGNED_IN)).toBe("fictional-csrf-token");
+    expect(sessionPermits(SIGNED_IN, "create_project")).toBe(true);
+    expect(sessionPermits(SIGNED_IN, "manage_accounts")).toBe(false);
     for (const state of [{ status: "signedOut" }, { status: "expired" }, INITIAL_SESSION_STATE] as const) {
       expect(sessionAllowsAppAccess(state)).toBe(false);
       expect(csrfTokenOf(state)).toBeNull();
+      expect(sessionPermits(state, "create_project")).toBe(false);
     }
   });
 });

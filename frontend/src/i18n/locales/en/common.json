@@ -229,6 +229,14 @@
         "title": "Too many connectors",
         "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connectors, then approve again."
       },
+      "project_creation_not_allowed": {
+        "title": "Only administrators create projects here",
+        "message": "This installation does not let members create projects. Ask an administrator to create one and add you."
+      },
+      "project_limit_reached": {
+        "title": "Project limit reached",
+        "message": "You have created as many projects as this installation allows. Ask an administrator to create another one for you."
+      },
       "definition_invalid": {
         "title": "Definition not valid",
         "message": "The Workflow, step or prompt does not fit its format. The details say what to fix."
@@ -799,6 +807,7 @@
     "chosen": "chosen",
     "emptyForAdministrator": "There are no projects yet. Create the first one below.",
     "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
+    "emptyForProjectCreator": "You are not a member of any project yet. Create one below, or ask a project administrator to add you.",
     "picker": {
       "label": "Project",
       "choose": "Choose a project…"

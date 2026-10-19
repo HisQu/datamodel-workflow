@@ -229,6 +229,14 @@
         "title": "Zu viele Connectors",
         "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Connectors einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut."
       },
+      "project_creation_not_allowed": {
+        "title": "Hier legen nur Administratoren Projekte an",
+        "message": "Diese Installation lässt Mitglieder keine Projekte anlegen. Bitten Sie eine Administratorin oder einen Administrator, eines anzulegen und Sie aufzunehmen."
+      },
+      "project_limit_reached": {
+        "title": "Projektgrenze erreicht",
+        "message": "Sie haben so viele Projekte angelegt, wie diese Installation erlaubt. Bitten Sie eine Administratorin oder einen Administrator, ein weiteres für Sie anzulegen."
+      },
       "definition_invalid": {
         "title": "Definition ungültig",
         "message": "Workflow, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist."
@@ -799,6 +807,7 @@
     "chosen": "gewählt",
     "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
     "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
+    "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie unten eines an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
     "picker": {
       "label": "Projekt",
       "choose": "Projekt wählen…"

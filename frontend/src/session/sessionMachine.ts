@@ -1,4 +1,5 @@
 import type { BrowserSession } from "../api/accountsApi";
+import type { PermittedAction } from "../api/permittedActions";
 import type { UiError } from "../errors/uiError";
 import { defineStateMachine, type TransitionTable } from "../shared/state/stateMachine";
 
@@ -72,4 +73,9 @@ export function sessionAllowsAppAccess(state: SessionState): state is Extract<Se
 /** The CSRF token unsafe requests must carry in this state, if any. */
 export function csrfTokenOf(state: SessionState): string | null {
   return state.status === "signedIn" ? state.session.csrfToken : null;
+}
+
+/** Whether the signed-in account may take the installation action `action`. */
+export function sessionPermits(state: SessionState, action: PermittedAction): boolean {
+  return state.status === "signedIn" && state.session.permittedActions.has(action);
 }

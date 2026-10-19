@@ -1,13 +1,13 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
 /**
  * Projects (module A): the ones the user can see, one project with what the user may do in
- * it, and creating one (administrators). Corpora and all content belong to a project.
+ * it, and creating one (where the session permits `create_project`). Corpora and all content
+ * belong to a project.
  */
-
-export type ProjectAction = ApiSchema<"Action">;
 
 export interface ProjectSummary {
   readonly projectId: string;
@@ -17,19 +17,8 @@ export interface ProjectSummary {
 export interface ProjectOverview {
   readonly project: ProjectSummary;
   /** The project actions the user may take, for showing or hiding controls (UX-12). */
-  readonly permittedActions: ReadonlySet<ProjectAction>;
+  readonly permittedActions: ReadonlySet<PermittedAction>;
 }
-
-const PROJECT_ACTIONS = enumMembers<ProjectAction>({
-  create_project: true,
-  manage_accounts: true,
-  read_project: true,
-  comment: true,
-  propose_change: true,
-  manage_members: true,
-  manage_curators: true,
-  review_change: true,
-});
 
 export function listProjects(signal?: AbortSignal): Promise<readonly ProjectSummary[]> {
   return requestJson({
@@ -47,10 +36,10 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
     signal,
     decodeResponse: (body) => {
       const overview = readObject(body, "project overview");
-      const actions = readArray(overview["permitted_actions"], "permitted actions", (action) =>
-        readOneOf({ action }, "action", PROJECT_ACTIONS),
-      );
-      return { project: decodeProject(readObject(overview["project"], "project")), permittedActions: new Set(actions) };
+      return {
+        project: decodeProject(readObject(overview["project"], "project")),
+        permittedActions: readPermittedActions(overview["permitted_actions"]),
+      };
     },
   });
 }
