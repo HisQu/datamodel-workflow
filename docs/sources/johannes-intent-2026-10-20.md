@@ -181,3 +181,19 @@ On NFR-17 and the Embedding package pull requests:
 Accepted
 
 and i trust you to make the responsible changes  necessary to honour itnent and ownership and abstraction levels for 2.
+
+## On search, the v1 branch check, and skills, same day, verbatim
+
+On MongoDB Search (A) versus SQLite full-text search (B):
+
+why with java?
+
+I thought we just use the mongoDB anyways and its intern al connector liek on the branch we have, we should use that as the foundation and build the rest and vector based search alongside it and have that for the expert search for applicable means
+
+On a daily check of the v1 branches:
+
+No, why we ll deprecate once we superceed with v2 and merge/close thigns down later when we know we superceedall functionality with the unified system of v2
+
+On workflows, skills and distillation:
+
+On that note: We ll have to check how the workflows and their versioning setup stuff works out and how it compares to MCP and skills as they often have been compared to condensed workflows. But we do these in parallel and vertical after all. We should be able to not onyl create workflows though but also skills. Can you check if the pstack itself offers some skill destillation thign we can maybe use so the overall app can enhance itself and its process over time? Or would that be unscientific?
