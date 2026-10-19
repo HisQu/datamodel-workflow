@@ -6,16 +6,13 @@ name: connector
 # fails when schema/connector-protocol/ or the generated types are out of date: run
 # `npm run protocol:generate` in connector/ and commit the result.
 
+# Cloud CI runs only when someone needs it (Johannes, 2026-10-20). Locally, `just check`
+# is the gate. Start a cloud run by hand (`just ci-cloud`, or "Run workflow" on GitHub),
+# or label a pull request `ci`.
 on:
-  push:
-    branches: [v2]
-    paths:
-      - "connector/**"
-      - "schema/connector-protocol/**"
-      - "server/src/dmw/threads/connector_hub/**"
-      - "server/src/dmw/kernel/errors.py"
-      - ".github/workflows/connector.yml"
+  workflow_dispatch:
   pull_request:
+    types: [labeled, synchronize, reopened]
     paths:
       - "connector/**"
       - "schema/connector-protocol/**"
@@ -32,6 +29,7 @@ concurrency:
 
 jobs:
   checks:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci')
     strategy:
       fail-fast: false
       matrix:
@@ -54,6 +52,7 @@ jobs:
         run: npm run check
 
   connector-protocol:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

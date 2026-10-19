@@ -454,6 +454,10 @@ app's and the connector's checks, and the tests of `tools/`. `just check-server`
 MongoDB integration tests run only with `DMW_TEST_MONGO_URL` set to a disposable database
 ([server/README.md](server/README.md#test-and-check)).
 
+`just check` is the gate. Cloud CI on GitHub does not run on push. Start it only when
+someone needs it: `just ci-cloud` (or "Run workflow" on GitHub), or label a pull request
+`ci`. After changing `.github/workflows`, run `just check-ci`.
+
 ## Corpora [`just rg-convert`, `just reports-convert`]
 
 - `just rg-convert <folder with rg1.json … rg10.json>` converts v1's Repertorium Germanicum

@@ -42,6 +42,9 @@ as the functionality still works and the result is cleaner.
 - Before every commit, run `/simplify` (or `/code-review` on the diff), then `/verify`,
   then the package checks (`just check`). Files stay under about 500 lines. Reuse HisQu
   components rather than rebuild them.
+- `just check` is the gate, run locally. Cloud CI does not run on push; start it only when
+  someone needs it (`just ci-cloud`, or label a pull request `ci`). After changing
+  `.github/workflows`, run `just check-ci`.
 - Project skills (`/architect`, `/blast-radius`, `/correct`) and the built-ins we rely
   on are listed in [.claude/skills/README.md](.claude/skills/README.md).
 

@@ -241,3 +241,7 @@ And 2. Also yes let them have it make sure to also make tis a permission configu
 On CI runs:
 
 One thing i would like is, that we don't spam CI runs for every push that then just fail
+
+On running CI in the cloud:
+
+We also don't want to generally run in the github cloud what we can do locally, we would probably only really run the cloud stuff when it is actually needed by someone

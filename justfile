@@ -124,8 +124,14 @@ connector-forget: (_connector "forget --server " + origin)
 # Run every test and check, as CI does.
 check: check-server check-web check-connector check-tools
 
+# Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
+ci-cloud branch="v2":
+    gh workflow run server.yml --ref {{branch}}
+    gh workflow run connector.yml --ref {{branch}}
+    gh workflow run frontend.yml --ref {{branch}}
+    gh workflow run api-schema.yml --ref {{branch}}
+
 # Check that every action the CI workflows use exists on GitHub (needs gh and network).
-# Run before pushing a change to .github/workflows.
 check-ci:
     python scripts/check_workflow_actions.py
 
