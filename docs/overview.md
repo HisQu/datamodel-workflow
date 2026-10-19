@@ -65,7 +65,10 @@ humans (answer to Q-13):
 
 - **Several users write in the same Thread**, and the agent answers them. This goes
   on continuously, not as one-off runs.
-- **Hand-off:** a user can hand a Thread to a colleague, who carries on from there.
+- **Hand-off:** a user can hand a Thread to a colleague in two ways (Q-26). Either
+  the host role passes to them while the Thread is live, and their connector runs it
+  from then on, in the same Thread, with the change recorded. Or the host offers them
+  a fork.
 - **Comments** stay available on any item, in addition to the chat.
 
 **Every shared Thread has a host** (answer to Q-19):
@@ -262,3 +265,4 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-23** Competency questions: decided, they live in DMW.
 - **Q-24** Agent permissions on the PC: answered, configurable by the user.
 - **Q-25** Model fitness: answered, first sort by raw capabilities.
+- **Q-26** Hand-off: answered, pass the host role or offer a fork.

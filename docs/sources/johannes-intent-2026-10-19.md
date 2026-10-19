@@ -150,3 +150,7 @@ both but honestly, we first just need to sort not to have non reasonign models t
 ## Answer to Q-19 (who runs the agent in a shared Thread), same day, verbatim
 
 shared threads need to be shared by a host, so the host runs it, and it becomes offline/saved and only pickup possible for people from the cloud/server backup -> that is a fork however and not a shared thread when its offline that runs live. So yes, we need to route that properly, so that we don't get data desyncs
+
+## Answer to Q-26 (hand-off and the host role), same day, verbatim
+
+Both possible!

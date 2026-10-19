@@ -430,8 +430,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   the Thread is saved, and others can pick it up only from the server copy. That is a
   fork, not a live shared Thread. Routing must prevent data desyncs.
 - **Still open:** when the agent answers: every message, or only when addressed.
-  Does hand-off (answer to Q-13) mean passing the host role to someone else while
-  the Thread is live? See Q-26.
+  Hand-off is answered in Q-26.
 - **Status:** partly answered; see [overview §3](overview.md#shared-threads).
 
 ### Q-20 · What becomes a memory
@@ -585,4 +584,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** with (a), the agent's next turn may run on another PC with other local
   files and other models. The Thread must record the host change, and steps that
   relied on the old host's local workspace may not be repeatable by the new host.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-26-hand-off-and-the-host-role-same-day-verbatim)):**
+  both possible, so option (c).
+- **Status:** answered.
