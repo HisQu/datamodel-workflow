@@ -1,0 +1,59 @@
+import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import { turnInputDigest } from "../protocol/canonicalJson.js";
+import type { ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
+import { matchesGitBlobId } from "../tools/gitBlobId.js";
+import type { TurnAdmission } from "./turnAdmission.js";
+
+export interface ToolAdmissionContext {
+  readonly configuration: ConnectorConfiguration;
+  readonly runtimeAvailable: (runtime: ToolRuntimeKind) => boolean;
+  readonly runningTurnCount: number;
+  readonly runningToolRunCount: number;
+}
+
+const accept: TurnAdmission = { kind: "accept" };
+
+function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail: string, retriable = false): TurnAdmission {
+  return { kind: "reject", code, detail, retriable };
+}
+
+/**
+ * The checks before a tool turn is accepted (processes.md P-5, P-6). A rejected turn ran
+ * nothing. The frozen input must be exactly what the server pinned: its digest, the tool
+ * file's Git blob ID and every input value's digest. The PC owner's profile decides
+ * whether reviewed tools run at all (`item_tools`, Q-81).
+ */
+export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext): TurnAdmission {
+  const { configuration } = context;
+  const request = turn.tool;
+  if (turnInputDigest(request) !== turn.input_digest) {
+    return reject("turn_input_digest_mismatch", "The tool turn's input does not match its digest.");
+  }
+  if (!matchesGitBlobId(request.tool.text, request.tool.blob_id)) {
+    return reject("turn_input_digest_mismatch", "The tool file does not match its blob ID.");
+  }
+  if (Object.values(request.inputs).some((input) => input !== undefined && turnInputDigest(input.value) !== input.digest)) {
+    return reject("turn_input_digest_mismatch", "A tool input does not match its digest.");
+  }
+
+  const profile = configuration.permission_profiles[turn.permission_profile];
+  if (profile === undefined) return reject("permission_profile_unknown", "No permission profile of that name on this PC.");
+  if (profile.item_tools !== "allow") return reject("item_tools_denied", "The PC owner's profile does not let item tools run.");
+
+  // A string, not the enum: today the enum has one runtime, so the types call this check
+  // pointless; it matters as soon as a second runtime exists.
+  const requestedRuntime: string = request.runtime;
+  if (turn.route.runtime !== requestedRuntime || !context.runtimeAvailable(request.runtime)) {
+    return reject("tool_runtime_unavailable", "This PC does not offer the tool's runtime.");
+  }
+  // Model calls go only through the connector's loopback endpoint, which comes with W2-1.
+  if (request.model_use !== "none") return reject("tool_runtime_unavailable", "This connector does not run tools that call a model yet.");
+
+  if (context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
+    return reject("connector_busy", "No free turn slot.", true);
+  }
+  if (context.runningToolRunCount >= configuration.limits.maximum_concurrent_tool_runs) {
+    return reject("connector_busy", "No free tool run slot.", true);
+  }
+  return accept;
+}

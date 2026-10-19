@@ -1,0 +1,52 @@
+import type { ProcessLaunch } from "../process/processTree.js";
+import type { RunFolder } from "./runFolder.js";
+import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
+
+/** A file the runtime puts into every run folder beside the tool: its SDK. */
+export interface RunFolderSupportFile {
+  /** The file as shipped with the connector. */
+  readonly sourcePath: string;
+  /** Its name in the run folder, as tools import it. */
+  readonly name: string;
+}
+
+/**
+ * What the tool process may touch, by declaration. Always the run folder (read) and `out/`
+ * (write); the profile's workspace only when the PC owner opted in (Q-81).
+ */
+export interface RunAccess {
+  readonly readPaths: readonly string[];
+  readonly writePaths: readonly string[];
+}
+
+/**
+ * Text a runtime prints to stderr when it ends for a reason the connector reports by name.
+ * A tool's own output could contain the same text; it only matters after a failed exit.
+ */
+export interface FailureMarkers {
+  readonly memoryExhausted: readonly string[];
+  readonly accessDenied: readonly string[];
+}
+
+/**
+ * One way of running a tool process (processes.md P-2 `runtime`). Everything around the
+ * process is the `ToolRunner`'s and the same for every runtime: the run folder, the
+ * `dmw-tool-io/1` request and result files, the empty environment, the wall-time and
+ * output limits, the process-tree kill, the journal. A runtime contributes only what
+ * differs: how the process is started and confined, its SDK, its identity and how it
+ * reports running out of memory or being denied a file.
+ */
+export interface ToolRuntime {
+  readonly kind: ToolRuntimeKind;
+  /** Recorded with every run (invariant 2). */
+  readonly identity: ToolRuntimeIdentity;
+  /** The tool file's suffix for this runtime (P-2: the runtime must match it). */
+  readonly toolFileSuffix: string;
+  readonly supportFiles: readonly RunFolderSupportFile[];
+  readonly failureMarkers: FailureMarkers;
+  /**
+   * The process for one run: the program, its confinement to `access` and the memory
+   * limit. Its environment must come from `toolEnvironment` (empty, invariant 3).
+   */
+  launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch;
+}

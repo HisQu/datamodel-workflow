@@ -27,10 +27,20 @@ export function parseServerOrigin(input: string): ServerOrigin {
   return url.origin.toLowerCase() as ServerOrigin;
 }
 
+/**
+ * The fixed path under the origin where the server's API lives (Q-35): the web app and the
+ * API share one origin. The signed challenge names only the origin, never this path.
+ */
+export const API_PATH_PREFIX = "/api";
+
+/** The URL of an API route path, written without the prefix, such as `/connectors/live`. */
+export function apiUrl(origin: ServerOrigin, routePath: string): URL {
+  return new URL(`${API_PATH_PREFIX}${routePath}`, origin);
+}
+
 /** The connector's WebSocket URL for an origin (connector-protocol.md "Transport and framing"). */
 export function liveConnectionUrl(origin: ServerOrigin): string {
-  const url = new URL(origin);
+  const url = apiUrl(origin, "/connectors/live");
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  url.pathname = "/connectors/live";
   return url.toString();
 }

@@ -1,4 +1,4 @@
-import type { AgentSessionMode, ProviderContact, TurnFinished } from "../protocol/messages.js";
+import type { AgentSessionMode, ProviderContact, ToolRuntimeIdentity, TurnFinishedPayload } from "../protocol/messages.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
 
 /**
@@ -21,13 +21,12 @@ export const journalTurnStateMachine = new StateMachine<JournalTurnState>("journ
   delivered: [],
 });
 
-export interface JournalTurnRecord {
+/** What every journaled turn records, agent or tool. */
+interface JournalTurnCommon {
   readonly turn_id: string;
   readonly attempt: number;
   readonly thread_id: string;
-  readonly session_key: string;
-  readonly session_mode: AgentSessionMode;
-  /** The agent ID or API route ID, for a result written after a restart. */
+  /** The agent ID, API route ID or tool runtime, for a result written after a restart. */
   readonly route_name: string;
   /** The `turn.start` message, which problems about this turn name. */
   readonly start_message_id: string;
@@ -37,20 +36,49 @@ export interface JournalTurnRecord {
   /** What is known about provider contact so far; never lowered. */
   readonly provider_contact: ProviderContact;
   /** Held from `finishing` until acknowledged; no prompts or outputs beyond this result. */
-  readonly result: TurnFinished | null;
+  readonly result: TurnFinishedPayload | null;
 }
+
+export interface AgentJournalTurnRecord extends JournalTurnCommon {
+  readonly turn_kind: "agent";
+  readonly session_key: string;
+  readonly session_mode: AgentSessionMode;
+}
+
+/** A tool turn (processes.md P-1): the same journal and at-most-once rule as an agent turn. */
+export interface ToolJournalTurnRecord extends JournalTurnCommon {
+  readonly turn_kind: "tool";
+  /** Echoed in an interrupted turn's result. */
+  readonly run_digest: string;
+  readonly runtime: ToolRuntimeIdentity;
+}
+
+export type JournalTurnRecord = AgentJournalTurnRecord | ToolJournalTurnRecord;
+
+/** The fields every record shares; what a state change may replace. */
+export type JournalTurnChanges = Partial<Pick<JournalTurnCommon, "state" | "updated_at" | "provider_contact" | "result">>;
 
 export interface JournalDocument {
   readonly format: "dmw-connector-journal/1";
   readonly turns: readonly JournalTurnRecord[];
 }
 
-export interface AcceptedTurn {
+interface AcceptedTurnCommon {
   readonly turnId: string;
   readonly attempt: number;
   readonly threadId: string;
-  readonly sessionKey: string;
-  readonly sessionMode: AgentSessionMode;
   readonly routeName: string;
   readonly startMessageId: string;
+}
+
+export type AcceptedTurn =
+  | (AcceptedTurnCommon & { readonly turnKind: "agent"; readonly sessionKey: string; readonly sessionMode: AgentSessionMode })
+  | (AcceptedTurnCommon & { readonly turnKind: "tool"; readonly runDigest: string; readonly runtime: ToolRuntimeIdentity });
+
+/**
+ * A record as read from disk. Journals written before tool turns name no `turn_kind`;
+ * every turn in them was an agent turn.
+ */
+export function readJournalRecord(stored: JournalTurnRecord | Omit<AgentJournalTurnRecord, "turn_kind">): JournalTurnRecord {
+  return "turn_kind" in stored ? stored : { ...stored, turn_kind: "agent" };
 }

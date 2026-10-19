@@ -1,0 +1,64 @@
+import type { JsonValue, ToolRunSpecification, ToolWorkspaceGrant } from "./toolRunTypes.js";
+
+/**
+ * `dmw-tool-io/1`: what the connector hands a tool in `request.json` and what the tool
+ * hands back in `out/result.json` (processes.md P-6), the same for every runtime. Only
+ * the connector and the runtimes' SDKs read and write it; the server never sees it, so
+ * local paths may appear in it.
+ */
+export const toolIoFormat = "dmw-tool-io/1";
+
+/**
+ * One input, by value. Large inputs will come as `{path}` under `inputs/` once blobs are
+ * fetched lazily (W2-2); the SDK resolves both forms, so tools do not change.
+ */
+export interface ToolRequestInput {
+  readonly value: JsonValue;
+}
+
+export interface ToolRequestDocument {
+  readonly format: typeof toolIoFormat;
+  readonly tool: { readonly name: string; readonly ref: string };
+  readonly parameters: Readonly<Record<string, JsonValue>>;
+  readonly inputs: Readonly<Record<string, ToolRequestInput>>;
+  /**
+   * The profile's workspace when the PC owner opted in (Q-81), else `null`; a tool must
+   * then work from its inputs alone.
+   */
+  readonly workspace: ToolWorkspaceGrant | null;
+  /** The loopback endpoint for `model_use = "embedding"` (W2-1); `null` for every MVP tool. */
+  readonly model_endpoint: null;
+}
+
+export function buildToolRequest(specification: ToolRunSpecification): ToolRequestDocument {
+  return {
+    format: toolIoFormat,
+    tool: { name: specification.tool.name, ref: specification.tool.reference },
+    parameters: specification.parameters,
+    inputs: Object.fromEntries(Object.entries(specification.inputs).map(([name, value]) => [name, { value }])),
+    workspace: specification.workspace,
+    model_endpoint: null,
+  };
+}
+
+export type ToolResultReading =
+  | { readonly kind: "valid"; readonly outputs: Readonly<Record<string, JsonValue>> }
+  | { readonly kind: "invalid" };
+
+/** Checks the text of `out/result.json`: `{format, outputs: {name: value}}`. */
+export function readToolResult(text: string): ToolResultReading {
+  let document: unknown;
+  try {
+    document = JSON.parse(text);
+  } catch {
+    return { kind: "invalid" };
+  }
+  if (!isPlainObject(document) || document["format"] !== toolIoFormat) return { kind: "invalid" };
+  const outputs = document["outputs"];
+  if (!isPlainObject(outputs)) return { kind: "invalid" };
+  return { kind: "valid", outputs: outputs as Readonly<Record<string, JsonValue>> };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}

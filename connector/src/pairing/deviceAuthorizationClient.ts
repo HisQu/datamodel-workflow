@@ -1,4 +1,4 @@
-import type { ServerOrigin } from "../config/serverOrigin.js";
+import { apiUrl, type ServerOrigin } from "../config/serverOrigin.js";
 
 /*
  * Pairing over HTTP (connector-protocol.md "Pairing (HTTP)", RFC 8628). These routes are
@@ -55,7 +55,7 @@ export class DeviceAuthorizationClient {
   private async post(routePath: string, body: unknown): Promise<unknown> {
     let response: Response;
     try {
-      response = await this.fetchFunction(new URL(routePath, this.origin), {
+      response = await this.fetchFunction(apiUrl(this.origin, routePath), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(body),

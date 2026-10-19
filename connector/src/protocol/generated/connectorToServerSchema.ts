@@ -457,7 +457,7 @@ export const connectorToServerSchema: object = {
         },
         "features": {
           "items": {
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "pattern": "^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$",
             "type": "string"
           },
           "title": "Features",
@@ -1141,6 +1141,9 @@ export const connectorToServerSchema: object = {
             "csrf_token_invalid",
             "last_project_administrator",
             "first_administrator_setup_closed",
+            "account_pending",
+            "self_registration_closed",
+            "email_link_invalid",
             "content_version_conflict",
             "change_set_merge_conflict",
             "corpus_import_invalid",
@@ -1152,6 +1155,7 @@ export const connectorToServerSchema: object = {
             "review_decision_stale",
             "review_approvals_missing",
             "review_acknowledgement_required",
+            "merge_blocked_by_inconsistency",
             "definition_invalid",
             "connector_limit_reached",
             "thread_log_conflict",
@@ -1184,6 +1188,12 @@ export const connectorToServerSchema: object = {
             "provider_authentication_failed",
             "provider_rate_limited",
             "provider_request_failed",
+            "tool_not_reviewed",
+            "tool_runtime_unavailable",
+            "tool_timed_out",
+            "tool_failed",
+            "tool_output_too_large",
+            "item_tools_denied",
             "no_active_turn",
             "tool_not_allowed",
             "tool_call_limit_exceeded",
@@ -1443,6 +1453,186 @@ export const connectorToServerSchema: object = {
       ],
       "title": "ToolKind",
       "type": "string"
+    },
+    "ToolRunReport": {
+      "properties": {
+        "runtime": {
+          "$ref": "#/$defs/ToolRuntimeIdentity"
+        },
+        "run_digest": {
+          "description": "Echoes the request's, so the server checks the memo key it recorded.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
+        "memoized": {
+          "description": "The outputs came from the connector's memo; nothing ran.",
+          "title": "Memoized",
+          "type": "boolean"
+        },
+        "outputs": {
+          "description": "Every declared output when `completed`; empty otherwise.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolValue"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "usage": {
+          "$ref": "#/$defs/TurnUsage",
+          "description": "Model calls through the loopback endpoint; no records for `model_use = \"none\"`."
+        }
+      },
+      "required": [
+        "runtime",
+        "run_digest",
+        "memoized",
+        "outputs",
+        "usage"
+      ],
+      "title": "ToolRunReport",
+      "type": "object"
+    },
+    "ToolRuntimeIdentity": {
+      "properties": {
+        "runtime": {
+          "$ref": "#/$defs/ToolRuntimeKind"
+        },
+        "runtime_version": {
+          "description": "For Node, `process.version` without the `v`: `24.3.0`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Runtime Version",
+          "type": "string"
+        },
+        "sdk_version": {
+          "description": "The version of `dmw-tool-sdk.mjs` the run folder held.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Sdk Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "runtime",
+        "runtime_version",
+        "sdk_version"
+      ],
+      "title": "ToolRuntimeIdentity",
+      "type": "object"
+    },
+    "ToolRuntimeKind": {
+      "enum": [
+        "node"
+      ],
+      "title": "ToolRuntimeKind",
+      "type": "string"
+    },
+    "ToolTurnFinished": {
+      "description": "The `turn.finished` payload of a tool turn. A failure names its problem:\n`tool_timed_out`, `tool_failed` (non-zero exit or an invalid result) or\n`tool_output_too_large`.",
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/TurnOutcome"
+        },
+        "tool_run": {
+          "$ref": "#/$defs/ToolRunReport"
+        },
+        "provider_contact": {
+          "$ref": "#/$defs/ProviderContact",
+          "description": "`none` for a tool that calls no model."
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Finished At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt",
+        "outcome",
+        "tool_run",
+        "provider_contact",
+        "problem",
+        "started_at",
+        "finished_at"
+      ],
+      "then": {
+        "properties": {
+          "problem": {
+            "type": "object"
+          }
+        }
+      },
+      "title": "ToolTurnFinished",
+      "type": "object"
+    },
+    "ToolValue": {
+      "description": "One input or output value of a kind (processes.md P-2).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ValueKind"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "digest": {
+          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "digest"
+      ],
+      "title": "ToolValue",
+      "type": "object"
     },
     "TurnAccepted": {
       "properties": {
@@ -1754,7 +1944,15 @@ export const connectorToServerSchema: object = {
           "type": "string"
         },
         "payload": {
-          "$ref": "#/$defs/TurnFinished"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TurnFinished"
+            },
+            {
+              "$ref": "#/$defs/ToolTurnFinished"
+            }
+          ],
+          "title": "Payload"
         }
       },
       "required": [
@@ -2284,6 +2482,22 @@ export const connectorToServerSchema: object = {
       ],
       "title": "UsageTotals",
       "type": "object"
+    },
+    "ValueKind": {
+      "enum": [
+        "text",
+        "choice",
+        "annotations",
+        "change_set",
+        "text_units",
+        "item",
+        "item_refs",
+        "term_cards",
+        "check_report",
+        "derived"
+      ],
+      "title": "ValueKind",
+      "type": "string"
     }
   },
   "oneOf": [

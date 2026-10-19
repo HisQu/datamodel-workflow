@@ -197,7 +197,9 @@ export const connectorConfigurationSchema: object = {
         "write",
         "execute",
         "fetch",
-        "skill_servers"
+        "skill_servers",
+        "item_tools",
+        "item_tools_workspace"
       ],
       "properties": {
         "workspace": {
@@ -222,6 +224,20 @@ export const connectorConfigurationSchema: object = {
           "items": {
             "$ref": "#/$defs/Name"
           }
+        },
+        "item_tools": {
+          "$ref": "#/$defs/Access",
+          "default": "allow",
+          "description": "Whether reviewed item tools of DMW projects run on this PC, each in its own empty run folder (processes.md P-5, Q-81)."
+        },
+        "item_tools_workspace": {
+          "enum": [
+            "none",
+            "read",
+            "read_write"
+          ],
+          "default": "none",
+          "description": "Opt-in (Q-81): item tools may also use this profile's workspace. none: tools see only their run folder and work from their inputs."
         }
       }
     },
@@ -263,7 +279,9 @@ export const connectorConfigurationSchema: object = {
         "http_request_timeout_seconds",
         "rate_limit_fallback_wait_seconds",
         "reconnect_initial_delay_milliseconds",
-        "reconnect_maximum_delay_milliseconds"
+        "reconnect_maximum_delay_milliseconds",
+        "maximum_concurrent_tool_runs",
+        "maximum_tool_stderr_log_bytes"
       ],
       "properties": {
         "maximum_concurrent_turns": {
@@ -338,6 +356,18 @@ export const connectorConfigurationSchema: object = {
           "minimum": 10,
           "default": 60000,
           "description": "Reconnect back-off never waits longer than this (CN-12)."
+        },
+        "maximum_concurrent_tool_runs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2,
+          "description": "Tool runs at once (processes.md P-6); each also takes a turn slot."
+        },
+        "maximum_tool_stderr_log_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 4096,
+          "description": "The end of a tool's stderr kept in the local log, never sent to the server (P-6)."
         }
       }
     },

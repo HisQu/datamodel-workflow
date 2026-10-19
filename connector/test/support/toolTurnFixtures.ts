@@ -1,0 +1,65 @@
+import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
+import { newMessageId } from "../../src/protocol/identifiers.js";
+import type { ServerMessageOfType, ToolRunRequest, ToolTurnStart } from "../../src/protocol/messages.js";
+import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
+import { fakeToolSource } from "./fixtures.js";
+
+/** A `turn.start` of a tool turn. */
+export type ToolTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: ToolTurnStart };
+
+const fictionalUnits = [
+  {
+    unit: "0192f0d0-6666-7000-8000-000000000006@1111111111111111111111111111111111111111#head",
+    text: "Gerold Erdacht, Mönch in Kl. Sonstwo.",
+    text_sha256: "sha256:a48a41a048c3fff0e58d260c4d55a27737d8e53b0b32e52695607b7c63e32487",
+    source_map: [],
+  },
+];
+
+export interface ToolTurnOptions {
+  readonly behaviour?: string;
+  readonly parameters?: Record<string, unknown>;
+  readonly limits?: Partial<ToolRunRequest["limits"]>;
+  readonly modelUse?: ToolRunRequest["model_use"];
+  readonly permissionProfile?: string;
+  /** Changes the request after its digests are computed, as a tampered message would. */
+  readonly tamper?: (request: ToolRunRequest) => ToolRunRequest;
+}
+
+let toolTurnCounter = 0;
+
+/**
+ * A valid tool turn running the scripted fake tool, with true digests: the tool file's Git
+ * blob ID, each input's digest and the turn's input digest. One declared output,
+ * `expanded` (`text_units`), as the seed's `expand_abbreviations`.
+ */
+export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnStartMessage {
+  toolTurnCounter += 1;
+  const suffix = String(toolTurnCounter).padStart(12, "0");
+  const text = fakeToolSource();
+  const blobId = gitBlobIdOf(text, 40);
+  const request: ToolRunRequest = {
+    tool: { ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`, blob_id: blobId, name: "fake_tool", file_name: "fake_tool.mjs", text },
+    runtime: "node",
+    model_use: options.modelUse ?? "none",
+    parameters: { behaviour: options.behaviour ?? "expand", ...options.parameters },
+    inputs: { units: { kind: "text_units", value: fictionalUnits, digest: turnInputDigest(fictionalUnits) } },
+    outputs: { expanded: { kind: "text_units" } },
+    limits: { timeout_seconds: 30, memory_megabytes: 64, output_megabytes: 1, ...options.limits },
+    run_digest: `sha256:${"ab".repeat(32)}`,
+  };
+  const payload: ToolTurnStart = {
+    turn_id: `0192f0d0-8888-7000-8000-${suffix}`,
+    attempt: 1,
+    thread_id: "0192f0d0-3333-7000-8000-000000000003",
+    project_id: "0192f0d0-4444-7000-8000-000000000004",
+    request_entry_number: 12,
+    based_on_entry_number: 11,
+    step_key: "prepare_subject.expand",
+    route: { kind: "tool_runtime", runtime: "node" },
+    permission_profile: options.permissionProfile ?? "dmw_tools_only",
+    tool: options.tamper?.(request) ?? request,
+    input_digest: turnInputDigest(request),
+  };
+  return { protocol: "dmw-connector/1", message_id: newMessageId(), sent_at: new Date().toISOString(), in_reply_to: null, type: "turn.start", payload };
+}

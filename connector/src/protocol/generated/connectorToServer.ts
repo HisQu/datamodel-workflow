@@ -87,6 +87,9 @@ export type Code =
   | "csrf_token_invalid"
   | "last_project_administrator"
   | "first_administrator_setup_closed"
+  | "account_pending"
+  | "self_registration_closed"
+  | "email_link_invalid"
   | "content_version_conflict"
   | "change_set_merge_conflict"
   | "corpus_import_invalid"
@@ -98,6 +101,7 @@ export type Code =
   | "review_decision_stale"
   | "review_approvals_missing"
   | "review_acknowledgement_required"
+  | "merge_blocked_by_inconsistency"
   | "definition_invalid"
   | "connector_limit_reached"
   | "thread_log_conflict"
@@ -130,6 +134,12 @@ export type Code =
   | "provider_authentication_failed"
   | "provider_rate_limited"
   | "provider_request_failed"
+  | "tool_not_reviewed"
+  | "tool_runtime_unavailable"
+  | "tool_timed_out"
+  | "tool_failed"
+  | "tool_output_too_large"
+  | "item_tools_denied"
   | "no_active_turn"
   | "tool_not_allowed"
   | "tool_call_limit_exceeded"
@@ -315,6 +325,7 @@ export type SentAt7 = string;
  */
 export type InReplyTo7 = string | null;
 export type Type8 = "turn.finished";
+export type Payload = TurnFinished | ToolTurnFinished;
 export type TurnId5 = string;
 export type Attempt2 = number;
 export type TurnOutcome = "completed" | "failed" | "cancelled";
@@ -355,6 +366,46 @@ export type AgentCompactedContext = boolean;
 export type ProviderContact = "none" | "possible" | "confirmed";
 export type StartedAt = string;
 export type FinishedAt = string;
+export type TurnId6 = string;
+export type Attempt3 = number;
+export type ToolRuntimeKind = "node";
+/**
+ * For Node, `process.version` without the `v`: `24.3.0`.
+ */
+export type RuntimeVersion = string;
+/**
+ * The version of `dmw-tool-sdk.mjs` the run folder held.
+ */
+export type SdkVersion = string;
+/**
+ * Echoes the request's, so the server checks the memo key it recorded.
+ */
+export type RunDigest = string;
+/**
+ * The outputs came from the connector's memo; nothing ran.
+ */
+export type Memoized = boolean;
+export type ValueKind =
+  | "text"
+  | "choice"
+  | "annotations"
+  | "change_set"
+  | "text_units"
+  | "item"
+  | "item_refs"
+  | "term_cards"
+  | "check_report"
+  | "derived";
+/**
+ * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ */
+export type Digest = string;
+/**
+ * `none` for a tool that calls no model.
+ */
+export type ProviderContact1 = "none" | "possible" | "confirmed";
+export type StartedAt1 = string;
+export type FinishedAt1 = string;
 export type Protocol8 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -369,7 +420,7 @@ export type SentAt8 = string;
  */
 export type InReplyTo8 = string | null;
 export type Type9 = "turn.cancel.ack";
-export type TurnId6 = string;
+export type TurnId7 = string;
 export type CancelAcknowledgement = "cancelling" | "already_finished" | "unknown";
 export type Protocol9 = "dmw-connector/1";
 /**
@@ -657,7 +708,7 @@ export interface TurnFinishedMessage {
   sent_at: SentAt7;
   in_reply_to: InReplyTo7;
   type: Type8;
-  payload: TurnFinished;
+  payload: Payload;
 }
 export interface TurnFinished {
   turn_id: TurnId5;
@@ -728,6 +779,57 @@ export interface AgentRan {
   version: Version2;
   model_id: ModelId2;
 }
+/**
+ * The `turn.finished` payload of a tool turn. A failure names its problem:
+ * `tool_timed_out`, `tool_failed` (non-zero exit or an invalid result) or
+ * `tool_output_too_large`.
+ */
+export interface ToolTurnFinished {
+  turn_id: TurnId6;
+  attempt: Attempt3;
+  outcome: TurnOutcome;
+  tool_run: ToolRunReport;
+  provider_contact: ProviderContact1;
+  problem: Problem | null;
+  started_at: StartedAt1;
+  finished_at: FinishedAt1;
+}
+export interface ToolRunReport {
+  runtime: ToolRuntimeIdentity;
+  run_digest: RunDigest;
+  memoized: Memoized;
+  outputs: Outputs;
+  usage: TurnUsage1;
+}
+export interface ToolRuntimeIdentity {
+  runtime: ToolRuntimeKind;
+  runtime_version: RuntimeVersion;
+  sdk_version: SdkVersion;
+}
+/**
+ * Every declared output when `completed`; empty otherwise.
+ */
+export interface Outputs {
+  [k: string]: ToolValue | undefined;
+}
+/**
+ * One input or output value of a kind (processes.md P-2).
+ *
+ * This interface was referenced by `Outputs`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolValue {
+  kind: ValueKind;
+  value: JsonValue;
+  digest: Digest;
+}
+/**
+ * Model calls through the loopback endpoint; no records for `model_use = "none"`.
+ */
+export interface TurnUsage1 {
+  records: Records;
+  total: UsageTotals;
+}
 export interface TurnCancelAckMessage {
   protocol: Protocol8;
   message_id: MessageId8;
@@ -737,7 +839,7 @@ export interface TurnCancelAckMessage {
   payload: TurnCancelAck;
 }
 export interface TurnCancelAck {
-  turn_id: TurnId6;
+  turn_id: TurnId7;
   state: CancelAcknowledgement;
 }
 export interface AgentSessionClosedMessage {

@@ -1,0 +1,86 @@
+// /// dmw-tool
+// format = "dmw-tool/1"
+// item_id = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a"
+// name = "fake_tool"
+// description = "A scripted tool for the connector's tests; the parameter behaviour picks what it does."
+// runtime = "node"
+// model_use = "none"
+// ///
+// Copied into a run folder next to the SDK, so "./dmw-tool-sdk.mjs" resolves there.
+import fs from "node:fs";
+import path from "node:path";
+
+import { readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
+
+const request = readRequest();
+const { behaviour, outside_file: outsideFile } = request.parameters;
+const runFolder = process.env.DMW_RUN_FOLDER;
+
+function attempt(action) {
+  try {
+    action();
+    return "allowed";
+  } catch (error) {
+    return error.code ?? error.name;
+  }
+}
+
+switch (behaviour) {
+  case "expand":
+    writeResult({ expanded: request.inputs.units.map((unit) => ({ ...unit, text: unit.text.replaceAll("Kl.", "Kloster") })) });
+    break;
+  case "undeclared_output":
+    writeResult({ expanded: [], extra: true });
+    break;
+  case "echo":
+    writeResult({ echoed: request.inputs, tool: request.tool, workspace: request.workspace, environment: process.env, sdk_version: sdkVersion });
+    break;
+  case "probe_permissions": {
+    const { spawnSync } = await import("node:child_process");
+    const { Worker } = await import("node:worker_threads");
+    writeResult({
+      read_outside: attempt(() => fs.readFileSync(outsideFile, "utf8")),
+      write_outside_out: attempt(() => fs.writeFileSync(path.join(runFolder, "planted.txt"), "x")),
+      write_outside_file: attempt(() => fs.writeFileSync(`${outsideFile}.copy`, "x")),
+      child_process: attempt(() => spawnSync(process.execPath, ["--version"])),
+      worker: attempt(() => new Worker("0", { eval: true })),
+    });
+    break;
+  }
+  case "read_outside":
+    writeResult({ text: fs.readFileSync(outsideFile, "utf8") });
+    break;
+  case "sleep":
+    await new Promise((resolve) => setTimeout(resolve, 60_000));
+    break;
+  case "exhaust_heap": {
+    const kept = [];
+    for (;;) kept.push(new Array(100_000).fill(kept.length));
+  }
+  case "large_output":
+    fs.writeFileSync(path.join(runFolder, "out", "large.bin"), Buffer.alloc(2 * 1024 * 1024));
+    writeResult({ done: true });
+    break;
+  case "runaway_output": {
+    const chunk = Buffer.alloc(256 * 1024);
+    const file = fs.openSync(path.join(runFolder, "out", "runaway.bin"), "w");
+    for (;;) {
+      fs.writeSync(file, chunk);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  }
+  case "exit_code":
+    process.stderr.write("A fictional failure.\n");
+    process.exit(3);
+    break;
+  case "no_result":
+    break;
+  case "invalid_result":
+    fs.writeFileSync(path.join(runFolder, "out", "result.json"), "{not json", "utf8");
+    break;
+  case "wait_for_connector":
+    setInterval(() => undefined, 1000);
+    break;
+  default:
+    throw new Error(`Unknown behaviour ${behaviour}`);
+}

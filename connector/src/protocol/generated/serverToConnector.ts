@@ -106,6 +106,9 @@ export type Code =
   | "csrf_token_invalid"
   | "last_project_administrator"
   | "first_administrator_setup_closed"
+  | "account_pending"
+  | "self_registration_closed"
+  | "email_link_invalid"
   | "content_version_conflict"
   | "change_set_merge_conflict"
   | "corpus_import_invalid"
@@ -117,6 +120,7 @@ export type Code =
   | "review_decision_stale"
   | "review_approvals_missing"
   | "review_acknowledgement_required"
+  | "merge_blocked_by_inconsistency"
   | "definition_invalid"
   | "connector_limit_reached"
   | "thread_log_conflict"
@@ -149,6 +153,12 @@ export type Code =
   | "provider_authentication_failed"
   | "provider_rate_limited"
   | "provider_request_failed"
+  | "tool_not_reviewed"
+  | "tool_runtime_unavailable"
+  | "tool_timed_out"
+  | "tool_failed"
+  | "tool_output_too_large"
+  | "item_tools_denied"
   | "no_active_turn"
   | "tool_not_allowed"
   | "tool_call_limit_exceeded"
@@ -159,6 +169,10 @@ export type Code =
   | "export_interrupted"
   | "stored_data_invalid";
 export type RequestId = string;
+/**
+ * This interface was referenced by `Parameters`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
 export type JsonValue = unknown;
 export type Protocol3 = "dmw-connector/1";
 /**
@@ -236,6 +250,7 @@ export type SentAt7 = string;
  */
 export type InReplyTo7 = string | null;
 export type Type8 = "turn.start";
+export type Payload = TurnStart | ToolTurnStart;
 export type TurnId = string;
 export type Attempt = number;
 export type ThreadId = string;
@@ -282,6 +297,71 @@ export type MaximumToolRounds = number;
 export type Url = string;
 export type Token = string;
 export type ExpiresAt = string;
+export type TurnId1 = string;
+export type Attempt1 = number;
+export type ThreadId1 = string;
+export type ProjectId1 = string;
+export type RequestEntryNumber1 = number;
+export type BasedOnEntryNumber1 = number;
+/**
+ * A tool turn is always a Workflow step.
+ */
+export type StepKey1 = string;
+export type Kind2 = "tool_runtime";
+export type ToolRuntimeKind = "node";
+/**
+ * Its `item_tools` setting decides whether reviewed item tools run at all (P-5).
+ */
+export type PermissionProfile1 = string;
+export type Ref = string;
+/**
+ * The Git blob ID of `text`'s UTF-8 bytes; the connector checks it before running.
+ */
+export type BlobId = string;
+export type Name = string;
+/**
+ * The name the file gets in the run folder: `<tool name>.mjs`.
+ */
+export type FileName = string;
+export type Text1 = string;
+export type ToolModelUse = "none" | "embedding";
+export type ValueKind =
+  | "text"
+  | "choice"
+  | "annotations"
+  | "change_set"
+  | "text_units"
+  | "item"
+  | "item_refs"
+  | "term_cards"
+  | "check_report"
+  | "derived";
+/**
+ * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ */
+export type Digest = string;
+/**
+ * Wall time; the process tree is killed when it passes (`tool_timed_out`).
+ */
+export type TimeoutSeconds1 = number;
+/**
+ * The heap limit (`--max-old-space-size`).
+ */
+export type MemoryMegabytes = number;
+/**
+ * The most `out/` may hold (`tool_output_too_large`).
+ */
+export type OutputMegabytes = number;
+/**
+ * The server's part of the memo key (P-6), `tool_run_digest`: equal digests and
+ * equal runtime identities give equal recorded outputs. The connector adds its runtime
+ * identity to its memo key.
+ */
+export type RunDigest = string;
+/**
+ * `sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.
+ */
+export type InputDigest1 = string;
 export type Protocol8 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -296,7 +376,7 @@ export type SentAt8 = string;
  */
 export type InReplyTo8 = string | null;
 export type Type9 = "turn.cancel";
-export type TurnId1 = string;
+export type TurnId2 = string;
 export type TurnCancelReason = "participant" | "thread_closed" | "host_changed" | "timeout";
 export type Protocol9 = "dmw-connector/1";
 /**
@@ -312,7 +392,7 @@ export type SentAt9 = string;
  */
 export type InReplyTo9 = string | null;
 export type Type10 = "turn.finished.ack";
-export type TurnId2 = string;
+export type TurnId3 = string;
 /**
  * The number of the `turn_finished` entry.
  */
@@ -497,7 +577,7 @@ export interface TurnStartMessage {
   sent_at: SentAt7;
   in_reply_to: InReplyTo7;
   type: Type8;
-  payload: TurnStart;
+  payload: Payload;
 }
 export interface TurnStart {
   turn_id: TurnId;
@@ -563,6 +643,90 @@ export interface McpAccess {
   expires_at: ExpiresAt;
 }
 /**
+ * The `turn.start` payload of a tool turn.
+ */
+export interface ToolTurnStart {
+  turn_id: TurnId1;
+  attempt: Attempt1;
+  thread_id: ThreadId1;
+  project_id: ProjectId1;
+  request_entry_number: RequestEntryNumber1;
+  based_on_entry_number: BasedOnEntryNumber1;
+  step_key: StepKey1;
+  route: ToolRuntimeRoute;
+  permission_profile: PermissionProfile1;
+  tool: ToolRunRequest;
+  input_digest: InputDigest1;
+}
+/**
+ * Run an item tool in a runtime of the connector, not through an agent.
+ */
+export interface ToolRuntimeRoute {
+  kind: Kind2;
+  runtime: ToolRuntimeKind;
+}
+/**
+ * Everything the run folder's `request.json` is made from.
+ */
+export interface ToolRunRequest {
+  tool: ToolFile;
+  runtime: ToolRuntimeKind;
+  model_use: ToolModelUse;
+  parameters: Parameters;
+  inputs: Inputs;
+  outputs: Outputs;
+  limits: ToolRunLimits;
+  run_digest: RunDigest;
+}
+/**
+ * The pinned, reviewed tool version: its file, byte for byte.
+ */
+export interface ToolFile {
+  ref: Ref;
+  blob_id: BlobId;
+  name: Name;
+  file_name: FileName;
+  text: Text1;
+}
+/**
+ * Every declared parameter, defaults filled in.
+ */
+export interface Parameters {
+  [k: string]: JsonValue | undefined;
+}
+export interface Inputs {
+  [k: string]: ToolValue | undefined;
+}
+/**
+ * One input or output value of a kind (processes.md P-2).
+ *
+ * This interface was referenced by `Inputs`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolValue {
+  kind: ValueKind;
+  value: JsonValue;
+  digest: Digest;
+}
+/**
+ * The declared outputs; the result must hold exactly these.
+ */
+export interface Outputs {
+  [k: string]: ToolOutputDeclaration | undefined;
+}
+/**
+ * This interface was referenced by `Outputs`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolOutputDeclaration {
+  kind: ValueKind;
+}
+export interface ToolRunLimits {
+  timeout_seconds: TimeoutSeconds1;
+  memory_megabytes: MemoryMegabytes;
+  output_megabytes: OutputMegabytes;
+}
+/**
  * Reliable: re-sent until `turn.cancel.ack`.
  */
 export interface TurnCancelMessage {
@@ -574,7 +738,7 @@ export interface TurnCancelMessage {
   payload: TurnCancel;
 }
 export interface TurnCancel {
-  turn_id: TurnId1;
+  turn_id: TurnId2;
   reason: TurnCancelReason;
 }
 export interface TurnFinishedAckMessage {
@@ -586,7 +750,7 @@ export interface TurnFinishedAckMessage {
   payload: TurnFinishedAck;
 }
 export interface TurnFinishedAck {
-  turn_id: TurnId2;
+  turn_id: TurnId3;
   entry_number: EntryNumber;
 }
 /**

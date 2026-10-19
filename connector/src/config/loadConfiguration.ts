@@ -77,6 +77,9 @@ function crossReferenceProblems(configuration: ConnectorConfiguration): string[]
     if (profile.workspace !== "" && configuration.workspaces[profile.workspace] === undefined) {
       problems.push(`permission_profiles.${name}: no workspace named ${profile.workspace}`);
     }
+    if (profile.item_tools_workspace !== "none" && profile.workspace === "") {
+      problems.push(`permission_profiles.${name}: item_tools_workspace needs the profile to name a workspace`);
+    }
     for (const skillServer of profile.skill_servers) {
       if (configuration.skill_servers[skillServer] === undefined) {
         problems.push(`permission_profiles.${name}: no skill server named ${skillServer}`);

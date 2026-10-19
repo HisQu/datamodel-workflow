@@ -9,6 +9,8 @@ import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/pr
 import { checkOutbound } from "../../src/protocol/validation.js";
 import { CombinedSessionDirectory, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnExecution, TurnRoute } from "../../src/routes/turnRoute.js";
+import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
+import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
 
@@ -54,6 +56,7 @@ function setUp(journalFile = path.join(temporaryDirectory("runner"), "journal.js
     agentProcessCount: () => 0,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
+    tools: new ToolRunner({ dataDirectory: temporaryDirectory("runner-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
   });
   const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>
     sent.filter((message): message is Extract<ConnectorToServerMessage, { type: T }> => message.type === type);

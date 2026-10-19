@@ -1,21 +1,31 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { JournalTurnRecord } from "../journal/journalTypes.js";
+import type { AcceptedTurn, AgentJournalTurnRecord, JournalTurnRecord } from "../journal/journalTypes.js";
 import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
-import type {
-  AgentSessionClosedReason,
-  ConnectorToServerMessage,
-  RunningTurnState,
-  ServerMessageOfType,
-  TurnFinished,
-  TurnStart,
+import {
+  isToolTurnStart,
+  type AgentSessionClosedReason,
+  type ConnectorToServerMessage,
+  type RunningTurnState,
+  type ServerMessageOfType,
+  type ToolRuntimeIdentity,
+  type ToolTurnStart,
+  type TurnFinished,
+  type TurnFinishedPayload,
+  type TurnStart,
+  type TurnStartPayload,
 } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
 import type { SessionDirectory } from "../routes/sessionDirectory.js";
 import type { TurnRoute, TurnStopReason } from "../routes/turnRoute.js";
+import type { ToolRunner } from "../tools/toolRunner.js";
+import type { ToolRunOutcome } from "../tools/toolRunTypes.js";
 import { ProgressBatcher } from "./progressBatcher.js";
-import { admitTurn } from "./turnAdmission.js";
+import { admitToolTurn } from "./toolTurnAdmission.js";
+import { interruptedToolTurnResult, toolTurnFinished } from "./toolTurnResult.js";
+import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
+import { admitTurn, type TurnAdmission } from "./turnAdmission.js";
 import { TurnResultBuilder } from "./turnResultBuilder.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
@@ -27,6 +37,8 @@ export interface TurnRunnerDependencies {
   readonly configuration: ConnectorConfiguration;
   readonly journal: TurnJournal;
   readonly routes: { readonly agent: TurnRoute; readonly apiKey: TurnRoute };
+  /** Runs tool turns (processes.md P-6); tool turns arrive only with feature `tool_runs/1`. */
+  readonly tools: ToolRunner;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
   readonly agentProcessCount: () => number;
@@ -35,15 +47,16 @@ export interface TurnRunnerDependencies {
 }
 
 interface RunningTurn {
-  readonly turn: TurnStart;
+  readonly turn: TurnStartPayload;
   readonly stop: AbortController;
   state: RunningTurnState;
 }
 
 /**
  * The turn lifecycle on the connector (connector.md "States and lifecycle"): admission,
- * journaling before acceptance and before provider contact, execution through a route,
- * the result journaled until acknowledged. A turn ID is never started twice.
+ * journaling before acceptance and before provider contact, execution through a route or
+ * the tool runner, the result journaled until acknowledged. A turn ID is never started
+ * twice, whether it is an agent turn or a tool turn.
  */
 export class TurnRunner {
   private readonly running = new Map<string, RunningTurn>();
@@ -59,13 +72,7 @@ export class TurnRunner {
       outbound.send(buildConnectorMessage("turn.status", { turn_id: turn.turn_id, state: known.state }, message.message_id));
       return;
     }
-    const admission = admitTurn(turn, {
-      configuration: this.dependencies.configuration,
-      sessions: this.dependencies.sessions,
-      agentIsReady: this.dependencies.agentIsReady,
-      runningTurnCount: this.running.size,
-      agentProcessCount: this.dependencies.agentProcessCount(),
-    });
+    const admission = this.admit(turn);
     if (admission.kind === "reject") {
       this.dependencies.logger.log("info", "turn_rejected", { turn_id: turn.turn_id, code: admission.code });
       outbound.send(
@@ -82,17 +89,9 @@ export class TurnRunner {
       );
       return;
     }
-    journal.recordAccepted({
-      turnId: turn.turn_id,
-      attempt: turn.attempt,
-      threadId: turn.thread_id,
-      sessionKey: turn.agent_session.key,
-      sessionMode: turn.agent_session.mode,
-      routeName: turn.route.kind === "agent" ? turn.route.agent_id : turn.route.route_id,
-      startMessageId: message.message_id,
-    });
+    journal.recordAccepted(this.acceptedTurnOf(turn, message.message_id));
     outbound.send(buildConnectorMessage("turn.accepted", { turn_id: turn.turn_id, attempt: turn.attempt }, message.message_id));
-    const execution = this.execute(turn, message.message_id);
+    const execution = isToolTurnStart(turn) ? this.executeToolTurn(turn, message.message_id) : this.execute(turn, message.message_id);
     this.finished.add(execution);
     void execution.finally(() => this.finished.delete(execution));
   }
@@ -152,6 +151,77 @@ export class TurnRunner {
     await Promise.all([...this.finished]);
   }
 
+  private admit(turn: TurnStartPayload): TurnAdmission {
+    const { configuration, tools } = this.dependencies;
+    if (isToolTurnStart(turn)) {
+      return admitToolTurn(turn, {
+        configuration,
+        runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
+        runningTurnCount: this.running.size,
+        runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
+      });
+    }
+    return admitTurn(turn, {
+      configuration,
+      sessions: this.dependencies.sessions,
+      agentIsReady: this.dependencies.agentIsReady,
+      runningTurnCount: this.running.size,
+      agentProcessCount: this.dependencies.agentProcessCount(),
+    });
+  }
+
+  private acceptedTurnOf(turn: TurnStartPayload, startMessageId: string): AcceptedTurn {
+    const common = { turnId: turn.turn_id, attempt: turn.attempt, threadId: turn.thread_id, startMessageId };
+    if (isToolTurnStart(turn)) {
+      return { ...common, turnKind: "tool", routeName: turn.route.runtime, runDigest: turn.tool.run_digest, runtime: this.runtimeIdentityOf(turn) };
+    }
+    return {
+      ...common,
+      turnKind: "agent",
+      routeName: turn.route.kind === "agent" ? turn.route.agent_id : turn.route.route_id,
+      sessionKey: turn.agent_session.key,
+      sessionMode: turn.agent_session.mode,
+    };
+  }
+
+  /** Admission already checked that this PC offers the runtime. */
+  private runtimeIdentityOf(turn: ToolTurnStart): ToolRuntimeIdentity {
+    const runtime = this.dependencies.tools.identityOf(turn.tool.runtime);
+    if (runtime === undefined) throw new Error("A tool turn was admitted for a runtime this PC does not offer.");
+    return runtime;
+  }
+
+  /**
+   * A tool turn (processes.md P-6): journaled `running` before its process starts, run by
+   * the tool runner under the tool's own limits (its wall time included), then reported.
+   * A tool that calls no model contacts no provider, so provider contact stays `none`.
+   */
+  private async executeToolTurn(turn: ToolTurnStart, startMessageId: string): Promise<void> {
+    const { journal, tools, configuration, logger } = this.dependencies;
+    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
+    this.running.set(turn.turn_id, running);
+    const startedAt = new Date();
+    logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, runtime: turn.route.runtime });
+    let outcome: ToolRunOutcome | null = null;
+    try {
+      journal.markRunning(turn.turn_id);
+      if (running.state === "accepted") running.state = "running";
+      outcome = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal);
+    } catch (error) {
+      logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
+    }
+    this.deliver(toolTurnFinished({ turn, outcome, runtime: this.runtimeIdentityOf(turn), startMessageId, startedAt }));
+  }
+
+  /** Journals a finished turn's result until it is acknowledged, then sends it. */
+  private deliver(finished: TurnFinishedPayload): void {
+    const { journal, logger, outbound } = this.dependencies;
+    journal.recordResult(finished.turn_id, finished);
+    this.running.delete(finished.turn_id);
+    logger.log("info", "turn_finished", { turn_id: finished.turn_id, outcome: finished.outcome, provider_contact: finished.provider_contact });
+    outbound.send(buildConnectorMessage("turn.finished", finished));
+  }
+
   private async execute(turn: TurnStart, startMessageId: string): Promise<void> {
     const { journal, configuration, logger } = this.dependencies;
     const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
@@ -201,21 +271,21 @@ export class TurnRunner {
     if (!result.isConcluded) {
       result.conclude({ outcome: "failed", problem: createProblem("internal_error", "The route ended without a result.", startMessageId) });
     }
-    const finished = result.build();
-    journal.recordResult(turn.turn_id, finished);
-    this.running.delete(turn.turn_id);
-    logger.log("info", "turn_finished", { turn_id: turn.turn_id, outcome: finished.outcome, provider_contact: finished.provider_contact });
-    this.dependencies.outbound.send(buildConnectorMessage("turn.finished", finished));
+    this.deliver(result.build());
   }
 }
 
+/** The result of a turn that was accepted but not finished when the connector stopped (CN-12). */
+export function interruptedTurnResult(record: JournalTurnRecord, now: Date = new Date()): TurnFinishedPayload {
+  return record.turn_kind === "tool" ? interruptedToolTurnResult(record, now) : interruptedAgentTurnResult(record, now);
+}
+
 /**
- * The result of a turn that was accepted but not finished when the connector stopped
- * (CN-12): its agent process died with the connector. A turn journaled as `accepted`
- * never reached a provider; any later state may have (Q-53 proposes reporting `none`
- * for the first, as done here).
+ * An agent turn's process died with the connector. A turn journaled as `accepted` never
+ * reached a provider; any later state may have (Q-53 proposes reporting `none` for the
+ * first, as done here).
  */
-export function interruptedTurnResult(record: JournalTurnRecord, now: Date = new Date()): TurnFinished {
+function interruptedAgentTurnResult(record: AgentJournalTurnRecord, now: Date): TurnFinished {
   const finishedAt = now.toISOString();
   return {
     turn_id: record.turn_id,

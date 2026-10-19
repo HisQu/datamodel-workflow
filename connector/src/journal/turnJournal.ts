@@ -1,9 +1,11 @@
 import { readJsonFile, writeJsonFileAtomically } from "../storage/atomicJsonFile.js";
-import type { ProviderContact, TurnFinished } from "../protocol/messages.js";
+import type { ProviderContact, TurnFinishedPayload } from "../protocol/messages.js";
 import {
   journalTurnStateMachine,
   type AcceptedTurn,
+  readJournalRecord,
   type JournalDocument,
+  type JournalTurnChanges,
   type JournalTurnRecord,
   type JournalTurnState,
 } from "./journalTypes.js";
@@ -25,9 +27,9 @@ const millisecondsPerDay = 86_400_000;
 
 /**
  * The connector's durable record of accepted turns and undelivered results (connector.md
- * CN-12, threads.md T-11). Every change is written to disk, atomically, before the method
- * returns; so a turn is journaled before `turn.accepted` is sent and marked `running`
- * before any provider is contacted.
+ * CN-12, threads.md T-11), agent and tool turns alike. Every change is written to disk,
+ * atomically, before the method returns; so a turn is journaled before `turn.accepted` is
+ * sent and marked `running` before any provider is contacted or any tool process starts.
  */
 export class TurnJournal {
   private readonly records = new Map<string, JournalTurnRecord>();
@@ -40,7 +42,7 @@ export class TurnJournal {
   static open(filePath: string, now: () => Date = () => new Date()): TurnJournal {
     const journal = new TurnJournal(filePath, now);
     const document = readJsonFile(filePath) as JournalDocument | undefined;
-    for (const record of document?.turns ?? []) journal.records.set(record.turn_id, record);
+    for (const stored of document?.turns ?? []) journal.records.set(stored.turn_id, readJournalRecord(stored));
     return journal;
   }
 
@@ -52,12 +54,10 @@ export class TurnJournal {
   recordAccepted(turn: AcceptedTurn): JournalTurnRecord {
     if (this.records.has(turn.turnId)) throw new TurnAlreadyJournaledError(turn.turnId);
     const at = this.timestamp();
-    const record: JournalTurnRecord = {
+    const common = {
       turn_id: turn.turnId,
       attempt: turn.attempt,
       thread_id: turn.threadId,
-      session_key: turn.sessionKey,
-      session_mode: turn.sessionMode,
       route_name: turn.routeName,
       start_message_id: turn.startMessageId,
       state: "accepted",
@@ -65,10 +65,25 @@ export class TurnJournal {
       updated_at: at,
       provider_contact: "none",
       result: null,
-    };
+    } as const;
+    const record: JournalTurnRecord =
+      turn.turnKind === "agent"
+        ? { ...common, turn_kind: "agent", session_key: turn.sessionKey, session_mode: turn.sessionMode }
+        : { ...common, turn_kind: "tool", run_digest: turn.runDigest, runtime: turn.runtime };
     this.records.set(turn.turnId, record);
     this.persist();
     return record;
+  }
+
+  /**
+   * Call immediately before the turn's work leaves the connector: the first prompt or
+   * request to a provider, or the start of a tool process. From here on a restart reports
+   * the turn interrupted instead of never started.
+   */
+  markRunning(turnId: string): void {
+    const record = this.require(turnId);
+    if (record.state !== "accepted") return;
+    this.replace(record, { state: journalTurnStateMachine.assertTransition("accepted", "running") });
   }
 
   /** Call immediately before the first prompt or request goes to a provider. */
@@ -89,7 +104,7 @@ export class TurnJournal {
     this.replace(record, { state: journalTurnStateMachine.assertTransition(record.state, "cancelling") });
   }
 
-  recordResult(turnId: string, result: TurnFinished): void {
+  recordResult(turnId: string, result: TurnFinishedPayload): void {
     const record = this.require(turnId);
     this.replace(record, {
       state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
@@ -105,7 +120,7 @@ export class TurnJournal {
     this.replace(record, { state: journalTurnStateMachine.assertTransition(record.state, "delivered"), result: null });
   }
 
-  pendingResults(): TurnFinished[] {
+  pendingResults(): TurnFinishedPayload[] {
     return [...this.records.values()].flatMap((record) =>
       record.state === "finishing" && record.result !== null ? [record.result] : [],
     );
@@ -122,7 +137,7 @@ export class TurnJournal {
    * `interruptedResult` (`turn_interrupted`); its agent process died with the connector.
    * Returns the turns recovered.
    */
-  recoverInterruptedTurns(interruptedResult: (record: JournalTurnRecord) => TurnFinished): JournalTurnRecord[] {
+  recoverInterruptedTurns(interruptedResult: (record: JournalTurnRecord) => TurnFinishedPayload): JournalTurnRecord[] {
     const interrupted = this.unfinishedTurns();
     for (const record of interrupted) {
       const result = interruptedResult(record);
@@ -162,7 +177,7 @@ export class TurnJournal {
     return record;
   }
 
-  private replace(record: JournalTurnRecord, changes: Partial<JournalTurnRecord>): void {
+  private replace(record: JournalTurnRecord, changes: JournalTurnChanges): void {
     this.records.set(record.turn_id, { ...record, ...changes, updated_at: this.timestamp() });
     this.persist();
   }

@@ -5,6 +5,7 @@ import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
 import {
   protocolMajorVersion,
+  toolRunsFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -166,7 +167,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [],
+            features: [toolRunsFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

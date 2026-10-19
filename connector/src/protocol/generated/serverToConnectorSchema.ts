@@ -607,7 +607,7 @@ export const serverToConnectorSchema: object = {
         },
         "features": {
           "items": {
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "pattern": "^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$",
             "type": "string"
           },
           "title": "Features",
@@ -1045,6 +1045,9 @@ export const serverToConnectorSchema: object = {
             "csrf_token_invalid",
             "last_project_administrator",
             "first_administrator_setup_closed",
+            "account_pending",
+            "self_registration_closed",
+            "email_link_invalid",
             "content_version_conflict",
             "change_set_merge_conflict",
             "corpus_import_invalid",
@@ -1056,6 +1059,7 @@ export const serverToConnectorSchema: object = {
             "review_decision_stale",
             "review_approvals_missing",
             "review_acknowledgement_required",
+            "merge_blocked_by_inconsistency",
             "definition_invalid",
             "connector_limit_reached",
             "thread_log_conflict",
@@ -1088,6 +1092,12 @@ export const serverToConnectorSchema: object = {
             "provider_authentication_failed",
             "provider_rate_limited",
             "provider_request_failed",
+            "tool_not_reviewed",
+            "tool_runtime_unavailable",
+            "tool_timed_out",
+            "tool_failed",
+            "tool_output_too_large",
+            "item_tools_denied",
             "no_active_turn",
             "tool_not_allowed",
             "tool_call_limit_exceeded",
@@ -1137,6 +1147,283 @@ export const serverToConnectorSchema: object = {
         "problem"
       ],
       "title": "ProblemPayload",
+      "type": "object"
+    },
+    "ToolFile": {
+      "description": "The pinned, reviewed tool version: its file, byte for byte.",
+      "properties": {
+        "ref": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Ref",
+          "type": "string"
+        },
+        "blob_id": {
+          "description": "The Git blob ID of `text`'s UTF-8 bytes; the connector checks it before running.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Blob Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "file_name": {
+          "description": "The name the file gets in the run folder: `<tool name>.mjs`.",
+          "pattern": "^[a-z][a-z0-9_]{0,62}\\.mjs$",
+          "title": "File Name",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "blob_id",
+        "name",
+        "file_name",
+        "text"
+      ],
+      "title": "ToolFile",
+      "type": "object"
+    },
+    "ToolModelUse": {
+      "enum": [
+        "none",
+        "embedding"
+      ],
+      "title": "ToolModelUse",
+      "type": "string"
+    },
+    "ToolOutputDeclaration": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ValueKind"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ToolOutputDeclaration",
+      "type": "object"
+    },
+    "ToolRunLimits": {
+      "properties": {
+        "timeout_seconds": {
+          "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "memory_megabytes": {
+          "description": "The heap limit (`--max-old-space-size`).",
+          "minimum": 16,
+          "title": "Memory Megabytes",
+          "type": "integer"
+        },
+        "output_megabytes": {
+          "description": "The most `out/` may hold (`tool_output_too_large`).",
+          "minimum": 1,
+          "title": "Output Megabytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout_seconds",
+        "memory_megabytes",
+        "output_megabytes"
+      ],
+      "title": "ToolRunLimits",
+      "type": "object"
+    },
+    "ToolRunRequest": {
+      "description": "Everything the run folder's `request.json` is made from.",
+      "properties": {
+        "tool": {
+          "$ref": "#/$defs/ToolFile"
+        },
+        "runtime": {
+          "$ref": "#/$defs/ToolRuntimeKind"
+        },
+        "model_use": {
+          "$ref": "#/$defs/ToolModelUse"
+        },
+        "parameters": {
+          "description": "Every declared parameter, defaults filled in.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "inputs": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolValue"
+            }
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "outputs": {
+          "description": "The declared outputs; the result must hold exactly these.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolOutputDeclaration"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "limits": {
+          "$ref": "#/$defs/ToolRunLimits"
+        },
+        "run_digest": {
+          "description": "The server's part of the memo key (P-6), `tool_run_digest`: equal digests and\nequal runtime identities give equal recorded outputs. The connector adds its runtime\nidentity to its memo key.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "runtime",
+        "model_use",
+        "parameters",
+        "inputs",
+        "outputs",
+        "limits",
+        "run_digest"
+      ],
+      "title": "ToolRunRequest",
+      "type": "object"
+    },
+    "ToolRuntimeKind": {
+      "enum": [
+        "node"
+      ],
+      "title": "ToolRuntimeKind",
+      "type": "string"
+    },
+    "ToolRuntimeRoute": {
+      "description": "Run an item tool in a runtime of the connector, not through an agent.",
+      "properties": {
+        "kind": {
+          "const": "tool_runtime",
+          "title": "Kind",
+          "type": "string"
+        },
+        "runtime": {
+          "$ref": "#/$defs/ToolRuntimeKind"
+        }
+      },
+      "required": [
+        "kind",
+        "runtime"
+      ],
+      "title": "ToolRuntimeRoute",
+      "type": "object"
+    },
+    "ToolTurnStart": {
+      "description": "The `turn.start` payload of a tool turn.",
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "thread_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "project_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "request_entry_number": {
+          "minimum": 1,
+          "title": "Request Entry Number",
+          "type": "integer"
+        },
+        "based_on_entry_number": {
+          "minimum": 1,
+          "title": "Based On Entry Number",
+          "type": "integer"
+        },
+        "step_key": {
+          "description": "A tool turn is always a Workflow step.",
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "route": {
+          "$ref": "#/$defs/ToolRuntimeRoute"
+        },
+        "permission_profile": {
+          "description": "Its `item_tools` setting decides whether reviewed item tools run at all (P-5).",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Permission Profile",
+          "type": "string"
+        },
+        "tool": {
+          "$ref": "#/$defs/ToolRunRequest"
+        },
+        "input_digest": {
+          "description": "`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt",
+        "thread_id",
+        "project_id",
+        "request_entry_number",
+        "based_on_entry_number",
+        "step_key",
+        "route",
+        "permission_profile",
+        "tool",
+        "input_digest"
+      ],
+      "title": "ToolTurnStart",
+      "type": "object"
+    },
+    "ToolValue": {
+      "description": "One input or output value of a kind (processes.md P-2).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ValueKind"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "digest": {
+          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "digest"
+      ],
+      "title": "ToolValue",
       "type": "object"
     },
     "TurnCancel": {
@@ -1367,7 +1654,7 @@ export const serverToConnectorSchema: object = {
         "step_key": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
               "type": "string"
             },
             {
@@ -1489,7 +1776,15 @@ export const serverToConnectorSchema: object = {
           "type": "string"
         },
         "payload": {
-          "$ref": "#/$defs/TurnStart"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TurnStart"
+            },
+            {
+              "$ref": "#/$defs/ToolTurnStart"
+            }
+          ],
+          "title": "Payload"
         }
       },
       "required": [
@@ -1537,6 +1832,22 @@ export const serverToConnectorSchema: object = {
       ],
       "title": "TurnTools",
       "type": "object"
+    },
+    "ValueKind": {
+      "enum": [
+        "text",
+        "choice",
+        "annotations",
+        "change_set",
+        "text_units",
+        "item",
+        "item_refs",
+        "term_cards",
+        "check_report",
+        "derived"
+      ],
+      "title": "ValueKind",
+      "type": "string"
     }
   },
   "oneOf": [

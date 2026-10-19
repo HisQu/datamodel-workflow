@@ -2,8 +2,10 @@ import type { PermissionProfileConfiguration } from "./generated/connectorConfig
 
 /**
  * The default permission profile (connector.md CN-8, the Q-24 proposal): DMW's tools only,
- * a fresh empty folder per session, every local permission denied. It exists even when
- * connector.toml names no profile; the user may redefine it.
+ * a fresh empty folder per session, every local permission denied. Reviewed item tools
+ * run, each in its own empty run folder, without access to the user's folders (Q-81:
+ * folder access is the PC owner's opt-in). It exists even when connector.toml names no
+ * profile; the user may redefine it.
  */
 export const defaultPermissionProfileName = "dmw_tools_only";
 
@@ -14,4 +16,6 @@ export const defaultPermissionProfile: PermissionProfileConfiguration = {
   execute: "deny",
   fetch: "deny",
   skill_servers: [],
+  item_tools: "allow",
+  item_tools_workspace: "none",
 };

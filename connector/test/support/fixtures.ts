@@ -8,8 +8,17 @@ import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
 
+/** A `turn.start` of an agent turn. */
+export type AgentTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: TurnStart };
+
 export const fakeAgentScript = fileURLToPath(new URL("../fakes/fakeAcpAgent.mjs", import.meta.url));
 export const protocolExamplesDirectory = fileURLToPath(new URL("../../../schema/connector-protocol/examples", import.meta.url));
+export const fakeToolScript = fileURLToPath(new URL("../fakes/fakeTool.mjs", import.meta.url));
+
+/** The scripted fake tool's file, as a reviewed tool version's source would arrive. */
+export function fakeToolSource(): string {
+  return fs.readFileSync(fakeToolScript, "utf8");
+}
 
 const createdDirectories: string[] = [];
 
@@ -56,7 +65,7 @@ const fictionalInput: InputBlock[] = [
 let turnCounter = 0;
 
 /** A valid `turn.start` with fictional values and a correct input digest. */
-export function turnStartMessage(overrides: Partial<TurnStart> = {}): ServerMessageOfType<"turn.start"> {
+export function turnStartMessage(overrides: Partial<TurnStart> = {}): AgentTurnStartMessage {
   turnCounter += 1;
   const suffix = String(turnCounter).padStart(12, "0");
   const input = overrides.input ?? fictionalInput;

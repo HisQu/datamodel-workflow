@@ -1,0 +1,170 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { silentLogger } from "../../src/logging/logger.js";
+import { spawnProcessTree, waitForExit } from "../../src/process/processTree.js";
+import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
+import { prepareRunFolder, runFoldersDirectory } from "../../src/tools/runFolder.js";
+import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
+import { buildToolRequest } from "../../src/tools/toolIoFormat.js";
+import { ToolRunner } from "../../src/tools/toolRunner.js";
+import type { JsonValue, ToolRunOutcome, ToolRunSpecification, ToolWorkspaceGrant } from "../../src/tools/toolRunTypes.js";
+import { fakeToolSource, temporaryDirectory } from "../support/fixtures.js";
+
+let runCounter = 0;
+const fakeToolReference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@0123456789abcdef0123456789abcdef01234567";
+
+function specification(
+  behaviour: string,
+  overrides: Partial<ToolRunSpecification["limits"]> = {},
+  parameters: Record<string, JsonValue> = {},
+  workspace: ToolWorkspaceGrant | null = null,
+): ToolRunSpecification {
+  runCounter += 1;
+  return {
+    runId: `0192f0d0-7777-7000-8000-${String(runCounter).padStart(12, "0")}`,
+    runtime: "node",
+    tool: { name: "fake_tool", reference: fakeToolReference, fileName: "fake_tool.mjs", source: fakeToolSource() },
+    parameters: { behaviour, ...parameters },
+    inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, ...overrides },
+    workspace,
+  };
+}
+
+function setUp() {
+  const dataDirectory = temporaryDirectory("tools");
+  const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger, outputCheckMilliseconds: 50 });
+  const run = (spec: ToolRunSpecification, stopSignal = new AbortController().signal): Promise<ToolRunOutcome> => runner.run(spec, stopSignal);
+  return { dataDirectory, runner, run };
+}
+
+function outputsOf(outcome: ToolRunOutcome): Readonly<Record<string, JsonValue>> {
+  if (outcome.kind !== "completed") throw new Error(`Expected a completed run, got ${JSON.stringify(outcome)}.`);
+  return outcome.outputs;
+}
+
+/** A folder of the user's with one fictional note, outside every run folder. */
+function userFolder(): { folder: string; note: string } {
+  const folder = temporaryDirectory("user-folder");
+  const note = path.join(folder, "notes.txt");
+  fs.writeFileSync(note, "A fictional private note.", "utf8");
+  return { folder, note };
+}
+
+describe("the tool runner with the Node runtime", () => {
+  const fictionalKeyVariable = "DMW_TEST_FICTIONAL_API_KEY";
+  afterEach(() => { Reflect.deleteProperty(process.env, fictionalKeyVariable); });
+
+  it("runs a tool on its inputs and returns its outputs; the run folder is gone afterwards", async () => {
+    const test = setUp();
+    const spec = specification("echo");
+    const outputs = outputsOf(await test.run(spec));
+    expect(outputs["echoed"]).toEqual(spec.inputs);
+    expect(outputs["tool"]).toEqual({ name: "fake_tool", ref: spec.tool.reference });
+    expect(outputs["workspace"]).toBeNull();
+    expect(outputs["sdk_version"]).toBe(nodeToolSdkVersion);
+    expect(fs.readdirSync(runFoldersDirectory(test.dataDirectory))).toEqual([]);
+    expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node, sdk_version: nodeToolSdkVersion });
+  });
+
+  it("gives the tool an empty environment: no key, token or path of the connector's", async () => {
+    process.env[fictionalKeyVariable] = "sk-fictional-0000";
+    const test = setUp();
+    const environment = outputsOf(await test.run(specification("echo")))["environment"] as Record<string, string>;
+    const withValues = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
+    const expected = process.platform === "win32" ? [runFolderVariable, "SYSTEMROOT"] : [runFolderVariable];
+    expect(withValues.sort()).toEqual(expected.sort());
+  });
+
+  it("denies reads outside the run folder, writes outside out/, child processes and workers", async () => {
+    const test = setUp();
+    const { note } = userFolder();
+    const outputs = outputsOf(await test.run(specification("probe_permissions", {}, { outside_file: note })));
+    expect(outputs).toEqual({
+      read_outside: "ERR_ACCESS_DENIED",
+      write_outside_out: "ERR_ACCESS_DENIED",
+      write_outside_file: "ERR_ACCESS_DENIED",
+      child_process: "ERR_ACCESS_DENIED",
+      worker: "ERR_ACCESS_DENIED",
+    });
+  });
+
+  it("lets a tool read an opted-in workspace, and write to it only with read_write", async () => {
+    const test = setUp();
+    const { folder, note } = userFolder();
+    const readOnly = outputsOf(await test.run(specification("probe_permissions", {}, { outside_file: note }, { path: folder, access: "read" })));
+    expect(readOnly).toMatchObject({ read_outside: "allowed", write_outside_file: "ERR_ACCESS_DENIED", child_process: "ERR_ACCESS_DENIED" });
+    const readWrite = outputsOf(await test.run(specification("probe_permissions", {}, { outside_file: note }, { path: folder, access: "read_write" })));
+    expect(readWrite).toMatchObject({ read_outside: "allowed", write_outside_file: "allowed", write_outside_out: "ERR_ACCESS_DENIED" });
+  });
+
+  it("reports an uncaught denied read as a failed run, access_denied", async () => {
+    const test = setUp();
+    const { note } = userFolder();
+    expect(await test.run(specification("read_outside", {}, { outside_file: note }))).toMatchObject({ kind: "failed", reason: "access_denied" });
+  });
+
+  it("kills a tool that runs past its timeout", async () => {
+    const test = setUp();
+    const started = Date.now();
+    expect(await test.run(specification("sleep", { timeoutMilliseconds: 500 }))).toEqual({ kind: "timed_out" });
+    expect(Date.now() - started).toBeLessThan(8000);
+  });
+
+  it("reports a tool that exhausts its memory", async () => {
+    const test = setUp();
+    expect(await test.run(specification("exhaust_heap", { memoryMegabytes: 32 }))).toMatchObject({ kind: "failed", reason: "memory_exhausted" });
+  });
+
+  it("refuses output over the limits: the out/ folder, after the run and while it runs, and the inline result", async () => {
+    const test = setUp();
+    const folderTooLarge = { kind: "output_too_large", limit: "output_folder", maximumBytes: 1024 * 1024 };
+    expect(await test.run(specification("large_output"))).toEqual(folderTooLarge);
+    expect(await test.run(specification("runaway_output"))).toEqual(folderTooLarge);
+    expect(await test.run(specification("echo", { maximumResultBytes: 100 }))).toEqual({ kind: "output_too_large", limit: "result_file", maximumBytes: 100 });
+  });
+
+  it("reports a non-zero exit, a missing result and an invalid result as failures", async () => {
+    const test = setUp();
+    expect(await test.run(specification("exit_code"))).toEqual({ kind: "failed", reason: "exited_with_error", exitCode: 3 });
+    expect(await test.run(specification("no_result"))).toEqual({ kind: "failed", reason: "result_missing", exitCode: 0 });
+    expect(await test.run(specification("invalid_result"))).toEqual({ kind: "failed", reason: "result_invalid", exitCode: 0 });
+  });
+
+  it("refuses a runtime this PC does not offer, and a file name that does not fit the runtime", async () => {
+    const test = setUp();
+    const runner = new ToolRunner({ dataDirectory: test.dataDirectory, runtimes: [], stderrLogBytes: 0, logger: silentLogger });
+    expect(await runner.run(specification("echo"), new AbortController().signal)).toEqual({ kind: "failed", reason: "runtime_unavailable", exitCode: null });
+    const spec = specification("echo");
+    await expect(test.run({ ...spec, tool: { ...spec.tool, fileName: "dmw-tool-sdk.mjs" } })).rejects.toThrow(/tool's name/);
+  });
+
+  it("stops a tool when the caller's stop signal fires", async () => {
+    const test = setUp();
+    const stop = new AbortController();
+    const outcome = test.run(specification("sleep"), stop.signal);
+    setTimeout(() => { stop.abort("cancel"); }, 300);
+    expect(await outcome).toEqual({ kind: "stopped" });
+  });
+
+  it("ends the tool when the connector's end of stdin closes", async () => {
+    const dataDirectory = temporaryDirectory("tools");
+    const runtime = new NodeToolRuntime();
+    const spec = specification("wait_for_connector");
+    const folder = prepareRunFolder(dataDirectory, spec.runId, buildToolRequest(spec), {
+      toolFileName: spec.tool.fileName,
+      toolFileSuffix: runtime.toolFileSuffix,
+      toolSource: spec.tool.source,
+      supportFiles: runtime.supportFiles,
+    });
+    const child = spawnProcessTree(runtime.launch(folder, spec.limits, { readPaths: [folder.path], writePaths: [folder.outputDirectory] }));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(child.exitCode).toBeNull();
+    child.stdin.end();
+    await waitForExit(child);
+    expect(child.exitCode).toBe(70);
+  });
+});

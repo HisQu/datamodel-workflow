@@ -18,6 +18,13 @@ export type ProtocolEnvelopeVersion = ToServer.ConnectorToServerMessage["protoco
 export const protocolEnvelopeVersion: ProtocolEnvelopeVersion = "dmw-connector/1";
 export const protocolMajorVersion = 1;
 export const webSocketSubprotocol = "dmw-connector.v1";
+/** The features this connector lists in `auth.response` (connector-protocol.md "Versioning and features"). */
+export const toolRunsFeature = "tool_runs/1";
+
+/** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
+export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {
+  return "tool" in payload;
+}
 
 // Server to connector.
 export type AuthChallenge = ToConnector.AuthChallenge;
@@ -30,6 +37,11 @@ export type McpAccess = ToConnector.McpAccess;
 export type AgentRoute = ToConnector.AgentRoute;
 export type ApiKeyRoute = ToConnector.ApiKeyRoute;
 export type AgentSessionMode = ToConnector.AgentSessionMode;
+/** An agent turn's or a tool turn's `turn.start` payload (feature `tool_runs/1`). */
+export type TurnStartPayload = ServerMessageOfType<"turn.start">["payload"];
+export type ToolTurnStart = ToConnector.ToolTurnStart;
+export type ToolRunRequest = ToConnector.ToolRunRequest;
+export type ToolRuntimeKind = ToConnector.ToolRuntimeKind;
 
 // Connector to server.
 export type CapabilityReport = ToServer.CapabilityReport;
@@ -38,6 +50,14 @@ export type ApiRouteReport = ToServer.ApiRouteReport;
 export type ProfileReport = ToServer.ProfileReport;
 export type OfferedModel = ToServer.OfferedModel;
 export type TurnFinished = ToServer.TurnFinished;
+/** An agent turn's or a tool turn's `turn.finished` payload (feature `tool_runs/1`). */
+export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;
+export type ToolTurnFinished = ToServer.ToolTurnFinished;
+export type ToolRunReport = ToServer.ToolRunReport;
+export type ToolRuntimeIdentity = ToServer.ToolRuntimeIdentity;
+export type ToolValue = ToServer.ToolValue;
+export type ToolValueKind = ToServer.ValueKind;
+export type ToolRunUsage = ToolRunReport["usage"];
 export type ProgressEvent = ToServer.Events[number];
 export type LocalToolCall = ToServer.LocalToolCall;
 export type UsageRecord = ToServer.UsageRecord;

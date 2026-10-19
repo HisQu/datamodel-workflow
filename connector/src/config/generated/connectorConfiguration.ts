@@ -107,6 +107,14 @@ export interface PermissionProfileConfiguration {
   execute: Access;
   fetch: Access;
   skill_servers: Name[];
+  /**
+   * Whether reviewed item tools of DMW projects run on this PC, each in its own empty run folder (processes.md P-5, Q-81).
+   */
+  item_tools: "allow" | "deny";
+  /**
+   * Opt-in (Q-81): item tools may also use this profile's workspace. none: tools see only their run folder and work from their inputs.
+   */
+  item_tools_workspace: "none" | "read" | "read_write";
 }
 /**
  * Exactly one of command and url (checked by the loader).
@@ -160,6 +168,14 @@ export interface LimitsConfiguration {
    * Reconnect back-off never waits longer than this (CN-12).
    */
   reconnect_maximum_delay_milliseconds: number;
+  /**
+   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   */
+  maximum_concurrent_tool_runs: number;
+  /**
+   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
+   */
+  maximum_tool_stderr_log_bytes: number;
 }
 export interface LoggingConfiguration {
   maximum_file_bytes: number;
@@ -207,6 +223,14 @@ export interface LimitsConfiguration1 {
    * Reconnect back-off never waits longer than this (CN-12).
    */
   reconnect_maximum_delay_milliseconds: number;
+  /**
+   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   */
+  maximum_concurrent_tool_runs: number;
+  /**
+   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
+   */
+  maximum_tool_stderr_log_bytes: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

@@ -22,6 +22,9 @@ import { createOpenAiCompatibleClient } from "../routes/api/chatCompletionsClien
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
+import { NodeToolRuntime } from "../tools/node/nodeToolRuntime.js";
+import { removeLeftoverRunFolders } from "../tools/runFolder.js";
+import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "./connectorVersion.js";
@@ -57,6 +60,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
     journal.pruneDelivered(configuration.limits.journal_retention_days);
     removeLeftoverSessionFolders(input.dataDirectory);
+    removeLeftoverRunFolders(input.dataDirectory);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
@@ -98,6 +102,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       agentProcessCount: () => acpSessions.processCount,
       outbound: hub,
       logger: logger.child({ component: "turns" }),
+      tools: new ToolRunner({
+        dataDirectory: input.dataDirectory,
+        runtimes: [new NodeToolRuntime()],
+        stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
+        logger: logger.child({ component: "tools" }),
+      }),
       routes: {
         agent: new AcpTurnRoute({
           configuration,

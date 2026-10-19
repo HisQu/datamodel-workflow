@@ -13,6 +13,7 @@ const startMessageId = "0192f0d0-0000-7000-8000-000000000011";
 
 function acceptedTurn(turnId: string) {
   return {
+    turnKind: "agent" as const,
     turnId,
     attempt: 1,
     threadId: "0192f0d0-3333-7000-8000-000000000003",

@@ -21,6 +21,11 @@ export type ConnectorProblemCode = Extract<
   | "provider_rate_limited"
   | "provider_request_failed"
   | "context_limit_exceeded"
+  | "item_tools_denied"
+  | "tool_runtime_unavailable"
+  | "tool_timed_out"
+  | "tool_failed"
+  | "tool_output_too_large"
 >;
 
 interface ProblemCodeSpecification {
@@ -52,6 +57,11 @@ const problemCodeSpecifications: Readonly<Record<ConnectorProblemCode, ProblemCo
   provider_rate_limited: { status: 429, title: "Provider rate limited" },
   provider_request_failed: { status: 502, title: "Provider request failed" },
   context_limit_exceeded: { status: 422, title: "Context limit exceeded" },
+  item_tools_denied: { status: 403, title: "Item tools denied" },
+  tool_runtime_unavailable: { status: 422, title: "Tool runtime unavailable" },
+  tool_timed_out: { status: 504, title: "Tool timed out" },
+  tool_failed: { status: 502, title: "Tool failed" },
+  tool_output_too_large: { status: 422, title: "Tool output too large" },
 };
 
 export type ProblemDetails = Readonly<Record<string, string | number | boolean | null | readonly string[]>>;

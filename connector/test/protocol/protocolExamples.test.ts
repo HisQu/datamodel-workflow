@@ -7,9 +7,12 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
+import { isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
-import { protocolExamplesDirectory, turnStartMessage } from "../support/fixtures.js";
+import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
+import { admitToolTurn } from "../../src/turns/toolTurnAdmission.js";
+import { protocolExamplesDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
 
 const inboundTypes = messageTypesOf(serverToConnectorSchema);
 const outboundTypes = messageTypesOf(connectorToServerSchema);
@@ -38,6 +41,19 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
   it("turn.start carries the digest the connector computes (RFC 8785 form)", () => {
     const example = readExample("turn.start") as { payload: { input: unknown; input_digest: string } };
     expect(turnInputDigest(example.payload.input)).toBe(example.payload.input_digest);
+  });
+
+  it("the tool turn examples (feature tool_runs/1) validate, and their digests and blob ID are the ones the connector computes", () => {
+    const start = readExample("turn.start.tool") as ServerMessageOfType<"turn.start">;
+    expect(checkInbound(start)).toEqual([]);
+    expect(checkOutbound(readExample("turn.finished.tool"))).toEqual([]);
+    if (!isToolTurnStart(start.payload)) throw new Error("The example is not a tool turn.");
+    const request = start.payload.tool;
+    expect(turnInputDigest(request)).toBe(start.payload.input_digest);
+    expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);
+    for (const input of Object.values(request.inputs)) expect(turnInputDigest(input?.value)).toBe(input?.digest);
+    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), runtimeAvailable: () => true, runningTurnCount: 0, runningToolRunCount: 0 });
+    expect(admission).toEqual({ kind: "accept" });
   });
 });
 

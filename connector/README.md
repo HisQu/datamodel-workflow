@@ -18,6 +18,11 @@ dmw-connector agents login <agent>                  the agent's own login, with 
 dmw-connector forget [--server <url>]               delete this PC's key for a server
 ```
 
+`<server-url>` is the origin the web app shows in its pairing command, the one origin of
+app and API (Q-35): `http://127.0.0.1:5173` in development, `http://127.0.0.1:8080` with
+Docker, the `https` host on a server. The connector adds the API's fixed path itself
+(`/api/connectors/device-authorizations`, `/api/connectors/live`); it signs the origin only.
+
 `--config <file>` reads another `connector.toml`. `DMW_CONNECTOR_DATA_DIRECTORY` moves the
 data folder (journal, logs, dedicated agent profiles), for example to try things out.
 
@@ -28,7 +33,8 @@ or `$XDG_CONFIG_HOME/dmw/connector/`, checked against
 [schema/connector-config.schema.json](schema/connector-config.schema.json), which also holds
 every default. Nothing in it is secret: keys are named, never written. Without a file, the
 connector runs with defaults and the built-in profile `dmw_tools_only` (DMW's tools only, an
-empty folder per session, every local permission denied).
+empty folder per session, every local permission denied; reviewed item tools run, each in
+its own empty run folder).
 
 An agent's `command` (an adapter you installed, instead of a pinned `adapter`) starts in an
 empty working folder: a new folder per session, or a probe folder when the connector checks
@@ -51,10 +57,53 @@ is found as usual.
 | `routes/api/` | OpenAI-compatible client and tool loop |
 | `mcp/` | MCP client for the API-key route; the stdio bridge for agents |
 | `secrets/`, `identity/`, `pairing/` | OS keychain, device key and challenge signing, device authorization |
+| `tools/` | tool runs: the runtime-independent runner (run folder, `dmw-tool-io/1`, empty environment, limits, process-tree kill) and one folder per runtime (`node/`) |
 | `capabilities/` | agent probes (`initialize` only) and the capability report |
 | `workspaces/`, `process/`, `logging/`, `storage/`, `stateMachine/`, `validation/`, `runtime/` | supporting concerns |
 
-Every external library sits behind one file in its folder (NFR-12).
+Every external library sits behind one file in its folder (NFR-12). `tool-sdk/<runtime>/` holds
+each runtime's SDK; it is not compiled, the connector copies it into each run folder as it is.
+
+## Tool runs
+
+A tool turn (feature `tool_runs/1`, [processes.md P-5, P-6](../docs/components/processes.md#p-6--the-tool-run))
+runs one reviewed tool version on the inputs the server froze. The connector checks the
+turn's digest, the tool file's Git blob ID and every input's digest, then the profile's
+`item_tools`. It journals the turn like an agent turn (accepted at most once; `running`
+before the process starts; `turn_interrupted` after a restart, never run again) and runs the
+tool in a new folder under the data folder's `tool-runs/`: `request.json`, the tool file
+and the runtime's SDK, with an empty `out/`. The tool writes `out/result.json`; the folder
+is deleted afterwards.
+
+| Limit | From | Failure |
+|---|---|---|
+| wall time | the tool's `timeout_seconds` | process tree killed, `tool_timed_out` |
+| memory | `memory_megabytes` (`--max-old-space-size` for Node) | `tool_failed`, reason `memory_exhausted` |
+| `out/` size | `output_megabytes`, measured while it runs | process killed, `tool_output_too_large` |
+| `result.json` size | one frame (`limits.maximum_frame_bytes`), since outputs travel inline | `tool_output_too_large` |
+| files | read: the run folder; write: `out/` | `tool_failed`, reason `access_denied` |
+
+The environment is empty except `DMW_RUN_FOLDER` (on Windows also `SYSTEMROOT`, which Node
+needs to start; the other variables libuv would copy are set blank). No key or token reaches
+a tool. Tools that call a model are refused until the loopback endpoint exists (W2-1).
+
+Permission profile settings (Q-81):
+
+```toml
+[permission_profiles.notes-tools]
+workspace = "rg-notes"
+item_tools = "allow"                 # default: reviewed tools run, each in its own run folder
+item_tools_workspace = "read"        # opt-in, default "none"; or "read_write"
+```
+
+With `item_tools_workspace` the tool may also read (or write) the profile's workspace, and
+`request.json` names it as `workspace: {path, access}`. Without it `workspace` is `null` and
+a tool works from its inputs alone: that is the fallback every tool must support.
+
+A new runtime (Python next) implements `ToolRuntime` in `src/tools/<runtime>/`: how its
+process starts and is confined, its SDK, its identity and how it reports running out of
+memory or a denied file. The run folder, the request and result files, the limits, the
+kill, the journal and the turn messages stay as they are.
 
 ## Dependencies
 
@@ -83,10 +132,17 @@ npm run config:types       regenerate src/config/generated from the configuratio
 ```
 
 Tests never contact a provider and use fictional values only: a scripted ACP agent
-(`test/fakes/fakeAcpAgent.mjs`), a fake OpenAI-compatible server and a fake hub.
+(`test/fakes/fakeAcpAgent.mjs`), a scripted tool (`test/fakes/fakeTool.mjs`), a fake
+OpenAI-compatible server and a fake hub.
 
 ## Honest limits
 
 Permission answers and an empty folder narrow what an agent does; they are not an
 operating-system sandbox (CN-8, Q-46). The connector keeps keys only in the OS keychain
 and stops without one (Q-48).
+
+A tool process is not an operating-system sandbox either (ADR-0015). Node's permission model
+confines files, child processes and workers, but not sockets; curator review is that
+boundary. On Windows a tool process dies with the connector (libuv puts children in a job
+object); elsewhere the SDK ends the tool when the connector's end of its stdin closes, which
+a tool busy in a tight loop does not notice until it yields.
