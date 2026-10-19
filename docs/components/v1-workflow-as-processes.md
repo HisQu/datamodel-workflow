@@ -1,0 +1,171 @@
+# The v1 development workflow as DMW processes
+
+Status: proposed, 2026-10-20 · The MVP acceptance target and the seed data that proves it
+
+Johannes ([2026-10-20](../sources/johannes-intent-2026-10-20.md#verbatim)): modelling the
+whole v1 development workflow plus the SHACL and consistency layers is the minimum
+acceptance criterion; talking with the agent about it and changing it as data is the
+acceptance criterion. The v1 workflow ships as the working example, condensed "to the core
+of whats useful, throwing out old weight where we can omit it"
+([verbatim](../sources/johannes-intent-2026-10-20.md#on-the-v1-workflow-as-the-shipped-example-same-morning-verbatim)).
+
+This document lists every v1 step with a verdict, maps the kept ones to DMW process
+definitions ([processes.md](processes.md)), names the seeded Workflows, and asks Johannes
+the calls that are his (Q-80).
+
+## Legend
+
+- **Verdict:** **keep** (same purpose, DMW form), **condense** (merged into another step
+  or into something DMW already has), **drop** (not in the MVP example; reason given).
+- **Kind:** `agent`, `human`, `tool` (item tool on the host's connector), `built-in`
+  (server tool), or `—` (not a step).
+- **Item kinds:** existing ones as they are; **bold** = new in processes.md;
+  *italic* = being built by the module D work (annotation sets, Q-43).
+
+## Inventory
+
+### A · Source preparation
+
+| # | v1 step (evidence) | Verdict | Why (one line) | DMW kind | In → out | Tools, skills | Item kinds |
+|---|---|---|---|---|---|---|---|
+| A1 | Convert and parse RG volumes (`legacy/corpus/RG_data`, `legacy/corpus/RG-parser`) | condense | Parsing is corpus-specific; DMW imports pre-split JSON with a segmentation configuration (M1, Q-31). | — | files → corpus version | import | corpus |
+| A2 | Build the abbreviation table (`legacy/deps/Embedding/src/embedding/resolve_abbreviations.py`, `abk_finden`) | condense | The built table is what matters; seed it from v1's `eindeutigeAbk.json`, add a builder from tabular sources later. | tool (later) | source lists → table | `build_abbreviation_table` (later) | **artifact** `dmw-abbreviation-table/1` |
+| A3 | Expand abbreviations before embedding (same file, `resolve_text_with_abbreviations`) | keep | Johannes's example of a tool step; the corpus stays unchanged, the expansion is derived text with a map back. | tool | `text_units` + table → `text_units` | `expand_abbreviations` | derived data |
+
+### B · Reference artifacts from the ontology
+
+| # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
+|---|---|---|---|---|---|---|---|
+| B1 | WebProtégé export and IRI rewriting (`legacy/deps/Ontology-Development-guidelines/src/rg_ontology_processor/uuid_to_label.py`) | drop | DMW edits and versions modules itself; existing modules import once as Turtle. | — | | | ontology_module |
+| B2 | Curate the annotation label list (`…/files/raw/annotation_label_classes.md`) | keep | The human choice of labels is the core input of annotation. | human (edit, change set) | → label list | | label_list |
+| B3 | Mark label classes in an ontology copy (`mark_annotation_labels.py`) | drop | The label list item already links its ontology terms; no ontology copy. | — | | | |
+| B4 | Generate the annotation guideline from TBox and label list (`generate_annotation_guidelines.py`) | keep | Johannes's "documented, redoable process, without any prompt"; the guideline stays in step with the ontology. | tool, then human | label list (`item`) + `term_cards` → guideline (`item`), proposed | `render_annotation_guideline` | **artifact** (Markdown, `derived_from` = content and label list versions) |
+| B5 | Check guideline triggers against the corpus (`check_rg_local.py`, `check_rg_string.py`) | condense | A useful consistency check of guideline against corpus; one local tool over a corpus scope, report as a value. | tool | label list, `term_cards`, corpus `text_units` → report (`item_refs` of misses) | `check_trigger_coverage` | |
+| B6 | Retrieval test pairs and embedding evaluation (`…/Kontrollen/Retrieval_TestPairs-*.xlsx`, `xlsx_to_yaml.py`, `legacy/deps/Embedding/src/embedding/embed_eval.py`) | drop | Evaluating retrieval quality belongs with Johannes's retrieval research. | — | | | |
+
+### C · Annotation (v1 NER)
+
+| # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
+|---|---|---|---|---|---|---|---|
+| C1 | Load the regest, and examples by closest guideline version (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) | condense | Selectors read exact bound versions; semantic-version distance matching is replaced by examples bound to the ontology version (Q-43). | — (selectors) | | | |
+| C2 | Few-shot retrieval with FAISS (`…/NER/src/ner/scripts/example_retrieval.py`) | keep | Johannes: a tool call we control; whole-document vectors by default, sub-entry mean as an option. | sub-workflow of tools | subject, eligible examples → `item_refs` | `expand_abbreviations`, `embed_units`, `vector_query` | derived data |
+| C3 | Condense the guideline to labels seen in the text (`prompt_creation.py`, `filter_and_simplify_guidelines`) | condense | Exists as the `matching_subject` selector option; detail on demand through a skill. | — (selector), skill | | `guideline-lookup` | **skill** |
+| C4 | Build the prompt and annotate (`prompt_creation.py`, `ner_pipeline.py`) | keep | The core annotation step (W-8). | agent | subject, label list, guideline, examples → annotations | `submit_annotations`, `guideline-lookup` | prompt, step |
+| C5 | Validate, then retry with corrections (`llm_and_validation.py`) | condense | `submit_annotations` validates during the turn, so the agent corrects in the same paid turn; no retry loop. | — | | | |
+| C6 | INCEpTION round trip (`json_to_inception.py`, `unpack_curated.py`, `inception_to_json.py`) | drop | DMW's annotation span editor is the review step; XMI can return as an export format (FR-MODEL-7). | — | | | |
+| C7 | Store annotations with their version; curated ones become examples (`write_to_mongodb`, readme "Update examples") | keep | Reviewed, versioned annotation sets are both the result and the eligible example pool (Q-43). | human (`review_output`), then accept | annotations → accepted set | | *annotation set* |
+
+### D · Modelling (v1 OPA and the refactor's recipes)
+
+| # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
+|---|---|---|---|---|---|---|---|
+| D1 | Ontology context through haiu and LightRAG (`legacy/pipelines/OPA/src/opa/rag/`, `legacy/pipelines/haiu`) | drop for MVP, revisit later | Johannes: too big for now; replaced by the iterative ontology-lookup skill. | — | | `ontology-lookup` replaces it | **skill** |
+| D2 | Full ontology in context with a token budget (`create_prompt.py`, `_fit_context_to_budget`) | condense | Exists as the `ontology_terms` selector with `fit_to_budget@1` (W-9), for small ontologies. | — (selector) | | | |
+| D3 | Historian directives, regest data and annotations as context (`create_prompt.py` sections) | keep | The expert's message, the subject and the reviewed annotations are what modelling works from. | — (inputs) | | | |
+| D4 | Modelling examples in Turtle (`_format_modeling_examples`) | keep | Few-shot examples steer naming and granularity; selected by tags or the few-shot sub-workflow. | — (selector `few_shot_examples@1`) | | | few_shot_example |
+| D5 | Draft competency questions (refactor `steps/kinds/cq.py`, `cq_shacl_recipe.yaml`; V1-D23) | keep | Intent as questions is DMW's top-down side (FR-MODEL-3). | agent | message, ontology → change set of questions | `ontology-lookup`, `propose_change_set` | competency_question |
+| D6 | Decide among questions or plans (refactor `decide.py`) | condense | A human `choice` or `review_output` step. | human | | | |
+| D7 | Plan the model change (OPA stage 1 designer; refactor `plan.py`; STRICT and SUGGEST modes) | condense | One optional plan step before proposing; the two modes become two prompt versions. | agent (`on_request`) | annotations, message → plan (`text`) | `ontology-lookup` | prompt, step |
+| D8 | Write TBox, ABox and shapes (OPA stage 2 coder; refactor `tbox.py`, `abox.py`, `shacl.py`, `model.py`) | condense | One proposing step writes modules (patches), shapes, questions and the regest's ABox as an example into one change set, reviewed together (FR-VERSION-4). | agent | annotations, plan, feedback → change set | `ontology-lookup`, `propose_change_set`, `run_checks` | ontology_module, shapes, competency_question, few_shot_example |
+| D9 | Regenerate with feedback (`regenerate_ontology_pipeline`) | condense | The feedback slot (W-8) or a message in the same session; a rerun is a new turn. | — | | | |
+| D10 | Candidate matching against the existing ontology (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_merge_review.py`, ontology-merging package) | condense | The equivalence check runs before proposing; the add/merge/reject dialog becomes the change-set review. | sub-workflow of tools | proposed term cards, ontology terms → candidate equivalents | `vector_query`, `lexical_match`, `merge_rankings` | |
+| D11 | Adapt the ABox after a merge (`transform_abox`, `docs/ontology_merging.md`) | drop | The agent writes the ABox against final terms; review sends back what does not fit. | — | | | |
+| D12 | Verify ABox against TBox and shapes (refactor `verify_abox.py`) | keep | The SHACL and consistency layer; examples join the check as data (R-6). | built-in | change set head → `check_report` | `builtin:run_checks@1` | |
+| D13 | AI review of a result (refactor `ai_review.py`) | condense | Optional assessing step, run on request. | agent (`on_request`) | change set → assessment (`text`) | `ontology-lookup` | |
+| D14 | Human review and acceptance (refactor `review.py`, `accept.py`, `edit.py`; v1 merge review dialogs) | keep | DMW review with the conflict check; logical inconsistency blocks a merge (Q-40). | human (review page) | change set → merged version | | |
+| D15 | Publish to GitHub with a version bump and tag (`github_io.py`, merge-publish) | drop | A merge is the new version; mirroring is after the MVP (FR-VERSION-8). | — | | | |
+
+### E · Scale, models and self-reference
+
+| # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
+|---|---|---|---|---|---|---|---|
+| E1 | Batch end-to-end runner (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/e2e_batch_runner.py`) | drop | The same Workflow over many documents is the orchestrator after the MVP (FR-WF-5, FR-DATA-2). | — | | | |
+| E2 | Mass extraction and mapping (refactor `extract.py`, `map.py`, `extraction_recipe.yaml`) | drop | Designed in as agent and tool steps; the MVP's extracted data is accepted annotation sets (module D). | — | | | |
+| E3 | Model catalogue and capabilities (GTA, `model_catalog.py`, NER `model_capabilities.py`) | condense | Discovered facts with sources, no tables in code ([capabilities.md](capabilities.md)). | — | | | **capability_overrides** |
+| E4 | Prompt sets as versioned YAML (refactor `generation/prompt_sets/*.yaml`, V1-D14) | condense | Prompts, steps and Workflows are items already (W-1). | — | | | prompt, step, workflow |
+| E5 | (new) Improve the process itself | keep | The acceptance criterion: talk about the process and change it as data. | agent | message, process items → change set of process items | `dmw-authoring`, `read_process_item`, `validate_definition`, `propose_change_set` | **tool**, **skill**, prompt, step, workflow |
+
+**Count:** 36 rows: 12 keep, 15 condense, 9 drop (D1 is dropped for the MVP and revisited
+later).
+
+## The seeded processes
+
+Every name below is a seed item in the demo project. Keys follow W-7.
+
+| Workflow | Role | Steps (key: kind) |
+|---|---|---|
+| `build_annotation_guideline` | input process, own Thread | `render`: tool `render_annotation_guideline` (proposes the guideline artifact); curator review on the review page |
+| `prepare_subject` | sub-workflow, exports `expanded` (in the minimal slice) | `expand`: tool `expand_abbreviations` on the subject; the agent gets the expanded reading next to the original text |
+| `select_few_shot_examples` | sub-workflow, exports `examples` (wave 2; until then examples by tags) | `expand_subject`, `expand_candidates`: tool `expand_abbreviations`; `embed_subject`, `embed_candidates`: tool `embed_units`; `query`: tool `vector_query` |
+| `match_equivalent_terms` | sub-workflow, exports `candidates` | `embed_terms`, `embed_proposed`: tool `embed_units`; `vector`: `vector_query`; `lexical`: `lexical_match`; `merge`: `merge_rankings` |
+| `annotate_and_model` | main pipeline | inputs: `prepare_subject` and `examples` (sub-workflows), guideline (artifact selector). Main: `annotate`: agent; `review_annotations`: human; `plan`: agent, `on_request`; `propose`: agent with skill `ontology-lookup`; `check`: built-in `run_checks`; `assess`: agent, `on_request` |
+| `draft_competency_questions` | main pipeline | `draft`: agent; `decide`: human; `check`: built-in `run_checks` |
+| `check_trigger_coverage` | input process, own Thread | `coverage`: tool `check_trigger_coverage` |
+| `improve_this_process` | main pipeline | `propose`: agent with skill `dmw-authoring`, output change set of process kinds; curator review |
+
+```mermaid
+flowchart LR
+  subgraph inputs[inputs: collapsed by default, expandable]
+    GL[guideline artifact<br/>from build_annotation_guideline]
+    subgraph FS[select_few_shot_examples]
+      X1[expand subject] --> E1[embed subject]
+      X2[expand candidates] --> E2[embed candidates]
+      E1 & E2 --> Q[vector_query]
+    end
+  end
+  A[annotate · agent] --> R[review annotations · human] --> P[propose model change · agent<br/>skill: ontology-lookup] --> C[run checks · built-in<br/>SHACL, consistency, CQs] --> H[curator review]
+  GL -.-> A
+  Q -.->|examples| A
+  PL[plan · agent, on request] -.-> P
+```
+
+### Seed items
+
+| Kind | Items |
+|---|---|
+| tool | `expand_abbreviations`, `embed_units`, `vector_query`, `lexical_match`, `merge_rankings`, `render_annotation_guideline`, `check_trigger_coverage` |
+| skill | `ontology-lookup` (processes.md P-11), `guideline-lookup` (reads the guideline artifact by label; bundles it as a reference), `dmw-authoring` (formats of processes.md as references) |
+| artifact | the abbreviation table; the annotation guideline (made by the Workflow, not seeded) |
+| prompt, step | one per agent and human step above; the tool steps |
+| label list, ontology, shapes, questions, examples | the demo project's data (Q-80 (c), (l)) |
+| capability_overrides | empty item, so the team sees where overrides go |
+
+## Acceptance
+
+The criterion is met when, in the browser, on the demo project:
+
+1. The Workflow view of `annotate_and_model` shows the main pipeline and expands the
+   few-shot inputs and the guideline's producing Workflow.
+2. `build_annotation_guideline` runs with no prompt and proposes the guideline; a curator
+   merges it.
+3. `annotate_and_model` runs on one document: tool steps on the connector, the agent with
+   the guideline and examples, a human review, a proposal made with the ontology-lookup
+   skill, and the built-in checks showing SHACL and consistency results.
+4. In the same Thread, the user asks the agent to change a step of this process; the agent
+   reads the items, proposes a change set, a curator merges it, and a fork runs the new
+   Workflow version.
+
+The step-by-step script and the minimal slice are in
+[processes-build-plan.md](processes-build-plan.md#acceptance-script).
+
+## Questions for Johannes
+
+Q-80 in [open-questions.md](../open-questions.md#q-80--condensing-the-v1-workflow-for-the-mvp-example);
+answer each with yes or no.
+
+| | Question | Row |
+|---|---|---|
+| a | Seed the abbreviation table from v1's built `eindeutigeAbk.json` (a carry-over row)? | A2 |
+| b | Drop the WebProtégé export and IRI rewriting, and import existing modules once as Turtle? | B1 |
+| c | Seed the label list from v1's `annotation_label_classes.md` (a carry-over row)? | B2 |
+| d | Keep the trigger-coverage check in the MVP example? | B5 |
+| e | Drop retrieval evaluation (test pairs, `embed_eval`) until your retrieval research? | B6 |
+| f | Use a local Ollama embedding model for the demo (no key, no cost)? | C2 |
+| g | Drop the INCEpTION round trip, with DMW's span editor as the review? | C6 |
+| h | One optional plan step before proposing, with STRICT and SUGGEST as two prompt versions? | D7 |
+| i | Put the regest's ABox into the change set as a few-shot example (not as extracted data) for the MVP? | D8 |
+| j | Run the equivalence check before proposing, in place of v1's merge-review matching? | D10 |
+| k | Keep the AI review step, as optional? | D13 |
+| l | Run the demo on a small sample of real RG regests (public historical data) instead of fictional ones? | seed |
+
+Until answered, the build follows the verdicts above and uses fictional data (AGENTS.md).

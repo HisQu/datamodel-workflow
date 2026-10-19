@@ -822,7 +822,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** ACP reports no model capabilities. DMW knows them from what the connector observes or from its manifest, otherwise they are `unknown` ([connector spec CN-4](components/connector.md#cn-4--capability-discovery-and-reporting)). The Q-25 proposal shows unknown as unknown, not as suitable.
 - **Options:** (a) never selectable for a step that needs the unknown capability; (b) selectable by the host with an explicit override, recorded in the turn; (c) selectable without notice.
 - **Proposal:** (b): hosts often know their model, and the override stays visible in the Thread and in provenance. Until decided, the build does (a).
-- **Status:** superseded 2026-10-20: model capabilities are not hardcoded; they are discovered from providers and grow with them, building on GTA. Redesign pending. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** superseded 2026-10-20: model capabilities are not hardcoded; they are discovered from providers and grow with them, building on GTA. Redesign proposed in [capabilities.md](components/capabilities.md) and [ADR-0017](adr/0017-capabilities-as-discovered-facts.md). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-45](carry-over/v1-decisions-for-open-questions.md#q-45)
 
 ### Q-46 · Default isolation of agents on the PC
@@ -1019,6 +1019,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a selector `few_shot_examples@1` (by tags or pinned items, rendering input and output, with a reduction ladder for compaction); (b) examples only through a tool the agent calls; (c) both.
 - **Input:** v1 retrieved examples by similarity (Embedding repositories); a deterministic selector keeps turns reproducible (NFR-4), similarity search could become a later selector version.
 - **Proposal:** (a), with the format confirmed by Johannes first.
+- **Input (2026-10-20):** Johannes wants v1's similarity selection back as a tool call DMW controls. Proposed answer (c), joined by recorded references: a sub-workflow of tool steps selects examples by similarity and records the exact `item_refs`; the selector `few_shot_examples@1` renders them, or tagged or pinned examples ([vector-search.md V-7](components/vector-search.md#v-7--few-shot-example-selection-q-69)).
 - **Status:** decided 2026-10-20 by v1 evidence: a fixed selector in v1's example format, plus a similarity-search tool whose results are recorded. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-69](carry-over/v1-decisions-for-open-questions.md#q-69)
 
@@ -1101,4 +1102,39 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the M6 end-to-end run pushed a dataset version through the Graph Store Protocol to a local pyoxigraph stand-in and wrote the QLever file hand-off, because neither QLever nor NRESE was installed. QLever's documentation describes `PUT ?graph=` with an access token and `PERSIST_UPDATES`; NRESE serves `/dataset/data` ([ADR-0014](adr/0014-exchange-through-graph-store-and-files.md)).
 - **Open:** which QLever and NRESE instances the team uses for the acceptance run of FR-DATA-4, and whether ResearchSpace reads from QLever with named graphs as exported or needs them merged into the default graph.
 - **Proposal:** run the same end-to-end script against a local NRESE (Docker) and a QLever with `PERSIST_UPDATES` as part of Q-27's acceptance scenarios.
+- **Status:** open
+
+### Q-80 · Condensing the v1 workflow for the MVP example
+
+- **Context:** the v1 development workflow ships as the MVP's working example, condensed to what is useful (Johannes, 2026-10-20). [v1-workflow-as-processes.md](components/v1-workflow-as-processes.md) marks each of 36 v1 steps keep, condense or drop. These calls are Johannes's; each is a yes or no.
+- **Questions:** (a) seed the abbreviation table from v1's built `eindeutigeAbk.json` (a carry-over row)? (b) drop the WebProtégé export and IRI rewriting and import existing modules once as Turtle? (c) seed the label list from v1's `annotation_label_classes.md` (a carry-over row)? (d) keep the trigger-coverage check in the MVP example? (e) drop retrieval evaluation (test pairs, `embed_eval`) until the retrieval research? (f) use a local Ollama embedding model for the demo? (g) drop the INCEpTION round trip, with DMW's span editor as the review? (h) one optional plan step before proposing, with STRICT and SUGGEST as two prompt versions? (i) put the regest's ABox into the change set as a few-shot example rather than extracted data? (j) run the equivalence check before proposing, in place of v1's merge-review matching? (k) keep the AI review step as optional? (l) run the demo on a small sample of real RG regests instead of fictional ones?
+- **Proposal:** yes to all but (l); fictional data until (l) is answered (AGENTS.md).
+- **Status:** open
+
+### Q-81 · Reviewed tools on users' PCs by default
+
+- **Context:** item tools run on the host's connector in their own empty folder, with no access to the user's files by declaration and no keys ([processes.md P-5, P-6](components/processes.md#p-5--only-reviewed-tool-versions-run), [ADR-0015](adr/0015-tools-run-on-the-hosts-connector.md)). Q-46 decided that agents get DMW tools only until the PC owner allows more.
+- **Options:** (a) `item_tools = "allow"` in the shipped default profile, because only curator-reviewed code runs and it sees only its run folder; (b) `deny` by default; the PC owner turns it on once; (c) ask once at pairing.
+- **Proposal:** (c), with (a) preselected.
+- **Status:** open
+
+### Q-82 · Testing tools before review
+
+- **Context:** a tool proposed by a tool-building Thread cannot run until a curator merges it ([processes.md P-5](components/processes.md#p-5--only-reviewed-tool-versions-run)). Curators would like to see it work first.
+- **Options:** (a) merge-then-run only (MVP); (b) a curator's approval of the exact change-set head allows trial runs and runs the tool's declared tests as a check; (c) a WASM runtime that runs unreviewed tools with no file or network access, for trial runs and tests.
+- **Proposal:** (a) now, (c) after the MVP, (b) on top of (c).
+- **Status:** open
+
+### Q-83 · A shared store for derived data
+
+- **Context:** embedding indexes and expanded texts stay on the PC that made them; another host rebuilds them on a cache miss, which can cost embedding calls ([ADR-0018](adr/0018-curated-artifacts-and-local-derived-data.md)).
+- **Options:** (a) PC only (MVP); (b) the connector uploads derived data by digest to a server store, bounded by a quota, and other connectors download it; (c) a team-chosen object store.
+- **Proposal:** (a) for the MVP; (b) when two hosts work on the same corpus-scale index.
+- **Status:** open
+
+### Q-84 · Corpus-wide similarity search
+
+- **Context:** the MVP index is an exact cosine search bounded by `maximum_index_units` (50,000), enough for examples and ontology terms ([vector-search.md V-5](components/vector-search.md#v-5--indexes-are-derived-data-on-the-hosts-pc)). RG has about 160,000 regests; a corpus may hold a million.
+- **Options:** (a) an approximate index library on the PC (usearch, sqlite-vec) behind the SDK's `VectorIndex` port; (b) QLever or NRESE text and vector features, if they offer them; (c) only scoped searches.
+- **Proposal:** (a) when a Workflow needs corpus-wide search; until then (c).
 - **Status:** open

@@ -520,6 +520,9 @@ reconnect.
 
 Q-42 (who may write and host; whose rights the agent uses), Q-43 (where accepted
 annotations live), Q-47 (redaction), Q-49 (one subject per Thread), Q-50 (cost limits).
+Proposed 2026-10-20: tool turns, Workflow flattening and `seen_through_entry`
+([processes.md](processes.md)); capability facts instead of the manifest
+([capabilities.md](capabilities.md)).
 
 ## Carry-over
 

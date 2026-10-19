@@ -241,7 +241,8 @@ the endpoint with the MCP TypeScript SDK client, as the connector does.
 ## Open points
 
 Q-42 (whose rights the agent uses), Q-44 (DMW skills, possibly as MCP prompts or
-resources later), Q-50 (cost limits).
+resources later), Q-50 (cost limits). Proposed 2026-10-20: eight new tools for skills,
+process items, term cards and term usage ([processes.md, Provided interface](processes.md#provided-interface)).
 
 ## Carry-over
 

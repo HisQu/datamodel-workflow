@@ -1,0 +1,159 @@
+# C-C2 · Model capabilities, discovered
+
+Status: proposed, 2026-10-20 · Owners: the connector (discovery), module C (resolution and
+matching), module B (overrides as items) · Replaces the static manifest of
+[connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting) and the
+`model-capabilities.toml` of [threads.md](threads.md#as-built-in-m3-server)
+
+Johannes (Q-45 superseded, [2026-10-20](../sources/johannes-intent-2026-10-20.md#verbatim)):
+"Hardcoding anything on such an app is rediculously stupid when we have such a fast pace of
+things at the frontier changing. Our app needs to scale with the providers for the next 5
+years". Build on GTA's ideas.
+
+## Responsibility
+
+Know what each route and model can do from what providers and agents report, what DMW
+observes, and what people assert, with the source of every fact, and match steps against
+it in one place.
+
+## Satisfies
+
+FR-CONN-6 (only models with the capabilities a step needs), FR-CONN-1, 2, NFR-13 (no
+hardcoded defaults), NFR-14 (one place for provider facts), NFR-12; Q-25, Q-45.
+
+## Evidence
+
+- **GTA** (`legacy/deps/GTA/src/gta/capabilities.py`): every capability record has a
+  `source` of `live`, `static` or `unknown`; live availability from `/models`; live limits
+  where a provider exposes them (Gemini `models.get`: input and output token limits,
+  supported methods); a static table fills gaps; unknown stays `None`, never a guess.
+  `legacy/deps/GTA-refactor/src/gta/completion/capabilities.py` separates connection facts
+  from model facts and says "None means this contract has no evidence".
+- **T3 Code** (`pingdotgg/t3code`, `docs/internals/model-manifest.md`, `providers.md`):
+  providers that report their models are the source (Codex's `model/list`); a manifest
+  only classifies on top; "capabilities must describe what the provider can actually do";
+  "cached model lists do not establish current access, and an authoritative empty catalog
+  must clear the old list"; health checks never open sessions; behaviour is
+  "capability-driven, not provider-name-driven".
+- **v1 NER** (`legacy/pipelines/NER/src/ner/scripts/model_capabilities.py`) fell back to
+  hardcoded model names: the thing to avoid.
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Subject** | what a fact is about: a route (`agent` with its name, or `api_key` with its route name and base URL host) and optionally a model ID; "the agent's default model" is a subject too |
+| **Capability key** | an open, namespaced name such as `tools`, `reasoning`, `image_input`, `context_tokens`, `embedding`; the vocabulary is configuration (CAP-5) |
+| **Fact** | `{subject, key, value, source, observed_at, evidence}`; `value` is a boolean, an integer or a string |
+| **Source** | `override_project`, `override_host`, `reported`, `probed`, `observed`, or nothing (then the capability is `unknown`) |
+
+## Decisions
+
+### CAP-1 · Facts come from five places, each named
+
+| Source | Where it comes from | Examples |
+|---|---|---|
+| `reported` | ACP `initialize` (agent level); ACP session config options (models; whether a reasoning-effort option exists); the provider's model listing; a provider's model detail endpoint where it has one | `image_input` from `promptCapabilities.image`; `mcp_http`; `session_load` from `loadSession`; the model list; `context_tokens` and `output_tokens` from a detail endpoint; `tools`, `image_input`, `embedding`, `reasoning` where a listing names them |
+| `probed` | an explicit test the user starts: one tiny tool-call request, one embedding request | `tools = true`, `embedding = true`, `embedding_dimensions = 768` |
+| `observed` | finished turns and runs | a turn with tool calls (`tools = true`); a provider error that rejects tools or images (`false`); usage reported (`usage_reported = true`) |
+| `override_host` | `connector.toml`, by the PC owner, for their routes | "my local model handles tools" |
+| `override_project` | a versioned `capability_overrides` item, reviewed (CAP-4) | "this model is not good enough for reasoning steps here" |
+
+Nothing comes from DMW code or a shipped model table. The shipped
+`model-capabilities.toml` is removed; an installation may still name an operator file of
+the same override shape (`[threads] capability_overrides_file`, empty by default).
+
+### CAP-2 · Discovery lives in the connector, by API shape, never by provider name
+
+- **Agents:** at start, `initialize` only (CN-4, unchanged). Models from the latest
+  session's config options, with `observed_at`. Nothing opens a session for discovery;
+  a refresh probe is an explicit user action (T3: health checks never open sessions).
+- **API routes:** `GET {base_url}/models` always. Then **discovery adapters**, small
+  connector modules each for one response shape: an OpenAI-style listing (IDs only), a
+  listing with `context_length` and `supported_parameters` (OpenRouter style), an
+  Ollama-style `/api/show` (`capabilities`, context length), a Gemini-style model resource
+  (`inputTokenLimit`, `outputTokenLimit`, supported actions), an Anthropic-style
+  `/v1/models`. A route's `discovery` setting is `auto` (try the shapes whose endpoints
+  answer, keep what parses) or an explicit list. Each adapter reads fields that exist and
+  leaves the rest unknown. A new provider with a known shape needs only configuration; a
+  new shape is one adapter.
+- **Freshness:** facts carry `observed_at`; a listing that comes back empty and
+  authoritative removes the old model list (T3); a model missing from a fresh listing is
+  `available = false`, its other facts kept for history.
+- **Report:** capability report v2 (feature `capability_facts/1`) carries the facts. Keys
+  and values only, never keys to providers, never local paths.
+
+### CAP-3 · Resolution and matching happen in one place, on the server
+
+Module C resolves each key for a subject in this order and keeps the source:
+
+1. `override_project`, 2. `override_host`, 3. `reported`, 4. `probed`, 5. `observed`,
+6. otherwise `unknown`.
+
+- Overrides come first because they are deliberate, named and recorded; evidence that
+  disagrees with an override is shown next to it in the route picker.
+- Facts for a model ID apply to every route that serves the same model ID only if the
+  route kind and base URL host match; DMW never assumes two providers serve the same
+  model the same way.
+- `unknown` counts as missing. The host can make it known with a host override, which is
+  recorded in the turn as `capability_assertions` (Q-45's option (b), as data rather than
+  a click).
+- One function, `route_capabilities(facts, overrides) → resolved`, used by T-4's check and
+  the route options of Q-63, so the picker and the runner can never disagree.
+
+### CAP-4 · Overrides are data
+
+`capability_overrides` items (`dmw-capability-overrides/1`, canonical JSON, under
+`capability-overrides/<shard>/<item id>.json`) hold entries
+`{route_kind, route_match, model_match, key, value, note}` with glob matches. They are
+reviewed like any item, so a team's judgement about models is versioned and visible
+(FR-VERSION-1), and a Thread records the override version it used. Several items may
+exist; a conflict between them is a validation error.
+
+### CAP-5 · What a step requires
+
+- `dmw-step/2` replaces the fixed `required_capabilities` object with `requirements`: a list
+  of `{capability, equals}` or `{capability, at_least}`. A `dmw-step/1` object maps to it
+  one to one (`text`, `reasoning`, `tools`, `skills`, `image_input` as `equals: true`;
+  `minimum_context_tokens` as `context_tokens at_least`).
+- **Vocabulary** is configuration: `[capabilities.vocabulary.<key>]` with `type`
+  (`boolean`, `integer`, `string`) and a description. The shipped vocabulary has the keys
+  above plus `embedding`, `embedding_dimensions`, `output_tokens`, `native_skills`,
+  `mcp_http`, `session_load`, `usage_reported`, `available`. A requirement on an unknown
+  key fails validation (W-12); a discovered key outside the vocabulary is kept and shown,
+  and becomes usable by adding it to the vocabulary, with no code change.
+- W-10's consistency rules stay: DMW tools or a structured output need `tools`; skills
+  need either `native_skills` or `tools` (MCP delivery, [processes.md P-10](processes.md#p-10--how-skills-reach-the-agent-a-synced-folder-and-dmws-mcp));
+  an embedding tool step needs `embedding`.
+
+## Provided interface
+
+- Connector: discovery adapters behind one port (`CapabilityDiscovery`); the explicit
+  `capabilities probe <route> [model]` command and the matching web action; facts in the
+  report.
+- Module C: `threads_capability_facts` (latest facts per connector and subject, and
+  observed facts appended by the hub from turn results); `route_capabilities`; the route
+  options endpoint (Q-63) returns each capability with its source.
+- Module B: the `capability_overrides` kind and its validation.
+
+## Configuration
+
+`[capabilities.vocabulary.*]` (shipped keys above), `[threads] capability_overrides_file`
+(none). Connector: `[api_routes.<name>] discovery` (`auto`), `[api_routes.<name>]
+capability_overrides`, `[agents.<name>] capability_overrides`.
+
+## Testing
+
+Each discovery adapter against recorded fixture responses (no network); resolution order
+and source reporting; an empty authoritative listing clears models; `dmw-step/1`
+requirements mapping; unknown blocks unless a host override names it; picker and runner
+agree on every fixture.
+
+## Open points
+
+None new. Scores from reviewed outputs (Q-25 option (b)) come after the MVP as facts with a
+further source, `measured`.
+
+## Carry-over
+
+None. GTA and T3 Code are evidence for the source ladder and the discovery rules.

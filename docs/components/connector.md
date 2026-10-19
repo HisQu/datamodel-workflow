@@ -452,7 +452,9 @@ layer honest).
 ## Open points
 
 Q-45 (unknown capabilities), Q-46 (agent isolation defaults, `ask`, sandbox), Q-48 (no OS
-keychain). Signed installers and running as a background service come after the MVP.
+keychain). Proposed 2026-10-20: CN-4's manifest is replaced by discovered facts
+([capabilities.md](capabilities.md)); the connector gains a tool runtime, skill delivery,
+caches and session resume ([processes.md P-4 to P-6, P-10, P-15](processes.md#p-4--where-tools-run)). Signed installers and running as a background service come after the MVP.
 
 ## Carry-over
 

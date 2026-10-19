@@ -451,6 +451,11 @@ version keeps resolving after its steps get newer versions on `main`.
 Q-43 (where accepted annotations live), Q-44 (what a DMW skill is), Q-49 (one subject
 per Thread). Few-shot examples are an item kind since M5; their selector is Q-69.
 
+**Extended (proposed 2026-10-20):** [processes.md](processes.md) adds tool steps, tools,
+skills, artifacts, `dmw-step/2` and `dmw-workflow/2` (sub-workflows, roles), and replaces
+`tools.agent_skills` and the fixed `required_capabilities` object; W-1 to W-12 otherwise
+stand.
+
 ## Carry-over
 
 None. v1's NER guideline filter and OPA budget fitting are cited as evidence for W-4 and

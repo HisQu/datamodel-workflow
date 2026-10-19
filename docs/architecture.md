@@ -44,6 +44,7 @@ flowchart LR
 | 6 | **Connector in TypeScript**, driving agents through the Agent Client Protocol (ACP), with an OpenAI-compatible client for the API-key route. | proposed (new ADR) | The ACP reference SDK and the Claude and Codex adapters are TypeScript or Node; T3 Code (MIT) shows the pattern. Python is the alternative, using the ACP Python SDK. |
 | 7 | Live updates over **WebSocket**; everything else over HTTP with an OpenAPI contract. | proposed | Shared Threads need push; a generated client keeps the frontend in step. |
 | 8 | Server-side runner is a small state machine over the Thread log, not a job engine. | proposed (Q-7) | The heavy work runs on connectors; the server only advances steps, waits for humans and records. |
+| 9 | Processes as data: agent, human and **tool** steps; tools, skills and artifacts are reviewed items; item tools run on the host's connector; derived data stays on the PC; model capabilities are discovered facts. | proposed ([ADR-0008](adr/0008-steps-and-workflows-as-pinned-definitions.md), [ADR-0015](adr/0015-tools-run-on-the-hosts-connector.md) to [ADR-0018](adr/0018-curated-artifacts-and-local-derived-data.md)) | The MVP acceptance criterion (Johannes, 2026-10-20); local-first; C-1 to C-3; no hardcoded provider facts. Detail: [processes.md](components/processes.md). |
 
 ## 4. Building blocks
 
@@ -56,7 +57,7 @@ flowchart LR
 | **Git repositories** | Server disk | One content repository per project, one corpus repository per corpus | Git (pygit2) |
 | **Data store** | Server disk | Extracted RDF and check graphs | Oxigraph (embedded, on disk) |
 | **Web app** | Browser | The existing frontend plus Thread and Workflow views | React (existing app) |
-| **Connector** | Each user's PC | Runs steps through the user's agents or API keys; keeps keys | TypeScript / Node |
+| **Connector** | Each user's PC | Runs steps through the user's agents or API keys; runs reviewed tool steps in a restricted process; delivers skills; keeps keys, content-addressed caches and derived data (indexes); discovers model capabilities | TypeScript / Node |
 
 ### 4.2 Server modules
 
@@ -80,14 +81,17 @@ flowchart TB
 | Module | Owns | Main operations |
 |---|---|---|
 | **A Accounts and projects** | Users, sessions, projects, members, roles, curator assignments | Sign up by invitation, log in, check permission (`can(user, action, item)`). OIDC added after the MVP behind the same interface. |
-| **B Project content** | Everything versioned: corpus, ontology modules, shapes, competency questions, Workflow and step definitions, prompts, label lists, examples. Reviews, issues, comments. | Read an item at a version; propose a change set (a branch); triple-level diff; run checks; run the conflict check; merge, send back, scrap. |
+| **B Project content** | Everything versioned: corpus, ontology modules, shapes, competency questions, Workflow and step definitions, prompts, label lists, examples, tools, skills, artifacts, capability overrides. Reviews, issues, comments. | Read an item at a version; propose a change set (a branch); triple-level diff; run checks; run the conflict check; merge, send back, scrap. |
 | **C Threads** | Threads, the ordered entry log, runs, hosts, forks, usage, search index | Start a Thread from a Workflow version; append a message; hand a step to the host's connector; record a result; fork; hand off; search. |
 | **D Knowledge data** | Extracted graphs with provenance, check reports, exports | Store a step's extracted data; run SHACL and competency-question checks; export a dataset. |
 | **Shared kernel** | No data | Configuration, the error model, IDs and version refs, the internal event bus, and the ports for external libraries. |
 
 **MCP endpoint.** A second door into the same module functions, scoped to one Thread
 and one user's rights. Tools: read a document or segment, search the corpus, read an
-ontology slice, search Threads, propose a change, run a check. No logic of its own.
+ontology slice, term cards and term usage, search Threads, list and read skills, read
+process items, validate a definition, propose a change, run a check. No logic of its own.
+Built-in tool steps (the checks) run in the module that owns the data; item tools never
+run on the server ([processes.md P-3, P-4](components/processes.md#p-3--built-in-tools-and-item-tools)).
 
 ### 4.3 Dependency rules
 
@@ -134,6 +138,15 @@ Entries get their number from the server only, so all participants see one order
 3. Curators of the touched items see diff, check results and conflicts, and discuss.
 4. Merge creates new fixed versions of all items in the change set together, or none.
    Send back keeps the branch open with feedback. Scrap closes it with a reason.
+
+### 5.2a A tool step
+
+The runner prepares a tool step like an agent step, but the frozen input is references
+and small values, and the route is a tool runtime. The host's connector checks that the
+PC owner allows reviewed tools, fetches only blobs it lacks, runs the tool in an empty
+folder with limits, answers its embedding calls through a loopback endpoint with the PC's
+key, and returns outputs or derived-data manifests. A tool version runs only if it is
+merged. Detail: [processes.md P-6](components/processes.md#p-6--the-tool-run).
 
 ### 5.3 Fork
 
@@ -188,6 +201,7 @@ Each milestone ends with something Johannes can try in the browser.
 | M4 | Shared Threads with host, ordering, hand-off and forks; search. | Two users work in one live Thread; a fork continues with another ontology version. |
 | M5 | Review with conflict check and per-process curators; "save as Workflow". | A model change flags a dependent example; a curator merges the change set. |
 | M6 | Provenance and forward export to QLever and NRESE. | An extracted dataset loads in QLever with provenance. |
+| M7 | Processes as data: tool steps, tools, skills, artifacts, the Workflow view, and the v1 development workflow as seed data ([build plan](components/processes-build-plan.md)). | The acceptance script runs: the v1 workflow runs end to end with SHACL and consistency checks, and the agent changes the process as data. |
 
 The split stands. One addition: the optional end-to-end encrypted account keychain
 (FR-CONN-4) is built in M4. M3 needs only keys on the PC, and the keychain has no server
@@ -224,3 +238,4 @@ All three were approved on 2026-10-19 as ADR-0004, ADR-0005 and ADR-0006.
 |---|---|---|
 | 2026-10-19 | First draft for the MVP | Claude |
 | 2026-10-19 | §9: account keychain placed in M4, pointer to the M3 plan (component specs for M3) | Claude |
+| 2026-10-20 | §3 row 9, §4.1 connector, §4.2 module B and MCP endpoint, §5.2a tool step, §9 M7: processes as data (proposed, ADR-0015 to ADR-0018) | Claude |

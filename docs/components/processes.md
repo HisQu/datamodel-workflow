@@ -1,0 +1,587 @@
+# C-B4 · Processes as data: tool steps, tools, skills and artifacts
+
+Status: proposed, 2026-10-20 · Owners: module B (item kinds, validation), module C (runs),
+the connector (tool runtime, skill delivery), the MCP endpoint (agent access) ·
+Revises [workflows.md](workflows.md) and [ADR-0008](../adr/0008-steps-and-workflows-as-pinned-definitions.md)
+
+Johannes made this the MVP acceptance criterion: the whole v1 development workflow
+modelled as processes, plus the SHACL and consistency layers, and being able to talk
+with the agent about it and change it as data
+([2026-10-20](../sources/johannes-intent-2026-10-20.md#verbatim)). This document fixes
+the process model. Related documents:
+[vector-search.md](vector-search.md) (scopes, embedding, few-shot selection),
+[capabilities.md](capabilities.md) (discovered model capabilities),
+[v1-workflow-as-processes.md](v1-workflow-as-processes.md) (the v1 workflow as seed data,
+the acceptance target) and [processes-build-plan.md](processes-build-plan.md) (the day
+plan).
+
+Why a new document: workflows.md specifies the four M3 kinds and is near 500 lines. This
+adds three item kinds, a third step kind, a runtime on the connector and a view.
+workflows.md stays valid; where this document changes it, it says so.
+
+## Responsibility
+
+Let a team describe every part of its development process as versioned items (agent,
+human and tool steps, the tools and skills they use, the artifacts they produce), run
+those items exactly as recorded, and change them through the same review as the ontology.
+
+## Satisfies
+
+FR-WF-1 to 6, FR-THREAD-9, FR-MODEL-7, FR-CONN-3, FR-CONN-5, FR-CONN-6, FR-VERSION-1, 3, 4;
+NFR-2 to 4, NFR-10, NFR-12, NFR-13, NFR-16. Johannes's answers of 2026-10-20 on ADR-0008,
+Q-44 (skills), Q-45 (no hardcoded capabilities), Q-43 (artifacts bound to the ontology
+version), local-first and efficiency (ADR-0007 and ADR-0010 answers), and the haiu
+replacement.
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Process** | A Workflow and everything it pins. "Process" is the umbrella word; the item kind stays `workflow`. |
+| **Agent step** | An LLM turn on the host's connector (W-3). Unchanged, plus skills (P-9). |
+| **Human step** | A participant's answer (W-11). Unchanged. |
+| **Tool step** | Runs one tool version on frozen inputs, with no agent and no prompt (P-1). |
+| **Tool** | A versioned script with a declared interface: inputs, parameters, outputs, runtime, limits, model use (P-2). An **item tool** lives in project content; a **built-in tool** ships with DMW (P-3). |
+| **Skill** | A versioned instruction file in the Agent Skills format, with a one-sentence description, bundling tools and artifacts (P-8). |
+| **Artifact** | A curated, versioned file that is not ontology, prompt or step: an annotation guideline, an abbreviation table (P-7). Reviewed like any item. |
+| **Derived data** | Machine-made, rebuildable data such as an embedding index or an expanded text view. Content-addressed, kept on the PC, never reviewed (P-7, ADR-0018). |
+| **Sub-workflow** | A Workflow used as one step of another Workflow (P-13). |
+| **Input process** | A sub-workflow, or the Workflow that produced an artifact, that prepares an input of the main pipeline (P-13, P-14). |
+| **Tool run** | One execution of a tool step: a turn whose route is a tool runtime instead of an agent (P-6). |
+
+```mermaid
+flowchart LR
+  subgraph B[Project content, Git, reviewed]
+    WF[workflow] -->|pins| ST[step: agent · human · tool]
+    WF -->|pins| SW[sub-workflow]
+    ST -->|pins| PR[prompt]
+    ST -->|pins| TL[tool]
+    ST -->|pins| SK[skill]
+    SK -->|pins| TL
+    SK -.->|selector| AR[artifact]
+    ST -.->|selector| DATA[ontology, label list, examples, artifacts]
+  end
+  subgraph PC[Host's PC]
+    CON[connector] --> RT[tool runtime]
+    CON --> AG[agent with synced skills]
+    RT --> CACHE[(content-addressed cache,<br/>derived data)]
+  end
+  subgraph S[DMW server]
+    RUN[runner, log] --> BI[built-in tools: checks]
+  end
+  RUN -->|turn.start| CON
+```
+
+## Decisions
+
+### P-1 · Three step kinds, one runner
+
+- `dmw-step/2` adds `kind: "tool"` next to `agent` and `human`. `dmw-step/1` files stay
+  readable; they are read as `/2` with no skills and their capability object mapped to
+  requirements (P-9, [capabilities.md](capabilities.md#cap-5--what-a-step-requires)).
+- A tool step's run is a **turn** (threads T-4): it has a `turn_requested` entry with a
+  frozen input, goes through the same turn state machine, the same at-most-once journal on
+  the connector (CN-12) and the same `turn_finished`. Only its route differs:
+  `{tool_runtime: "<runtime>"}` for an item tool, `{server: "built_in"}` for a built-in.
+  One runner, one log, one way to rerun, fork and record (V1-K1, V1-K2).
+- `automatic` and `on_request` mean what they mean for agent steps (W-7). A tool step that
+  calls no model costs nothing but time, yet the author still chooses, because a tool may
+  run for minutes.
+
+A tool step (`dmw-step/2`):
+
+| Field | Meaning |
+|---|---|
+| `kind` | `"tool"` |
+| `tool` | `VersionRef` of a `tool` item, or `"builtin:<name>@<version>"` (P-3). Pinned. |
+| `inputs` | map tool input name → `PlaceholderSource` (W-4): a selector rendered as a value (P-6), or an input slot wired by the Workflow. Exactly the tool's inputs, no more, no fewer. |
+| `input_slots` | map slot name → `InputSlot` (as W-4), for inputs wired from earlier steps |
+| `parameters` | values for the tool's declared parameters; omitted ones take the tool's declared default, which is part of the pinned tool version |
+| `propose` | optional: `{output, as: {kind, item: ItemSelector or "new", name}, title}`. The server proposes that output as a change set when the run completes (P-7). |
+| `requirements` | capability requirements, used when the tool calls a model ([capabilities.md](capabilities.md)) |
+| `limits` | optional overrides below the tool's own limits |
+
+### P-2 · Tools are versioned items: one script with a declared interface
+
+A tool is **one file**: a script whose first comment block holds its interface in TOML.
+One file keeps code and interface in one version, one review card and one blob, so the
+content store needs no multi-file items (content D-3) and no prompt-like cascade.
+
+```
+tools/<shard>/<item id>.mjs     JavaScript module, runtime "node"
+tools/<shard>/<item id>.py      Python script, runtime "python" (second wave)
+```
+
+```js
+// /// dmw-tool
+// format = "dmw-tool/1"
+// item_id = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a"
+// name = "expand_abbreviations"
+// description = "Expand known abbreviations in text units and keep a map to the original offsets."
+// runtime = "node"
+// model_use = "none"
+//
+// [inputs.units]
+// accepts = ["text_units"]
+// required = true
+//
+// [inputs.table]
+// accepts = ["item"]
+// required = true
+//
+// [parameters.case_sensitive]
+// type = "boolean"
+// default = false
+//
+// [outputs.expanded]
+// kind = "text_units"
+//
+// [limits]
+// timeout_seconds = 120
+// memory_megabytes = 256
+// output_megabytes = 64
+// ///
+import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+```
+
+- **Header:** comment lines between `/// dmw-tool` and `///`, with the language's line
+  comment prefix (`// ` or `# `), holding TOML. The server parses it with `tomllib`
+  (standard library) and validates it with a Pydantic model; it never runs the body.
+  Python tools also carry a PEP 723 `# /// script` block for their pinned dependencies.
+- **Fields:** `name` (`[a-z][a-z0-9_]{0,62}`, unique among the project's tools at a
+  version), `description` (one sentence), `runtime` (must match the file suffix),
+  `model_use` (`none` or `embedding`; `completion` is reserved: a tool that writes text with
+  a model is an agent step), `inputs` (each `accepts` value kinds, `required`),
+  `parameters` (`boolean`, `integer` with `minimum`/`maximum`, `number`, `string` with
+  `pattern`, `enum` with `values`; each with an optional `default`), `outputs` (each one
+  value kind), `limits`, optional `tests` (fixtures, run in review later: Q-82).
+- **Value kinds** are one closed set, shared by step parts (W-6), tool inputs and outputs:
+
+| Kind | Value | New |
+|---|---|---|
+| `text`, `choice`, `annotations`, `change_set` | as W-6 | no |
+| `text_units` | ordered list of `{unit, text, text_sha256, source_map}`; `unit` is a `SegmentRef`, a `VersionRef` or an IRI; `source_map` maps spans back to the original text after a transformation | yes |
+| `item` | one item version: `{ref, kind, content}` | yes |
+| `item_refs` | ranked list of `{ref, score}`; `ref` is a `VersionRef` or an IRI | yes |
+| `term_cards` | ontology term cards (content D-15) with requested annotation properties | yes |
+| `check_report` | the check contract's report (checks.md) | yes |
+| `derived` | `{kind, digest, manifest}` of derived data (P-7) | yes |
+
+- Code body: free, stored byte for byte like a prompt body (W-2). Node tools may import
+  only Node's built-in modules and the run's `dmw-tool-sdk.mjs` (P-6), so they need no
+  install and fetch nothing.
+
+### P-3 · Built-in tools and item tools
+
+| | Built-in tool | Item tool |
+|---|---|---|
+| Code | DMW release code, vetted with the server | a project item, reviewed by its curators |
+| Name | `builtin:<name>@<version>`; the step catalogue (W-12) lists them | `VersionRef` |
+| Runs | on the server, inside the module that owns the data | on the host's connector (P-4) |
+| MVP set | `run_checks@1` (SHACL, competency questions, consistency, unsatisfiable classes over a change-set head or content version, through D's check contract) | the seed tools of [v1-workflow-as-processes.md](v1-workflow-as-processes.md) |
+
+Checks stay built-in on purpose: they decide what may be merged (Q-40: inconsistency
+blocks), they need the server's repositories and engine, and their result must not depend
+on whose PC ran them.
+
+### P-4 · Where tools run
+
+Johannes delegated this call. Constraints: model calls leave from users' PCs (C-3); the
+server has no GPU and little memory (C-1, C-2); LLM-written code never runs unreviewed;
+runs are reproducible and FAIR; "anything we can do local is better to do local".
+
+| Option | For | Against |
+|---|---|---|
+| **1 Host's connector, restricted subprocess** | Model calls (embeddings) leave from the PC with the PC's keys (C-3). No server CPU or memory (C-1, C-2). Local-first; caches stay where the work is. Same host, journal and resume rules as agent turns. | Only while the host is online. A plain subprocess is not an OS sandbox, so review is the real boundary. Derived data is on one PC. |
+| 2 Bounded server worker for pure data tools (Q-39 style) | Runs without a host; shared results. | Server memory; user-written code next to every project's data; a second execution path; embedding still needs a PC. |
+| 3 WASM sandbox (WASI; Pyodide or QuickJS) | Strong isolation anywhere; would allow trial runs of unreviewed tools and a server worker. | Heavier, fewer libraries, more work than one day allows. |
+| 4 The agent's own shell (native skill scripts) | Zero work. | Not recorded, no limits, bypasses review and the PC owner's tool setting. |
+| 5 Server, in process | Simplest call. | Unbounded user code in the server process. Ruled out. |
+
+**Decision (ADR-0015):** option 1 for item tools, built-ins on the server (P-3). Later
+path: option 3 as a third runtime kind (`runtime = "wasm"`, same header), which then
+makes option 2 safe as a bounded worker for host-less batch work (FR-DATA-2) and allows
+trial runs of unreviewed tools. Option 4 stays possible only when the PC owner's profile
+allows `execute`; such calls are the agent's local tool calls (CN-5), not DMW tool runs.
+
+### P-5 · Only reviewed tool versions run
+
+- The runner prepares a tool step only if its tool version is reachable from the project
+  content's `main`. Otherwise no turn is requested and a `problem` entry says
+  `tool_not_reviewed` (422). The same holds for tools bundled in skills and for agent
+  calls of `run_tool`.
+- A tool-building Thread (P-12) can therefore propose a tool but not run it until a
+  curator merges it. Trial runs before merge come with the WASM runtime (Q-82).
+- The PC owner decides whether reviewed tools run at all: permission profile setting
+  `item_tools = "allow" | "deny"` per runtime (CN-8, FR-CONN-5). The shipped default is
+  Q-81.
+
+### P-6 · The tool run
+
+Preparation (module C, pure, as T-4) resolves every input:
+
+1. Selectors resolve against the Thread's bindings to exact versions, as for agent steps,
+   but render **values** instead of text: a selector version declares a `value` rendering
+   besides its text rendering (`subject_text` → `text_units`, `label_list` → `item`,
+   `ontology_terms@2` → `term_cards`, `source_scope@1` → `text_units` or `item_refs`,
+   `item@1` → `item`). New selector versions, old ones unchanged (W-4).
+2. Input slots bind to earlier steps' output parts (W-7).
+3. The frozen input is **references plus small values**: blob IDs and digests for large
+   values, inline values under `[threads.tools] maximum_inline_input_bytes`. Its digest
+   and every version used go into `turn_requested`, as for agent turns.
+
+On the connector:
+
+```mermaid
+sequenceDiagram
+  participant S as Server (runner)
+  participant C as Connector
+  participant K as PC cache
+  participant T as Tool process
+  participant R as Model route
+  S->>C: turn.start {tool ref, runtime, input refs, parameters, limits, model route}
+  C->>C: profile allows item tools? runtime ready? journal: accepted
+  C->>K: memo hit for the run digest?
+  alt memo hit
+    K-->>C: recorded outputs
+  else miss
+    C->>K: which blobs are missing?
+    C->>S: fetch missing blobs (one batch, connection read token)
+    C->>T: start in an empty run folder: request.json, inputs/, sdk, tool file
+    T->>C: embed(texts) on the loopback endpoint (model_use = embedding only)
+    C->>R: embeddings request with the PC's key
+    T-->>C: out/result.json, out/files, exit 0
+    C->>K: store outputs, derived data, memo
+  end
+  C-->>S: turn.finished {outputs or derived manifests, runtime identity, usage, memo}
+```
+
+- **Run folder:** a new empty folder under the connector's data folder holding
+  `request.json` (`dmw-tool-io/1`: tool, parameters, input values or file paths, the
+  model endpoint if any), `inputs/`, the tool file and `dmw-tool-sdk.mjs`. The tool writes
+  `out/result.json` and files under `out/`. Deleted after the outputs are stored.
+- **Node runtime:** the connector's own Node with the permission model on
+  (`--permission`, read access to the run folder, write access to `out/` only; no child
+  processes, workers or native add-ons) and `--max-old-space-size` from the limits. As of
+  Node 24 the permission model does not govern sockets; network use is not granted by any
+  declaration, and review is the boundary (verify when building; P-4's honest limit).
+- **Environment:** empty except `DMW_RUN_FOLDER` and, for `model_use = "embedding"`,
+  `DMW_MODEL_ENDPOINT` and a per-run token. Keys never enter the tool process: the
+  loopback endpoint forwards to the step's model route (CN-6) and counts usage.
+- **Limits:** wall time (process tree killed: `tool_timed_out`), heap, output size
+  (`tool_output_too_large`), stderr capped and kept in the local log only.
+- **Result:** `turn_finished` holds per output either the inline value (small) or a
+  `derived` manifest and digest (P-7); the runtime identity (runtime kind and version, SDK
+  version); usage of model calls; `memoized: true|false`; `provider_contact` as for agent
+  turns (`none` for `model_use = "none"`).
+- **Memo:** the run digest is SHA-256 over the canonical JSON of tool `VersionRef`,
+  runtime identity, parameters, input digests and, for embedding tools, the model
+  identity. A memo hit returns the recorded outputs without running. Built-in tools are
+  memoised on the server by the same digest.
+
+### P-7 · What a tool step produces: values, proposals and derived data
+
+| Output | Where it lives | Reviewed | Example |
+|---|---|---|---|
+| Small values | the Thread log, `step_output` with part `result` per output | no; a later human step can review it | few-shot selection (`item_refs`), a check report |
+| Proposed items | a change set in project content, then Git on merge | yes, by curators | the annotation guideline, an abbreviation table |
+| Derived data | the host's PC cache, by digest; manifest in the log | no; rebuildable | an embedding index, an expanded text view |
+
+- **Artifact item kind** (`dmw-artifact/1`, ADR-0018): `artifacts/<shard>/<item id>.md` for
+  text (W-2-style header: format, item ID, name, `media_type`, `schema`, then the body) or
+  `.json` for structured content (canonical JSON: `format`, `item_id`, `name`,
+  `media_type`, `schema`, `derived_from`, `content`). `schema` names a known content
+  format such as `dmw-abbreviation-table/1` or `markdown`. `derived_from` lists the exact
+  versions it was made from (the guideline's content version and label list version), so
+  "bound to the ontology version" (Q-43) is part of the item version, and the conflict
+  check sees the IRIs it uses.
+- **Proposing:** a step's `propose` names an `item` output. When the run completes, the
+  server opens a change set (author: the host; origin: the `turn_finished` entry, as R-8)
+  with a create or replace edit; the step's `result` is that change set at its head. A
+  rerun with the same output proposes nothing new (equal blob).
+- **Derived data** (ADR-0018): stored on the host's PC as
+  `<data folder>/derived/<digest>/` with `manifest.json`. The manifest names the tool
+  version, runtime identity, input digests and model identity. Its digest is the identity.
+  The bytes are a cache: a PC that lacks them rebuilds them from the manifest's inputs.
+  Uploading derived data to a shared server store is later (Q-83).
+
+### P-8 · Skills are versioned items in the Agent Skills format
+
+Johannes (Q-44): "A skill is a small markdown file to give instructions witha short one
+sentence max long description just like in the MCP", plus scripts and tools the skill
+calls.
+
+```
+skills/<shard>/<item id>.md      dmw-skill/1
+```
+
+```markdown
+<!-- dmw-skill/1 -->
+<!-- item_id: 0192f0e1-7b1e-7c4d-9b1a-3f5e6d7c8b9a -->
+<!-- name: ontology-lookup -->
+<!-- description: Find the ontology classes and properties a text needs by looking them up step by step. -->
+<!-- file: references/conventions.md = artifact 0192f0e2-… -->
+
+# Ontology lookup
+...
+```
+
+- **Header lines:** format, item ID, `name` (Agent Skills rules: 1 to 64 characters,
+  lowercase letters, digits and single hyphens, no hyphen at either end), `description`
+  (one sentence, at most `maximum_skill_description_characters`, below the spec's 1024),
+  then zero or more `file:` lines. A file line maps a relative path under `scripts/`,
+  `references/` or `assets/` to `tool <VersionRef>` (pinned: tools are definitions, W-5)
+  or `artifact <ItemSelector>` (floating or pinned: artifacts are data, resolved against
+  the Thread's bindings and recorded). Then one empty line and the body, stored byte for
+  byte.
+- **Rendering** (`skill_rendering@1`, pure): the folder `<name>/` with `SKILL.md`
+  (frontmatter `name`, `description`, `metadata: {dmw-skill: "<id>@<blob>"}`, then the
+  body), the bundled files, and for each bundled tool a generated section "Tools" saying
+  to call it through DMW's `run_tool` (P-10). The rendered folder's digest is recorded in
+  the turn. It passes the Agent Skills reference validator.
+- **Why this shape:** line-based like prompts, so diffs read well in DMW and on a Git
+  mirror; one file per item, so the store is unchanged; compatible with Claude Code,
+  Codex and other harnesses after rendering.
+
+### P-9 · How a step offers skills, and how much freedom the agent gets
+
+An agent step (`dmw-step/2`) gains:
+
+| Field | Meaning |
+|---|---|
+| `skills` | list of `{skill: VersionRef, use: "offered" or "requested"}`. `offered`: the agent sees the description and decides. `requested`: the turn note asks the agent to use it; whether it read the skill is recorded. |
+| `tools.dmw` | server MCP tools, as W-3 |
+| `tools.item_tools` | tool `VersionRef`s the agent may run itself through `run_tool` |
+| `tools.skill_servers` | as W-3 (MCP servers configured on the connector) |
+| `limits.maximum_tool_rounds`, `limits.maximum_tool_runs` | how much the agent may do in one turn |
+
+`tools.agent_skills` (local skill names, Q-44 option (a)) is dropped: a step depends only
+on versioned items. Freedom has four dials, all in the step version: which skills and
+tools are visible, `offered` versus `requested`, the call budgets, and whether the output
+contract lets the agent propose tools or skills at all (P-12).
+
+In free conversation the Thread's settings name `reply_skills`, and a message may mention
+a skill as `/<name>` to request it for the next reply turn, if it is in that list.
+
+### P-10 · How skills reach the agent: a synced folder, and DMW's MCP
+
+Both, chosen per route from discovered facts ([capabilities.md](capabilities.md)):
+
+1. **Synced folder (native skills):** for a new session the connector renders the
+   session's skills into the agent's skill folder before `session/new`. The folder is
+   configuration per agent in `connector.toml` (`skills_directory`, relative to the
+   session's working folder or the dedicated profile), never a path in code, because
+   harnesses move it (Claude Code `.claude/skills/`, Codex `.agents/skills/` or
+   `$CODEX_HOME/skills/` depending on version). The agent's own progressive disclosure
+   applies. The set is the union of the Thread's step skills and `reply_skills`, fixed
+   for the session so `continue` stays possible (P-15); isolated sessions get exactly
+   their step's skills.
+2. **DMW's MCP (every route, always on):** `list_skills` (names and descriptions allowed
+   in this turn), `read_skill` (the rendered `SKILL.md`), `read_skill_file`. This works
+   for the API-key route and for any agent that does not load skill folders. Per-turn
+   allowance is checked on each call. MCP prompts and resources as further views of the
+   same skills come later; they add no state.
+
+Bundled tools run only through `run_tool`, never through the agent's shell, so every run
+is reviewed code with limits and is recorded (P-4 option 4). `run_tool` is served by the
+connector's local MCP facade (P-15, second wave); until then a skill bundles only server
+reads and artifacts, which is all the MVP skill needs (P-11).
+
+### P-11 · The ontology lookup skill replaces haiu in the MVP
+
+Johannes ([2026-10-20](../sources/johannes-intent-2026-10-20.md#on-replacing-haiu-with-an-ontology-lookup-skill-same-morning-verbatim)):
+haiu (LightRAG retrieval, about 53k lines) is too big for now. The agent asks the ontology
+for what it needs, step by step, until it has enough context. Kept simple
+and replaceable: it is a skill item, so a better retrieval later is a new skill version or
+another skill pinned by the step.
+
+- **Tools (server MCP reads, all on the Thread's bound content version):**
+  `search_ontology_terms` (exists), `read_term_cards` (new: cards for up to 50 IRIs, with
+  the annotation properties the project configures), `read_ontology_slice` (exists:
+  depth 0 to 2, Turtle or cards), `find_term_usage` (new: which properties use a term as
+  domain or range, its subclasses, shapes targeting it, competency questions, examples and
+  label lists naming it; reuses the conflict check's item usage scan).
+- **Instructions (body, outline):** read the text; list the things to model; for each,
+  search terms by its words and synonyms; read cards of the best hits; widen with a slice
+  of depth 1 for parents and the properties around them; check usage before reusing a
+  property; stop when every thing has a term or is a stated gap, or after the round
+  budget; answer with IRIs and the content version, never invent IRIs; propose new terms
+  only through the step's output contract.
+- **Budget:** the step's `maximum_tool_rounds`, `maximum_tool_result_characters` and slice
+  limits bound the context. Every call is a `tool_call` entry, so what the agent looked at
+  is provenance.
+- **Memo:** reads are pure functions of the bound version, so the server memoises them
+  (P-15) and the local facade can answer repeats from the PC cache.
+
+### P-12 · The tool-building step and self-reference
+
+Tool building is an ordinary agent step whose output contract is a change set allowing
+`tool`, `skill`, `prompt`, `step`, `workflow`, `artifact` or `label_list`. Nothing about
+it is special code: the system describes itself in the same items it runs.
+
+- **Read:** new MCP tools `list_process_items` and `read_process_item` give the agent any
+  step, prompt, Workflow, tool, skill, artifact or label list by reference, so a Thread can
+  talk about the process it is running. A skill `dmw-authoring` (seed item) carries the
+  formats of this document as references.
+- **Check before proposing:** `validate_definition {kind, content}` runs W-12's checks and
+  P-2's header checks without committing, so the agent fixes problems in the same turn.
+- **Propose:** `propose_change_set` (exists) with the new kinds. A prompt change and the
+  step and Workflow versions that pin it go into one change set (W-5).
+- **Review, then run:** curators review the change set like any other (reviews R-1 to
+  R-5); the conflict check lists Workflows pinning a changed step. After merge, a fork can
+  continue the Thread on the new Workflow version (T-10). An unmerged tool never runs
+  (P-5).
+
+```mermaid
+sequenceDiagram
+  actor U as Domain expert
+  participant A as Agent in the Thread
+  participant M as MCP
+  participant R as Review
+  U->>A: "the annotate step should also mark offices; change it"
+  A->>M: read_process_item (Workflow, step, prompt)
+  A->>M: validate_definition (new prompt, step, Workflow)
+  A->>M: propose_change_set (three edits)
+  M-->>U: change set with diff and checks
+  U->>R: curator merges
+  U->>A: fork on the new Workflow version, run again
+```
+
+### P-13 · Sub-workflows and input processes
+
+- `dmw-workflow/2`: a `WorkflowStep` names either a `step` or a `workflow` (a sub-workflow,
+  pinned). It also has `role`: `main` or `input` (required, no default: NFR-13), which the
+  view uses (P-14) and the runner ignores.
+- A Workflow declares `exports`: `{name: {from_step, part}}`. A parent binds an exported
+  name like a part: `{"from_step": "select_examples", "part": "examples"}`.
+- **Running:** at Thread start the runner flattens the pinned tree into one sequence;
+  inner keys become `<outer key>.<inner key>`. The flattened plan is a pure function of
+  the frozen Workflow version, so nothing new is stored and T-7's decision function is
+  unchanged. Depth is limited by `maximum_workflow_depth`.
+- **Input processes outside the Thread:** some inputs are made once per version, not per
+  document: the guideline, the abbreviation table. They are their own Workflows, run in
+  their own Threads, and produce reviewed artifacts. The main pipeline reads them through
+  selectors. The link back is recorded: the artifact version's change set has an origin
+  entry (R-8), which names the Workflow version that made it.
+
+### P-14 · The Workflow view
+
+Johannes: the user stays in control, sees the main pipeline by default, and can expand
+input steps to their actual complexity. Library: React Flow (`@xyflow/react`, MIT), with
+`@dagrejs/dagre` (MIT) for a left-to-right layered layout.
+
+```mermaid
+flowchart LR
+  subgraph IN[inputs, collapsed by default]
+    G[Guideline<br/>artifact v3 · made by 'Build guideline']:::input
+    X[Select few-shot examples<br/>sub-workflow, 3 steps]:::input
+  end
+  A[Annotate<br/>agent] --> R[Review annotations<br/>human] --> P[Propose model change<br/>agent] --> C[Run checks<br/>built-in tool] --> H[Curator review<br/>change set]
+  G -.-> A
+  X -.-> A
+  classDef input stroke-dasharray: 4 3
+```
+
+- **Default:** `main` steps in one row; `input` steps and artifact sources as collapsed
+  nodes above, with dashed data edges to the steps they feed (from `input_bindings` and
+  selectors).
+- **Expand:** a sub-workflow node opens in place as a group node (React Flow `parentId`)
+  with its own steps, recursively; an artifact source opens the producing Workflow's
+  graph, read-only, with a link to its Thread.
+- **Thread overlay:** in a Thread, each node shows its step progress (T-7 states) live;
+  clicking opens the entry.
+- **Pure model:** `workflowGraph(workflow, resolved sub-workflows, expanded keys) →
+  {nodes, edges}` is plain TypeScript with tests; React Flow only renders. Editing in the
+  graph comes later; the MVP edits through items and the agent (P-12).
+
+### P-15 · Local-first, lazy and memoised
+
+Johannes ([2026-10-20](../sources/johannes-intent-2026-10-20.md#on-adr-0007-adr-0009-and-adr-0010-later-the-same-morning-verbatim)):
+as cheap and efficient as possible, look at T3 Code; do locally what can be done locally; read lazily and memoise to reduce load on the connector and on authentication.
+ADR-0007 is accepted; these refine T-5 and CN-5 without changing stored formats.
+
+| # | Rule | Source |
+|---|---|---|
+| E-1 | Keep the agent session: `continue` while route, profile, skill set and bindings stay the same. The skill set is fixed per session (P-10), so per-step skills do not force new sessions. | T-5; T3: resume the provider's previous thread by default |
+| E-2 | Resume natively before rebuilding: the connector journals each session key's native session ID; after a restart it calls ACP `session/load` when the agent advertises `loadSession`, and only if that fails does the server request `fresh`. | T3 `provider-switching-and-context.md`: full summary into a new thread is the fallback |
+| E-3 | Send the delta, not the history: each agent session record keeps `seen_through_entry`; a continued or resumed turn carries only the entries after it, rendered deterministically (no model-written summary, so provenance stays factual). | T3: "delta first" |
+| E-4 | Stable prefix first: input blocks run from stable to changing (instructions, skill list, label list and guideline, then the subject), so provider prompt caching applies across documents. A prompt whose subject placeholder comes before a long stable one gets a validation warning. | provider prompt caching |
+| E-5 | Isolated steps reuse warm adapter processes from a small pool, never sessions. | CN-5 |
+| E-6 | Health checks never open sessions; probes run only on explicit request. | T3 `providers.md` |
+| E-7 | Content-addressed caches on the PC: blobs by Git blob ID, rendered skills by digest, derived data by manifest digest, tool memos by run digest. They never go stale, so there is no invalidation, only an LRU size bound. | ADR-0010 answer |
+| E-8 | References, not bodies: the server sends refs and digests; the connector fetches what it lacks in one batch per run, with one read token per connection (issued in the hello, revoked on disconnect), not one per request. | ADR-0010 answer |
+| E-9 | Server-side memo: MCP token checks are cached for `auth_cache_seconds` and dropped on revocation events; selector renders and ontology reads are cached by version digest (D-15 already keeps parsed versions). | ADR-0010 answer |
+| E-10 | Local MCP facade (second wave): the agent's `dmw` MCP server is the connector; it answers immutable reads from the cache, runs `run_tool` locally, forwards the rest with the session token, and reports locally answered calls in the turn result so the log stays complete. | local-first |
+
+## Provided interface
+
+**Module B** (`dmw.content.process`): item kinds `tool`, `skill`, `artifact` and
+`capability_overrides` ([capabilities.md](capabilities.md#cap-4--overrides-are-data)) with
+formats, parsing and validation; `dmw-step/2` and `dmw-workflow/2`; new selector versions
+with value rendering; `process_items.open_tool`, `open_skill`, `open_artifact`,
+`render_skill(ref, bindings)`, `flatten_workflow(ref)`, `validate_definition(kind,
+content)`; `process_items.is_reviewed(ref)` (reachable from `main`); the step catalogue
+lists built-in tools, value kinds and runtimes.
+
+**Module C** (`dmw.threads`): tool turns (preparation, route, memo for built-ins, result
+recording and proposals); built-in tool execution; sub-workflow flattening; session
+`seen_through_entry`; capability resolution from facts.
+
+**Connector protocol** (additive, behind the feature `tool_runs/1`, ADR-0011):
+`turn.start` with a `tool` input variant; `turn.finished` with tool outputs; the hello
+acknowledgement carries a connection read token (`dmwr_`, module A, ADR-0009's scoped
+token pattern); `skills` in `turn.start` as rendered digests and refs; capability report
+v2 with facts. HTTP: `POST /connector/blobs` (batch fetch by blob IDs, streamed,
+immutable).
+
+**MCP endpoint** (new tools): `read_term_cards`, `find_term_usage`, `list_skills`,
+`read_skill`, `read_skill_file`, `list_process_items`, `read_process_item`,
+`validate_definition`. `propose_change_set` accepts the new item kinds within the step's
+`allowed_item_kinds`.
+
+New error codes: `tool_not_reviewed` (422), `tool_runtime_unavailable` (422),
+`tool_timed_out`, `tool_failed`, `tool_output_too_large` (turn problems),
+`item_tools_denied` (turn rejection by the PC owner's profile).
+
+## Invariants
+
+1. Every item tool that runs is reachable from its project's `main` at the time it runs.
+2. A tool run's turn names the tool version, runtime identity, parameters, input digests
+   and, if it called a model, the model identity and usage.
+3. A tool process never sees an API key, a DMW token other than its per-run loopback
+   token, or files outside its run folder by declaration.
+4. Equal run digests give equal recorded outputs (memo); derived data is identified by its
+   manifest digest only.
+5. A step depends only on versioned items: no skill or tool is referenced by a local name.
+6. Flattening a Workflow version always gives the same sequence.
+
+## Configuration
+
+`[content]`: `maximum_skill_description_characters` (200), `maximum_tool_file_bytes`
+(262144), `maximum_workflow_depth` (3). `[threads.tools]`:
+`maximum_inline_input_bytes` (262144), `maximum_inline_output_bytes` (262144),
+`default_tool_timeout_seconds` (300). `[threads.mcp_endpoint]`: `auth_cache_seconds` (30).
+Connector: `[limits] maximum_concurrent_tool_runs` (2), `[cache] maximum_megabytes`
+(2048), `[agents.<name>] skills_directory`, `[permission_profiles.<name>] item_tools`.
+
+## Testing
+
+Offline: tool header parsing and every validation rule (pass and fail); `dmw-step/1` read as
+`/2`; skill rendering against the Agent Skills reference validator; Workflow flattening
+and export binding; the reviewed-only rule; the run digest and memo; the Node runtime
+with a fake tool (timeout, heap, output limit, denied file read, exit codes); the loopback
+embedding endpoint against a fake OpenAI-compatible server; `workflowGraph` collapse and
+expand. End to end: the minimal acceptance slice of
+[processes-build-plan.md](processes-build-plan.md#acceptance-script).
+
+## Open points
+
+Q-80 to Q-84 in [open-questions.md](../open-questions.md). Q-69 gets its answer through
+[vector-search.md](vector-search.md#v-7--few-shot-example-selection-q-69). Q-46's decided
+default is kept for agents; item tools have their own profile setting (Q-81).
+
+## Carry-over
+
+None in this document. Seed tools are written new from v1 evidence; v1 data used as seed
+artifacts needs carry-over rows (Q-80,
+[v1-workflow-as-processes.md](v1-workflow-as-processes.md#questions-for-johannes)).
