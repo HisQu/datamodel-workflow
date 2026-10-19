@@ -194,3 +194,10 @@ And first and foremost: The DMW should not be hard to use: It is atool at the co
 Asked what "the standard way" of designing ontologies is today and what is most painful about it:
 
 Well it is not about my team: It is about the industry way: Which is mostly XD (Extreme Design) and the top down method is hard for domai nexperts as they often can't figure out how to get to the Competency questiosn or be happy with being complete with what they want. They want to work onthe data and discover what can bei important themselves, thats why we offer this constructive two sides aproach wehre w capture Intent of the Domain experts with the Competency questiosn and give them tools to actually work their way up from the Data
+
+## How to notice DMW does better than XD, same day, verbatim
+
+Well, they first and foremost can work alongside their own workflows, that the usually apply for answering research questions, then fit that to the datmodel, automatize it and extract data on large scale
+-> this comes naturally when also makign sure they are consistantly doign these with the existing standards and datamodel mopdules already there and set up to be satisfied
+
+But what we need to make sure is, that we don't overdo the corsett type of thing where the users are locked into exactly one workflow, that would be too strict and we would loose to standard LLM Chat Apps immediatly. The main selling point from the designers perspective is the collaborative one, where its now possible to not have One human expert Ontology Designer do everything and be the bottleneck to the scalability of Ontologies, instead the system gives you a proper way to do this process of putting consistant ontologies together, and apply them right away to see if it is actualyl working as intended and also giving feedback over what was already decided that now is conflicting, to desicde and maybe discuss togheter if that is a good design or bad design choice when a change comes in. With ofc someone to review and approve it ultimately, but the permission system needs to be flexible enough that the admins can decide who does that

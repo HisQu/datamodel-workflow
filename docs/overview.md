@@ -31,6 +31,24 @@ as competency questions, and it gives them tools to work their way up from the d
 The two meet in one ontology
 ([verbatim](sources/johannes-intent-2026-10-19.md#the-standard-way-and-dmws-approach-same-day-verbatim)).
 
+**How you notice it works** ([verbatim](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim)):
+
+- **Experts start from their own way of working.** They bring the workflows they
+  normally use to answer research questions, fit them to the datamodel, automate them
+  and extract data at scale.
+- **Consistency comes naturally.** The existing standards and datamodel modules are
+  set up so that the checks are satisfied along the way.
+- **No single bottleneck.** This is the main selling point. Today one expert ontology
+  designer does everything and limits how far ontologies can scale. DMW gives the
+  whole team a proper process to put consistent ontologies together.
+- **Apply right away.** A change can be tried on the data at once, to see whether it
+  works as intended.
+- **Conflict feedback.** When a change comes in, DMW shows which earlier decisions it
+  now conflicts with, so the team can decide, and discuss if needed, whether it is a
+  good or bad design choice.
+- **Someone approves.** Someone reviews and approves in the end. Admins decide who,
+  through a flexible permission system.
+
 ## 1a. What must always hold
 
 From Johannes's answer on what must never happen
@@ -47,6 +65,8 @@ From Johannes's answer on what must never happen
 5. **A consistent error model.** Errors are reported the same way everywhere. Nothing
    misbehaves silently, and no error is swallowed.
 6. **No leaked keys.** (Johannes: "obvious".)
+7. **No corset.** Users are never locked into exactly one Workflow. Too much strictness
+   and DMW loses to standard LLM chat apps at once ([verbatim](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim)).
 
 ## 2. Nine ideas
 
