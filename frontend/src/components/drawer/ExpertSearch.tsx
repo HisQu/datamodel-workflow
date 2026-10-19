@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
+import LoadingIndicator from "../ui/LoadingIndicator";
 import {
+  FORM_CONTROL_CLASS,
   FORM_LABEL_CLASS,
   FORM_SELECT_CLASS,
 } from "../ui/formStyles";
+import { HoverTooltip } from "../ui";
 import { RegestTypeFilter } from "../../types/regestTypes";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
@@ -36,6 +40,10 @@ interface ExpertSearchProps {
   onSubentryAnnotationLabelsChange: React.Dispatch<
     React.SetStateAction<string[]>
   >;
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
+  searchLoading: boolean;
+  onSearchSubmit: (event: React.FormEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -52,6 +60,10 @@ export default function ExpertSearch({
   onHeaderAnnotationLabelsChange,
   subentryAnnotationLabels,
   onSubentryAnnotationLabelsChange,
+  searchQuery,
+  onSearchQueryChange,
+  searchLoading,
+  onSearchSubmit,
   t,
 }: ExpertSearchProps) {
   const [open, setOpen] = useState(false);
@@ -63,6 +75,44 @@ export default function ExpertSearch({
   >(null);
   const { fetchJSON } = useAuth();
   const { activeBranch } = useOntologyBranch();
+
+  const handleSearchSubmit = (event: React.FormEvent) => {
+    if (searchQuery.trim() && !searchLoading) {
+      setOpen(false);
+    }
+    onSearchSubmit(event);
+  };
+
+  const renderSearchForm = (autoFocus = false) => (
+    <form onSubmit={handleSearchSubmit} className="relative">
+      <div className="relative">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2">
+          <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
+            <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
+          </HoverTooltip>
+        </div>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => onSearchQueryChange(event.target.value)}
+          placeholder={
+            useShortRegestIds
+              ? t("drawer.searchPlaceholderShort")
+              : t("drawer.searchPlaceholderFull")
+          }
+          className={`${FORM_CONTROL_CLASS} pl-9 pr-9`}
+          disabled={searchLoading}
+          autoFocus={autoFocus}
+        />
+        {searchLoading ? (
+          <LoadingIndicator
+            label=""
+            className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden"
+          />
+        ) : null}
+      </div>
+    </form>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -117,6 +167,7 @@ export default function ExpertSearch({
 
   return (
     <>
+      {!open ? <div className="mb-2">{renderSearchForm()}</div> : null}
       <AppButton
         type="button"
         onClick={() => setOpen((previous) => !previous)}
@@ -149,6 +200,7 @@ export default function ExpertSearch({
                   <XMarkIcon className="h-5 w-5" />
                 </IconButton>
               </div>
+              {renderSearchForm(true)}
               <div>
                 <label className={FORM_LABEL_CLASS}>
                   {t("filter.regestType")}

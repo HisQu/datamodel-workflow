@@ -1,16 +1,12 @@
 import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
-import LoadingIndicator from "../ui/LoadingIndicator";
 import ExpertSearch from "./ExpertSearch";
 import {
-  FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
-import { HoverTooltip } from "../ui";
 import { RegestTypeFilter } from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
@@ -117,29 +113,6 @@ export default function DrawerSidebarControls({
           {t("drawer.navigation")}
         </p>
 
-        <form onSubmit={onSearchSubmit} className="relative">
-          <div className="relative">
-            <div className="absolute left-3 top-1/2 -translate-y-1/2">
-              <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
-                <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
-              </HoverTooltip>
-            </div>
-
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder={
-                useShortRegestIds
-                  ? t("drawer.searchPlaceholderShort")
-                  : t("drawer.searchPlaceholderFull")
-              }
-              className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
-              disabled={searchLoading}
-            />
-            {searchLoading ? <LoadingIndicator label="" className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden" /> : null}
-          </div>
-        </form>
         <div className="mt-2">
           <ExpertSearch
             activeType={activeType}
@@ -154,6 +127,10 @@ export default function DrawerSidebarControls({
             onHeaderAnnotationLabelsChange={onHeaderAnnotationLabelsChange}
             subentryAnnotationLabels={subentryAnnotationLabels}
             onSubentryAnnotationLabelsChange={onSubentryAnnotationLabelsChange}
+            searchQuery={searchQuery}
+            onSearchQueryChange={onSearchQueryChange}
+            searchLoading={searchLoading}
+            onSearchSubmit={onSearchSubmit}
             t={t}
           />
         </div>
