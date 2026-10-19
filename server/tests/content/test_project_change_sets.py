@@ -199,3 +199,30 @@ async def test_invalid_proposal_leaves_no_change_set_behind(
 
     assert raised.value.code is ErrorCode.RDF_SYNTAX_INVALID
     assert content_records.change_sets.records == {}
+
+
+async def test_an_item_id_another_project_holds_is_refused(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    """D-3: a bare reference finds its project by the item ID alone. Two seeds that shared
+    an ID made one project's references resolve in the other (found loading both examples
+    into one server, 2026-10-19)."""
+    item_id = ItemId.generate()
+    first = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Add the fictional core",
+        edits=[CreateItem(_module("Fictional core", CORE_TURTLE), item_id=item_id)],
+        actor=PROPOSER,
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await content_module.project_change_sets.propose_change_set(
+            project_id=ProjectId.generate(),
+            title="The same item ID in another project",
+            edits=[CreateItem(_module("Fictional core", CORE_TURTLE), item_id=item_id)],
+            actor=PROPOSER,
+        )
+
+    assert raised.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    assert raised.value.details["item_id"] == str(item_id)
+    assert set(content_records.change_sets.records) == {first.record.change_set_id}

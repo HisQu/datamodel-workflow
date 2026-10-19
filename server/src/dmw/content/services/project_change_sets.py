@@ -237,7 +237,8 @@ class ProjectChangeSetService:
     async def _planned(
         self, collection_id: CollectionId, at_commit: GitObjectId, edits: Sequence[ItemEdit]
     ) -> PlannedItemEdits:
-        """The edits as tree changes on `at_commit`; raises if any edit is invalid."""
+        """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
+        creates an item whose ID another project holds."""
 
         def plan_edits() -> PlannedItemEdits:
             store = self._context.open_store(collection_id)
@@ -252,7 +253,9 @@ class ProjectChangeSetService:
             )
             return plan_item_edits(edits, context)
 
-        return await in_worker_thread(plan_edits)
+        plan = await in_worker_thread(plan_edits)
+        await self._refuse_ids_of_other_collections(collection_id, plan.created_item_ids)
+        return plan
 
     async def _commit_plan(
         self,
@@ -274,6 +277,22 @@ class ProjectChangeSetService:
             changes=plan.changes,
             description=CommitDescription(message=plan.message, author=actor),
         )
+
+    async def _refuse_ids_of_other_collections(
+        self, collection_id: CollectionId, item_ids: Sequence[ItemId]
+    ) -> None:
+        """An item ID is unique on a server, so a bare reference finds its content (D-3).
+        Creating an item whose ID another project's content holds would make references to
+        that ID resolve in the wrong project, so it is refused."""
+        for item_id in item_ids:
+            owner = await self._context.records.item_locations.collection_of(item_id)
+            if owner is not None and owner != collection_id:
+                raise DmwError(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS,
+                    f"The item ID {item_id} belongs to another project's content. Item IDs "
+                    "are unique on a server; create the item with a new ID.",
+                    details={"resource_kind": "item", "item_id": str(item_id)},
+                )
 
     def _diff_base(
         self, store: VersionStore, record: ChangeSetRecord, head: GitObjectId
