@@ -1,0 +1,220 @@
+"""HTTP routes of Threads: start, list, read, page, search, fork, and writing in a Thread
+(threads.md, Provided interface). Every write carries the client's idempotency key and
+answers with problem details. No `from __future__ import annotations`: FastAPI reads route
+annotations at runtime.
+"""
+
+from http import HTTPStatus
+from typing import Annotated, Final
+
+from fastapi import APIRouter, Query
+
+from dmw.accounts import Action
+from dmw.api.routes.threads.bodies import (
+    EntriesPageBody,
+    ForkBody,
+    HumanInputBody,
+    PostMessageBody,
+    RequestTurnBody,
+    SearchHitBody,
+    StartThreadBody,
+    ThreadBody,
+    ThreadListItemBody,
+    TurnBody,
+)
+from dmw.api.routes.threads.dependencies import (
+    THREAD_RESPONSES,
+    THREAD_WRITE_RESPONSES,
+    Caller,
+)
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+from dmw.kernel.refs import VersionRef
+from dmw.threads import ThreadEntry
+
+DEFAULT_PAGE: Final = 100
+
+threads_router = APIRouter(tags=["threads"])
+
+
+@threads_router.post(
+    "/projects/{project_id}/threads",
+    summary="Start a Thread, free or from a Workflow version",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -> ThreadBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.PROPOSE_CHANGE, project)
+    loaded = await caller.threads.starts.start(
+        project_id=project,
+        title=body.title,
+        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
+        bindings=body.bindings,
+        settings=body.settings,
+        actor=caller.principal.user_id,
+        client_key=body.client_request_id,
+    )
+    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.get(
+    "/projects/{project_id}/threads",
+    summary="A project's Threads, most recently active first",
+    responses=THREAD_RESPONSES,
+)
+async def list_threads(
+    project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE
+) -> list[ThreadListItemBody]:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    records = await caller.threads.reads.list_threads(project, limit=limit)
+    return [ThreadListItemBody.of(record) for record in records]
+
+
+@threads_router.get(
+    "/threads/{thread_id}",
+    summary="A Thread: state, host, settings, bindings, Workflow progress, open turn",
+    responses=THREAD_RESPONSES,
+)
+async def read_thread(thread_id: str, caller: Caller) -> ThreadBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
+
+
+@threads_router.get(
+    "/threads/{thread_id}/entries",
+    summary="A page of the Thread's path after an entry number",
+    responses=THREAD_RESPONSES,
+)
+async def read_entries(
+    thread_id: str,
+    caller: Caller,
+    after: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
+) -> EntriesPageBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    entries = await caller.threads.reads.entries(thread.thread_id, after=after, limit=limit)
+    overview = await caller.threads.reads.overview(thread.thread_id)
+    return EntriesPageBody(
+        thread_id=str(thread.thread_id),
+        entries=entries,
+        last_entry_number=overview.loaded.view.last_number,
+    )
+
+
+@threads_router.get(
+    "/threads/{thread_id}/forks",
+    summary="The Threads forked from this one",
+    responses=THREAD_RESPONSES,
+)
+async def list_forks(thread_id: str, caller: Caller) -> list[ThreadListItemBody]:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    return [
+        ThreadListItemBody.of(fork)
+        for fork in await caller.threads.reads.forks_of(thread.thread_id)
+    ]
+
+
+@threads_router.get(
+    "/search/threads",
+    summary="Search Thread entries and titles in the projects you may read",
+    responses=THREAD_RESPONSES,
+)
+async def search_threads(
+    caller: Caller,
+    query: Annotated[str, Query(min_length=1, max_length=480)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[SearchHitBody]:
+    projects = await caller.accounts.projects.list_visible(caller.principal)
+    readable = [project.id for project in projects]
+    hits = await caller.threads.reads.search(readable, query, limit=limit)
+    return [SearchHitBody.of(hit) for hit in hits]
+
+
+@threads_router.post(
+    "/threads/{thread_id}/fork",
+    summary="Fork the Thread at an entry: a new Thread you host, saved until you attach",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    loaded = await caller.threads.starts.fork(
+        thread.thread_id,
+        at_entry=body.at_entry,
+        title=body.title,
+        bindings=body.bindings,
+        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
+        continue_with_step=body.continue_with_step,
+        actor=caller.principal.user_id,
+        client_key=body.client_request_id,
+    )
+    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/threads/{thread_id}/messages",
+    summary="Post a message; the agent answers when the policy says so",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def post_message(thread_id: str, body: PostMessageBody, caller: Caller) -> ThreadEntry:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    return await caller.threads.conversation.append_message(
+        thread.thread_id,
+        text=body.text,
+        mentions=body.mentions,
+        client_key=body.client_message_id,
+        actor=caller.principal.user_id,
+    )
+
+
+@threads_router.post(
+    "/threads/{thread_id}/turns",
+    summary="Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) -> ThreadEntry:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    return await caller.threads.conversation.request_turn(
+        thread.thread_id,
+        turn_kind=body.kind,
+        step_key=body.step_key,
+        step=VersionRef.parse(body.step) if body.step is not None else None,
+        input_entries=body.input_entries,
+        client_key=body.client_request_id,
+        actor=caller.principal.user_id,
+    )
+
+
+@threads_router.post(
+    "/threads/{thread_id}/turns/{turn_id}/cancel",
+    summary="Cancel a turn",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def cancel_turn(thread_id: str, turn_id: str, caller: Caller) -> TurnBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    turn = await caller.threads.conversation.cancel_turn(
+        thread.thread_id, TurnId.parse(turn_id), caller.principal.user_id
+    )
+    return TurnBody.of(turn)
+
+
+@threads_router.post(
+    "/threads/{thread_id}/human-inputs",
+    summary="Answer a human step",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller) -> ThreadEntry:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    return await caller.threads.conversation.record_human_input(
+        thread.thread_id,
+        answers_entry=body.answers_entry,
+        comment=body.comment,
+        choice=body.choice,
+        result=body.result,
+        client_key=body.client_request_id,
+        actor=caller.principal.user_id,
+    )

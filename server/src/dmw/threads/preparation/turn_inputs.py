@@ -1,0 +1,130 @@
+"""What fills a step's input slots and how the parts of a turn's input are rendered
+(threads.md T-4 steps 2 and 3; workflows.md W-6)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content import AnnotationsOutput, ChangeSetOutput, LiteralText
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
+from dmw.threads.domain.turn_entries import (
+    ExpectedOutput,
+    OutputKind,
+    StepOutputPayload,
+    TurnFinishedPayload,
+)
+from dmw.threads.preparation.rendering import structured_output_text
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.content import AgentStepDefinition, PromptTemplate
+    from dmw.kernel.refs import VersionRef
+    from dmw.threads.connector_hub.protocol.turns import TurnTools
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.preparation.turn_builder import TurnPlan
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InputContext:
+    view: PathView
+    outline: WorkflowOutline | None
+    path: Sequence[ThreadEntry]
+    plan: TurnPlan
+
+
+def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str, int | None]:
+    """The text of an input slot, and the entry it came from."""
+    plan = context.plan
+    if slot in plan.input_entries:
+        number = plan.input_entries[slot]
+        entry = next((item for item in context.path if item.number == number), None)
+        if entry is None:
+            raise missing_input(slot, "The chosen input entry is not on this path.")
+        return entry_text(entry), number
+    outline_step = (
+        context.outline.step(plan.step_key)
+        if context.outline is not None and plan.step_key is not None
+        else None
+    )
+    binding = outline_step.input_bindings.get(slot) if outline_step is not None else None
+    output = context.view.outputs.get(binding) if binding is not None else None
+    if output is None:
+        if required:
+            raise missing_input(slot, "A required input of the step has no output yet.")
+        return "(none)", None
+    if output.structured is not None:
+        return structured_output_text(output.structured), output.entry
+    return output.text or "", output.entry
+
+
+def render_template(
+    template: PromptTemplate, texts: Mapping[str, tuple[str, ...]], levels: Mapping[str, int]
+) -> str:
+    return "".join(
+        part.text if isinstance(part, LiteralText) else texts[part.name][levels.get(part.name, 0)]
+        for part in template.parts
+    )
+
+
+def expected_output(
+    step: AgentStepDefinition, label_lists: Mapping[str, VersionRef], view: PathView
+) -> ExpectedOutput:
+    if isinstance(step.output, AnnotationsOutput):
+        document = view.bindings.subject_document
+        return ExpectedOutput(
+            kind=OutputKind.ANNOTATIONS,
+            required=step.output.required,
+            label_list=str(label_lists[step.output.label_list_placeholder]),
+            document=str(document) if document is not None else None,
+            allowed_item_kinds=(),
+        )
+    if isinstance(step.output, ChangeSetOutput):
+        return ExpectedOutput(
+            kind=OutputKind.CHANGE_SET,
+            required=step.output.required,
+            label_list=None,
+            document=None,
+            allowed_item_kinds=tuple(kind.value for kind in step.output.allowed_item_kinds),
+        )
+    return ExpectedOutput(
+        kind=OutputKind.TEXT, required=False, label_list=None, document=None, allowed_item_kinds=()
+    )
+
+
+def turn_note(tools: TurnTools) -> str:
+    if not tools.dmw:
+        return "No DMW tools are available in this turn."
+    return f"DMW tools in this turn: {', '.join(tools.dmw)}."
+
+
+def entry_text(entry: ThreadEntry) -> str:
+    payload = entry.payload
+    match payload:
+        case MessagePayload():
+            return payload.text
+        case StepOutputPayload():
+            return structured_output_text(payload.output)
+        case TurnFinishedPayload():
+            return payload.agent_messages[-1] if payload.agent_messages else ""
+        case HumanInputPayload() if payload.result is not None:
+            return structured_output_text(payload.result)
+        case HumanInputPayload():
+            return payload.comment or payload.choice or ""
+        case _:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This entry has no output a step can read.",
+                details={"resource_kind": "input", "entry": entry.number},
+            )
+
+
+def missing_input(slot: str, message: str) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        message,
+        details={"resource_kind": "input", "slot": slot},
+    )

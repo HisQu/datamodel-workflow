@@ -17,6 +17,7 @@ dependencies = [
     "rdflib>=7.1",
     "reasonable>=0.2",
     "uvicorn>=0.54,<0.55",
+    "websockets>=15",
 ]
 
 [project.scripts]
@@ -101,6 +102,7 @@ runtime-evaluated-base-classes = [
     "dmw.content.process.definition_values.DefinitionModel",
     "dmw.threads.connector_hub.protocol.values.ProtocolModel",
     "dmw.threads.connector_hub.protocol.envelope.ProtocolMessage",
+    "dmw.threads.domain.values.ThreadsModel",
 ]
 
 # ---------------------------------------------------------------- mypy
@@ -261,12 +263,15 @@ ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3"]
 
 [[tool.importlinter.contracts]]
 id = "re2-behind-boundary-patterns"
-name = "google-re2 is used only by the segment boundary patterns"
+name = "google-re2 is used only by the segment boundary patterns and Threads' secret screening"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
 forbidden_modules = ["re2"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.content.model.boundary_patterns -> re2"]
+ignore_imports = [
+    "dmw.content.model.boundary_patterns -> re2",
+    "dmw.threads.screening -> re2",
+]
 
 [[tool.importlinter.contracts]]
 id = "pyoxigraph-behind-rdf-ports"

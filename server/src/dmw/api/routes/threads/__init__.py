@@ -1,0 +1,14 @@
+"""Routes of Threads (module C): HTTP for every write and read, and the browser's live
+WebSocket (threads.md, Provided interface; T-15)."""
+
+from __future__ import annotations
+
+from typing import Final
+
+from dmw.api.routes.threads.conversation import threads_router
+from dmw.api.routes.threads.hosting import hosting_router
+from dmw.api.routes.threads.live_socket import live_router
+
+THREADS_ROUTERS: Final = (threads_router, hosting_router, live_router)
+
+__all__ = ["THREADS_ROUTERS"]

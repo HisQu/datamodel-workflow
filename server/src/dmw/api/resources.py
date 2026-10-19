@@ -10,9 +10,13 @@ from fastapi import Request  # noqa: TC002 - FastAPI reads the dependency signat
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from starlette.requests import HTTPConnection
+
     from dmw.accounts import AccountsModule
+    from dmw.api.threads_ports import AccountsSessionTokens
     from dmw.content import ContentModule
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads import ThreadsModule
 
 APPLICATION_RESOURCES_STATE_KEY: Final = "application_resources"
 
@@ -24,10 +28,17 @@ class ApplicationResources:
     database_connection: DatabaseConnection
     accounts: AccountsModule
     content: ContentModule
+    threads: ThreadsModule
+    session_tokens: AccountsSessionTokens
 
 
 def application_resources(request: Request) -> ApplicationResources:
-    resources: object = getattr(request.state, APPLICATION_RESOURCES_STATE_KEY, None)
+    return resources_of(request)
+
+
+def resources_of(connection: HTTPConnection) -> ApplicationResources:
+    """The resources, for a request or a WebSocket."""
+    resources: object = getattr(connection.state, APPLICATION_RESOURCES_STATE_KEY, None)
     if not isinstance(resources, ApplicationResources):
         raise DmwError(
             ErrorCode.INTERNAL_ERROR,

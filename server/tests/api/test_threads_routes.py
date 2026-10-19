@@ -1,0 +1,258 @@
+"""Threads over HTTP and their two sockets, with module A's real tokens (threads.md,
+mcp-endpoint.md, connector-protocol.md): the MCP endpoint's protocol rules and permission
+denials, recorded tool calls, the browser socket's reconnect, and revocation. Fictional
+people, devices and texts only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from dmw.api.application import create_app
+from tests.api.threads_setup import (
+    SERVER_ORIGIN,
+    ApiWorld,
+    build_api_world,
+    connected_connector,
+    message,
+    receive_until,
+)
+from tests.content.mongo_support import (
+    THREADS_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.support import at, each
+from tests.threads.fictional_threads import finished_payload
+from tests.threads.support import MANIFEST
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from pydantic import JsonValue
+    from starlette.testclient import WebSocketTestSession
+
+pytestmark = pytest.mark.mongo_integration
+
+MCP_HEADERS: Final = {"Accept": "application/json, text/event-stream"}
+
+
+@pytest.fixture
+def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
+    manifest = tmp_path / "model-capabilities.toml"
+    manifest.write_text(MANIFEST, encoding="utf-8")
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=THREADS_TEST_DATABASE_PREFIX,
+        extra_configuration=(
+            f'[threads]\nmodel_capability_manifest_file = "{manifest.as_posix()}"\n'
+            f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+        ),
+    )
+    try:
+        with TestClient(create_app(settings)) as client:
+            yield build_api_world(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _rpc(
+    world: ApiWorld, token: str, method: str, params: dict[str, JsonValue] | None = None
+) -> dict[str, JsonValue]:
+    response = world.client.post(
+        "/mcp",
+        headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"},
+        json={"jsonrpc": "2.0", "id": 7, "method": method, "params": params or {}},
+    )
+    assert response.status_code == 200, response.text
+    body: dict[str, JsonValue] = response.json()
+    return body
+
+
+def _tool(
+    world: ApiWorld, token: str, name: str, arguments: dict[str, JsonValue]
+) -> dict[str, JsonValue]:
+    body = _rpc(world, token, "tools/call", {"name": name, "arguments": arguments})
+    result = body["result"]
+    assert isinstance(result, dict)
+    return result
+
+
+def _problem_code(result: dict[str, JsonValue]) -> object:
+    assert result["isError"] is True
+    return at(result, "structuredContent", "problem", "code")
+
+
+def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str, JsonValue]:
+    attached = world.client.post(
+        f"/threads/{world.thread_id}/attach",
+        json={"connector_id": world.connector_id},
+        headers=world.headers,
+    )
+    assert attached.status_code == 200, attached.text
+    start = receive_until(connector, "turn.start")["payload"]
+    assert isinstance(start, dict)
+    return start
+
+
+def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorld) -> None:
+    world = api_world
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        mcp = start["mcp"]
+        assert isinstance(mcp, dict)
+        token = str(mcp["token"])
+        assert mcp["url"] == f"{SERVER_ORIGIN}/mcp"
+
+        assert world.client.get("/mcp").status_code == 405
+        assert (
+            world.client.post(
+                "/mcp", headers={**MCP_HEADERS, "Authorization": "Bearer dmwm_made-up"}, json={}
+            ).status_code
+            == 401
+        )
+        batch = world.client.post(
+            "/mcp", headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"}, json=[{}]
+        )
+        assert batch.status_code == 400
+        foreign = world.client.post(
+            "/mcp",
+            headers={
+                **MCP_HEADERS,
+                "Authorization": f"Bearer {token}",
+                "Origin": "https://x.invalid",
+            },
+            json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+        )
+        assert foreign.status_code == 403
+
+        initialized = _rpc(world, token, "initialize", {"protocolVersion": "2025-11-25"})
+        assert at(initialized, "result", "serverInfo", "name") == "dmw"
+        listed = _rpc(world, token, "tools/list")
+        names = {at(tool, "name") for tool in each(listed, "result", "tools")}
+        assert names == {"read_source_text", "submit_annotations"}
+
+        early = _tool(world, token, "read_source_text", {"reference": "1/1"})
+        assert _problem_code(early) == "no_active_turn"
+
+        connector.send_text(
+            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
+        )
+        not_allowed = _tool(world, token, "search_corpus", {"query": "Sonstwo"})
+        assert _problem_code(not_allowed) == "tool_not_allowed"
+        unknown = _rpc(world, token, "tools/call", {"name": "delete_everything", "arguments": {}})
+        assert at(unknown, "error", "code") == -32602
+
+        read = _tool(
+            world, token, "read_source_text", {"reference": "1/1", "include_segments": True}
+        )
+        assert read["isError"] is False
+        assert "Ortwin Fabelmann" in str(at(read, "structuredContent", "text"))
+
+        wrong = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {
+                "annotations": [
+                    {"segment_path": "head", "quote": "Ortwin Fabelmann", "label": "person"},
+                    {"segment_path": "head", "quote": "Ortwin", "label": "dragon"},
+                ]
+            },
+        )
+        assert _problem_code(wrong) == "output_invalid"
+        accepted = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {
+                "annotations": [
+                    {"segment_path": "head", "quote": "Ortwin Fabelmann", "label": "person"},
+                    {"segment_path": "subentry.1", "quote": "Sonstwo", "label": "place"},
+                ]
+            },
+        )
+        assert accepted["isError"] is False, accepted
+        anchored = at(accepted, "structuredContent", "annotations", "annotations", 0)
+        assert at(anchored, "start") == 0
+        assert at(anchored, "end") == len("Ortwin Fabelmann")
+
+        connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
+        assert receive_until(connector, "turn.finished.ack")["type"] == "turn.finished.ack"
+
+    entries = world.client.get(
+        f"/threads/{world.thread_id}/entries", params={"after": 0}, headers=world.headers
+    ).json()["entries"]
+    kinds = [entry["payload"]["kind"] for entry in entries]
+    assert kinds.count("tool_call") >= 4, "allowed and refused calls of the running turn"
+    assert kinds.count("step_output") == 1, "the invalid submission recorded nothing"
+    assert kinds[-1] == "turn_finished"
+    outcomes = [
+        entry["payload"]["outcome"] for entry in entries if entry["payload"]["kind"] == "tool_call"
+    ]
+    assert "tool_not_allowed" in outcomes
+    assert "output_invalid" in outcomes
+    thread = world.client.get(f"/threads/{world.thread_id}", headers=world.headers).json()
+    assert thread["workflow_progress"] == {"annotate": "done"}
+
+
+def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld) -> None:
+    world = api_world
+    for index in range(3):
+        posted = world.client.post(
+            f"/threads/{world.thread_id}/messages",
+            json={"text": f"Fictional note {index}", "client_message_id": f"note-{index}"},
+            headers=world.headers,
+        )
+        assert posted.status_code == 201, posted.text
+    headers = {"origin": "http://testserver", "cookie": world.cookie}
+    with world.client.websocket_connect("/threads/live", headers=headers) as live:
+        live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 2})
+        backfill = each(receive_until(live, "entries"), "entries")
+        assert [at(entry, "number") for entry in backfill] == [3, 4]
+        world.client.post(
+            f"/threads/{world.thread_id}/messages",
+            json={"text": "A new fictional note", "client_message_id": "note-new"},
+            headers=world.headers,
+        )
+        pushed = each(receive_until(live, "entries"), "entries")
+        assert [at(entry, "number") for entry in pushed] == [5]
+
+    with (
+        pytest.raises(WebSocketDisconnect),
+        world.client.websocket_connect(
+            "/threads/live", headers={"origin": "https://elsewhere.invalid", "cookie": world.cookie}
+        ) as refused,
+    ):
+        refused.receive_json()
+
+
+def test_revoking_the_connector_closes_its_socket_and_ends_its_tokens(api_world: ApiWorld) -> None:
+    world = api_world
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        token = str(at(start, "mcp", "token"))
+        assert _rpc(world, token, "ping")["result"] == {}
+
+        revoked = world.client.delete(f"/connectors/{world.connector_id}", headers=world.headers)
+        assert revoked.status_code == 200, revoked.text
+        assert receive_until(connector, "connector.revoked")["type"] == "connector.revoked"
+        with pytest.raises(WebSocketDisconnect) as closed:
+            connector.receive_json()
+        assert closed.value.code == 4403
+
+    after = world.client.post(
+        "/mcp",
+        headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+    )
+    assert after.status_code == 401
+    assert after.headers["www-authenticate"] == 'Bearer error="invalid_token"'
+    thread = world.client.get(f"/threads/{world.thread_id}", headers=world.headers).json()
+    assert thread["state"] == "saved"
+    listed = world.client.get("/connectors", headers=world.headers).json()
+    assert listed[0]["status"]["online"] is False

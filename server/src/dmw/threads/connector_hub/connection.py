@@ -1,0 +1,67 @@
+"""One authenticated connector connection: its socket, identity and per-connection state.
+
+Frames are sent one at a time (a lock), because the receive loop and other tasks (the
+runner dispatching, a revocation) send on the same socket. A send on a broken socket is
+not an error for the sender: the connection is closing, and reliable messages are sent
+again after the reconnect (connector-protocol.md, Delivery).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.structured_logging import log_fields
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.kernel.ids import ConnectorId, UserId
+    from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
+
+_logger: Final = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class ConnectorConnection:
+    socket: ConnectorSocket
+    connection_id: str
+    connector_id: ConnectorId
+    user_id: UserId
+    opened_at: datetime
+    last_received_at: datetime
+    features: frozenset[str]
+    progress_sequences: dict[str, int] = field(default_factory=dict)
+    """Turn ID → the newest progress sequence seen; older progress is dropped."""
+    cancels_unacknowledged: dict[str, datetime] = field(default_factory=dict)
+    """Turn ID → when `turn.cancel` was last sent."""
+    closed: bool = False
+    _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    async def send(self, text: str) -> bool:
+        """Send one frame; False if the socket is gone."""
+        if self.closed:
+            return False
+        async with self._send_lock:
+            try:
+                await self.socket.send(text)
+            except Exception:  # noqa: BLE001 - any failure means the socket is gone
+                _logger.info(
+                    "A connector socket broke while sending",
+                    extra=log_fields(connector_id=str(self.connector_id)),
+                )
+                self.closed = True
+                return False
+        return True
+
+    async def close(self, code: CloseCode) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        async with self._send_lock:
+            try:
+                await self.socket.close(code)
+            except Exception:  # noqa: BLE001 - closing a broken socket has nothing to report
+                _logger.debug("A connector socket was already gone when closed")

@@ -1,0 +1,25 @@
+# What DMW knows about models it cannot ask (connector.md CN-4, threads.md T-4).
+#
+# ACP reports no model capabilities, and API routes report only model IDs, so module C
+# matches each route against these entries. The first entry that matches wins:
+#   route_kind  "agent" (ACP) or "api_key"
+#   agent       glob over the agent's own name (agent routes) or the API's host name
+#               (API-key routes)
+#   model       glob over the model ID; "*" also matches "the agent's default model"
+# Each capability is "yes", "no" or "unknown"; a step can use a model only if every
+# capability it requires is "yes" (Q-25; Q-45 option (a) until decided).
+# context_tokens is the model's context window, or omitted if unknown.
+#
+# Operators add entries in their own file and name it in
+# threads.model_capability_manifest_file; that file replaces this one.
+
+[[models]]
+route_kind = "agent"
+agent = "*claude*"
+model = "*"
+text = "yes"
+reasoning = "yes"
+tools = "yes"
+skills = "yes"
+image_input = "yes"
+context_tokens = 200000

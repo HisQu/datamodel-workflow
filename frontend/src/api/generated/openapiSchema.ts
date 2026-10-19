@@ -802,7 +802,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your connectors, newest pairing first */
+        /** Your connectors, newest pairing first, with presence and latest report */
         get: operations["list_connectors_connectors_get"];
         put?: never;
         post?: never;
@@ -829,15 +829,409 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A project's Threads, most recently active first */
+        get: operations["list_threads_projects__project_id__threads_get"];
+        put?: never;
+        /** Start a Thread, free or from a Workflow version */
+        post: operations["start_thread_projects__project_id__threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Thread: state, host, settings, bindings, Workflow progress, open turn */
+        get: operations["read_thread_threads__thread_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of the Thread's path after an entry number */
+        get: operations["read_entries_threads__thread_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/forks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Threads forked from this one */
+        get: operations["list_forks_threads__thread_id__forks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Thread entries and titles in the projects you may read */
+        get: operations["search_threads_search_threads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fork the Thread at an entry: a new Thread you host, saved until you attach */
+        post: operations["fork_thread_threads__thread_id__fork_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a message; the agent answers when the policy says so */
+        post: operations["post_message_threads__thread_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc */
+        post: operations["request_turn_threads__thread_id__turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/turns/{turn_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a turn */
+        post: operations["cancel_turn_threads__thread_id__turns__turn_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/human-inputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a human step */
+        post: operations["answer_human_step_threads__thread_id__human_inputs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make the Thread live on one of your online connectors (host only) */
+        post: operations["attach_connector_threads__thread_id__attach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the Thread: no agent runs until it is live again (host only) */
+        post: operations["detach_connector_threads__thread_id__detach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the Thread: read-only, forks still work (host or project administrator) */
+        post: operations["close_thread_threads__thread_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a closed Thread as saved (host only) */
+        post: operations["reopen_thread_threads__thread_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Replace settings and bindings, conditional on the last entry seen (host only) */
+        patch: operations["change_settings_threads__thread_id__settings_patch"];
+        trace?: never;
+    };
+    "/threads/{thread_id}/workflow-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip a step, leave or resume the Workflow, or attach one (host only) */
+        post: operations["workflow_action_threads__thread_id__workflow_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/host-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offer the host role to a participant (host only) */
+        post: operations["offer_host_threads__thread_id__host_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/host-offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the host role with one of your online connectors */
+        post: operations["accept_host_offer_host_offers__offer_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/host-offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline the host role */
+        post: operations["decline_host_offer_host_offers__offer_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/host-offers/{offer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your host offer */
+        post: operations["withdraw_host_offer_host_offers__offer_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/fork-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offer a participant to fork at an entry (host only) */
+        post: operations["offer_fork_threads__thread_id__fork_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/fork-offers/{offer_entry}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fork at an entry offered to you, in one action */
+        post: operations["accept_fork_offer_threads__thread_id__fork_offers__offer_entry__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptForkOfferBody */
+        AcceptForkOfferBody: {
+            /** Title */
+            title: string;
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** AcceptHostOfferBody */
+        AcceptHostOfferBody: {
+            /** Connector Id */
+            connector_id: string;
+            /** Expected Last Entry Number */
+            expected_last_entry_number: number;
+        };
         /** AcceptedInvitationBody */
         AcceptedInvitationBody: {
             user: components["schemas"]["UserBody"];
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
         };
+        /**
+         * AccessSetting
+         * @enum {string}
+         */
+        AccessSetting: "allow" | "deny";
         /**
          * AccountRole
          * @description `administrator`: manages accounts and creates projects. `member`: everyone else.
@@ -854,6 +1248,122 @@ export interface components {
          * @enum {string}
          */
         Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "review_change";
+        /**
+         * AdapterInfo
+         * @description The ACP adapter package that runs the agent.
+         */
+        AdapterInfo: {
+            /** Package */
+            package: string;
+            /** Version */
+            version: string | null;
+        };
+        /** AgentAuthor */
+        AgentAuthor: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent";
+            /** Turn Id */
+            turn_id: string;
+        };
+        /**
+         * AgentInfo
+         * @description What the agent said about itself in ACP `initialize`.
+         */
+        AgentInfo: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string | null;
+            /** Version */
+            version: string | null;
+        };
+        /** AgentMention */
+        AgentMention: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent";
+        };
+        /**
+         * AgentProfileKind
+         * @description Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
+         * @enum {string}
+         */
+        AgentProfileKind: "dedicated" | "user";
+        /**
+         * AgentRan
+         * @description What actually ran.
+         */
+        AgentRan: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string | null;
+            /** Model Id */
+            model_id: string | null;
+        };
+        /**
+         * AgentReport
+         * @description One configured agent. Facts the connector could not observe are `null`.
+         */
+        AgentReport: {
+            /** Agent Id */
+            agent_id: string;
+            status: components["schemas"]["AgentStatus"];
+            problem: components["schemas"]["Problem"] | null;
+            agent_info: components["schemas"]["AgentInfo"] | null;
+            adapter: components["schemas"]["AdapterInfo"] | null;
+            /** Acp Protocol Version */
+            acp_protocol_version: number | null;
+            prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
+            mcp_transports: components["schemas"]["McpTransports"] | null;
+            /** Models */
+            models: components["schemas"]["OfferedModel"][];
+            /**
+             * Models Observed At
+             * @description When the model list was seen, in the most recent session; `null` before any.
+             */
+            models_observed_at: string | null;
+            profile_kind: components["schemas"]["AgentProfileKind"];
+        };
+        /**
+         * AgentRoute
+         * @description Run through an agent the user is logged into (ACP).
+         */
+        AgentRoute: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent";
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Model Id
+             * @description `null` keeps the agent's default model.
+             */
+            model_id: string | null;
+        };
+        /**
+         * AgentSessionMode
+         * @enum {string}
+         */
+        AgentSessionMode: "continue" | "fresh" | "isolated";
+        /** AgentSessionRequest */
+        AgentSessionRequest: {
+            mode: components["schemas"]["AgentSessionMode"];
+            /** Key */
+            key: string;
+        };
+        /**
+         * AgentStatus
+         * @enum {string}
+         */
+        AgentStatus: "ready" | "not_installed" | "not_logged_in" | "failed";
         /** AgentStepDefinition */
         AgentStepDefinition: {
             /**
@@ -882,6 +1392,41 @@ export interface components {
             limits: components["schemas"]["StepLimits"] | null;
         };
         /**
+         * Annotation
+         * @description One anchored annotation: half-open code-point offsets into the document text.
+         */
+        Annotation: {
+            /** Segment */
+            segment: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+        };
+        /**
+         * AnnotationSet
+         * @description Annotations of one document version against one label list version (W-6).
+         */
+        AnnotationSet: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output_kind: "annotations";
+            /** Document */
+            document: string;
+            /** Label List */
+            label_list: string;
+            /** Annotations */
+            annotations: components["schemas"]["Annotation"][];
+        };
+        /**
          * AnnotationsOutput
          * @description Annotations submitted with `submit_annotations`, checked against the label list the
          *     named placeholder resolved to.
@@ -897,6 +1442,51 @@ export interface components {
             /** Required */
             required: boolean;
         };
+        /**
+         * AnsweringPolicy
+         * @description When the agent answers (T-6).
+         * @enum {string}
+         */
+        AnsweringPolicy: "addressed_or_step_due" | "every_message";
+        /**
+         * ApiKeyRoute
+         * @description Run through an OpenAI-compatible API with a key kept on the PC.
+         */
+        ApiKeyRoute: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "api_key";
+            /** Route Id */
+            route_id: string;
+            /** Model Id */
+            model_id: string;
+        };
+        /**
+         * ApiRouteReport
+         * @description One configured API-key route. Whether the key is present, never the key.
+         */
+        ApiRouteReport: {
+            /** Route Id */
+            route_id: string;
+            status: components["schemas"]["ApiRouteStatus"];
+            problem: components["schemas"]["Problem"] | null;
+            /** Base Url Host */
+            base_url_host: string;
+            /** Key Present */
+            key_present: boolean;
+            /** Models */
+            models: components["schemas"]["OfferedModel"][];
+            models_source: components["schemas"]["ModelListSource"];
+            /** Models Observed At */
+            models_observed_at: string | null;
+        };
+        /**
+         * ApiRouteStatus
+         * @enum {string}
+         */
+        ApiRouteStatus: "ready" | "failed";
         /** AtLeastOneSolutionExpectedResult */
         AtLeastOneSolutionExpectedResult: {
             /**
@@ -905,6 +1495,12 @@ export interface components {
              */
             kind: "at_least_one_solution";
         };
+        /** AttachBody */
+        AttachBody: {
+            /** Connector Id */
+            connector_id: string;
+        };
+        Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
         /** BooleanExpectedResult */
         BooleanExpectedResult: {
             /**
@@ -920,6 +1516,22 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        /** CapabilityReport */
+        CapabilityReport: {
+            /** Connector Version */
+            connector_version: string;
+            platform: components["schemas"]["Platform"];
+            /** Agents */
+            agents: components["schemas"]["AgentReport"][];
+            /** Api Routes */
+            api_routes: components["schemas"]["ApiRouteReport"][];
+            /** Permission Profiles */
+            permission_profiles: components["schemas"]["ProfileReport"][];
+            /** Skill Servers */
+            skill_servers: string[];
+            /** Maximum Concurrent Turns */
+            maximum_concurrent_turns: number;
+        };
         /** ChangeSetBody */
         ChangeSetBody: {
             /** Change Set Id */
@@ -981,6 +1593,18 @@ export interface components {
              */
             edits: components["schemas"]["ItemEditBody"][];
         };
+        /** ChangeSetResult */
+        ChangeSetResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output_kind: "change_set";
+            /** Change Set Id */
+            change_set_id: string;
+            /** Head */
+            head: string;
+        };
         /**
          * ChangeSetState
          * @enum {string}
@@ -1000,6 +1624,13 @@ export interface components {
             items: components["schemas"]["ItemDiffBody"][];
             /** @description The latest check run of this head; null if it has not been checked. */
             checks: components["schemas"]["CheckRunBody"] | null;
+        };
+        /** ChangeSettingsBody */
+        ChangeSettingsBody: {
+            /** Expected Last Entry Number */
+            expected_last_entry_number: number;
+            settings: components["schemas"]["ThreadSettings"];
+            bindings: components["schemas"]["ThreadBindings"];
         };
         /** CheckFindingBody */
         CheckFindingBody: {
@@ -1127,6 +1758,24 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** CompactionReport */
+        CompactionReport: {
+            /** Method */
+            method: string;
+            /** Version */
+            version: number;
+            /** Estimated Tokens Before */
+            estimated_tokens_before: number;
+            /** Estimated Tokens After */
+            estimated_tokens_after: number;
+            /**
+             * Reductions
+             * @description Placeholder → reduction level applied.
+             */
+            reductions: {
+                [key: string]: number;
+            };
+        };
         /** CompetencyQuestionContent */
         CompetencyQuestionContent: {
             /**
@@ -1193,6 +1842,34 @@ export interface components {
          * @enum {string}
          */
         ConnectorDeviceState: "active" | "revoked";
+        /** ConnectorListItemBody */
+        ConnectorListItemBody: {
+            /** Connector Id */
+            connector_id: string;
+            /** User Id */
+            user_id: string;
+            state: components["schemas"]["ConnectorDeviceState"];
+            device: components["schemas"]["DeviceBody"];
+            /**
+             * Paired At
+             * Format: date-time
+             */
+            paired_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            status: components["schemas"]["ConnectorStatusBody"];
+        };
+        /**
+         * ConnectorStatusBody
+         * @description Presence and the latest capability report (connector-protocol.md, Pairing).
+         */
+        ConnectorStatusBody: {
+            /** Online */
+            online: boolean;
+            /** Report Received At */
+            report_received_at: string | null;
+            report: components["schemas"]["CapabilityReport"] | null;
+        };
         /** CorpusBody */
         CorpusBody: {
             /** Corpus Id */
@@ -1492,11 +2169,56 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** EntriesPageBody */
+        EntriesPageBody: {
+            /** Thread Id */
+            thread_id: string;
+            /** Entries */
+            entries: components["schemas"]["ThreadEntry"][];
+            /** Last Entry Number */
+            last_entry_number: number;
+        };
+        /** EntryMention */
+        EntryMention: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "entry";
+            /** Entry */
+            entry: string;
+        };
+        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"];
         /**
          * ExampleInclusion
          * @enum {string}
          */
         ExampleInclusion: "all" | "matching_subject" | "none";
+        /**
+         * ExpectedOutput
+         * @description What the turn's step must submit, resolved at preparation, so the MCP endpoint
+         *     checks submissions against exact versions.
+         */
+        ExpectedOutput: {
+            kind: components["schemas"]["OutputKind"];
+            /** Required */
+            required: boolean;
+            /**
+             * Label List
+             * @description For annotations: the label list version the step's placeholder resolved to.
+             */
+            label_list: string | null;
+            /**
+             * Document
+             * @description For annotations: the subject document they anchor to.
+             */
+            document: string | null;
+            /**
+             * Allowed Item Kinds
+             * @description For change sets, and for `reply` turns: item kinds `propose_change_set` may touch.
+             */
+            allowed_item_kinds: string[];
+        };
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
         /**
          * FileChangeKind
@@ -1539,6 +2261,72 @@ export interface components {
             /** Item */
             item: string;
         };
+        /** ForkBody */
+        ForkBody: {
+            /** At Entry */
+            at_entry: number;
+            /** Title */
+            title: string;
+            bindings?: components["schemas"]["ThreadBindings"] | null;
+            /** Workflow */
+            workflow?: string | null;
+            /** Continue With Step */
+            continue_with_step?: string | null;
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** ForkOfferRequestBody */
+        ForkOfferRequestBody: {
+            /** To User */
+            to_user: string;
+            /** At Entry */
+            at_entry: number;
+        };
+        /** ForkOfferedPayload */
+        ForkOfferedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fork_offered";
+            /** To User */
+            to_user: string;
+            /** At Entry */
+            at_entry: number;
+        };
+        /**
+         * ForkOriginPayload
+         * @description Always the first own entry of a fork; it continues numbering after `parent`.
+         */
+        ForkOriginPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fork_origin";
+            /** Project Id */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Parent */
+            parent: string;
+            /** By */
+            by: string;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Workflow */
+            workflow: string | null;
+            settings: components["schemas"]["ThreadSettings"];
+            /**
+             * Continue With Step
+             * @description With another Workflow version: the step key to go on with.
+             */
+            continue_with_step: string | null;
+            /**
+             * Offer Entry
+             * @description The `fork_offered` entry this fork accepts, if any.
+             */
+            offer_entry: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1556,6 +2344,102 @@ export interface components {
             at: string;
             /** Reason */
             reason: string;
+        };
+        /** HostChangedPayload */
+        HostChangedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "host_changed";
+            /** From User */
+            from_user: string;
+            /** To User */
+            to_user: string;
+            /** Connector Id */
+            connector_id: string;
+            /** Offer Id */
+            offer_id: string;
+        };
+        /** HostOfferBody */
+        HostOfferBody: {
+            /** Offer Id */
+            offer_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** From User */
+            from_user: string;
+            /** To User */
+            to_user: string;
+            state: components["schemas"]["HostOfferState"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** HostOfferRequestBody */
+        HostOfferRequestBody: {
+            /** To User */
+            to_user: string;
+        };
+        /**
+         * HostOfferState
+         * @enum {string}
+         */
+        HostOfferState: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+        /**
+         * HostingChange
+         * @enum {string}
+         */
+        HostingChange: "went_live" | "saved" | "closed" | "reopened";
+        /**
+         * HostingChangedPayload
+         * @description Live, saved, closed or reopened (T-8).
+         */
+        HostingChangedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "hosting_changed";
+            change: components["schemas"]["HostingChange"];
+            /** Connector Id */
+            connector_id: string | null;
+            reason: components["schemas"]["HostingReason"];
+        };
+        /**
+         * HostingReason
+         * @enum {string}
+         */
+        HostingReason: "attached" | "detached" | "connector_offline" | "connector_returned" | "connector_revoked" | "hand_off" | "closed_by_participant" | "reopened_by_host";
+        /** HumanInputBody */
+        HumanInputBody: {
+            /** Answers Entry */
+            answers_entry: number;
+            /** Comment */
+            comment?: string | null;
+            /** Choice */
+            choice?: string | null;
+            result?: components["schemas"]["StructuredOutput"] | null;
+            /** Client Request Id */
+            client_request_id: string;
+        };
+        /** HumanInputPayload */
+        HumanInputPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "human_input";
+            /** Answers Entry */
+            answers_entry: number;
+            /** Comment */
+            comment: string | null;
+            /** Choice */
+            choice: string | null;
+            /** @description For `review_output`: the confirmed or edited result. */
+            result: components["schemas"]["StructuredOutput"] | null;
         };
         HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"];
         /** HumanStepDefinition */
@@ -1577,6 +2461,48 @@ export interface components {
             response: components["schemas"]["HumanResponse"];
         };
         /**
+         * HumanStepInput
+         * @description One input a human step shows, frozen when it was requested.
+         */
+        HumanStepInput: {
+            /** Slot */
+            slot: string;
+            /** From Entry */
+            from_entry: number | null;
+            /** Part */
+            part: string | null;
+            /**
+             * Text
+             * @description The input as participants read it.
+             */
+            text: string;
+            /** @description The structured input, for `review_output` responses. */
+            value: components["schemas"]["StructuredOutput"] | null;
+        };
+        /** HumanStepRequestedPayload */
+        HumanStepRequestedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "human_step_requested";
+            /** Step Key */
+            step_key: string;
+            /** Step */
+            step: string;
+            /** Instructions */
+            instructions: string;
+            /** Inputs */
+            inputs: components["schemas"]["HumanStepInput"][];
+            /**
+             * Response
+             * @description The step's response definition: text, choice or review_output.
+             */
+            response: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
          * ImportMode
          * @enum {string}
          */
@@ -1592,6 +2518,18 @@ export interface components {
             from_step: string;
             part: components["schemas"]["OutputPartName"];
         };
+        /** InputBlock */
+        InputBlock: {
+            purpose: components["schemas"]["InputPurpose"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * InputPurpose
+         * @description Why a block is in the frozen input (threads.md T-4).
+         * @enum {string}
+         */
+        InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
         /** InputSlot */
         InputSlot: {
             /** Accepts */
@@ -1795,6 +2733,21 @@ export interface components {
              */
             status: "live";
         };
+        /**
+         * LocalToolCall
+         * @description A tool call the agent made on the PC. `locations` are workspace-relative; anything
+         *     outside is `<outside workspace>`. No content.
+         */
+        LocalToolCall: {
+            /** Tool Call Id */
+            tool_call_id: string;
+            /** Title */
+            title: string;
+            tool_kind: components["schemas"]["ToolKind"];
+            status: components["schemas"]["ToolCallStatus"];
+            /** Locations */
+            locations: string[];
+        };
         /** LoginBody */
         LoginBody: {
             /** Email */
@@ -1805,6 +2758,15 @@ export interface components {
              */
             password: string;
             transport: components["schemas"]["SessionTransport"];
+        };
+        /** McpTransports */
+        McpTransports: {
+            /** Http */
+            http: boolean;
+            /** Sse */
+            sse: boolean;
+            /** Stdio */
+            stdio: boolean;
         };
         /** MemberAdditionBody */
         MemberAdditionBody: {
@@ -1825,6 +2787,7 @@ export interface components {
             /** Display Name */
             display_name: string;
         };
+        Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
         /** MergeBody */
         MergeBody: {
             /**
@@ -1841,6 +2804,38 @@ export interface components {
             change_set_head: string;
             /** Merge Commit */
             merge_commit: string;
+        };
+        /** MessagePayload */
+        MessagePayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "message";
+            /**
+             * Text
+             * @description Markdown.
+             */
+            text: string;
+            /** Mentions */
+            mentions: components["schemas"]["Mention"][];
+            /**
+             * Addresses Agent
+             * @description Computed at append: the agent is mentioned, or the text holds the agent mention.
+             */
+            addresses_agent: boolean;
+        };
+        /**
+         * ModelListSource
+         * @enum {string}
+         */
+        ModelListSource: "configured" | "provider_list";
+        /** OfferedModel */
+        OfferedModel: {
+            /** Model Id */
+            model_id: string;
+            /** Display Name */
+            display_name: string;
         };
         /** OntologyModuleContent */
         OntologyModuleContent: {
@@ -1890,7 +2885,23 @@ export interface components {
             filter: components["schemas"]["OntologyTermFilter"];
             render: components["schemas"]["OntologyTermRendering"];
         };
+        /** OpenTurnBody */
+        OpenTurnBody: {
+            /** Turn Id */
+            turn_id: string;
+            state: components["schemas"]["TurnState"] | null;
+            turn_kind: components["schemas"]["TurnKind"];
+            /** Step Key */
+            step_key: string | null;
+            /** Request Entry */
+            request_entry: number;
+        };
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["ChangeSetOutput"];
+        /**
+         * OutputKind
+         * @enum {string}
+         */
+        OutputKind: "text" | "annotations" | "change_set";
         /**
          * OutputPartName
          * @enum {string}
@@ -1935,6 +2946,45 @@ export interface components {
             version: string;
         };
         PlaceholderSource: components["schemas"]["SelectorSource"] | components["schemas"]["InputSource"];
+        /**
+         * PlaceholderUse
+         * @description How one placeholder was filled: by which selector or input, reading what.
+         */
+        PlaceholderUse: {
+            /** Placeholder */
+            placeholder: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "selector" | "input";
+            /** Selector Kind */
+            selector_kind: string | null;
+            /** Selector Version */
+            selector_version: number | null;
+            /**
+             * References Read
+             * @description Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from.
+             */
+            references_read: string[];
+            /** Input Entry */
+            input_entry: number | null;
+            /**
+             * Reduction Level
+             * @description How far compaction reduced it; 0 is unreduced.
+             */
+            reduction_level: number;
+        };
+        /**
+         * Platform
+         * @description Operating system and architecture, as Node names them (`win32`, `x64`).
+         */
+        Platform: {
+            /** Os */
+            os: string;
+            /** Arch */
+            arch: string;
+        };
         /** PlatformBody */
         PlatformBody: {
             /**
@@ -1947,6 +2997,59 @@ export interface components {
              * @description As Node names it, such as x64 or arm64.
              */
             arch: string;
+        };
+        /** PostMessageBody */
+        PostMessageBody: {
+            /** Text */
+            text: string;
+            /** Mentions */
+            mentions?: components["schemas"]["Mention"][];
+            /** Client Message Id */
+            client_message_id: string;
+        };
+        /**
+         * Problem
+         * @description The kernel's problem details (RFC 9457) on this socket: `request_id` is the
+         *     `message_id` the problem is about, and `instance` is
+         *     `urn:dmw:connector-message:<message id>`.
+         */
+        Problem: {
+            /** Type */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail: string;
+            /** Instance */
+            instance: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited";
+            /** Request Id */
+            request_id: string;
+            /** Details */
+            details: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
+         * ProblemConcern
+         * @description What a problem entry is about, so the runner does not try the same again.
+         */
+        ProblemConcern: {
+            /**
+             * Candidate
+             * @description The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
+             */
+            candidate: string | null;
+            /** Step Key */
+            step_key: string | null;
+            /** Thread Id */
+            thread_id: string | null;
         };
         /**
          * ProblemDetails
@@ -1997,7 +3100,36 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /**
+         * ProblemPayload
+         * @description Something failed outside a turn (NFR-5).
+         */
+        ProblemPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "problem";
+            problem: components["schemas"]["RecordedProblem"];
+            concerns: components["schemas"]["ProblemConcern"];
+        };
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
+        /**
+         * ProfileReport
+         * @description A permission profile by name and access levels (connector.md CN-8).
+         */
+        ProfileReport: {
+            /** Name */
+            name: string;
+            /** Has Workspace */
+            has_workspace: boolean;
+            read: components["schemas"]["AccessSetting"];
+            write: components["schemas"]["AccessSetting"];
+            execute: components["schemas"]["AccessSetting"];
+            fetch: components["schemas"]["AccessSetting"];
+            /** Skill Servers */
+            skill_servers: string[];
+        };
         /** ProjectBody */
         ProjectBody: {
             /** Id */
@@ -2069,6 +3201,15 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "reader" | "contributor" | "project_administrator";
+        /** PromptCapabilities */
+        PromptCapabilities: {
+            /** Image */
+            image: boolean;
+            /** Audio */
+            audio: boolean;
+            /** Embedded Context */
+            embedded_context: boolean;
+        };
         /** PromptContent */
         PromptContent: {
             /**
@@ -2080,6 +3221,12 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * ProviderContact
+         * @description Whether a provider may have been reached, and so may have charged (T-11).
+         * @enum {string}
+         */
+        ProviderContact: "none" | "possible" | "confirmed";
         QuestionText: string;
         /** RdfItemBody */
         RdfItemBody: {
@@ -2100,6 +3247,25 @@ export interface components {
              * @constant
              */
             status: "ready";
+        };
+        /**
+         * RecordedProblem
+         * @description A problem as the log keeps it: the kernel's problem details without the request
+         *     they first appeared in (NFR-5).
+         */
+        RecordedProblem: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail: string;
+            /** Details */
+            details: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
         };
         /** RemoveItemBody */
         RemoveItemBody: {
@@ -2133,6 +3299,20 @@ export interface components {
              */
             based_on?: string | null;
         };
+        /** RequestTurnBody */
+        RequestTurnBody: {
+            kind: components["schemas"]["TurnKind"];
+            /** Step Key */
+            step_key?: string | null;
+            /** Step */
+            step?: string | null;
+            /** Input Entries */
+            input_entries?: {
+                [key: string]: number;
+            };
+            /** Client Request Id */
+            client_request_id: string;
+        };
         /** RequiredCapabilities */
         RequiredCapabilities: {
             /** Text */
@@ -2161,6 +3341,26 @@ export interface components {
             /** Input */
             input: string;
             comment: components["schemas"]["CommentRule"];
+        };
+        /**
+         * RouteKind
+         * @enum {string}
+         */
+        RouteKind: "agent" | "api_key";
+        /** SearchHitBody */
+        SearchHitBody: {
+            /** Entry */
+            entry: string | null;
+            /** Thread Id */
+            thread_id: string;
+            /** Thread Title */
+            thread_title: string;
+            /** Author User Id */
+            author_user_id: string | null;
+            /** At */
+            at: string;
+            /** Snippet */
+            snippet: string;
         };
         /** SegmentBody */
         SegmentBody: {
@@ -2280,6 +3480,26 @@ export interface components {
          * @enum {string}
          */
         SessionTransport: "cookie" | "bearer";
+        /**
+         * SessionUse
+         * @enum {string}
+         */
+        SessionUse: "continued" | "fresh" | "isolated";
+        /**
+         * SettingsChangedPayload
+         * @description The complete new settings and bindings, by the host.
+         */
+        SettingsChangedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "settings_changed";
+            settings: components["schemas"]["ThreadSettings"];
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Previous Entry */
+            previous_entry: number;
+        };
         /** ShapesContent */
         ShapesContent: {
             /**
@@ -2338,6 +3558,17 @@ export interface components {
             /** Trim Whitespace */
             trim_whitespace: boolean;
         };
+        /** StartThreadBody */
+        StartThreadBody: {
+            /** Title */
+            title: string;
+            /** Workflow */
+            workflow: string | null;
+            bindings: components["schemas"]["ThreadBindings"];
+            settings: components["schemas"]["ThreadSettings"] | null;
+            /** Client Request Id */
+            client_request_id: string;
+        };
         /** StartedSessionBody */
         StartedSessionBody: {
             session: components["schemas"]["SessionBody"];
@@ -2366,10 +3597,40 @@ export interface components {
             maximum_tool_rounds: number;
         };
         /**
+         * StepOutputPayload
+         * @description A valid structured submission; a later one in the same turn replaces it.
+         */
+        StepOutputPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "step_output";
+            /** Turn Id */
+            turn_id: string;
+            /**
+             * Part
+             * @constant
+             */
+            part: "result";
+            output: components["schemas"]["StructuredOutput"];
+        };
+        /**
+         * StepProgressState
+         * @enum {string}
+         */
+        StepProgressState: "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+        /**
          * StepStart
          * @enum {string}
          */
         StepStart: "automatic" | "on_request";
+        /**
+         * StopReason
+         * @enum {string}
+         */
+        StopReason: "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
+        StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["ChangeSetResult"];
         /**
          * SubjectRendering
          * @enum {string}
@@ -2391,6 +3652,14 @@ export interface components {
             scope: "document" | components["schemas"]["SegmentTypeScope"];
             render: components["schemas"]["SubjectRendering"];
         };
+        /** SystemAuthor */
+        SystemAuthor: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "system";
+        };
         Tag: string;
         /** TextOutput */
         TextOutput: {
@@ -2408,6 +3677,208 @@ export interface components {
              */
             kind: "text";
         };
+        /**
+         * ThreadBindings
+         * @description The exact data versions a Thread works on (T-3, Q-49: one subject).
+         */
+        ThreadBindings: {
+            /**
+             * Content Version
+             * @description The project content version; it may be a change set's head.
+             */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string | null;
+            /**
+             * Subject
+             * @description A document `VersionRef` or a `SegmentRef`, or none.
+             */
+            subject: string | null;
+        };
+        /** ThreadBody */
+        ThreadBody: {
+            /** Thread Id */
+            thread_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Parent */
+            parent: string | null;
+            /** First Own Number */
+            first_own_number: number;
+            state: components["schemas"]["ThreadState"];
+            /** Host */
+            host: string;
+            /** Attached Connector */
+            attached_connector: string | null;
+            /** Connector Online */
+            connector_online: boolean;
+            /** Workflow */
+            workflow: string | null;
+            /** Workflow Active */
+            workflow_active: boolean;
+            /** Workflow Completed */
+            workflow_completed: boolean;
+            /** Workflow Progress */
+            workflow_progress: {
+                [key: string]: components["schemas"]["StepProgressState"];
+            };
+            settings: components["schemas"]["ThreadSettings"];
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Last Entry Number */
+            last_entry_number: number;
+            open_turn: components["schemas"]["OpenTurnBody"] | null;
+            /** Open Human Step Entry */
+            open_human_step_entry: number | null;
+        };
+        /**
+         * ThreadEntry
+         * @description One entry of a Thread's log.
+         */
+        ThreadEntry: {
+            /** Thread Id */
+            thread_id: string;
+            /** Number */
+            number: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            author: components["schemas"]["Author"];
+            payload: components["schemas"]["EntryPayload"];
+        };
+        /** ThreadListItemBody */
+        ThreadListItemBody: {
+            /** Thread Id */
+            thread_id: string;
+            /** Title */
+            title: string;
+            /** Parent */
+            parent: string | null;
+            state: components["schemas"]["ThreadState"];
+            /** Host */
+            host: string;
+            /**
+             * Last Entry At
+             * Format: date-time
+             */
+            last_entry_at: string;
+        };
+        /**
+         * ThreadSettings
+         * @description The host's settings of one Thread.
+         */
+        ThreadSettings: {
+            answering_policy: components["schemas"]["AnsweringPolicy"];
+            /**
+             * Route
+             * @description The default route; `None` until the host picks one, and then no turn can run.
+             */
+            route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
+            /**
+             * Step Routes
+             * @description Routes for single step keys, overriding the default.
+             */
+            step_routes: {
+                [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            };
+            /**
+             * Permission Profile
+             * @description A profile name on the host's PC (connector.md CN-8).
+             */
+            permission_profile: string;
+            /** @description DMW tools, skill servers and agent skills of `reply` turns. */
+            reply_tools: components["schemas"]["TurnTools"];
+            /**
+             * Reply Item Kinds
+             * @description Item kinds `propose_change_set` may touch in `reply` turns.
+             */
+            reply_item_kinds: string[];
+            /**
+             * Agent Instructions
+             * @description A `prompt` version that starts every fresh agent session, or none.
+             */
+            agent_instructions: string | null;
+            /**
+             * History Preamble
+             * @description How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.
+             */
+            history_preamble: string;
+        };
+        /**
+         * ThreadStartedPayload
+         * @description Always entry 1 of a Thread that is not a fork.
+         */
+        ThreadStartedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "thread_started";
+            /** Project Id */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Host */
+            host: string;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Workflow */
+            workflow: string | null;
+            settings: components["schemas"]["ThreadSettings"];
+        };
+        /**
+         * ThreadState
+         * @enum {string}
+         */
+        ThreadState: "saved" | "live" | "closed";
+        /**
+         * ToolCallPayload
+         * @description One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
+         *     or annotation lists: those are in Git or in the `step_output` entry.
+         */
+        ToolCallPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool_call";
+            /** Turn Id */
+            turn_id: string;
+            /** Tool */
+            tool: string;
+            /** Arguments */
+            arguments: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Outcome
+             * @description `ok`, or the problem code.
+             */
+            outcome: string;
+            /** Result Summary */
+            result_summary: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** References Read */
+            references_read: string[];
+            /** Started At */
+            started_at: string;
+            /** Duration Milliseconds */
+            duration_milliseconds: number;
+        };
+        /**
+         * ToolCallStatus
+         * @enum {string}
+         */
+        ToolCallStatus: "pending" | "in_progress" | "completed" | "failed";
+        /**
+         * ToolKind
+         * @description ACP's tool kinds.
+         * @enum {string}
+         */
+        ToolKind: "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
         /** ToolPermissions */
         ToolPermissions: {
             /** Dmw */
@@ -2438,6 +3909,214 @@ export interface components {
             /** Touched Terms */
             touched_terms: string[];
         };
+        /** TurnBody */
+        TurnBody: {
+            /** Turn Id */
+            turn_id: string;
+            /** Thread Id */
+            thread_id: string;
+            state: components["schemas"]["TurnState"];
+            /** Attempt */
+            attempt: number;
+            /** Request Entry */
+            request_entry: number;
+            /** Finished Entry */
+            finished_entry: number | null;
+        };
+        /**
+         * TurnFinishedPayload
+         * @description The result of a turn, appended once (key `turn-finished:<turn id>`).
+         */
+        TurnFinishedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "turn_finished";
+            /** Turn Id */
+            turn_id: string;
+            /** Request Entry */
+            request_entry: number;
+            outcome: components["schemas"]["TurnOutcome"];
+            stop_reason: components["schemas"]["StopReason"] | null;
+            /**
+             * Agent Messages
+             * @description Every agent message in order; the last is the answer.
+             */
+            agent_messages: string[];
+            /** Local Tool Calls */
+            local_tool_calls: components["schemas"]["LocalToolCall"][];
+            /**
+             * Output Entry
+             * @description The turn's last `step_output`, if any.
+             */
+            output_entry: number | null;
+            usage: components["schemas"]["TurnUsage"];
+            agent: components["schemas"]["AgentRan"] | null;
+            session_use: components["schemas"]["SessionUse"] | null;
+            /** Agent Compacted Context */
+            agent_compacted_context: boolean;
+            provider_contact: components["schemas"]["ProviderContact"];
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /** Connector Id */
+            connector_id: string | null;
+            /** Permission Profile */
+            permission_profile: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Redacted Patterns
+             * @description Secret patterns that matched agent output and were replaced (T-16).
+             */
+            redacted_patterns: string[];
+            /**
+             * Reported By
+             * @description `server` when the connector never delivered a result (orphan, cancel while queued).
+             * @enum {string}
+             */
+            reported_by: "connector" | "server";
+        };
+        /**
+         * TurnKind
+         * @enum {string}
+         */
+        TurnKind: "reply" | "step";
+        /** TurnLimits */
+        TurnLimits: {
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Maximum Tool Rounds */
+            maximum_tool_rounds: number;
+        };
+        /**
+         * TurnOutcome
+         * @enum {string}
+         */
+        TurnOutcome: "completed" | "failed" | "cancelled";
+        /**
+         * TurnRequestedPayload
+         * @description The frozen turn (T-4): the connector receives exactly this input.
+         */
+        TurnRequestedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "turn_requested";
+            /** Turn Id */
+            turn_id: string;
+            turn_kind: components["schemas"]["TurnKind"];
+            /** Step Key */
+            step_key: string | null;
+            /** Step */
+            step: string | null;
+            /**
+             * Covers
+             * @description Message entries this turn hands over.
+             */
+            covers: number[];
+            /** Based On Entry */
+            based_on_entry: number;
+            /** Input */
+            input: components["schemas"]["InputBlock"][];
+            /** Input Digest */
+            input_digest: string;
+            versions_used: components["schemas"]["VersionsUsed"];
+            /** Route */
+            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            /** Permission Profile */
+            permission_profile: string;
+            tools: components["schemas"]["TurnTools"];
+            session: components["schemas"]["AgentSessionRequest"];
+            limits: components["schemas"]["TurnLimits"];
+            expected_output: components["schemas"]["ExpectedOutput"];
+            /**
+             * Requested By
+             * @description The participant who asked for it, or `None` for the runner.
+             */
+            requested_by: string | null;
+        };
+        /**
+         * TurnState
+         * @enum {string}
+         */
+        TurnState: "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
+        /** TurnTools */
+        TurnTools: {
+            /** Dmw */
+            dmw: string[];
+            /** Skill Servers */
+            skill_servers: string[];
+            /** Agent Skills */
+            agent_skills: string[];
+        };
+        /** TurnUsage */
+        TurnUsage: {
+            /** Records */
+            records: components["schemas"]["UsageRecord"][];
+            total: components["schemas"]["UsageTotals"];
+        };
+        /** UsageCost */
+        UsageCost: {
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * UsageRecord
+         * @description One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).
+         */
+        UsageRecord: {
+            route_kind: components["schemas"]["RouteKind"];
+            /** Agent Name */
+            agent_name: string | null;
+            /** Agent Version */
+            agent_version: string | null;
+            /** Provider */
+            provider: string | null;
+            /** Model Id */
+            model_id: string | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Cached Input Tokens */
+            cached_input_tokens: number | null;
+            /** Reasoning Tokens */
+            reasoning_tokens: number | null;
+            cost: components["schemas"]["UsageCost"] | null;
+            source: components["schemas"]["UsageSource"];
+        };
+        /**
+         * UsageSource
+         * @enum {string}
+         */
+        UsageSource: "provider_reported" | "agent_reported";
+        /** UsageTotals */
+        UsageTotals: {
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Cached Input Tokens */
+            cached_input_tokens: number | null;
+            /** Reasoning Tokens */
+            reasoning_tokens: number | null;
+            cost: components["schemas"]["UsageCost"] | null;
+        };
+        /** UserAuthor */
+        UserAuthor: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "user";
+            /** User Id */
+            user_id: string;
+        };
         /** UserBody */
         UserBody: {
             /** Id */
@@ -2454,6 +4133,16 @@ export interface components {
              */
             created_at: string;
         };
+        /** UserMention */
+        UserMention: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "user";
+            /** User Id */
+            user_id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2468,6 +4157,52 @@ export interface components {
             ctx?: Record<string, never>;
         };
         VariableName: string;
+        /**
+         * VersionsUsed
+         * @description Every exact version a turn's input was built from (invariant 6, NFR-16).
+         */
+        VersionsUsed: {
+            /** Workflow */
+            workflow: string | null;
+            /** Step */
+            step: string | null;
+            /** Prompt */
+            prompt: string | null;
+            /** Content Version */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string | null;
+            /** Subject */
+            subject: string | null;
+            /** Placeholders */
+            placeholders: components["schemas"]["PlaceholderUse"][];
+            /** Input Entries */
+            input_entries: number[];
+            /** Agent Instructions */
+            agent_instructions: string | null;
+            /**
+             * History Preamble
+             * @description The preamble method, for fresh sessions.
+             */
+            history_preamble: string | null;
+            compaction: components["schemas"]["CompactionReport"] | null;
+            /** Server Version */
+            server_version: string;
+        };
+        /** WorkflowActionBody */
+        WorkflowActionBody: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "skipped" | "left" | "resumed" | "started";
+            /** Step Key */
+            step_key?: string | null;
+            /** Workflow */
+            workflow?: string | null;
+            /** Expected Last Entry Number */
+            expected_last_entry_number: number;
+        };
         /** WorkflowContent */
         WorkflowContent: {
             /**
@@ -2483,6 +4218,24 @@ export interface components {
             steps: components["schemas"]["WorkflowStep"][];
             /** Derived From */
             derived_from: string | null;
+        };
+        /**
+         * WorkflowEventKind
+         * @enum {string}
+         */
+        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed";
+        /** WorkflowEventPayload */
+        WorkflowEventPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "workflow_event";
+            event: components["schemas"]["WorkflowEventKind"];
+            /** Step Key */
+            step_key: string | null;
+            /** Workflow */
+            workflow: string | null;
         };
         /** WorkflowListingBody */
         WorkflowListingBody: {
@@ -6832,7 +8585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConnectorBody"][];
+                    "application/json": components["schemas"]["ConnectorListItemBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -6934,6 +8687,2073 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_threads_projects__project_id__threads_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadListItemBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    start_thread_projects__project_id__threads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartThreadBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_thread_threads__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_entries_threads__thread_id__entries_get: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntriesPageBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_forks_threads__thread_id__forks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadListItemBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    search_threads_search_threads_get: {
+        parameters: {
+            query: {
+                query: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHitBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    fork_thread_threads__thread_id__fork_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    post_message_threads__thread_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostMessageBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    request_turn_threads__thread_id__turns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTurnBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_turn_threads__thread_id__turns__turn_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    answer_human_step_threads__thread_id__human_inputs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HumanInputBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    attach_connector_threads__thread_id__attach_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    detach_connector_threads__thread_id__detach_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    close_thread_threads__thread_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reopen_thread_threads__thread_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    change_settings_threads__thread_id__settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeSettingsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workflow_action_threads__thread_id__workflow_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowActionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    offer_host_threads__thread_id__host_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostOfferRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOfferBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accept_host_offer_host_offers__offer_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptHostOfferBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    decline_host_offer_host_offers__offer_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOfferBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    withdraw_host_offer_host_offers__offer_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOfferBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    offer_fork_threads__thread_id__fork_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForkOfferRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accept_fork_offer_threads__thread_id__fork_offers__offer_entry__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                offer_entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptForkOfferBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unexpected server error. */

@@ -1,0 +1,295 @@
+"""Thread entries: one numbered, immutable fact each (threads.md T-1, T-2).
+
+Every entry has its Thread, number, kind, server time, author and a payload of its kind.
+Each kind names the versions it used where it used any; a message uses none. The models
+here are the stored shape, the HTTP shape and the live-socket shape at once.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated, Final, Literal
+
+from pydantic import Field, JsonValue, StringConstraints
+
+from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+from dmw.threads.domain.turn_entries import (
+    RecordedProblem,
+    StepOutputPayload,
+    StructuredOutput,
+    ToolCallPayload,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.domain.values import (
+    ConnectorIdText,
+    EntryNumber,
+    HostOfferIdText,
+    KeyName,
+    ProjectIdText,
+    ThreadEntryRefText,
+    ThreadIdText,
+    ThreadsModel,
+    Title,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
+)
+
+MAXIMUM_MENTIONS: Final = 50
+
+
+class EntryKind(StrEnum):
+    THREAD_STARTED = "thread_started"
+    FORK_ORIGIN = "fork_origin"
+    MESSAGE = "message"
+    TURN_REQUESTED = "turn_requested"
+    TOOL_CALL = "tool_call"
+    STEP_OUTPUT = "step_output"
+    TURN_FINISHED = "turn_finished"
+    HUMAN_STEP_REQUESTED = "human_step_requested"
+    HUMAN_INPUT = "human_input"
+    SETTINGS_CHANGED = "settings_changed"
+    WORKFLOW_EVENT = "workflow_event"
+    HOST_CHANGED = "host_changed"
+    HOSTING_CHANGED = "hosting_changed"
+    FORK_OFFERED = "fork_offered"
+    PROBLEM = "problem"
+
+
+# ---------------------------------------------------------------- authors
+
+
+class UserAuthor(ThreadsModel):
+    kind: Literal["user"]
+    user_id: UserIdText
+
+
+class AgentAuthor(ThreadsModel):
+    kind: Literal["agent"]
+    turn_id: TurnIdText
+
+
+class SystemAuthor(ThreadsModel):
+    kind: Literal["system"]
+
+
+type Author = Annotated[UserAuthor | AgentAuthor | SystemAuthor, Field(discriminator="kind")]
+
+SYSTEM_AUTHOR: Final = SystemAuthor(kind="system")
+
+
+def user_author(user_id: object) -> UserAuthor:
+    return UserAuthor(kind="user", user_id=str(user_id))
+
+
+# ---------------------------------------------------------------- start and fork
+
+
+class ThreadStartedPayload(ThreadsModel):
+    """Always entry 1 of a Thread that is not a fork."""
+
+    kind: Literal["thread_started"]
+    project_id: ProjectIdText
+    title: Title
+    host: UserIdText
+    bindings: ThreadBindings
+    workflow: VersionRefText | None
+    settings: ThreadSettings
+
+
+class ForkOriginPayload(ThreadsModel):
+    """Always the first own entry of a fork; it continues numbering after `parent`."""
+
+    kind: Literal["fork_origin"]
+    project_id: ProjectIdText
+    title: Title
+    parent: ThreadEntryRefText
+    by: UserIdText
+    bindings: ThreadBindings
+    workflow: VersionRefText | None
+    settings: ThreadSettings
+    continue_with_step: KeyName | None
+    """With another Workflow version: the step key to go on with."""
+    offer_entry: EntryNumber | None
+    """The `fork_offered` entry this fork accepts, if any."""
+
+
+# ---------------------------------------------------------------- conversation
+
+
+class UserMention(ThreadsModel):
+    kind: Literal["user"]
+    user_id: UserIdText
+
+
+class AgentMention(ThreadsModel):
+    kind: Literal["agent"]
+
+
+class EntryMention(ThreadsModel):
+    kind: Literal["entry"]
+    entry: ThreadEntryRefText
+
+
+type Mention = Annotated[UserMention | AgentMention | EntryMention, Field(discriminator="kind")]
+
+
+class MessagePayload(ThreadsModel):
+    kind: Literal["message"]
+    text: Annotated[str, StringConstraints(min_length=1)]
+    """Markdown."""
+    mentions: tuple[Mention, ...] = Field(max_length=MAXIMUM_MENTIONS)
+    addresses_agent: bool
+    """Computed at append: the agent is mentioned, or the text holds the agent mention."""
+
+
+class HumanStepInput(ThreadsModel):
+    """One input a human step shows, frozen when it was requested."""
+
+    slot: KeyName
+    from_entry: EntryNumber | None
+    part: KeyName | None
+    text: str
+    """The input as participants read it."""
+    value: StructuredOutput | None
+    """The structured input, for `review_output` responses."""
+
+
+class HumanStepRequestedPayload(ThreadsModel):
+    kind: Literal["human_step_requested"]
+    step_key: KeyName
+    step: VersionRefText
+    instructions: str
+    inputs: tuple[HumanStepInput, ...]
+    response: dict[str, JsonValue]
+    """The step's response definition: text, choice or review_output."""
+
+
+class HumanInputPayload(ThreadsModel):
+    kind: Literal["human_input"]
+    answers_entry: EntryNumber
+    comment: str | None
+    choice: KeyName | None
+    result: StructuredOutput | None
+    """For `review_output`: the confirmed or edited result."""
+
+
+# ---------------------------------------------------------------- host and settings
+
+
+class SettingsChangedPayload(ThreadsModel):
+    """The complete new settings and bindings, by the host."""
+
+    kind: Literal["settings_changed"]
+    settings: ThreadSettings
+    bindings: ThreadBindings
+    previous_entry: EntryNumber
+
+
+class WorkflowEventKind(StrEnum):
+    STARTED = "started"
+    SKIPPED = "skipped"
+    LEFT = "left"
+    RESUMED = "resumed"
+    COMPLETED = "completed"
+
+
+class WorkflowEventPayload(ThreadsModel):
+    kind: Literal["workflow_event"]
+    event: WorkflowEventKind
+    step_key: KeyName | None
+    workflow: VersionRefText | None
+
+
+class HostChangedPayload(ThreadsModel):
+    kind: Literal["host_changed"]
+    from_user: UserIdText
+    to_user: UserIdText
+    connector_id: ConnectorIdText
+    offer_id: HostOfferIdText
+
+
+class HostingChange(StrEnum):
+    WENT_LIVE = "went_live"
+    SAVED = "saved"
+    CLOSED = "closed"
+    REOPENED = "reopened"
+
+
+class HostingReason(StrEnum):
+    ATTACHED = "attached"
+    DETACHED = "detached"
+    CONNECTOR_OFFLINE = "connector_offline"
+    CONNECTOR_RETURNED = "connector_returned"
+    CONNECTOR_REVOKED = "connector_revoked"
+    HAND_OFF = "hand_off"
+    CLOSED_BY_PARTICIPANT = "closed_by_participant"
+    REOPENED_BY_HOST = "reopened_by_host"
+
+
+class HostingChangedPayload(ThreadsModel):
+    """Live, saved, closed or reopened (T-8)."""
+
+    kind: Literal["hosting_changed"]
+    change: HostingChange
+    connector_id: ConnectorIdText | None
+    reason: HostingReason
+
+
+class ForkOfferedPayload(ThreadsModel):
+    kind: Literal["fork_offered"]
+    to_user: UserIdText
+    at_entry: EntryNumber
+
+
+class ProblemConcern(ThreadsModel):
+    """What a problem entry is about, so the runner does not try the same again."""
+
+    candidate: str | None
+    """The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one."""
+    step_key: KeyName | None
+    thread_id: ThreadIdText | None
+
+
+class ProblemPayload(ThreadsModel):
+    """Something failed outside a turn (NFR-5)."""
+
+    kind: Literal["problem"]
+    problem: RecordedProblem
+    concerns: ProblemConcern
+
+
+type EntryPayload = Annotated[
+    ThreadStartedPayload
+    | ForkOriginPayload
+    | MessagePayload
+    | TurnRequestedPayload
+    | ToolCallPayload
+    | StepOutputPayload
+    | TurnFinishedPayload
+    | HumanStepRequestedPayload
+    | HumanInputPayload
+    | SettingsChangedPayload
+    | WorkflowEventPayload
+    | HostChangedPayload
+    | HostingChangedPayload
+    | ForkOfferedPayload
+    | ProblemPayload,
+    Field(discriminator="kind"),
+]
+
+
+class ThreadEntry(ThreadsModel):
+    """One entry of a Thread's log."""
+
+    thread_id: ThreadIdText
+    number: EntryNumber
+    at: datetime
+    author: Author
+    payload: EntryPayload
+
+    @property
+    def kind(self) -> EntryKind:
+        return EntryKind(self.payload.kind)

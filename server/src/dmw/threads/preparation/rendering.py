@@ -1,0 +1,207 @@
+"""Selector rendering, version 1 of every kind: pure functions from values read at exact
+versions to text (workflows.md W-4, invariant 3).
+
+The same selector kind and version over the same content versions and subject always
+renders the same text: a change here needs a new selector version. Each renderer returns
+its reduction ladder, level 0 first; compaction picks a level (W-9).
+
+- `subject_text`: the subject's text; `numbered_segments` prefixes each leaf segment with
+  its path (`[subentry.2] …`) so the agent can cite it. No reductions.
+- `label_list`: one block per label; drops examples, then guidelines.
+- `ontology_terms`: term cards (or Turtle); drops definitions, then all but IRI and label.
+- `competency_questions`: a numbered list; drops SPARQL, then all but the first ones.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from dmw.content import (
+    ExampleInclusion,
+    OntologyTermFilter,
+    SegmentTypeScope,
+    SubjectRendering,
+)
+from dmw.kernel.refs import SegmentPath, SegmentStep
+from dmw.threads.domain.turn_entries import ChangeSetResult
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content import (
+        CompetencyQuestionContent,
+        CorpusDocument,
+        LabelListContent,
+        LabelListSelector,
+        OntologyTerm,
+        Segment,
+        SubjectTextSelector,
+    )
+    from dmw.threads.domain.turn_entries import StructuredOutput
+
+QUESTIONS_KEPT_AT_LAST_LEVEL: Final = 20
+TERM_CARD_LEVELS: Final = 3
+
+
+def subject_text(
+    document: CorpusDocument,
+    subject_segment: Segment,
+    subject_path: tuple[SegmentStep, ...],
+    selector: SubjectTextSelector,
+) -> str:
+    """The subject (the whole document, or one segment) as the selector renders it."""
+    if isinstance(selector.scope, SegmentTypeScope):
+        scoped = _segments_of_type(subject_segment, subject_path, selector.scope.segment_type)
+    else:
+        scoped = [(subject_segment, subject_path)]
+    parts = [_render_segment(document, segment, path, selector.render) for segment, path in scoped]
+    return "\n\n".join(part for part in parts if part)
+
+
+def _segments_of_type(
+    segment: Segment, path: tuple[SegmentStep, ...], segment_type: str
+) -> list[tuple[Segment, tuple[SegmentStep, ...]]]:
+    found: list[tuple[Segment, tuple[SegmentStep, ...]]] = []
+    for child in segment.children:
+        child_path = (*path, child.step)
+        if child.segment_type == segment_type:
+            found.append((child, child_path))
+        else:
+            found.extend(_segments_of_type(child, child_path, segment_type))
+    return found
+
+
+def _render_segment(
+    document: CorpusDocument,
+    segment: Segment,
+    path: tuple[SegmentStep, ...],
+    rendering: SubjectRendering,
+) -> str:
+    if rendering is SubjectRendering.PLAIN:
+        return document.text_of(segment)
+    leaves = _leaves(segment, path)
+    if not leaves:
+        return document.text_of(segment)
+    return "\n".join(
+        f"[{SegmentPath(leaf_path)}] {document.text_of(leaf).strip()}" for leaf, leaf_path in leaves
+    )
+
+
+def _leaves(
+    segment: Segment, path: tuple[SegmentStep, ...]
+) -> list[tuple[Segment, tuple[SegmentStep, ...]]]:
+    if not segment.children:
+        return [(segment, path)] if path else []
+    leaves: list[tuple[Segment, tuple[SegmentStep, ...]]] = []
+    for child in segment.children:
+        leaves.extend(_leaves(child, (*path, child.step)))
+    return leaves
+
+
+def label_list_levels(
+    labels: LabelListContent, selector: LabelListSelector, subject: str | None
+) -> tuple[str, ...]:
+    """Level 0 as the selector asks; 1 without examples; 2 without guidelines."""
+    folded_subject = subject.casefold() if subject is not None else ""
+
+    def render(*, examples: bool, guidelines: bool) -> str:
+        blocks: list[str] = []
+        for label in labels.labels:
+            lines = [f"- {label.key} ({label.name}): {label.description}".rstrip()]
+            if guidelines and selector.include_guidelines and label.guidelines:
+                lines.append(f"  Guidelines: {label.guidelines}")
+            kept = _examples(label.examples, selector.include_examples, folded_subject)
+            if examples and kept:
+                lines.append(f"  Examples: {'; '.join(kept)}")
+            blocks.append("\n".join(lines))
+        return "\n".join(blocks)
+
+    return (
+        render(examples=True, guidelines=True),
+        render(examples=False, guidelines=True),
+        render(examples=False, guidelines=False),
+    )
+
+
+def _examples(
+    examples: Sequence[str], inclusion: ExampleInclusion, folded_subject: str
+) -> list[str]:
+    match inclusion:
+        case ExampleInclusion.ALL:
+            return list(examples)
+        case ExampleInclusion.NONE:
+            return []
+        case ExampleInclusion.MATCHING_SUBJECT:
+            return [example for example in examples if example.casefold() in folded_subject]
+
+
+def filtered_terms(
+    terms: Sequence[OntologyTerm], term_filter: OntologyTermFilter, subject: str | None
+) -> list[OntologyTerm]:
+    if term_filter is OntologyTermFilter.ALL:
+        return list(terms)
+    folded_subject = subject.casefold() if subject is not None else ""
+    return [
+        term
+        for term in terms
+        if any(label.text.casefold() in folded_subject for label in term.labels)
+    ]
+
+
+def term_card_levels(terms: Sequence[OntologyTerm]) -> tuple[str, ...]:
+    """Level 0 full cards; 1 without definitions; 2 IRI and labels only."""
+    return tuple(
+        "\n".join(_term_card(term, level) for term in terms) for level in range(TERM_CARD_LEVELS)
+    )
+
+
+def _term_card(term: OntologyTerm, level: int) -> str:
+    labels = ", ".join(
+        f'"{label.text}"@{label.language}' if label.language else f'"{label.text}"'
+        for label in term.labels
+    )
+    lines = [f"- <{term.iri}> ({term.kind.value}) {labels}".rstrip()]
+    if level == 0 and term.definition:
+        lines.append(f"  Definition: {term.definition}")
+    if level <= 1:
+        for name, values in (
+            ("Parents", term.parents),
+            ("Domain", term.domain),
+            ("Range", term.range),
+        ):
+            if values:
+                lines.append(f"  {name}: {', '.join(f'<{value}>' for value in values)}")
+    return "\n".join(lines)
+
+
+def competency_question_levels(
+    questions: Sequence[CompetencyQuestionContent], *, include_sparql: bool
+) -> tuple[str, ...]:
+    """Level 0 as asked; 1 without SPARQL; 2 only the first questions."""
+
+    def render(selected: Sequence[CompetencyQuestionContent], *, sparql: bool) -> str:
+        lines: list[str] = []
+        for index, question in enumerate(selected, start=1):
+            tags = f" (tags: {', '.join(question.tags)})" if question.tags else ""
+            lines.append(f"{index}. {question.question}{tags}")
+            if sparql and question.sparql:
+                lines.append(f"   SPARQL: {question.sparql}")
+        return "\n".join(lines)
+
+    return (
+        render(questions, sparql=include_sparql),
+        render(questions, sparql=False),
+        render(questions[:QUESTIONS_KEPT_AT_LAST_LEVEL], sparql=False),
+    )
+
+
+def structured_output_text(output: StructuredOutput) -> str:
+    """An earlier step's structured output as a later prompt reads it."""
+    if isinstance(output, ChangeSetResult):
+        return f"Change set {output.change_set_id} at commit {output.head}."
+    lines = [f"Annotations of document {output.document} with label list {output.label_list}:"]
+    for annotation in output.annotations:
+        path = annotation.segment.partition("#")[2]
+        note = f" ({annotation.note})" if annotation.note else ""
+        lines.append(f'- [{path}] "{annotation.quote}" → {annotation.label}{note}')
+    return "\n".join(lines)

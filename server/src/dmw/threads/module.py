@@ -1,0 +1,256 @@
+"""`ThreadsModule`: module C's services, wired together. Built without I/O.
+
+Module C imports B, D and the kernel only. What it needs of module A (connector
+identities, scoped tokens, display names) arrives through the ports in `ports.py`, which
+the composition root fills in.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.events import ConnectorRevoked
+from dmw.threads.connector_hub.dispatch import TurnSender
+from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
+from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
+from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
+from dmw.threads.domain.lifecycles import TurnState
+from dmw.threads.domain.settings import AnsweringPolicy
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged, TurnProgressed
+from dmw.threads.live.hub import LiveHub, LivePolicy
+from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.preparation.capabilities import load_capability_manifest
+from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.preparation.selector_reads import SelectorReader
+from dmw.threads.preparation.turn_builder import PreparationPolicy, TurnBuilder
+from dmw.threads.screening import SecretScreening
+from dmw.threads.service.context import ServiceContext, ThreadsPolicy
+from dmw.threads.service.conversation import Conversation
+from dmw.threads.service.hosting import Hosting
+from dmw.threads.service.log import ThreadLog
+from dmw.threads.service.offers import Offers
+from dmw.threads.service.outlines import OutlineReader
+from dmw.threads.service.presence import ConnectorPresence
+from dmw.threads.service.reads import ThreadReads
+from dmw.threads.service.runner import Runner, RunnerParts
+from dmw.threads.service.sessions import SessionPolicy
+from dmw.threads.service.thread_starts import ThreadStarts
+from dmw.threads.service.tool_support import ToolSupport
+from dmw.threads.service.turn_results import TurnResults, turn_finished_key
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
+    from dmw.content import ContentModule
+    from dmw.kernel.config import ThreadsSettings
+    from dmw.kernel.events import EventBus
+    from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.ports import ConnectorIdentity, ParticipantDirectory, SessionTokens
+
+TURN_MARGIN: Final = timedelta(minutes=5)
+"""A continued session's token must outlive the turn's timeout by this much (T-5)."""
+BUSY_RETRY_AFTER: Final = timedelta(seconds=5)
+_UNFINISHED_STATES: Final = (
+    TurnState.QUEUED,
+    TurnState.DISPATCHED,
+    TurnState.RUNNING,
+    TurnState.CANCELLING,
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadsModule:
+    """Everything other code may ask of Threads. Call `recover` once at startup, after
+    `ensure_storage_ready`, and `maintenance.sweep` every few seconds."""
+
+    settings: ThreadsSettings
+    storage: ThreadsStorage
+    starts: ThreadStarts
+    conversation: Conversation
+    hosting: Hosting
+    offers: Offers
+    reads: ThreadReads
+    tool_support: ToolSupport
+    connector_hub: ConnectorHub
+    live: LiveHub
+    presence: ConnectorPresence
+    maintenance: HubMaintenance
+    runner: Runner
+    results: TurnResults
+
+    async def ensure_storage_ready(self) -> None:
+        await self.storage.ensure_ready()
+
+    async def recover(self) -> None:
+        """Complete turn records whose result entry exists, then let the runner decide
+        for every open Thread: a step due before a stop is requested once (T-11)."""
+        storage = self.storage
+        await storage.ensure_ready()
+        for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
+            stored = await storage.entries.find_by_key(
+                turn.thread_id, turn_finished_key(turn.turn_id)
+            )
+            payload = stored.entry().payload if stored is not None else None
+            if stored is not None and isinstance(payload, TurnFinishedPayload):
+                await self.results.finish_record(turn, payload.outcome, stored.number)
+        for thread in await storage.threads.list_not_closed():
+            await self.runner.advance(thread.thread_id)
+
+
+def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
+    connection: DatabaseConnection,
+    settings: ThreadsSettings,
+    *,
+    content: ContentModule,
+    events: EventBus,
+    identity: ConnectorIdentity,
+    tokens: SessionTokens,
+    participants: ParticipantDirectory,
+    now: Callable[[], datetime],
+    server_version: str,
+) -> ThreadsModule:
+    check_preamble_method(settings.default_history_preamble)
+    hub_settings = settings.connector_hub
+    mcp = settings.mcp_endpoint
+    storage = ThreadsStorage(connection)
+    log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
+    screening = SecretScreening(settings.secret_patterns)
+    outlines = OutlineReader(content)
+    runner = Runner(
+        RunnerParts(
+            storage=storage,
+            log=log,
+            outlines=outlines,
+            builder=TurnBuilder(
+                content,
+                SelectorReader(content),
+                PreparationPolicy(
+                    maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
+                    characters_per_token=settings.preparation.estimated_characters_per_token,
+                    default_timeout_seconds=settings.default_turn_timeout_seconds,
+                    default_maximum_tool_rounds=settings.default_maximum_tool_rounds,
+                    server_version=server_version,
+                ),
+            ),
+            content=content,
+            manifest=load_capability_manifest(settings.model_capability_manifest_file),
+            participants=participants,
+            session_policy=SessionPolicy(
+                token_lifetime=timedelta(minutes=mcp.token_lifetime_minutes),
+                turn_margin=timedelta(seconds=settings.default_turn_timeout_seconds) + TURN_MARGIN,
+            ),
+            now=now,
+        )
+    )
+    results = TurnResults(storage, log, screening, now=now)
+    presence = ConnectorPresence(started_at=now())
+    context = ServiceContext(
+        storage=storage,
+        log=log,
+        runner=runner,
+        results=results,
+        outlines=outlines,
+        content=content,
+        screening=screening,
+        presence=presence,
+        policy=ThreadsPolicy(
+            agent_mention=settings.agent_mention,
+            default_answering_policy=AnsweringPolicy(settings.default_answering_policy),
+            default_history_preamble=settings.default_history_preamble,
+            maximum_message_characters=settings.maximum_message_characters,
+            maximum_entries_per_page=settings.maximum_entries_per_page,
+            host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
+        ),
+        now=now,
+    )
+    starts = ThreadStarts(context)
+    hosting = Hosting(context, starts)
+    hub = ConnectorHub(
+        policy=HubPolicy(
+            mcp_endpoint_url=f"{hub_settings.public_origin}{mcp.path}",
+            heartbeat_interval_seconds=hub_settings.heartbeat_interval_seconds,
+            missed_heartbeats_before_offline=hub_settings.missed_heartbeats_before_offline,
+            authentication_timeout_seconds=hub_settings.authentication_timeout_seconds,
+            maximum_frame_bytes=hub_settings.maximum_frame_bytes,
+            supported_protocol_versions=hub_settings.supported_protocol_versions,
+            dispatch_timeout=timedelta(seconds=hub_settings.turn_dispatch_timeout_seconds),
+            host_offline_grace=timedelta(seconds=settings.host_offline_grace_seconds),
+            turn_orphan_timeout=timedelta(seconds=settings.turn_orphan_timeout_seconds),
+            reattach_on_reconnect=settings.reattach_on_reconnect,
+            busy_retry_after=BUSY_RETRY_AFTER,
+        ),
+        identity=identity,
+        tokens=tokens,
+        storage=storage,
+        presence=presence,
+        now=now,
+    )
+    sender = TurnSender(hub, storage, tokens, events, now=now)
+    hub.connect(
+        MessageHandlers(
+            HandlerParts(
+                hub=hub,
+                sender=sender,
+                storage=storage,
+                results=results,
+                runner=runner,
+                hosting=hosting,
+                identity=identity,
+                tokens=tokens,
+                events=events,
+                now=now,
+            )
+        ),
+        sender,
+    )
+    runner.connect_dispatcher(hub)
+    context.hub = hub
+    reads = ThreadReads(context)
+    live = LiveHub(
+        reads,
+        LivePolicy(
+            maximum_backfill_entries=settings.maximum_backfill_entries,
+            maximum_subscriptions_per_connection=(
+                settings.live_updates.maximum_subscriptions_per_connection
+            ),
+        ),
+    )
+    events.subscribe(ThreadEntryAppended, live.on_entry_appended)
+    events.subscribe(ThreadStateChanged, live.on_state_changed)
+    events.subscribe(TurnProgressed, live.on_turn_progressed)
+    events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
+    return ThreadsModule(
+        settings=settings,
+        storage=storage,
+        starts=starts,
+        conversation=Conversation(context),
+        hosting=hosting,
+        offers=Offers(context, starts),
+        reads=reads,
+        tool_support=ToolSupport(
+            context,
+            maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,
+            maximum_annotations=mcp.maximum_annotations_per_submission,
+        ),
+        connector_hub=hub,
+        live=live,
+        presence=presence,
+        maintenance=HubMaintenance(
+            MaintenanceParts(
+                hub=hub,
+                sender=sender,
+                storage=storage,
+                presence=presence,
+                hosting=hosting,
+                results=results,
+                runner=runner,
+                now=now,
+            )
+        ),
+        runner=runner,
+        results=results,
+    )

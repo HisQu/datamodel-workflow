@@ -10,6 +10,8 @@ from dmw.accounts.service.failures import existing_user, lost_transition_error
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.users import UserRepository
@@ -28,6 +30,12 @@ class UserAdministrationService:
         self._users = users
         self._sessions = sessions
         self._access = access
+
+    async def display_names(self, user_ids: Iterable[UserId]) -> dict[UserId, str]:
+        """Display names of existing users, for showing who wrote what in a Thread. The
+        caller has checked that the asking user may read the context they appear in."""
+        found = await self._users.find_by_ids(user_ids)
+        return {user_id: user.display_name.text for user_id, user in found.items()}
 
     async def list_users(self, principal: Principal) -> list[User]:
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())

@@ -1,0 +1,273 @@
+"""The browser live hub (threads.md T-15).
+
+A browser subscribes to a Thread after the last entry number it has. The hub sends the
+backfill, then every new entry, always contiguous: for each subscription it remembers the
+last number sent, and on `ThreadEntryAppended` reads from the log everything after it up
+to the new number. Because numbers have no gaps (T-1), an entry numbered `n` means all
+entries before it exist, so events that arrive late or out of order never cause a gap or
+a repeat. Deliveries per subscription are serialised.
+
+Progress of running turns is pushed live and kept in memory only (`turn_snapshot` for
+late subscribers); the result is the entry.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final, Protocol, final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.connector_hub.protocol.turns import MessageDeltaEvent, ToolCallEvent
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.live.messages import (
+    EntriesMessage,
+    OpenTurnState,
+    ResyncRequired,
+    ThreadStateMessage,
+    ToolCallSnapshot,
+    TurnProgressMessage,
+    TurnSnapshotMessage,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged, TurnProgressed
+    from dmw.threads.live.messages import LiveModel
+    from dmw.threads.service.reads import ThreadReads
+
+_logger: Final = logging.getLogger(__name__)
+
+
+class BrowserSocket(Protocol):
+    async def send(self, text: str) -> None: ...
+
+
+@dataclass(slots=True)
+class _Subscription:
+    last_sent: int
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass(slots=True, eq=False)
+class LiveConnection:
+    """One browser socket; compared and hashed by identity."""
+
+    socket: BrowserSocket
+    user_id: UserId
+    subscriptions: dict[ThreadId, _Subscription] = field(default_factory=dict)
+    closed: bool = False
+
+
+@dataclass(slots=True)
+class _TurnSnapshot:
+    thread_id: ThreadId
+    progress_sequence: int = 0
+    messages: list[str] = field(default_factory=list)
+    tool_calls: dict[str, ToolCallSnapshot] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class LivePolicy:
+    maximum_backfill_entries: int
+    maximum_subscriptions_per_connection: int
+
+
+@final
+class LiveHub:
+    __slots__ = ("_connections", "_policy", "_reads", "_snapshots")
+
+    def __init__(self, reads: ThreadReads, policy: LivePolicy) -> None:
+        self._reads = reads
+        self._policy = policy
+        self._connections: set[LiveConnection] = set()
+        self._snapshots: dict[str, _TurnSnapshot] = {}
+
+    def open(self, socket: BrowserSocket, user_id: UserId) -> LiveConnection:
+        connection = LiveConnection(socket=socket, user_id=user_id)
+        self._connections.add(connection)
+        return connection
+
+    def close(self, connection: LiveConnection) -> None:
+        connection.closed = True
+        self._connections.discard(connection)
+
+    async def subscribe(
+        self, connection: LiveConnection, thread_id: ThreadId, after_entry: int
+    ) -> None:
+        """Send what the browser lacks, then keep it current. The API checked that the
+        user may read the Thread."""
+        if (
+            thread_id not in connection.subscriptions
+            and len(connection.subscriptions) >= self._policy.maximum_subscriptions_per_connection
+        ):
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "This socket follows as many Threads as it may.",
+                details={"setting": "threads.live_updates.maximum_subscriptions_per_connection"},
+            )
+        subscription = _Subscription(last_sent=after_entry)
+        connection.subscriptions[thread_id] = subscription
+        async with subscription.lock:
+            backlog = await self._reads.entries(
+                thread_id, after=after_entry, limit=self._policy.maximum_backfill_entries + 1
+            )
+            if len(backlog) > self._policy.maximum_backfill_entries:
+                overview = await self._reads.overview(thread_id)
+                del connection.subscriptions[thread_id]
+                await self._send(
+                    connection,
+                    ResyncRequired(
+                        type="resync_required",
+                        thread_id=str(thread_id),
+                        last_entry_number=overview.loaded.view.last_number,
+                    ),
+                )
+                return
+            if backlog:
+                await self._send_entries(connection, thread_id, subscription, backlog)
+        await self._send_state(connection, thread_id)
+        await self._send_snapshot(connection, thread_id)
+
+    def unsubscribe(self, connection: LiveConnection, thread_id: ThreadId) -> None:
+        connection.subscriptions.pop(thread_id, None)
+
+    # ------------------------------------------------------------ events
+
+    async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        for connection in list(self._connections):
+            subscription = connection.subscriptions.get(event.thread_id)
+            if subscription is None:
+                continue
+            async with subscription.lock:
+                if event.number <= subscription.last_sent:
+                    continue
+                entries = await self._reads.entries(
+                    event.thread_id,
+                    after=subscription.last_sent,
+                    limit=event.number - subscription.last_sent,
+                )
+                await self._send_entries(connection, event.thread_id, subscription, entries)
+            await self._send_state(connection, event.thread_id)
+
+    async def on_state_changed(self, event: ThreadStateChanged) -> None:
+        for connection in list(self._connections):
+            if event.thread_id in connection.subscriptions:
+                await self._send_state(connection, event.thread_id)
+
+    async def on_turn_progressed(self, event: TurnProgressed) -> None:
+        turn_text = str(event.turn_id)
+        snapshot = self._snapshots.setdefault(turn_text, _TurnSnapshot(thread_id=event.thread_id))
+        if event.progress_sequence <= snapshot.progress_sequence:
+            return
+        snapshot.progress_sequence = event.progress_sequence
+        for progress in event.events:
+            if isinstance(progress, MessageDeltaEvent):
+                while len(snapshot.messages) <= progress.message_index:
+                    snapshot.messages.append("")
+                snapshot.messages[progress.message_index] += progress.text
+            elif isinstance(progress, ToolCallEvent):
+                snapshot.tool_calls[progress.tool_call_id] = ToolCallSnapshot(
+                    tool_call_id=progress.tool_call_id,
+                    title=progress.title,
+                    tool_kind=progress.tool_kind,
+                    status=progress.status,
+                )
+        message = TurnProgressMessage(
+            type="turn_progress",
+            thread_id=str(event.thread_id),
+            turn_id=turn_text,
+            progress_sequence=event.progress_sequence,
+            events=list(event.events),
+        )
+        for connection in list(self._connections):
+            if event.thread_id in connection.subscriptions:
+                await self._send(connection, message)
+
+    # ------------------------------------------------------------ sending
+
+    async def _send_entries(
+        self,
+        connection: LiveConnection,
+        thread_id: ThreadId,
+        subscription: _Subscription,
+        entries: Sequence[ThreadEntry],
+    ) -> None:
+        contiguous: list[ThreadEntry] = []
+        expected = subscription.last_sent + 1
+        for entry in entries:
+            if entry.number != expected:
+                break
+            contiguous.append(entry)
+            expected += 1
+            if isinstance(entry.payload, TurnFinishedPayload):
+                self._snapshots.pop(entry.payload.turn_id, None)
+        if not contiguous:
+            return
+        await self._send(
+            connection,
+            EntriesMessage(type="entries", thread_id=str(thread_id), entries=contiguous),
+        )
+        subscription.last_sent = contiguous[-1].number
+
+    async def _send_state(self, connection: LiveConnection, thread_id: ThreadId) -> None:
+        try:
+            overview = await self._reads.overview(thread_id)
+        except DmwError:
+            return
+        view = overview.loaded.view
+        open_turn = view.open_turn
+        await self._send(
+            connection,
+            ThreadStateMessage(
+                type="thread_state",
+                thread_id=str(thread_id),
+                state=view.state,
+                host=view.host,
+                attached_connector=view.attached_connector,
+                connector_online=overview.connector_online,
+                open_turn=(
+                    OpenTurnState(
+                        turn_id=open_turn.turn_id,
+                        state=overview.open_turn.state if overview.open_turn is not None else None,
+                        turn_kind=open_turn.turn_kind.value,
+                        step_key=open_turn.step_key,
+                    )
+                    if open_turn is not None
+                    else None
+                ),
+                workflow_progress={
+                    key: progress.state for key, progress in view.step_progress.items()
+                },
+                last_entry_number=view.last_number,
+            ),
+        )
+
+    async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:
+        for turn_id, snapshot in list(self._snapshots.items()):
+            if snapshot.thread_id != thread_id:
+                continue
+            await self._send(
+                connection,
+                TurnSnapshotMessage(
+                    type="turn_snapshot",
+                    thread_id=str(thread_id),
+                    turn_id=turn_id,
+                    progress_sequence=snapshot.progress_sequence,
+                    messages=list(snapshot.messages),
+                    tool_calls=list(snapshot.tool_calls.values()),
+                ),
+            )
+
+    async def _send(self, connection: LiveConnection, message: LiveModel) -> None:
+        if connection.closed:
+            return
+        try:
+            await connection.socket.send(message.model_dump_json())
+        except Exception:  # noqa: BLE001 - a broken browser socket ends that connection only
+            _logger.info("A browser socket broke while sending")
+            self.close(connection)

@@ -10,7 +10,7 @@ route annotations at runtime.
 from http import HTTPStatus
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import (
     DeviceDescription,
@@ -19,6 +19,7 @@ from dmw.accounts import (
     UserCode,
 )
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -26,6 +27,8 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.connectors.bodies import (
     ConnectorBody,
+    ConnectorListItemBody,
+    ConnectorStatusBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
     DeviceAuthorizationStartedBody,
@@ -137,14 +140,24 @@ async def deny_device_authorization(
 
 @connectors_router.get(
     "",
-    summary="Your connectors, newest pairing first",
+    summary="Your connectors, newest pairing first, with presence and latest report",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def list_connectors(accounts: Accounts, principal: CurrentPrincipal) -> list[ConnectorBody]:
-    return [
-        ConnectorBody.of(connector)
-        for connector in await accounts.connector_pairing.list_connectors(principal)
-    ]
+async def list_connectors(
+    request: Request, accounts: Accounts, principal: CurrentPrincipal
+) -> list[ConnectorListItemBody]:
+    threads = application_resources(request).threads
+    await threads.ensure_storage_ready()
+    items: list[ConnectorListItemBody] = []
+    for connector in await accounts.connector_pairing.list_connectors(principal):
+        status = await threads.reads.connector_status(connector.id)
+        items.append(
+            ConnectorListItemBody(
+                **ConnectorBody.of(connector).model_dump(),
+                status=ConnectorStatusBody.of(status),
+            )
+        )
+    return items
 
 
 @connectors_router.delete(

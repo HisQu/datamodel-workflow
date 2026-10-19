@@ -1,0 +1,193 @@
+"""The log's storage: `threads_entries` (threads.md T-1).
+
+The unique index on (thread, number) is the sequencer: of two writers inserting the same
+number, one wins and the other sees a duplicate key. The partial unique index on (thread,
+idempotency key) makes a repeated write find the entry it made before. Entries are never
+updated or deleted.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, final
+
+from pydantic import Field, JsonValue
+
+from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
+from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.threads.domain.entries import ThreadEntry
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+    from dmw.kernel.persistence.documents import DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.ports import DatabaseConnection
+
+ENTRIES_COLLECTION_NAME: Final = "threads_entries"
+
+
+class StoredEntry(StoredDocument):
+    entry_key: str = Field(alias="_id")
+    """`<thread id>#<number>`: one document per entry number, whoever writes it."""
+    thread_id: uuid.UUID
+    number: int
+    project_id: uuid.UUID
+    kind: str
+    at: datetime
+    author: dict[str, JsonValue]
+    payload: dict[str, JsonValue]
+    idempotency_key: str | None
+    payload_digest: str
+    search_text: str | None
+    turn_id: uuid.UUID | None
+    """Set for entries about one turn, to count its tool calls."""
+
+    def entry(self) -> ThreadEntry:
+        return ThreadEntry.model_validate(
+            {
+                "thread_id": str(self.thread_id),
+                "number": self.number,
+                "at": self.at,
+                "author": self.author,
+                "payload": self.payload,
+            }
+        )
+
+
+def payload_digest(entry: ThreadEntry) -> str:
+    """What an idempotent write must repeat exactly: author and payload, not the time."""
+    canonical = json.dumps(
+        {
+            "author": entry.author.model_dump(mode="json"),
+            "payload": entry.payload.model_dump(mode="json"),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return f"sha256:{hashlib.sha256(canonical.encode()).hexdigest()}"
+
+
+def stored_entry(
+    entry: ThreadEntry,
+    *,
+    project_id: ProjectId,
+    idempotency_key: str | None,
+    search_text: str | None,
+    turn_id: TurnId | None,
+) -> StoredEntry:
+    return StoredEntry(
+        entry_key=f"{entry.thread_id}#{entry.number}",
+        thread_id=uuid.UUID(entry.thread_id),
+        number=entry.number,
+        project_id=project_id.value,
+        kind=entry.payload.kind,
+        at=entry.at,
+        author=entry.author.model_dump(mode="json"),
+        payload=entry.payload.model_dump(mode="json"),
+        idempotency_key=idempotency_key,
+        payload_digest=payload_digest(entry),
+        search_text=search_text,
+        turn_id=turn_id.value if turn_id is not None else None,
+    )
+
+
+@final
+class EntryRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collection: DocumentCollection = connection.document_collection(
+            ENTRIES_COLLECTION_NAME
+        )
+
+    async def ensure_indexes(self) -> None:
+        await self._collection.ensure_indexes(
+            [
+                IndexDefinition(
+                    name="thread_number_unique",
+                    keys=(
+                        ("thread_id", SortDirection.ASCENDING),
+                        ("number", SortDirection.ASCENDING),
+                    ),
+                    unique=True,
+                ),
+                IndexDefinition(
+                    name="thread_idempotency_key_unique",
+                    keys=(
+                        ("thread_id", SortDirection.ASCENDING),
+                        ("idempotency_key", SortDirection.ASCENDING),
+                    ),
+                    unique=True,
+                    partial_filter={"idempotency_key": {"$type": "string"}},
+                ),
+                IndexDefinition(
+                    name="turn_kind",
+                    keys=(("turn_id", SortDirection.ASCENDING), ("kind", SortDirection.ASCENDING)),
+                    partial_filter={"turn_id": {"$type": "binData"}},
+                ),
+                TextIndexDefinition(name="search_text", fields=("search_text",)),
+            ]
+        )
+
+    async def last_number(self, thread_id: ThreadId) -> int | None:
+        """The highest own entry number, read from the primary."""
+        found = await self._collection.find_many(
+            {"thread_id": thread_id.value},
+            sort=[("number", SortDirection.DESCENDING)],
+            limit=1,
+        )
+        return StoredEntry.from_document(found[0]).number if found else None
+
+    async def insert(self, entry: StoredEntry) -> InsertOutcome:
+        return await self._collection.insert_one(entry.to_document())
+
+    async def find_by_key(self, thread_id: ThreadId, idempotency_key: str) -> StoredEntry | None:
+        found = await self._collection.find_one(
+            {"thread_id": thread_id.value, "idempotency_key": idempotency_key}
+        )
+        return StoredEntry.from_document(found) if found is not None else None
+
+    async def find(self, thread_id: ThreadId, number: int) -> StoredEntry | None:
+        found = await self._collection.find_one({"thread_id": thread_id.value, "number": number})
+        return StoredEntry.from_document(found) if found is not None else None
+
+    async def read_range(
+        self, thread_id: ThreadId, *, after: int, up_to: int | None, limit: int | None
+    ) -> list[StoredEntry]:
+        """Own entries numbered after `after` and up to `up_to`, in order."""
+        number_filter: dict[str, object] = {"$gt": after}
+        if up_to is not None:
+            number_filter["$lte"] = up_to
+        found = await self._collection.find_many(
+            {"thread_id": thread_id.value, "number": number_filter},
+            sort=[("number", SortDirection.ASCENDING)],
+            limit=limit,
+        )
+        return [StoredEntry.from_document(document) for document in found]
+
+    async def last_of_turn(self, turn_id: TurnId, kind: str) -> StoredEntry | None:
+        found = await self._collection.find_many(
+            {"turn_id": turn_id.value, "kind": kind},
+            sort=[("number", SortDirection.DESCENDING)],
+            limit=1,
+        )
+        return StoredEntry.from_document(found[0]) if found else None
+
+    async def count_of_turn(self, turn_id: TurnId, kind: str) -> int:
+        return await self._collection.count({"turn_id": turn_id.value, "kind": kind})
+
+    async def search(
+        self, project_ids: Sequence[ProjectId], query: str, *, limit: int
+    ) -> list[StoredEntry]:
+        """Entries whose search text matches `query`, best first, in these projects."""
+        found = await self._collection.find_text(
+            query,
+            {"project_id": {"$in": [project_id.value for project_id in project_ids]}},
+            limit=limit,
+        )
+        return [StoredEntry.from_document(document) for document in found]

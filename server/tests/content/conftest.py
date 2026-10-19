@@ -12,7 +12,7 @@ import pytest_asyncio
 from dmw.content import build_content_module_from_parts
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import build_check_engine
-from dmw.threads import M3StepCatalogue
+from dmw.threads import ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import version_store_provider
 from tests.support import settings_with_local_configuration
@@ -62,7 +62,7 @@ async def content_module(
         provider=version_store_provider(settings.content.repositories_root_directory),
         records=content_records,
         check_engine=check_engine,
-        step_catalogue=M3StepCatalogue(),
+        step_catalogue=ThreadsStepCatalogue(),
         corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
         now=lambda: datetime.now(UTC),
     )

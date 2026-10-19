@@ -82,6 +82,11 @@ class _Uuid7Generator:
 _GENERATOR: Final = _Uuid7Generator()
 
 
+def generate_uuid7() -> uuid.UUID:
+    """A UUIDv7 that is no record's identifier, such as a protocol message ID."""
+    return _GENERATOR.next_uuid()
+
+
 @dataclass(frozen=True, slots=True)
 class TypedIdentifier:
     """Base of all identifier kinds: a UUIDv7 with one canonical text form.

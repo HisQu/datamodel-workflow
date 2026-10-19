@@ -1,8 +1,12 @@
-"""The FastAPI application factory."""
+"""The FastAPI application factory and the composition root of the modules."""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import logging
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Final
 
@@ -10,6 +14,7 @@ from fastapi import FastAPI
 
 from dmw.accounts import SystemClock, build_accounts_module
 from dmw.api.health import health_router
+from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.problem_responses import (
     problem_response_documentation,
     register_framework_error_handlers,
@@ -19,18 +24,57 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
 from dmw.api.routes.content import CONTENT_ROUTERS
+from dmw.api.routes.threads import THREADS_ROUTERS
+from dmw.api.threads_ports import (
+    AccountsConnectorIdentity,
+    AccountsParticipantDirectory,
+    AccountsSessionTokens,
+)
 from dmw.content import build_content_module
 from dmw.data import open_data_module
+from dmw.kernel.errors import DmwError
+from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.threads import M3StepCatalogue
+from dmw.kernel.structured_logging import log_fields
+from dmw.threads import ThreadsStepCatalogue, build_threads_module
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     from dmw.kernel.config import DmwSettings
+    from dmw.threads import ThreadsModule
 
 API_TITLE: Final = "DMW server"
 DISTRIBUTION_NAME: Final = "dmw"
+MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
+"""How often the connector hub sweeps (grace, orphans, re-sends, queued turns)."""
+
+_logger: Final = logging.getLogger(__name__)
+
+
+async def run_threads_in_background(threads: ThreadsModule, stop: asyncio.Event) -> None:
+    """Recover once MongoDB answers, then sweep until `stop` is set. Failures are logged
+    and tried again; the server stays up while MongoDB is down. Work in progress ends
+    normally on stop, so no database operation is cut off."""
+    recovered = False
+    # The first round waits one interval, so the server is up before it touches MongoDB.
+    with contextlib.suppress(TimeoutError):
+        await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
+    while not stop.is_set():
+        try:
+            if not recovered:
+                await threads.recover()
+                recovered = True
+            await threads.maintenance.sweep()
+        except DmwError as error:
+            _logger.warning(
+                "Threads background work failed; trying again",
+                extra=log_fields(error_code=error.code.identifier),
+            )
+        except Exception:
+            _logger.exception("Threads background work failed unexpectedly; trying again")
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
 
 
 def create_app(settings: DmwSettings) -> FastAPI:
@@ -43,24 +87,53 @@ def create_app(settings: DmwSettings) -> FastAPI:
             # The check engine's threads run until shutdown (docs/components/checks.md).
             open_data_module(settings.data) as data,
         ):
+            events = EventBus()
+            clock = SystemClock()
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
                 connector_hub=settings.threads.connector_hub,
-                clock=SystemClock(),
+                clock=clock,
+                events=events,
             )
             # Module D's check engine reaches B through the kernel's check contract (§4.3).
             content = build_content_module(
                 settings.content,
                 connection,
                 check_engine=data.check_engine,
-                step_catalogue=M3StepCatalogue(),
+                step_catalogue=ThreadsStepCatalogue(),
             )
-            yield {
-                APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
-                    database_connection=connection, accounts=accounts, content=content
-                )
-            }
+            session_tokens = AccountsSessionTokens(
+                accounts,
+                lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
+            )
+            threads = build_threads_module(
+                connection,
+                settings.threads,
+                content=content,
+                events=events,
+                identity=AccountsConnectorIdentity(accounts),
+                tokens=session_tokens,
+                participants=AccountsParticipantDirectory(accounts),
+                now=clock.now,
+                server_version=version(DISTRIBUTION_NAME),
+            )
+            stop = asyncio.Event()
+            background = asyncio.create_task(run_threads_in_background(threads, stop))
+            try:
+                yield {
+                    APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
+                        database_connection=connection,
+                        accounts=accounts,
+                        content=content,
+                        threads=threads,
+                        session_tokens=session_tokens,
+                    )
+                }
+            finally:
+                stop.set()
+                await background
+                await threads.connector_hub.shut_down()
 
     application = FastAPI(
         title=API_TITLE,
@@ -71,10 +144,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     register_framework_error_handlers(application)
     application.include_router(health_router)
-    for accounts_router in ACCOUNTS_ROUTERS:
-        application.include_router(accounts_router)
-    for content_router in CONTENT_ROUTERS:
-        application.include_router(content_router)
-    for connectors_router in CONNECTORS_ROUTERS:
-        application.include_router(connectors_router)
+    for router in (*ACCOUNTS_ROUTERS, *CONTENT_ROUTERS, *CONNECTORS_ROUTERS, *THREADS_ROUTERS):
+        application.include_router(router)
+    application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
     return application

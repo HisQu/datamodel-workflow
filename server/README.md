@@ -64,6 +64,21 @@ or with `DMW_ACCOUNTS__SESSION_COOKIE__SECURE=false`. The server then logs a war
 startup. Never turn it off on a server others reach. Where the web app is served outside
 local development is open (Q-35 in `docs/open-questions.md`).
 
+## Connectors and Threads locally
+
+A connector pairs with and connects to `threads.connector_hub.public_origin`, which it
+also signs, so set it to the address the connector uses, for example
+`DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN=http://127.0.0.1:8000` (plain `http` is
+accepted for loopback addresses only). Then `dmw-connector pair http://127.0.0.1:8000`
+and `dmw-connector run` (see `connector/README.md`). The server serves two WebSockets:
+`/connectors/live` for connectors and `/threads/live` for browsers; the MCP endpoint is
+`POST /mcp`.
+
+Which models can run which steps comes from
+[`src/dmw/kernel/model-capabilities.toml`](src/dmw/kernel/model-capabilities.toml); name
+your own file in `threads.model_capability_manifest_file` to add models (it replaces the
+shipped one).
+
 ## Test and check
 
 From `server/`:

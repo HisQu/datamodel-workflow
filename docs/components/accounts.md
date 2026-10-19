@@ -101,7 +101,8 @@ types in its signatures; nothing else. HTTP: OpenAPI at `/docs`, tag `accounts`.
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
 | `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached` | no; decided at most once |
 | `connector_pairing.poll` | device code → `pending`, `slow_down`, `approved` (with connector ID), `denied`, `expired` | `resource_not_found` | yes |
-| `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no |
+| `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no; publishes the kernel event `ConnectorRevoked`, on which module C closes the connection, saves its Threads and revokes its tokens |
+| `users.display_names` | user IDs → display names | — | yes; for Thread preambles, behind module C's `ParticipantDirectory` port |
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
 | `scoped_tokens.issue` · `authenticate` · `revoke` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 

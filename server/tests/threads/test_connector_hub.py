@@ -1,0 +1,259 @@
+"""The connector hub (connector-protocol.md; threads.md T-8, T-11): a turn runs once, its
+result is accepted exactly once however often it arrives, a restart never repeats a paid
+call, and revocation ends the connection and the tokens."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.events import ConnectorRevoked
+from dmw.kernel.ids import ConnectorId, TurnId
+from dmw.threads import CloseCode, ThreadState, TurnState
+from dmw.threads.connector_hub.protocol.codec import turn_input_digest
+from dmw.threads.connector_hub.protocol.turns import InputBlock
+from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from tests.support import at, each
+from tests.threads.fictional_threads import finished_payload
+from tests.threads.hub_support import connected
+from tests.threads.support import FakeConnectorSocket
+
+if TYPE_CHECKING:
+    from dmw.threads import LoadedThread, ThreadsModule
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+async def _workflow_thread(world: World) -> LoadedThread:
+    return await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Annotate the fictional entry",
+        workflow=world.workflow,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+
+
+async def _turn_state(threads: ThreadsModule, turn_id: str) -> TurnState:
+    turn = await threads.storage.turns.find(TurnId.parse(turn_id))
+    assert turn is not None
+    return turn.state
+
+
+async def _kinds(threads: ThreadsModule, loaded: LoadedThread) -> list[str]:
+    entries = await threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+    return [entry.kind.value for entry in entries]
+
+
+async def test_a_step_runs_once_and_its_result_is_accepted_exactly_once(world: World) -> None:
+    loaded = await _workflow_thread(world)
+    assert loaded.view.open_turn is None, "no connector attached: the step waits"
+
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        blocks = [InputBlock.model_validate(block) for block in each(start, "input")]
+        assert at(start, "input_digest") == turn_input_digest(blocks)
+        assert at(start, "kind") == "step"
+        assert at(start, "step_key") == "annotate"
+        assert at(start, "agent_session", "mode") == "isolated"
+        assert at(start, "mcp") is not None, "an isolated session gets its scoped token"
+        prompt = blocks[0].text
+        assert "[head] Ortwin Fabelmann" in prompt, "numbered segments of the subject"
+        assert "Examples: Ortwin Fabelmann" in prompt, "examples matching the subject"
+        turn_id = str(at(start, "turn_id"))
+
+        socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+        await asyncio.sleep(0.2)
+        assert await _turn_state(world.threads, turn_id) is TurnState.RUNNING
+
+        socket.push("turn.finished", finished_payload(turn_id))
+        socket.push("turn.finished", finished_payload(turn_id))
+        await socket.wait_for("turn.finished.ack", count=2)
+
+    acks = socket.of_type("turn.finished.ack")
+    assert len({at(ack, "payload", "entry_number") for ack in acks}) == 1
+    kinds = await _kinds(world.threads, loaded)
+    assert kinds.count("turn_requested") == 1
+    assert kinds.count("turn_finished") == 1
+    view = (await world.threads.reads.overview(loaded.thread.thread_id)).loaded.view
+    assert view.step_progress["annotate"].state is StepProgressState.DONE
+    assert await _turn_state(world.threads, turn_id) is TurnState.COMPLETED
+    assert len(socket.of_type("turn.start")) == 1
+
+
+async def test_a_result_after_a_reconnect_is_accepted_once(world: World) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as first:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await first.wait_for("turn.start")
+        turn_id = str(at(first.of_type("turn.start")[0], "payload", "turn_id"))
+        first.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+        await asyncio.sleep(0.2)
+
+    async with connected(
+        world,
+        running_turns=[{"turn_id": turn_id, "state": "finishing"}],
+        pending_results=[turn_id],
+    ) as second:
+        assert await _turn_state(world.threads, turn_id) is TurnState.RUNNING
+        second.push("turn.finished", finished_payload(turn_id))
+        await second.wait_for("turn.finished.ack")
+        second.push("turn.finished", finished_payload(turn_id))
+        await second.wait_for("turn.finished.ack", count=2)
+        assert not second.of_type("turn.start"), "nothing is sent again"
+
+    kinds = await _kinds(world.threads, loaded)
+    assert kinds.count("turn_finished") == 1
+
+
+async def test_a_result_before_its_acceptance_counts_as_accepted(world: World) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+        socket.push("turn.finished", finished_payload(turn_id))
+        await socket.wait_for("turn.finished.ack")
+
+    assert await _turn_state(world.threads, turn_id) is TurnState.COMPLETED
+
+
+async def test_no_paid_call_is_repeated_after_a_server_restart_mid_turn(world: World) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+        socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+        await asyncio.sleep(0.2)
+
+    restarted = world.restarted()
+    await restarted.recover()
+    world.threads = restarted
+    # The connector restarted too: its journal has no running turn and no pending result.
+    async with connected(world) as socket:
+        await asyncio.sleep(0.3)
+        assert not socket.of_type("turn.start"), "the turn is never sent again"
+
+    finished = [
+        entry.payload
+        for entry in await restarted.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+        if isinstance(entry.payload, TurnFinishedPayload)
+    ]
+    assert len(finished) == 1
+    assert finished[0].provider_contact.value == "possible"
+    assert finished[0].problem is not None
+    assert finished[0].problem.code == "turn_interrupted"
+    kinds = await _kinds(restarted, loaded)
+    assert kinds.count("turn_requested") == 1, "a participant may rerun; the server does not"
+    view = (await restarted.reads.overview(loaded.thread.thread_id)).loaded.view
+    assert view.step_progress["annotate"].state is StepProgressState.FAILED
+
+
+async def test_a_dispatched_turn_is_sent_again_with_the_same_id_after_a_restart(
+    world: World,
+) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = at(socket.of_type("turn.start")[0], "payload")
+
+    restarted = world.restarted()
+    await restarted.recover()
+    world.threads = restarted
+    async with connected(world) as socket:
+        await socket.wait_for("turn.start")
+        again = at(socket.of_type("turn.start")[0], "payload")
+
+    assert at(again, "turn_id") == at(first, "turn_id")
+    assert at(again, "attempt") == at(first, "attempt") == 1
+    assert at(again, "input_digest") == at(first, "input_digest")
+    requested = [
+        entry
+        for entry in await restarted.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+        if isinstance(entry.payload, TurnRequestedPayload)
+    ]
+    assert len(requested) == 1
+
+
+async def test_revocation_closes_the_connection_saves_threads_and_revokes_tokens(
+    world: World,
+) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        world.identity.revoked.add(world.connector_id)
+        await world.events.publish(
+            ConnectorRevoked(connector_id=world.connector_id, user_id=world.host)
+        )
+        await socket.wait_for("connector.revoked")
+        assert socket.closed_with is CloseCode.REVOKED
+
+    assert world.connector_id in world.tokens.revoked_connectors
+    overview = await world.threads.reads.overview(loaded.thread.thread_id)
+    assert overview.loaded.view.state is ThreadState.SAVED
+    assert overview.loaded.view.open_turn is None, "its turn failed; nothing reruns"
+    assert not world.threads.presence.is_online(world.connector_id)
+
+    refused = FakeConnectorSocket()
+    serving = asyncio.create_task(world.threads.connector_hub.serve(refused))
+    await refused.wait_for("auth.challenge")
+    refused.push(
+        "auth.response",
+        {
+            "connector_id": str(world.connector_id),
+            "signature": "valid-fictional-signature",
+            "connector_version": "0.0.1-fictional",
+            "protocol_versions": [1],
+            "features": [],
+        },
+    )
+    await asyncio.wait_for(serving, 5)
+    assert refused.closed_with is CloseCode.REVOKED
+
+
+async def test_bad_signatures_are_refused_and_a_second_connection_replaces_the_first(
+    world: World,
+) -> None:
+    stranger = FakeConnectorSocket()
+    serving = asyncio.create_task(world.threads.connector_hub.serve(stranger))
+    await stranger.wait_for("auth.challenge")
+    stranger.push(
+        "auth.response",
+        {
+            "connector_id": str(ConnectorId.generate()),
+            "signature": "made-up",
+            "connector_version": "0.0.1-fictional",
+            "protocol_versions": [1],
+            "features": [],
+        },
+    )
+    await asyncio.wait_for(serving, 5)
+    assert stranger.of_type("connection.rejected")
+    assert stranger.closed_with is CloseCode.AUTHENTICATION
+
+    async with connected(world) as first, connected(world) as second:
+        await first.wait_for("connection.closing")
+        assert first.closed_with is CloseCode.REPLACED
+        assert second.closed_with is None
+        assert world.threads.presence.is_online(world.connector_id)
+
+
+async def test_unreadable_frames_close_and_unknown_types_do_not(world: World) -> None:
+    async with connected(world) as socket:
+        socket.push("turn.mystery", {})
+        await socket.wait_for("error")
+        assert socket.closed_with is None
+        socket.push_binary()
+        await asyncio.sleep(0.2)
+        assert socket.closed_with is CloseCode.UNREADABLE

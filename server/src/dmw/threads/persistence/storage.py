@@ -1,0 +1,55 @@
+"""The six collections of module C, and creating their indexes once."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, final
+
+from dmw.threads.persistence.entries import EntryRepository
+from dmw.threads.persistence.hosting import (
+    AgentSessionRepository,
+    ConnectorReportRepository,
+    HostOfferRepository,
+)
+from dmw.threads.persistence.threads import ThreadRepository
+from dmw.threads.persistence.turns import TurnRepository
+
+if TYPE_CHECKING:
+    from dmw.kernel.persistence.ports import DatabaseConnection
+
+
+@final
+class ThreadsStorage:
+    __slots__ = (
+        "_ready",
+        "_ready_lock",
+        "entries",
+        "offers",
+        "reports",
+        "sessions",
+        "threads",
+        "turns",
+    )
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self.entries = EntryRepository(connection)
+        self.threads = ThreadRepository(connection)
+        self.turns = TurnRepository(connection)
+        self.sessions = AgentSessionRepository(connection)
+        self.offers = HostOfferRepository(connection)
+        self.reports = ConnectorReportRepository(connection)
+        self._ready = False
+        self._ready_lock = asyncio.Lock()
+
+    async def ensure_ready(self) -> None:
+        """Create the indexes on first use; a no-op afterwards."""
+        async with self._ready_lock:
+            if self._ready:
+                return
+            await self.entries.ensure_indexes()
+            await self.threads.ensure_indexes()
+            await self.turns.ensure_indexes()
+            await self.sessions.ensure_indexes()
+            await self.offers.ensure_indexes()
+            await self.reports.ensure_indexes()
+            self._ready = True

@@ -1,0 +1,122 @@
+"""Context compaction methods: named, versioned, pure (workflows.md W-9).
+
+- `none@1`: render everything at level 0.
+- `fit_to_budget@1`: while the token estimate is over `maximum_input_tokens`, reduce the
+  placeholders in `reduce_in_order`, one at a time, each down its own ladder. If it still
+  does not fit, no turn is requested (`context_limit_exceeded`).
+
+The step catalogue tells module B which methods and parameters exist (W-12); the report
+of what was cut is part of the frozen input (T-4).
+"""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.turn_entries import CompactionReport
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content import CompactionMethod
+
+NO_COMPACTION: Final = "none"
+FIT_TO_BUDGET: Final = "fit_to_budget"
+MAXIMUM_INPUT_TOKENS: Final = "maximum_input_tokens"
+REDUCE_IN_ORDER: Final = "reduce_in_order"
+COMPACTION_METHODS: Final = frozenset({(NO_COMPACTION, 1), (FIT_TO_BUDGET, 1)})
+
+
+def estimated_tokens(text: str, characters_per_token: int) -> int:
+    return math.ceil(len(text) / characters_per_token)
+
+
+def compact(
+    method: CompactionMethod,
+    ladders: Mapping[str, int],
+    render: Callable[[Mapping[str, int]], str],
+    *,
+    characters_per_token: int,
+) -> tuple[dict[str, int], CompactionReport]:
+    """The reduction level per placeholder, and the report. `ladders` says how many
+    levels each placeholder has; `render` renders the input at given levels."""
+    levels = dict.fromkeys(ladders, 0)
+    before = estimated_tokens(render(levels), characters_per_token)
+    if (method.method, method.version) == (FIT_TO_BUDGET, 1):
+        budget = _budget(method.parameters)
+        estimate = before
+        for name in _order(method.parameters):
+            while estimate > budget and levels.get(name, 0) + 1 < ladders.get(name, 1):
+                levels[name] += 1
+                estimate = estimated_tokens(render(levels), characters_per_token)
+        if estimate > budget:
+            raise DmwError(
+                ErrorCode.CONTEXT_LIMIT_EXCEEDED,
+                "The step's input does not fit its token budget, even reduced.",
+                details={"estimated_tokens": estimate, "maximum_input_tokens": budget},
+            )
+    elif (method.method, method.version) not in COMPACTION_METHODS:
+        raise DmwError(
+            ErrorCode.DEFINITION_INVALID,
+            f"The compaction method {method.method}@{method.version} is unknown.",
+            details={"method": method.method, "version": method.version},
+        )
+    after = estimated_tokens(render(levels), characters_per_token)
+    return levels, CompactionReport(
+        method=method.method,
+        version=method.version,
+        estimated_tokens_before=before,
+        estimated_tokens_after=after,
+        reductions={name: level for name, level in levels.items() if level > 0},
+    )
+
+
+def _budget(parameters: Mapping[str, JsonValue]) -> int:
+    budget = parameters.get(MAXIMUM_INPUT_TOKENS)
+    if not isinstance(budget, int) or isinstance(budget, bool):
+        raise DmwError(ErrorCode.DEFINITION_INVALID, "fit_to_budget@1 needs a token budget.")
+    return budget
+
+
+def _order(parameters: Mapping[str, JsonValue]) -> Sequence[str]:
+    order = parameters.get(REDUCE_IN_ORDER)
+    if not isinstance(order, list):
+        return ()
+    return [name for name in order if isinstance(name, str)]
+
+
+def compaction_parameter_problems(
+    method: str,
+    version: int,
+    parameters: Mapping[str, JsonValue],
+    placeholder_names: frozenset[str],
+) -> list[str] | None:
+    """For the step catalogue: problems with a method's parameters, or `None` if the
+    method does not exist."""
+    if (method, version) == (NO_COMPACTION, 1):
+        return [f"'{name}' is no parameter of none@1." for name in sorted(parameters)]
+    if (method, version) != (FIT_TO_BUDGET, 1):
+        return None
+    problems = [
+        f"'{name}' is no parameter of fit_to_budget@1."
+        for name in sorted(set(parameters) - {MAXIMUM_INPUT_TOKENS, REDUCE_IN_ORDER})
+    ]
+    budget = parameters.get(MAXIMUM_INPUT_TOKENS)
+    if not isinstance(budget, int) or isinstance(budget, bool) or budget < 1:
+        problems.append(f"'{MAXIMUM_INPUT_TOKENS}' must be a whole number of at least 1.")
+    order = parameters.get(REDUCE_IN_ORDER)
+    if not isinstance(order, list) or not all(isinstance(name, str) for name in order):
+        problems.append(f"'{REDUCE_IN_ORDER}' must be a list of placeholder names.")
+        return problems
+    if len(set(order)) != len(order):
+        problems.append(f"'{REDUCE_IN_ORDER}' names a placeholder twice.")
+    problems.extend(
+        f"'{REDUCE_IN_ORDER}' names '{name}', which is no placeholder of the step."
+        for name in order
+        if name not in placeholder_names
+    )
+    return problems

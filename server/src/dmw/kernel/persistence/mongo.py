@@ -9,7 +9,7 @@ from pymongo import AsyncMongoClient, IndexModel, ReturnDocument
 from pymongo.errors import ConfigurationError, ConnectionFailure, DuplicateKeyError, PyMongoError
 
 from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
-from dmw.kernel.persistence.documents import InsertOutcome
+from dmw.kernel.persistence.documents import InsertOutcome, TextIndexDefinition
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator, Sequence
@@ -23,6 +23,8 @@ if TYPE_CHECKING:
         IndexDefinition,
         SortSpecification,
     )
+
+_TEXT_SCORE_FIELD: Final = "_text_score"
 
 type MongoDocument = dict[str, object]
 
@@ -62,7 +64,9 @@ class MongoDocumentCollection:
     def name(self) -> str:
         return self._collection.name
 
-    async def ensure_indexes(self, indexes: Sequence[IndexDefinition]) -> None:
+    async def ensure_indexes(
+        self, indexes: Sequence[IndexDefinition | TextIndexDefinition]
+    ) -> None:
         if not indexes:
             return
         with self._driver_errors_translated("ensure_indexes"):
@@ -91,6 +95,21 @@ class MongoDocumentCollection:
             if limit is not None:
                 cursor = cursor.limit(limit)
             return await cursor.to_list()
+
+    async def find_text(self, text: str, query: Document, *, limit: int) -> list[Document]:
+        score = {"$meta": "textScore"}
+        with self._driver_errors_translated("find_text"):
+            cursor = (
+                self._collection.find(
+                    {**query, "$text": {"$search": text}}, {_TEXT_SCORE_FIELD: score}
+                )
+                .sort([(_TEXT_SCORE_FIELD, score)])
+                .limit(limit)
+            )
+            found = await cursor.to_list()
+        for document in found:
+            document.pop(_TEXT_SCORE_FIELD, None)
+        return found
 
     async def count(self, query: Document) -> int:
         with self._driver_errors_translated("count"):
@@ -146,7 +165,13 @@ def _unavailable_error(error: PyMongoError) -> DmwError:
     )
 
 
-def _index_model(index: IndexDefinition) -> IndexModel:
+def _index_model(index: IndexDefinition | TextIndexDefinition) -> IndexModel:
+    if isinstance(index, TextIndexDefinition):
+        return IndexModel(
+            [(field, "text") for field in index.fields],
+            name=index.name,
+            default_language=index.default_language,
+        )
     options: dict[str, object] = {"name": index.name, "unique": index.unique}
     if index.partial_filter is not None:
         options["partialFilterExpression"] = index.partial_filter

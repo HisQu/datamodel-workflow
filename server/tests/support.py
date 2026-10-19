@@ -43,3 +43,22 @@ class JsonLogCapture:
 
     def entries_at_level(self, level: str) -> list[dict[str, JsonValue]]:
         return [entry for entry in self.entries() if entry["level"] == level]
+
+
+def at(value: object, *path: str | int) -> object:
+    """The part of decoded JSON at `path`, checking each step's type on the way."""
+    for key in path:
+        if isinstance(key, int):
+            assert isinstance(value, list), f"expected a list at {key}"
+            value = value[key]
+        else:
+            assert isinstance(value, dict), f"expected an object at {key}"
+            value = value[key]
+    return value
+
+
+def each(value: object, *path: str | int) -> list[object]:
+    """Every element of the list at `path`."""
+    found = at(value, *path)
+    assert isinstance(found, list)
+    return list(found)

@@ -1,0 +1,105 @@
+"""The values the runner decides on: a Workflow's outline and the folded view of a path
+(threads.md T-7). Built by `path_view.fold_path`."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.content import OutputPartName, StepStart
+    from dmw.kernel.refs import VersionRef
+    from dmw.threads.connector_hub.protocol.turns import TurnKind
+    from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+    from dmw.threads.domain.turn_entries import OutputKind, StructuredOutput
+
+type StepKind = Literal["agent", "human"]
+
+
+@dataclass(frozen=True, slots=True)
+class OutlineStep:
+    key: str
+    step: VersionRef
+    start: StepStart
+    kind: StepKind
+    input_bindings: Mapping[str, tuple[str, OutputPartName]]
+    """Input slot → (earlier step key, output part)."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowOutline:
+    """What the runner needs of a Workflow version: its steps in order."""
+
+    workflow: VersionRef
+    steps: tuple[OutlineStep, ...]
+
+    def step(self, key: str) -> OutlineStep | None:
+        return next((step for step in self.steps if step.key == key), None)
+
+    def following(self, key: str) -> OutlineStep | None:
+        keys = [step.key for step in self.steps]
+        if key not in keys or keys.index(key) + 1 >= len(keys):
+            return None
+        return self.steps[keys.index(key) + 1]
+
+
+@dataclass(frozen=True, slots=True)
+class OpenTurn:
+    turn_id: str
+    request_entry: int
+    turn_kind: TurnKind
+    step_key: str | None
+    covers: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class OpenHumanStep:
+    request_entry: int
+    step_key: str
+
+
+@dataclass(frozen=True, slots=True)
+class StepProgress:
+    state: StepProgressState
+    automatic_eligible: bool
+    """Became due through progress in this Thread, and not requested since."""
+    retry_fresh: bool = False
+    """Its last turn failed because the connector no longer had the agent session, before
+    any provider was contacted: the runner requests it once more, as fresh (T-5)."""
+
+
+@dataclass(frozen=True, slots=True)
+class PartOutput:
+    """The latest output of one step part on the path."""
+
+    entry: int
+    kind: OutputKind | Literal["choice"]
+    text: str | None
+    structured: StructuredOutput | None
+
+
+@dataclass(frozen=True, slots=True)
+class PathView:
+    thread_id: str
+    last_number: int
+    first_own_number: int
+    project_id: str
+    title: str
+    state: ThreadState
+    host: str
+    attached_connector: str | None
+    settings: ThreadSettings
+    bindings: ThreadBindings
+    workflow: str | None
+    workflow_active: bool
+    workflow_completed: bool
+    open_turn: OpenTurn | None
+    open_human_step: OpenHumanStep | None
+    uncovered_messages: tuple[UncoveredMessage, ...]
+    step_progress: Mapping[str, StepProgress]
+    outputs: Mapping[tuple[str, OutputPartName], PartOutput]
+    blocked_candidates: frozenset[str]

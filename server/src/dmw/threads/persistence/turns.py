@@ -1,0 +1,186 @@
+"""`threads_turns`: the delivery state of each agent turn (threads.md T-4, T-11).
+
+The log says what was requested and what came back; this record says where delivery
+stands. It moves only along the turn state machine, by conditional updates on its current
+state, so two tasks can never both move it. Startup completes a record whose
+`turn_finished` entry exists.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, final
+
+from pydantic import Field
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.threads.connector_hub.protocol.turns import AgentSessionMode
+from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnState
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.kernel.persistence.documents import DocumentCollection
+    from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.domain.lifecycles import TurnEvent
+
+TURNS_COLLECTION_NAME: Final = "threads_turns"
+
+
+class StoredTurn(StoredDocument):
+    turn_id: uuid.UUID = Field(alias="_id")
+    thread_id: uuid.UUID
+    project_id: uuid.UUID
+    request_entry: int
+    host: uuid.UUID
+    """The host when the turn was requested; the agent acts with their rights (Q-42)."""
+    state: TurnState
+    attempt: int
+    connector_id: uuid.UUID | None
+    """The connector it was last sent to."""
+    session_key: uuid.UUID
+    session_mode: AgentSessionMode
+    created_at: datetime
+    dispatched_at: datetime | None
+    accepted_at: datetime | None
+    finished_entry: int | None
+    cancel_reason: str | None
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class TurnRecord:
+    turn_id: TurnId
+    thread_id: ThreadId
+    project_id: ProjectId
+    request_entry: int
+    host: UserId
+    state: TurnState
+    attempt: int
+    connector_id: ConnectorId | None
+    session_key: AgentSessionKey
+    session_mode: AgentSessionMode
+    created_at: datetime
+    dispatched_at: datetime | None
+    accepted_at: datetime | None
+    finished_entry: int | None
+    cancel_reason: str | None
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, stored: StoredTurn) -> TurnRecord:
+        return cls(
+            turn_id=TurnId(stored.turn_id),
+            thread_id=ThreadId(stored.thread_id),
+            project_id=ProjectId(stored.project_id),
+            request_entry=stored.request_entry,
+            host=UserId(stored.host),
+            state=stored.state,
+            attempt=stored.attempt,
+            connector_id=(
+                ConnectorId(stored.connector_id) if stored.connector_id is not None else None
+            ),
+            session_key=AgentSessionKey(stored.session_key),
+            session_mode=stored.session_mode,
+            created_at=stored.created_at,
+            dispatched_at=stored.dispatched_at,
+            accepted_at=stored.accepted_at,
+            finished_entry=stored.finished_entry,
+            cancel_reason=stored.cancel_reason,
+            updated_at=stored.updated_at,
+        )
+
+
+@final
+class TurnRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collection: DocumentCollection = connection.document_collection(TURNS_COLLECTION_NAME)
+
+    async def ensure_indexes(self) -> None:
+        await self._collection.ensure_indexes(
+            [
+                IndexDefinition(
+                    name="state_connector",
+                    keys=(
+                        ("state", SortDirection.ASCENDING),
+                        ("connector_id", SortDirection.ASCENDING),
+                    ),
+                ),
+                IndexDefinition(
+                    name="thread_turns",
+                    keys=(("thread_id", SortDirection.ASCENDING),),
+                ),
+            ]
+        )
+
+    async def insert(self, stored: StoredTurn) -> TurnRecord:
+        """Insert the record, or return the existing one: a turn ID is inserted once."""
+        if await self._collection.insert_one(stored.to_document()) is InsertOutcome.INSERTED:
+            return TurnRecord.of(stored)
+        existing = await self.find(TurnId(stored.turn_id))
+        if existing is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A turn record vanished after its insert.")
+        return existing
+
+    async def find(self, turn_id: TurnId) -> TurnRecord | None:
+        found = await self._collection.find_one({"_id": turn_id.value})
+        return TurnRecord.of(StoredTurn.from_document(found)) if found is not None else None
+
+    async def transition(
+        self,
+        turn: TurnRecord,
+        event: TurnEvent,
+        *,
+        now: datetime,
+        changes: dict[str, object] | None = None,
+    ) -> TurnRecord | None:
+        """Apply `event` if the record is still in `turn.state`; `None` if another task
+        moved it first. An event the machine does not allow raises."""
+        target = TURN_STATE_MACHINE.apply(turn.state, event)
+        updated = await self._collection.find_one_and_update(
+            {"_id": turn.turn_id.value, "state": turn.state.value},
+            {"$set": {"state": target.value, "updated_at": now, **(changes or {})}},
+        )
+        return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
+
+    async def update_details(
+        self, turn_id: TurnId, changes: dict[str, object], now: datetime
+    ) -> None:
+        """Change fields other than the state, such as the time of a re-send."""
+        await self._collection.update_one(
+            {"_id": turn_id.value}, {"$set": {**changes, "updated_at": now}}
+        )
+
+    async def set_finished_entry(self, turn_id: TurnId, entry_number: int, now: datetime) -> None:
+        await self._collection.update_one(
+            {"_id": turn_id.value},
+            {"$set": {"finished_entry": entry_number, "updated_at": now}},
+        )
+
+    async def list_in_states(
+        self, states: Sequence[TurnState], *, connector_id: ConnectorId | None = None
+    ) -> list[TurnRecord]:
+        query: dict[str, object] = {"state": {"$in": [state.value for state in states]}}
+        if connector_id is not None:
+            query["connector_id"] = connector_id.value
+        found = await self._collection.find_many(
+            query, sort=[("created_at", SortDirection.ASCENDING)], limit=None
+        )
+        return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
+
+    async def list_of_thread(
+        self, thread_id: ThreadId, states: Sequence[TurnState]
+    ) -> list[TurnRecord]:
+        found = await self._collection.find_many(
+            {"thread_id": thread_id.value, "state": {"$in": [state.value for state in states]}},
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]

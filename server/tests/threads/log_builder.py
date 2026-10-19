@@ -1,0 +1,352 @@
+"""Synthetic Thread logs for the pure tests of the fold and the runner's decision.
+Fictional IDs and texts only."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
+
+from dmw.content import OutputPartName, StepStart
+from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+from dmw.threads import (
+    AgentRoute,
+    AnsweringPolicy,
+    ThreadBindings,
+    ThreadSettings,
+    TurnKind,
+    TurnTools,
+)
+from dmw.threads.connector_hub.protocol.codec import turn_input_digest
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    InputBlock,
+    InputPurpose,
+    ProviderContact,
+    TurnLimits,
+    TurnOutcome,
+    TurnUsage,
+    UsageTotals,
+)
+from dmw.threads.domain.entries import (
+    SYSTEM_AUTHOR,
+    AgentMention,
+    ForkOriginPayload,
+    HostingChange,
+    HostingChangedPayload,
+    HostingReason,
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    MessagePayload,
+    ProblemConcern,
+    ProblemPayload,
+    SettingsChangedPayload,
+    ThreadEntry,
+    ThreadStartedPayload,
+    WorkflowEventKind,
+    WorkflowEventPayload,
+    user_author,
+)
+from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
+from dmw.threads.domain.turn_entries import (
+    ExpectedOutput,
+    OutputKind,
+    RecordedProblem,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+    VersionsUsed,
+)
+
+if TYPE_CHECKING:
+    from dmw.threads.domain.entries import Author, EntryPayload
+
+HOST: Final = UserId.generate()
+OTHER: Final = UserId.generate()
+CONNECTOR: Final = ConnectorId.generate()
+_BLOB: Final = "3b18e512dba79e4c8300dd08aeb37f8e728b8dad"
+WORKFLOW: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB))
+CONTENT_VERSION: Final = CollectionVersionRef(
+    collection_id=CollectionId.generate(), commit=GitObjectId(_BLOB)
+)
+
+
+def _step(key: str, start: StepStart, kind: str) -> OutlineStep:
+    return OutlineStep(
+        key=key,
+        step=VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB)),
+        start=start,
+        kind="agent" if kind == "agent" else "human",
+        input_bindings=MappingProxyType(
+            {"annotations": ("annotate", OutputPartName.RESULT)} if key == "review" else {}
+        ),
+    )
+
+
+OUTLINE: Final = WorkflowOutline(
+    workflow=WORKFLOW,
+    steps=(
+        _step("annotate", StepStart.AUTOMATIC, "agent"),
+        _step("review", StepStart.AUTOMATIC, "human"),
+        _step("propose", StepStart.ON_REQUEST, "agent"),
+    ),
+)
+
+
+def settings(policy: AnsweringPolicy = AnsweringPolicy.ADDRESSED_OR_STEP_DUE) -> ThreadSettings:
+    return ThreadSettings(
+        answering_policy=policy,
+        route=AgentRoute(kind="agent", agent_id="fake", model_id=None),
+        step_routes={},
+        permission_profile="dmw_tools_only",
+        reply_tools=TurnTools(dmw=[], skill_servers=[], agent_skills=[]),
+        reply_item_kinds=(),
+        agent_instructions=None,
+        history_preamble="full_history@1",
+    )
+
+
+BINDINGS: Final = ThreadBindings(
+    content_version=str(CONTENT_VERSION), corpus_version=None, subject=None
+)
+
+
+@dataclass
+class LogBuilder:
+    """Appends synthetic entries in order; numbers start at `first`."""
+
+    thread_id: ThreadId = field(default_factory=ThreadId.generate)
+    entries: list[ThreadEntry] = field(default_factory=list)
+    first: int = 1
+
+    def _add(self, payload: EntryPayload, author: Author | None = None) -> int:
+        number = self.first + len(self.entries)
+        self.entries.append(
+            ThreadEntry(
+                thread_id=str(self.thread_id),
+                number=number,
+                at=datetime(2026, 10, 19, tzinfo=UTC) + timedelta(seconds=number),
+                author=author if author is not None else user_author(HOST),
+                payload=payload,
+            )
+        )
+        return number
+
+    def started(self, *, workflow: bool) -> LogBuilder:
+        self._add(
+            ThreadStartedPayload(
+                kind="thread_started",
+                project_id=str(ThreadId.generate()),
+                title="A fictional Thread",
+                host=str(HOST),
+                bindings=BINDINGS,
+                workflow=str(WORKFLOW) if workflow else None,
+                settings=settings(),
+            )
+        )
+        return self
+
+    def forked(self, parent: str, *, by: UserId = HOST) -> LogBuilder:
+        self._add(
+            ForkOriginPayload(
+                kind="fork_origin",
+                project_id=str(ThreadId.generate()),
+                title="A fictional fork",
+                parent=parent,
+                by=str(by),
+                bindings=BINDINGS,
+                workflow=str(WORKFLOW),
+                settings=settings(),
+                continue_with_step=None,
+                offer_entry=None,
+            ),
+            user_author(by),
+        )
+        return self
+
+    def attached(self) -> LogBuilder:
+        self._hosting(HostingChange.WENT_LIVE, HostingReason.ATTACHED)
+        return self
+
+    def closed(self) -> LogBuilder:
+        self._hosting(HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT)
+        return self
+
+    def _hosting(self, change: HostingChange, reason: HostingReason) -> None:
+        self._add(
+            HostingChangedPayload(
+                kind="hosting_changed", change=change, connector_id=str(CONNECTOR), reason=reason
+            )
+        )
+
+    def message(self, text: str, *, mention: bool = False, by: UserId = HOST) -> int:
+        return self._add(
+            MessagePayload(
+                kind="message",
+                text=text,
+                mentions=(AgentMention(kind="agent"),) if mention else (),
+                addresses_agent=mention or "@agent" in text,
+            ),
+            user_author(by),
+        )
+
+    def requested(
+        self,
+        turn_id: TurnId,
+        *,
+        step_key: str | None,
+        covers: tuple[int, ...] = (),
+        required: bool = False,
+    ) -> int:
+        blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
+        return self._add(
+            TurnRequestedPayload(
+                kind="turn_requested",
+                turn_id=str(turn_id),
+                turn_kind=TurnKind.STEP if step_key else TurnKind.REPLY,
+                step_key=step_key,
+                step=None,
+                covers=covers,
+                based_on_entry=self.first + len(self.entries) - 1,
+                input=blocks,
+                input_digest=turn_input_digest(blocks),
+                versions_used=VersionsUsed(
+                    workflow=None,
+                    step=None,
+                    prompt=None,
+                    content_version=str(CONTENT_VERSION),
+                    corpus_version=None,
+                    subject=None,
+                    placeholders=(),
+                    input_entries=(),
+                    agent_instructions=None,
+                    history_preamble=None,
+                    compaction=None,
+                    server_version="0.1.0-test",
+                ),
+                route=AgentRoute(kind="agent", agent_id="fake", model_id=None),
+                permission_profile="dmw_tools_only",
+                tools=TurnTools(dmw=[], skill_servers=[], agent_skills=[]),
+                session=AgentSessionRequest(
+                    mode=AgentSessionMode.FRESH, key=str(TurnId.generate())
+                ),
+                limits=TurnLimits(timeout_seconds=60, maximum_tool_rounds=5),
+                expected_output=ExpectedOutput(
+                    kind=OutputKind.ANNOTATIONS if required else OutputKind.TEXT,
+                    required=required,
+                    label_list=None,
+                    document=None,
+                    allowed_item_kinds=(),
+                ),
+                requested_by=None,
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def finished(
+        self,
+        turn_id: TurnId,
+        request_entry: int,
+        *,
+        outcome: TurnOutcome = TurnOutcome.COMPLETED,
+        contact: ProviderContact = ProviderContact.CONFIRMED,
+        problem_code: str = "agent_failed",
+    ) -> int:
+        return self._add(
+            TurnFinishedPayload(
+                kind="turn_finished",
+                turn_id=str(turn_id),
+                request_entry=request_entry,
+                outcome=outcome,
+                stop_reason=None,
+                agent_messages=("A fictional answer.",) if outcome is TurnOutcome.COMPLETED else (),
+                local_tool_calls=(),
+                output_entry=None,
+                usage=TurnUsage(
+                    records=[],
+                    total=UsageTotals(
+                        input_tokens=None,
+                        output_tokens=None,
+                        cached_input_tokens=None,
+                        reasoning_tokens=None,
+                        cost=None,
+                    ),
+                ),
+                agent=None,
+                session_use=None,
+                agent_compacted_context=False,
+                provider_contact=contact,
+                problem=(
+                    RecordedProblem(
+                        code=problem_code, title="x", status=502, detail="x", details={}
+                    )
+                    if outcome is TurnOutcome.FAILED
+                    else None
+                ),
+                connector_id=str(CONNECTOR),
+                permission_profile="dmw_tools_only",
+                started_at=None,
+                finished_at=None,
+                redacted_patterns=(),
+                reported_by="connector",
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def human_step(self, step_key: str) -> int:
+        return self._add(
+            HumanStepRequestedPayload(
+                kind="human_step_requested",
+                step_key=step_key,
+                step=str(OUTLINE.steps[1].step),
+                instructions="Check the fictional annotations.",
+                inputs=(),
+                response={"kind": "text"},
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def answered(self, request_entry: int) -> int:
+        return self._add(
+            HumanInputPayload(
+                kind="human_input",
+                answers_entry=request_entry,
+                comment="Looks right.",
+                choice=None,
+                result=None,
+            )
+        )
+
+    def problem(self, candidate: str) -> int:
+        return self._add(
+            ProblemPayload(
+                kind="problem",
+                problem=RecordedProblem(
+                    code="capability_mismatch", title="x", status=422, detail="x", details={}
+                ),
+                concerns=ProblemConcern(candidate=candidate, step_key=None, thread_id=None),
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def settings_changed(self, policy: AnsweringPolicy) -> int:
+        return self._add(
+            SettingsChangedPayload(
+                kind="settings_changed",
+                settings=settings(policy),
+                bindings=BINDINGS,
+                previous_entry=self.first + len(self.entries) - 1,
+            )
+        )
+
+    def skipped(self, step_key: str) -> int:
+        return self._add(
+            WorkflowEventPayload(
+                kind="workflow_event",
+                event=WorkflowEventKind.SKIPPED,
+                step_key=step_key,
+                workflow=None,
+            )
+        )

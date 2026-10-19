@@ -1,0 +1,295 @@
+"""Writing in a Thread: messages, explicit turns, cancelling, human answers (threads.md
+T-6, T-7, T-8, W-11).
+
+Every write carries the client's idempotency key, so a retry returns the entry written the
+first time. Messages are unconditional appends; an explicit turn request is a conditional
+one, prepared like the runner's, and refused while a turn is open (`thread_busy`).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnKind, TurnOutcome
+from dmw.threads.domain.answering import addresses_agent, pending_messages
+from dmw.threads.domain.entries import (
+    EntryMention,
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    MessagePayload,
+    user_author,
+)
+from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.service.guards import require_no_open_turn, require_writer
+from dmw.threads.service.log import EntryDraft
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.kernel.ids import ThreadId, TurnId, UserId
+    from dmw.kernel.refs import VersionRef
+    from dmw.threads.domain.entries import Mention, ThreadEntry
+    from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.service.context import ServiceContext
+
+MESSAGE_KEY_PREFIX: Final = "message:"
+TURN_REQUEST_KEY_PREFIX: Final = "turn-request:"
+HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
+
+
+@final
+class Conversation:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ServiceContext) -> None:
+        self._context = context
+
+    async def append_message(
+        self,
+        thread_id: ThreadId,
+        *,
+        text: str,
+        mentions: Sequence[Mention],
+        client_key: str,
+        actor: UserId,
+    ) -> ThreadEntry:
+        context = self._context
+        policy = context.policy
+        if not text.strip() or len(text) > policy.maximum_message_characters:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"A message has 1 to {policy.maximum_message_characters} characters.",
+                details={"field": "text", "setting": "threads.maximum_message_characters"},
+            )
+        context.screening.reject_secrets(text, field="message")
+        loaded = await context.runner.load(thread_id)
+        require_writer(loaded.view, actor)
+        for mention in mentions:
+            if isinstance(mention, EntryMention):
+                await self._check_mentioned_entry(ThreadEntryRef.parse(mention.entry))
+        appended = await context.log.append(
+            loaded.thread,
+            EntryDraft(
+                author=user_author(actor),
+                payload=MessagePayload(
+                    kind="message",
+                    text=text,
+                    mentions=tuple(mentions),
+                    addresses_agent=addresses_agent(
+                        text, mentions, agent_mention=policy.agent_mention
+                    ),
+                ),
+                idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
+                search_text=text,
+            ),
+            expected_last=None,
+        )
+        if appended.created:
+            await context.runner.advance(thread_id)
+        return appended.entry
+
+    async def request_turn(  # noqa: PLR0913 - keyword-only facts of one request
+        self,
+        thread_id: ThreadId,
+        *,
+        turn_kind: TurnKind,
+        step_key: str | None,
+        step: VersionRef | None,
+        input_entries: Mapping[str, int],
+        client_key: str,
+        actor: UserId,
+    ) -> ThreadEntry:
+        """A participant's explicit run: a reply, an on-request step, a rerun, or a step
+        version ad hoc with chosen input entries (FR-WF-4)."""
+        context = self._context
+        key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
+        runner = context.runner
+        async with runner.locks.held(thread_id):
+            loaded = await runner.refresh(thread_id)
+            existing = await context.storage.entries.find_by_key(thread_id, key)
+            if existing is not None:
+                return existing.entry()
+            require_writer(loaded.view, actor)
+            require_no_open_turn(loaded.view)
+            if turn_kind is TurnKind.STEP and step_key is None and step is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "A step turn names a step key or a step version.",
+                    details={"field": "step_key"},
+                )
+            plan = runner.plan(
+                loaded,
+                turn_kind=turn_kind,
+                step_key=step_key,
+                covers=pending_messages(
+                    loaded.view.uncovered_messages, loaded.view.settings.answering_policy
+                ),
+                requested_by=actor,
+                step=step,
+                input_entries=input_entries,
+            )
+            draft = await runner.turn_draft(loaded, plan)
+            entry = await runner.record(
+                loaded,
+                EntryDraft(
+                    author=draft.author,
+                    payload=draft.payload,
+                    idempotency_key=key,
+                    turn_id=draft.turn_id,
+                ),
+            )
+        await context.require_hub().dispatch_thread(thread_id)
+        return entry
+
+    async def cancel_turn(self, thread_id: ThreadId, turn_id: TurnId, actor: UserId) -> TurnRecord:
+        """Cancel a turn: at once if it was never sent, otherwise through the connector,
+        whose result then finishes it. Cancelling a cancelling turn changes nothing."""
+        context = self._context
+        loaded = await context.runner.load(thread_id)
+        require_writer(loaded.view, actor)
+        turn = await context.storage.turns.find(turn_id)
+        if turn is None or turn.thread_id != thread_id:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This Thread has no turn with this ID.",
+                details={"resource_kind": "turn", "turn_id": str(turn_id)},
+            )
+        if turn.state is TurnState.CANCELLING:
+            return turn
+        moved = await context.storage.turns.transition(
+            turn,
+            TurnEvent.CANCEL,
+            now=context.now(),
+            changes={"cancel_reason": "participant"},
+        )
+        if moved is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "The turn moved on while it was being cancelled; read it again.",
+                details={"turn_id": str(turn_id)},
+            )
+        if moved.state is TurnState.CANCELLED:
+            await context.results.fail(
+                moved,
+                DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Cancelled before it was sent."),
+                provider_contact=ProviderContact.NONE,
+                outcome=TurnOutcome.CANCELLED,
+            )
+            await context.runner.advance(thread_id)
+        else:
+            await context.require_hub().cancel_turn(moved)
+        found = await context.storage.turns.find(turn_id)
+        return found if found is not None else moved
+
+    async def record_human_input(  # noqa: PLR0913 - keyword-only facts of one answer
+        self,
+        thread_id: ThreadId,
+        *,
+        answers_entry: int,
+        comment: str | None,
+        choice: str | None,
+        result: StructuredOutput | None,
+        client_key: str,
+        actor: UserId,
+    ) -> ThreadEntry:
+        context = self._context
+        key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
+        existing = await context.storage.entries.find_by_key(thread_id, key)
+        if existing is not None:
+            return existing.entry()
+        loaded = await context.runner.load(thread_id)
+        require_writer(loaded.view, actor)
+        open_step = loaded.view.open_human_step
+        request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
+        if (
+            open_step is None
+            or open_step.request_entry != answers_entry
+            or request is None
+            or not isinstance(request.payload, HumanStepRequestedPayload)
+        ):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This entry is no human step waiting for an answer.",
+                details={"entry_number": answers_entry},
+            )
+        _check_response(request.payload, comment=comment, choice=choice, result=result)
+        for text in (comment, choice):
+            if text is not None:
+                context.screening.reject_secrets(text, field="answer")
+        appended = await context.log.append(
+            loaded.thread,
+            EntryDraft(
+                author=user_author(actor),
+                payload=HumanInputPayload(
+                    kind="human_input",
+                    answers_entry=answers_entry,
+                    comment=comment,
+                    choice=choice,
+                    result=result,
+                ),
+                idempotency_key=key,
+                search_text=comment,
+            ),
+            expected_last=None,
+        )
+        await context.runner.advance(thread_id)
+        return appended.entry
+
+    async def _check_mentioned_entry(self, reference: ThreadEntryRef) -> None:
+        thread = await self._context.storage.threads.find(reference.thread_id)
+        found = (
+            await self._context.log.entry_on_path(thread, reference.entry_number)
+            if thread is not None
+            else None
+        )
+        if found is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "A mentioned Thread entry does not exist.",
+                details={"resource_kind": "entry", "reference": str(reference)},
+            )
+
+
+def _check_response(
+    request: HumanStepRequestedPayload,
+    *,
+    comment: str | None,
+    choice: str | None,
+    result: StructuredOutput | None,
+) -> None:
+    """The answer fits the step's response definition (W-11)."""
+    response = request.response
+    kind = response.get("kind")
+    problems: list[str] = []
+    if kind == "text" and not (comment and comment.strip()):
+        problems.append("A text response needs a comment.")
+    if kind == "choice":
+        options = response.get("options")
+        keys = (
+            {option.get("key") for option in options if isinstance(option, dict)}
+            if isinstance(options, list)
+            else set()
+        )
+        if choice not in keys:
+            problems.append("The choice is none of the step's options.")
+    if kind == "review_output":
+        reviewed = next((item.value for item in request.inputs if item.value is not None), None)
+        if result is None:
+            problems.append("A review answer confirms or edits the reviewed result.")
+        elif reviewed is not None and (
+            result.output_kind != reviewed.output_kind
+            or getattr(result, "document", None) != getattr(reviewed, "document", None)
+            or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
+        ):
+            problems.append("The edited result must keep the reviewed result's kind and versions.")
+        if response.get("comment") == "required" and not (comment and comment.strip()):
+            problems.append("This review needs a comment.")
+    if problems:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            " ".join(problems),
+            details={"problems": list(problems)},
+        )

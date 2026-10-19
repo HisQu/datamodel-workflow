@@ -18,6 +18,7 @@ from dmw.accounts import (
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (
@@ -138,6 +139,7 @@ async def test_login_rehashes_a_password_after_the_parameters_change(
                 stronger_settings,
                 connector_hub=mongo_accounts_settings.threads.connector_hub,
                 clock=clock,
+                events=EventBus(),
             ),
             administrator,
         )

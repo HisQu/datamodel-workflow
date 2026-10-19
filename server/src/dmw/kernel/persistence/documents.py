@@ -53,6 +53,17 @@ class IndexDefinition:
     expire_after_seconds: int | None = None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TextIndexDefinition:
+    """A full-text index over string fields, for `DocumentCollection.find_text`. A
+    collection has at most one. `default_language = "none"` indexes words as they are,
+    without stemming or stop words, so text in any language is found the same way."""
+
+    name: str
+    fields: tuple[str, ...]
+    default_language: str = "none"
+
+
 class InsertOutcome(Enum):
     INSERTED = "inserted"
     DUPLICATE_KEY = "duplicate_key"
@@ -65,7 +76,9 @@ class DocumentCollection(Protocol):
     @property
     def name(self) -> str: ...
 
-    async def ensure_indexes(self, indexes: Sequence[IndexDefinition]) -> None:
+    async def ensure_indexes(
+        self, indexes: Sequence[IndexDefinition | TextIndexDefinition]
+    ) -> None:
         """Create the indexes that do not exist yet. An existing index with the same name
         but other options is an error, never silently replaced."""
         ...
@@ -77,6 +90,11 @@ class DocumentCollection(Protocol):
     async def find_many(
         self, query: Document, *, sort: SortSpecification, limit: int | None
     ) -> list[Document]: ...
+
+    async def find_text(self, text: str, query: Document, *, limit: int) -> list[Document]:
+        """Documents matching `query` whose text-indexed fields hold the words of `text`,
+        best match first. Needs the collection's `TextIndexDefinition`."""
+        ...
 
     async def count(self, query: Document) -> int: ...
 

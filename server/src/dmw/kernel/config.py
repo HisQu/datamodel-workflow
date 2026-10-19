@@ -22,7 +22,7 @@ import pathlib
 import tomllib
 from enum import StrEnum
 from importlib import resources
-from typing import TYPE_CHECKING, Final, Self, override
+from typing import TYPE_CHECKING, Final, Literal, Self, override
 
 from pydantic import (
     BaseModel,
@@ -212,13 +212,69 @@ class McpEndpointSettings(SettingsSection):
     maximum_annotations_per_submission: PositiveInt
 
 
-class ThreadsSettings(SettingsSection):
-    """Threads (module C). Its own `[threads]` settings join with the Threads module; the
-    connector hub's and the MCP endpoint's are here already, because module A pairs
-    connectors and issues the endpoint's tokens."""
+class LiveUpdatesSettings(SettingsSection):
+    """The browser socket of Threads (threads.md T-15)."""
 
+    allowed_origins: tuple[str, ...]
+    """Origins a browser may open the socket from; empty means the server's own origin."""
+    maximum_subscriptions_per_connection: PositiveInt
+    session_recheck_seconds: PositiveInt
+
+
+class PreparationSettings(SettingsSection):
+    """Turn preparation (threads.md T-4, workflows.md W-9)."""
+
+    estimated_characters_per_token: PositiveInt
+
+
+class SecretPatternSetting(SettingsSection):
+    """A named RE2 pattern; text that matches it never enters a Thread's log (T-16)."""
+
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")
+    pattern: str = Field(min_length=1, max_length=500)
+
+
+AnsweringPolicyName = Literal["addressed_or_step_due", "every_message"]
+FRAME_HEADROOM_BYTES: Final = 64 * 1024
+"""A frame holds a turn's input plus everything else in `turn.start` (connector-protocol.md)."""
+
+
+class ThreadsSettings(SettingsSection):
+    """Threads (module C). See docs/components/threads.md, Configuration."""
+
+    default_answering_policy: AnsweringPolicyName
+    agent_mention: str = Field(min_length=2, max_length=32, pattern=r"^\S+$")
+    default_history_preamble: str = Field(pattern=r"^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$")
+    host_offline_grace_seconds: int = Field(ge=0)
+    reattach_on_reconnect: bool
+    turn_orphan_timeout_seconds: int = Field(ge=60)
+    default_turn_timeout_seconds: int = Field(ge=30)
+    default_maximum_tool_rounds: PositiveInt
+    append_retry_limit: PositiveInt
+    maximum_message_characters: PositiveInt
+    maximum_turn_input_bytes: PositiveInt
+    maximum_entries_per_page: PositiveInt
+    maximum_backfill_entries: PositiveInt
+    host_offer_lifetime_hours: PositiveInt
+    secret_patterns: tuple[SecretPatternSetting, ...]
+    model_capability_manifest_file: str
+    """A TOML file; empty means the manifest shipped next to the defaults."""
+    preparation: PreparationSettings
     connector_hub: ConnectorHubSettings
     mcp_endpoint: McpEndpointSettings
+    live_updates: LiveUpdatesSettings
+
+    @model_validator(mode="after")
+    def _a_turn_fits_in_a_frame(self) -> Self:
+        if self.connector_hub.maximum_frame_bytes < (
+            self.maximum_turn_input_bytes + FRAME_HEADROOM_BYTES
+        ):
+            message = (
+                "connector_hub.maximum_frame_bytes must be at least maximum_turn_input_bytes "
+                f"+ {FRAME_HEADROOM_BYTES} bytes"
+            )
+            raise ValueError(message)
+        return self
 
 
 class CheckSettings(SettingsSection):

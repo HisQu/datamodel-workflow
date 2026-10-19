@@ -1,0 +1,248 @@
+"""`search_ontology_terms`, `read_ontology_slice` and `read_competency_questions`
+(mcp-endpoint.md, Tools): the model at the Thread's content version, read in parts."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
+
+from pydantic import Field
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.content import CompetencyQuestionVersion, OntologyTermKind, ProjectItemKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.content import OntologyTerm
+
+LISTING_PAGE: Final = 200
+
+
+class TermCard(ToolModel):
+    iri: str
+    kind: OntologyTermKind
+    labels: list[str]
+    definition: str | None
+    module: str
+
+
+def _card(term: OntologyTerm) -> TermCard:
+    return TermCard(
+        iri=term.iri,
+        kind=term.kind,
+        labels=[
+            f"{label.text}@{label.language}" if label.language else label.text
+            for label in term.labels
+        ],
+        definition=term.definition,
+        module=str(term.module),
+    )
+
+
+def _content_version(context: ToolContext) -> CollectionVersionRef:
+    return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
+
+
+class SearchTermsInput(ToolModel):
+    query: Annotated[str, Field(min_length=1, max_length=500)]
+    """Label or IRI text."""
+    term_kinds: list[OntologyTermKind] | None = None
+    limit: Annotated[int, Field(ge=1)] = 20
+
+
+class SearchTermsOutput(ToolModel):
+    content_version: str
+    terms: list[TermCard]
+
+
+class SearchOntologyTerms(TypedTool[SearchTermsInput]):
+    name: ClassVar[str] = "search_ontology_terms"
+    description: ClassVar[str] = (
+        "Find ontology terms by label or IRI at the Thread's model version; term cards only."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[SearchTermsInput]:
+        return SearchTermsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SearchTermsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SearchTermsInput) -> ToolResult:
+        version = _content_version(context)
+        result = await context.content.ontology.search_terms(
+            version,
+            arguments.query,
+            term_kinds=frozenset(arguments.term_kinds) if arguments.term_kinds else None,
+            modules=None,
+            limit=min(arguments.limit, context.settings.maximum_search_results),
+        )
+        modules = sorted({str(term.module) for term in result.terms})
+        return ToolResult(
+            output=SearchTermsOutput(
+                content_version=str(version), terms=[_card(term) for term in result.terms]
+            ),
+            recorded_arguments={"query": arguments.query},
+            result_summary={"terms": len(result.terms)},
+            references_read=(str(version), *modules),
+        )
+
+
+class SliceInput(ToolModel):
+    iris: Annotated[list[str], Field(min_length=1)]
+    depth: Annotated[int, Field(ge=0, le=3)] = 1
+    format: Literal["turtle", "term_cards"] = "term_cards"
+
+
+class SliceOutput(ToolModel):
+    content_version: str
+    modules: list[str]
+    turtle: str | None
+    terms: list[TermCard] | None
+    missing_iris: list[str]
+    truncated: bool
+
+
+class ReadOntologySlice(TypedTool[SliceInput]):
+    name: ClassVar[str] = "read_ontology_slice"
+    description: ClassVar[str] = (
+        "Read part of the ontology around some terms: depth 0 is the terms themselves, 1 "
+        "adds parents, children and properties, 2 one more step."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[SliceInput]:
+        return SliceInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SliceOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SliceInput) -> ToolResult:
+        settings = context.settings
+        if len(arguments.iris) > settings.maximum_slice_iris or (
+            arguments.depth > settings.maximum_slice_depth
+        ):
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"A slice names at most {settings.maximum_slice_iris} IRIs and depth "
+                f"{settings.maximum_slice_depth}.",
+                details={"setting": "threads.mcp_endpoint.maximum_slice_iris"},
+            )
+        version = _content_version(context)
+        sliced = await context.content.ontology.slice(
+            version, arguments.iris, depth=arguments.depth, modules=None
+        )
+        content = sliced.content
+        limit = settings.maximum_tool_result_characters
+        turtle = content.turtle[:limit] if arguments.format == "turtle" else None
+        truncated = arguments.format == "turtle" and len(content.turtle) > limit
+        modules = [str(module) for module in sliced.modules_read]
+        return ToolResult(
+            output=SliceOutput(
+                content_version=str(version),
+                modules=modules,
+                turtle=turtle,
+                terms=[_card(term) for term in content.terms]
+                if arguments.format == "term_cards"
+                else None,
+                missing_iris=list(content.missing_iris),
+                truncated=truncated,
+            ),
+            recorded_arguments={
+                "iris": list(arguments.iris),
+                "depth": arguments.depth,
+                "format": arguments.format,
+            },
+            result_summary={"triples": content.triple_count, "truncated": truncated},
+            references_read=(str(version), *modules),
+        )
+
+
+class QuestionsInput(ToolModel):
+    tags: list[str] | None = None
+    query: str | None = None
+    include_sparql: bool = False
+    limit: Annotated[int, Field(ge=1)] = 50
+
+
+class QuestionCard(ToolModel):
+    question_ref: str
+    question: str
+    tags: list[str]
+    sparql: str | None
+    example_answer: str | None
+
+
+class QuestionsOutput(ToolModel):
+    content_version: str
+    questions: list[QuestionCard]
+
+
+class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
+    name: ClassVar[str] = "read_competency_questions"
+    description: ClassVar[str] = (
+        "Read the competency questions at the Thread's model version, by tags or text."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[QuestionsInput]:
+        return QuestionsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return QuestionsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: QuestionsInput) -> ToolResult:
+        version = _content_version(context)
+        project_content = context.content.project_content
+        wanted = min(arguments.limit, context.settings.maximum_search_results)
+        needle = (arguments.query or "").casefold()
+        cards: list[QuestionCard] = []
+        offset = 0
+        while len(cards) < wanted:
+            page = await project_content.list_items(version, offset=offset, limit=LISTING_PAGE)
+            for item in page.items:
+                if item.kind is not ProjectItemKind.COMPETENCY_QUESTION or len(cards) >= wanted:
+                    continue
+                opened = await project_content.open_item(item.reference)
+                if not isinstance(opened, CompetencyQuestionVersion):
+                    continue
+                question = opened.content
+                if arguments.tags and not set(arguments.tags) & set(question.tags):
+                    continue
+                if needle and needle not in question.question.casefold():
+                    continue
+                cards.append(
+                    QuestionCard(
+                        question_ref=str(item.reference),
+                        question=question.question,
+                        tags=list(question.tags),
+                        sparql=question.sparql if arguments.include_sparql else None,
+                        example_answer=question.example_answer,
+                    )
+                )
+            offset += len(page.items)
+            if not page.items or offset >= page.total_item_count:
+                break
+        return ToolResult(
+            output=QuestionsOutput(content_version=str(version), questions=cards),
+            recorded_arguments={"tags": list(arguments.tags or []), "query": arguments.query},
+            result_summary={"questions": len(cards)},
+            references_read=(str(version), *(card.question_ref for card in cards)),
+        )

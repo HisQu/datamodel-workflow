@@ -1,0 +1,267 @@
+"""Starting a Thread and forking one (threads.md T-3, T-10).
+
+A start writes the Thread record, then entry 1 (`thread_started`) with the frozen
+Workflow version, bindings and settings. A fork at entry `n` refers to its parent instead
+of copying it: its own numbers continue at `n + 1`, its host is the forker, it starts
+saved, and nothing runs at a fork. Both are idempotent by the client's key.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content import CollectionKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.kernel.persistence.documents import InsertOutcome
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.threads.connector_hub.protocol.turns import TurnTools
+from dmw.threads.domain.entries import ForkOriginPayload, ThreadStartedPayload, user_author
+from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.settings import ThreadSettings
+from dmw.threads.persistence.threads import StoredThread
+from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.service.log import EntryDraft
+from dmw.threads.service.outlines import current_workflow
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import UserId
+    from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.service.context import ServiceContext
+    from dmw.threads.service.runner import LoadedThread
+
+DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
+"""The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""
+STARTED_KEY: Final = "thread-started"
+FORK_ORIGIN_KEY: Final = "fork-origin"
+
+
+@final
+class ThreadStarts:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ServiceContext) -> None:
+        self._context = context
+
+    def default_settings(self) -> ThreadSettings:
+        policy = self._context.policy
+        return ThreadSettings(
+            answering_policy=policy.default_answering_policy,
+            route=None,
+            step_routes={},
+            permission_profile=DEFAULT_PERMISSION_PROFILE,
+            reply_tools=TurnTools(dmw=[], skill_servers=[], agent_skills=[]),
+            reply_item_kinds=(),
+            agent_instructions=None,
+            history_preamble=policy.default_history_preamble,
+        )
+
+    async def start(  # noqa: PLR0913 - keyword-only facts of one start
+        self,
+        *,
+        project_id: ProjectId,
+        title: str,
+        workflow: VersionRef | None,
+        bindings: ThreadBindings,
+        settings: ThreadSettings | None,
+        actor: UserId,
+        client_key: str | None,
+    ) -> LoadedThread:
+        context = self._context
+        chosen = settings or self.default_settings()
+        check_preamble_method(chosen.history_preamble)
+        await self.check_bindings(project_id, bindings)
+        await context.outlines.outline(str(workflow) if workflow is not None else None)
+        thread_id = ThreadId.generate()
+        record = await self._insert(
+            thread_id=thread_id,
+            project_id=project_id,
+            title=title,
+            parent=None,
+            first_own_number=1,
+            actor=actor,
+            client_key=client_key,
+            workflow=str(workflow) if workflow is not None else None,
+        )
+        # A retry with the same key writes the same first entry, or finds it written.
+        await context.log.append(
+            record,
+            EntryDraft(
+                author=user_author(actor),
+                payload=ThreadStartedPayload(
+                    kind="thread_started",
+                    project_id=str(project_id),
+                    title=title,
+                    host=str(actor),
+                    bindings=bindings,
+                    workflow=str(workflow) if workflow is not None else None,
+                    settings=chosen,
+                ),
+                idempotency_key=STARTED_KEY,
+                search_text=title,
+            ),
+            expected_last=0,
+        )
+        await context.runner.advance(record.thread_id)
+        return await context.runner.load(record.thread_id)
+
+    async def fork(  # noqa: PLR0913 - keyword-only facts of one fork
+        self,
+        thread_id: ThreadId,
+        *,
+        at_entry: int,
+        title: str,
+        bindings: ThreadBindings | None,
+        workflow: VersionRef | None,
+        continue_with_step: str | None,
+        actor: UserId,
+        client_key: str | None,
+        offer_entry: int | None = None,
+    ) -> LoadedThread:
+        context = self._context
+        source = await context.runner.load(thread_id)
+        if not 1 <= at_entry <= source.view.last_number:
+            raise _invalid_fork_point(at_entry, "The fork point is not an entry of this Thread.")
+        prefix = source.path[:at_entry]
+        point = fold_path(
+            prefix,
+            await context.outlines.outline(current_workflow(prefix)),
+            first_own_number=source.thread.first_own_number,
+        )
+        if point.open_turn is not None:
+            raise _invalid_fork_point(
+                at_entry, "The fork point lies inside an open turn; fork at a message or an output."
+            )
+        owner = await self._owner_of(source.thread, at_entry)
+        chosen_bindings = bindings or point.bindings
+        project_id = ProjectId.parse(point.project_id)
+        await self.check_bindings(project_id, chosen_bindings)
+        chosen_workflow = str(workflow) if workflow is not None else point.workflow
+        await context.outlines.outline(chosen_workflow)
+        new_id = ThreadId.generate()
+        record = await self._insert(
+            thread_id=new_id,
+            project_id=project_id,
+            title=title,
+            parent=ThreadEntryRef(thread_id=owner, entry_number=at_entry),
+            first_own_number=at_entry + 1,
+            actor=actor,
+            client_key=client_key,
+            workflow=chosen_workflow,
+        )
+        await context.log.append(
+            record,
+            EntryDraft(
+                author=user_author(actor),
+                payload=ForkOriginPayload(
+                    kind="fork_origin",
+                    project_id=point.project_id,
+                    title=title,
+                    parent=str(ThreadEntryRef(thread_id=owner, entry_number=at_entry)),
+                    by=str(actor),
+                    bindings=chosen_bindings,
+                    workflow=chosen_workflow,
+                    settings=point.settings,
+                    continue_with_step=continue_with_step,
+                    offer_entry=offer_entry,
+                ),
+                idempotency_key=FORK_ORIGIN_KEY,
+                search_text=title,
+            ),
+            expected_last=at_entry,
+        )
+        await context.runner.advance(record.thread_id)
+        return await context.runner.load(record.thread_id)
+
+    async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
+        """Bindings name exact versions of this project's content and corpora."""
+        content = self._context.content
+        content_version = CollectionVersionRef.parse(bindings.content_version)
+        project_content = await content.project_content.project_content(project_id)
+        if project_content.collection_id != content_version.collection_id:
+            raise _invalid_binding(field="content_version", rule="is not this project's content")
+        if bindings.corpus_version is not None:
+            corpus_version = CollectionVersionRef.parse(bindings.corpus_version)
+            corpus = await content.corpora.corpus(corpus_version.collection_id)
+            if corpus.project_id != project_id or corpus.kind is not CollectionKind.CORPUS:
+                raise _invalid_binding(
+                    field="corpus_version", rule="is not a corpus of this project"
+                )
+        document = bindings.subject_document
+        if document is not None:
+            if bindings.corpus_version is None:
+                raise _invalid_binding(field="subject", rule="needs a corpus version")
+            in_version = await content.corpora.open_document_in_version(
+                CollectionVersionRef.parse(bindings.corpus_version), document.item_id
+            )
+            if in_version.reference != document:
+                raise _invalid_binding(
+                    field="subject", rule="is not the document's version in the corpus"
+                )
+
+    async def _owner_of(self, thread: ThreadRecord, number: int) -> ThreadId:
+        for segment in reversed(await self._context.log.path_segments(thread)):
+            if number >= segment.first_own_number:
+                return segment.thread_id
+        return thread.thread_id
+
+    async def _insert(  # noqa: PLR0913 - keyword-only fields of one record
+        self,
+        *,
+        thread_id: ThreadId,
+        project_id: ProjectId,
+        title: str,
+        parent: ThreadEntryRef | None,
+        first_own_number: int,
+        actor: UserId,
+        client_key: str | None,
+        workflow: str | None,
+    ) -> ThreadRecord:
+        """Insert the record; with a client key used before, the record made then."""
+        now = self._context.now()
+        stored = StoredThread(
+            thread_id=thread_id.value,
+            project_id=project_id.value,
+            title=title,
+            parent=str(parent) if parent is not None else None,
+            parent_thread_id=parent.thread_id.value if parent is not None else None,
+            first_own_number=first_own_number,
+            created_at=now,
+            created_by=actor.value,
+            creation_key=client_key,
+            projected_through=first_own_number - 1,
+            state=ThreadState.SAVED,
+            host=actor.value,
+            attached_connector=None,
+            workflow=workflow,
+            open_turn_id=None,
+            last_entry_at=now,
+        )
+        storage = self._context.storage
+        if await storage.threads.insert(stored) is InsertOutcome.DUPLICATE_KEY:
+            existing = (
+                await storage.threads.find_by_creation_key(actor, client_key)
+                if client_key is not None
+                else None
+            )
+            if existing is None:
+                raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread's ID was taken.")
+            return existing
+        record = await storage.threads.find(thread_id)
+        if record is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread record vanished.")
+        return record
+
+
+def _invalid_fork_point(at_entry: int, message: str) -> DmwError:
+    return DmwError(ErrorCode.INVALID_FORK_POINT, message, details={"entry_number": at_entry})
+
+
+def _invalid_binding(*, field: str, rule: str) -> DmwError:
+    return DmwError(
+        ErrorCode.INVALID_VALUE,
+        f"The binding {field} {rule}.",
+        details={"field": f"bindings.{field}", "rule": rule},
+    )

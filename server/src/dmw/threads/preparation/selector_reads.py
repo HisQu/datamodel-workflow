@@ -1,0 +1,187 @@
+"""Reading what selectors name, at the Thread's exact bindings, and rendering it
+(threads.md T-4 step 1 and 3; workflows.md W-4).
+
+Floating `ItemSelector`s become `VersionRef`s at the bound content version; every
+rendering names the exact references it read. Reads go through module B's public
+services only, and read only what selectors name (NFR-10).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content import (
+    CompetencyQuestionsSelector,
+    CompetencyQuestionVersion,
+    LabelListSelector,
+    OntologyTermRendering,
+    OntologyTermsSelector,
+    ProjectItemKind,
+    SubjectTextSelector,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.threads.preparation.rendering import (
+    competency_question_levels,
+    filtered_terms,
+    label_list_levels,
+    subject_text,
+    term_card_levels,
+)
+
+if TYPE_CHECKING:
+    from dmw.content import (
+        CompetencyQuestionContent,
+        ContentModule,
+        CorpusDocument,
+        ItemSelector,
+        Segment,
+        Selector,
+    )
+    from dmw.kernel.refs import SegmentStep
+    from dmw.threads.domain.settings import ThreadBindings
+
+LISTING_PAGE_SIZE: Final = 200
+
+
+@dataclass(frozen=True, slots=True)
+class Subject:
+    """The Thread's subject at its exact version."""
+
+    reference: str
+    document_reference: VersionRef
+    document: CorpusDocument
+    segment: Segment
+    path: tuple[SegmentStep, ...]
+
+    @property
+    def text(self) -> str:
+        return self.document.text_of(self.segment)
+
+
+@dataclass(frozen=True, slots=True)
+class RenderedSelector:
+    levels: tuple[str, ...]
+    """The text at each reduction level, level 0 first."""
+    references_read: tuple[str, ...]
+    resolved: VersionRef | None
+    """For a label list selector: the version it resolved to."""
+
+
+@final
+class SelectorReader:
+    __slots__ = ("_content",)
+
+    def __init__(self, content: ContentModule) -> None:
+        self._content = content
+
+    async def subject(self, bindings: ThreadBindings) -> Subject | None:
+        if bindings.subject is None:
+            return None
+        if "#" in bindings.subject:
+            segment_reference = SegmentRef.parse(bindings.subject)
+            version = await self._content.corpora.open_document(segment_reference.document)
+            segment = version.document.root_segment.descendant(segment_reference.segment_path)
+            if segment is None:
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "The Thread's subject segment does not exist in its document version.",
+                    details={"resource_kind": "segment", "reference": bindings.subject},
+                )
+            return Subject(
+                reference=bindings.subject,
+                document_reference=version.reference,
+                document=version.document,
+                segment=segment,
+                path=segment_reference.segment_path.steps,
+            )
+        version = await self._content.corpora.open_document(VersionRef.parse(bindings.subject))
+        return Subject(
+            reference=bindings.subject,
+            document_reference=version.reference,
+            document=version.document,
+            segment=version.document.root_segment,
+            path=(),
+        )
+
+    async def render(
+        self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
+    ) -> RenderedSelector:
+        content_version = CollectionVersionRef.parse(bindings.content_version)
+        subject_text_or_none = subject.text if subject is not None else None
+        match selector:
+            case SubjectTextSelector():
+                if subject is None:
+                    raise DmwError(
+                        ErrorCode.RESOURCE_NOT_FOUND,
+                        "The step reads the Thread's subject, but the Thread binds none.",
+                        details={"resource_kind": "subject"},
+                    )
+                text = subject_text(subject.document, subject.segment, subject.path, selector)
+                return RenderedSelector((text,), (subject.reference,), None)
+            case LabelListSelector():
+                reference = await self._resolve(
+                    content_version, selector.label_list, ProjectItemKind.LABEL_LIST
+                )
+                labels = await self._content.process_items.open_label_list(reference)
+                levels = label_list_levels(labels, selector, subject_text_or_none)
+                return RenderedSelector(levels, (str(reference),), reference)
+            case OntologyTermsSelector():
+                return await self._terms(content_version, selector, subject_text_or_none)
+            case CompetencyQuestionsSelector():
+                return await self._questions(content_version, selector)
+
+    async def _resolve(
+        self, version: CollectionVersionRef, selector: ItemSelector, kind: ProjectItemKind
+    ) -> VersionRef:
+        return await self._content.process_items.resolve_item(version, selector, kind)
+
+    async def _terms(
+        self,
+        version: CollectionVersionRef,
+        selector: OntologyTermsSelector,
+        subject: str | None,
+    ) -> RenderedSelector:
+        modules = [
+            (await self._resolve(version, module, ProjectItemKind.ONTOLOGY_MODULE)).item_id
+            for module in selector.modules
+        ]
+        listing = await self._content.ontology.terms(
+            version, term_kinds=frozenset(selector.term_kinds), modules=modules or None
+        )
+        terms = filtered_terms(listing.terms, selector.filter, subject)
+        levels = term_card_levels(terms)
+        if selector.render is OntologyTermRendering.TURTLE and terms:
+            sliced = await self._content.ontology.slice(
+                version, [term.iri for term in terms], depth=0, modules=modules or None
+            )
+            levels = (sliced.content.turtle, *levels[1:])
+        references = (str(version), *(str(module) for module in listing.modules_read))
+        return RenderedSelector(levels, references, None)
+
+    async def _questions(
+        self, version: CollectionVersionRef, selector: CompetencyQuestionsSelector
+    ) -> RenderedSelector:
+        questions: list[CompetencyQuestionContent] = []
+        references: list[str] = []
+        offset = 0
+        while True:
+            page = await self._content.project_content.list_items(
+                version, offset=offset, limit=LISTING_PAGE_SIZE
+            )
+            for item in page.items:
+                if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
+                    continue
+                opened = await self._content.project_content.open_item(item.reference)
+                if not isinstance(opened, CompetencyQuestionVersion):
+                    continue
+                if selector.tags and not set(selector.tags) & set(opened.content.tags):
+                    continue
+                questions.append(opened.content)
+                references.append(str(item.reference))
+            offset += len(page.items)
+            if not page.items or offset >= page.total_item_count:
+                break
+        levels = competency_question_levels(questions, include_sparql=selector.include_sparql)
+        return RenderedSelector(levels, tuple(references), None)

@@ -246,3 +246,27 @@ resources later), Q-50 (cost limits).
 ## Carry-over
 
 None.
+
+## As built in M3
+
+Code: `server/src/dmw/api/mcp/`. No MCP library: the stateless form needs four JSON-RPC
+methods, and a library would bring a session layer DMW does not use.
+
+- A request without `MCP-Protocol-Version` is accepted (`initialize`, and clients that send
+  none); a header naming an unsupported version is 400.
+- `tools/list` for an isolated session lists the tools of that session's open turn in any
+  state, so an agent sees them before the server has stored `turn.accepted`.
+- `propose_change_set` takes the HTTP API's edit shape (`operation`: `create`, `replace`,
+  `patch_rdf`, `remove`, as in `POST /content/change-sets/{id}/commits`), so one concept
+  has one shape. `description` is recorded in the call only: change sets have no
+  description field yet.
+- `read_source_text` resolves a document key by paging through the corpus version's
+  listing: module B has no lookup by key yet.
+- A call is recorded only when the session has an open turn; a call refused with
+  `no_active_turn` has no turn to belong to. Refused calls of an open turn are recorded
+  with their problem code.
+- A result over `maximum_tool_result_characters` is a tool error
+  (`content_limit_exceeded`), never a cut-off success.
+- `schema/mcp-tools/` is not exported yet; `tools/list` serves every tool's input and
+  output schema, and a test holds the endpoint's tools equal to the step catalogue's.
+

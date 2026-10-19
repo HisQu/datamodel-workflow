@@ -1,0 +1,289 @@
+"""`propose_change_set`, `run_checks` and `submit_annotations` (mcp-endpoint.md, Tools):
+the tools that change something, and so the structured outputs of steps (W-6)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, override
+
+from pydantic import Field
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.routes.content.change_set_bodies import CheckRunBody
+from dmw.api.routes.content.project_bodies import (
+    CreateItemBody,
+    ItemEditBody,
+    PatchRdfItemBody,
+    RemoveItemBody,
+    ReplaceItemBody,
+)
+from dmw.content import ListedTripleDiff
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.threads import AnnotationDraft, AnnotationSet
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.content import ChangeSetView
+
+
+class ProposeInput(ToolModel):
+    title: Annotated[str, Field(min_length=1, max_length=200)]
+    description: Annotated[str, Field(max_length=20_000)] = ""
+    change_set_id: str | None = None
+    """A change set this Thread opened, to add a commit to; with `expected_head`."""
+    expected_head: str | None = None
+    edits: Annotated[list[ItemEditBody], Field(min_length=1)]
+
+
+class ProposedItem(ToolModel):
+    kind: str
+    item_id: str
+    new_version: str | None
+    added_triples: int | None
+    removed_triples: int | None
+    touched_terms: list[str]
+
+
+class ProposeOutput(ToolModel):
+    change_set_id: str
+    head: str
+    items: list[ProposedItem]
+    checks: CheckRunBody | None
+
+
+def _kind_of(edit: ItemEditBody) -> str:
+    match edit:
+        case CreateItemBody() | ReplaceItemBody():
+            return edit.content.kind
+        case PatchRdfItemBody() | RemoveItemBody():
+            return edit.kind.value
+
+
+class ProposeChangeSet(TypedTool[ProposeInput]):
+    name: ClassVar[str] = "propose_change_set"
+    description: ClassVar[str] = (
+        "Propose item edits as a change set (or add a commit to one this Thread opened). "
+        "Each edit names the version it was based on; a newer version fails the call."
+    )
+    action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+
+    @property
+    @override
+    def input_model(self) -> type[ProposeInput]:
+        return ProposeInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ProposeOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ProposeInput) -> ToolResult:
+        allowed = set(context.active.request.expected_output.allowed_item_kinds)
+        refused = sorted({_kind_of(edit) for edit in arguments.edits} - allowed)
+        if refused:
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                "This turn may not change items of these kinds.",
+                details={"item_kinds": ", ".join(refused), "allowed": ", ".join(sorted(allowed))},
+            )
+        edits = [edit.to_edit() for edit in arguments.edits]
+        change_sets = context.content.project_change_sets
+        actor = context.principal.user_id
+        if arguments.change_set_id is not None:
+            opened = await context.threads.tool_support.change_set_opened_here(
+                context.loaded.thread.thread_id, arguments.change_set_id
+            )
+            if arguments.expected_head is None or not opened:
+                raise DmwError(
+                    ErrorCode.TOOL_NOT_ALLOWED,
+                    "Add commits only to a change set this Thread opened, naming its head.",
+                    details={"change_set_id": arguments.change_set_id},
+                )
+            view = await change_sets.commit_item_edits(
+                ChangeSetId.parse(arguments.change_set_id),
+                expected_head=GitObjectId.parse(arguments.expected_head),
+                edits=edits,
+                actor=actor,
+            )
+        else:
+            view = await change_sets.propose_change_set(
+                project_id=context.loaded.thread.project_id,
+                title=arguments.title,
+                edits=edits,
+                actor=actor,
+            )
+        output = _proposed(view)
+        if context.active.request.expected_output.kind.value == "change_set":
+            await context.threads.tool_support.record_change_set(
+                context.active, output.change_set_id, output.head
+            )
+        return ToolResult(
+            output=output,
+            recorded_arguments={
+                "title": arguments.title,
+                "change_set_id": arguments.change_set_id,
+                "expected_head": arguments.expected_head,
+                "edits": [
+                    {
+                        "kind": _kind_of(edit),
+                        "operation": edit.operation,
+                        "item_id": None if isinstance(edit, CreateItemBody) else edit.item_id,
+                        "based_on": None if isinstance(edit, CreateItemBody) else edit.based_on,
+                    }
+                    for edit in arguments.edits
+                ],
+            },
+            result_summary={
+                "change_set_id": output.change_set_id,
+                "head": output.head,
+                "items": len(output.items),
+            },
+            references_read=tuple(
+                f"{edit.item_id}@{edit.based_on}"
+                for edit in arguments.edits
+                if isinstance(edit, ReplaceItemBody | PatchRdfItemBody | RemoveItemBody)
+                and edit.based_on is not None
+            ),
+        )
+
+
+def _proposed(view: ChangeSetView) -> ProposeOutput:
+    items = [
+        ProposedItem(
+            kind=diff.kind.value,
+            item_id=str(diff.item_id),
+            new_version=str(diff.new) if diff.new is not None else None,
+            added_triples=(
+                diff.content.added_count if isinstance(diff.content, ListedTripleDiff) else None
+            ),
+            removed_triples=(
+                diff.content.removed_count if isinstance(diff.content, ListedTripleDiff) else None
+            ),
+            touched_terms=(
+                list(diff.content.touched_terms)
+                if isinstance(diff.content, ListedTripleDiff)
+                else []
+            ),
+        )
+        for diff in view.diff.items
+    ]
+    return ProposeOutput(
+        change_set_id=str(view.record.change_set_id),
+        head=str(view.diff.head),
+        items=items,
+        checks=CheckRunBody.of(view.check_run) if view.check_run is not None else None,
+    )
+
+
+class RunChecksInput(ToolModel):
+    change_set_id: str
+
+
+class RunChecks(TypedTool[RunChecksInput]):
+    name: ClassVar[str] = "run_checks"
+    description: ClassVar[str] = (
+        "Check a change set of this project: SHACL, competency questions and consistency."
+    )
+    action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+
+    @property
+    @override
+    def input_model(self) -> type[RunChecksInput]:
+        return RunChecksInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return CheckRunOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: RunChecksInput) -> ToolResult:
+        change_set_id = ChangeSetId.parse(arguments.change_set_id)
+        change_sets = context.content.project_change_sets
+        view = await change_sets.change_set_view(change_set_id)
+        if view.project_id != context.loaded.thread.project_id:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This project has no change set with this ID.",
+                details={"resource_kind": "change_set"},
+            )
+        run = await change_sets.run_checks(change_set_id)
+        body = CheckRunBody.of(run)
+        return ToolResult(
+            output=CheckRunOutput(check_run=body),
+            recorded_arguments={"change_set_id": arguments.change_set_id},
+            result_summary={"status": run.report.status.value},
+            references_read=(str(run.version),),
+        )
+
+
+class CheckRunOutput(ToolModel):
+    check_run: CheckRunBody
+
+
+class AnnotationInput(ToolModel):
+    segment_path: Annotated[str, Field(min_length=1, max_length=500)]
+    quote: Annotated[str, Field(min_length=1, max_length=2000)]
+    occurrence: Annotated[int, Field(ge=1)] = 1
+    """Which occurrence of the quote inside the segment, counting from 1."""
+    label: Annotated[str, Field(min_length=1, max_length=63)]
+    note: Annotated[str, Field(max_length=2000)] = ""
+
+
+class SubmitAnnotationsInput(ToolModel):
+    annotations: list[AnnotationInput]
+    document: str | None = None
+    """A document version; the Thread's subject when omitted."""
+
+
+class SubmitAnnotationsOutput(ToolModel):
+    accepted: int
+    annotations: AnnotationSet
+
+
+class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
+    name: ClassVar[str] = "submit_annotations"
+    description: ClassVar[str] = (
+        "Submit the step's annotations, all at once: each by segment path, quote, occurrence "
+        "and label. Invalid items are listed by index; nothing is recorded until all are valid."
+    )
+    action: ClassVar[Action | None] = None
+
+    @property
+    @override
+    def input_model(self) -> type[SubmitAnnotationsInput]:
+        return SubmitAnnotationsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SubmitAnnotationsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SubmitAnnotationsInput) -> ToolResult:
+        output, entry = await context.threads.tool_support.submit_annotations(
+            context.active,
+            [
+                AnnotationDraft(
+                    segment_path=item.segment_path,
+                    quote=item.quote,
+                    occurrence=item.occurrence,
+                    label=item.label,
+                    note=item.note,
+                )
+                for item in arguments.annotations
+            ],
+            document=VersionRef.parse(arguments.document) if arguments.document else None,
+        )
+        return ToolResult(
+            output=SubmitAnnotationsOutput(accepted=len(output.annotations), annotations=output),
+            recorded_arguments={
+                "count": len(arguments.annotations),
+                "document": arguments.document,
+            },
+            result_summary={"accepted": len(output.annotations), "output_entry": entry},
+            references_read=(output.document, output.label_list),
+        )

@@ -1,0 +1,326 @@
+"""What the MCP endpoint asks of module C (mcp-endpoint.md, Handling one tool call).
+
+- The Thread's open turn must be `running` and belong to the token's agent session
+  (`no_active_turn`); the tool must be one of the turn's DMW tools (`tool_not_allowed`);
+  the turn must have made fewer calls than allowed (`tool_call_limit_exceeded`).
+- Every call becomes one `tool_call` entry with what its recording rule keeps.
+- A valid structured submission becomes a `step_output` entry. Annotations are checked
+  all or nothing and anchored by quote and occurrence to half-open code-point offsets;
+  a failure lists every bad item with its index and reason (`output_invalid`).
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content import AgentStepDefinition
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
+from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
+from dmw.threads.domain.entries import AgentAuthor
+from dmw.threads.domain.lifecycles import TurnState
+from dmw.threads.domain.turn_entries import (
+    Annotation,
+    AnnotationSet,
+    ChangeSetResult,
+    OutputKind,
+    StepOutputPayload,
+    ToolCallPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.service.log import EntryDraft
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content import CorpusDocument
+    from dmw.kernel.ids import AgentSessionKey, ThreadId
+    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.service.context import ServiceContext
+
+TOOL_CALL_KIND: Final = "tool_call"
+STEP_OUTPUT_KIND: Final = "step_output"
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveTurn:
+    turn: TurnRecord
+    request: TurnRequestedPayload
+
+
+@dataclass(frozen=True, slots=True)
+class AnnotationDraft:
+    """What an agent submits: a quote and its occurrence, never offsets."""
+
+    segment_path: str
+    quote: str
+    occurrence: int
+    label: str
+    note: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ToolCallRecord:
+    tool: str
+    arguments: dict[str, JsonValue]
+    outcome: str
+    result_summary: dict[str, JsonValue]
+    references_read: tuple[str, ...]
+    started_at: str
+    duration_milliseconds: int
+
+
+@final
+class ToolSupport:
+    __slots__ = ("_context", "_maximum_annotations", "_maximum_calls")
+
+    def __init__(
+        self, context: ServiceContext, *, maximum_calls_per_turn: int, maximum_annotations: int
+    ) -> None:
+        self._context = context
+        self._maximum_calls = maximum_calls_per_turn
+        self._maximum_annotations = maximum_annotations
+
+    async def active_turn(self, thread_id: ThreadId, session_key: AgentSessionKey) -> ActiveTurn:
+        """The Thread's open turn, if it is running in this agent session."""
+        active = await self._open_turn_of_session(thread_id, session_key)
+        if active is None or active.turn.state is not TurnState.RUNNING:
+            raise DmwError(
+                ErrorCode.NO_ACTIVE_TURN,
+                "No turn of this agent session is running in the Thread now.",
+            )
+        return active
+
+    async def _open_turn_of_session(
+        self, thread_id: ThreadId, session_key: AgentSessionKey
+    ) -> ActiveTurn | None:
+        storage = self._context.storage
+        thread = await storage.threads.find(thread_id)
+        turn = (
+            await storage.turns.find(TurnId(thread.open_turn_id))
+            if thread is not None and thread.open_turn_id is not None
+            else None
+        )
+        if turn is None or turn.state.is_final or turn.session_key != session_key:
+            return None
+        request = await storage.entries.find(thread_id, turn.request_entry)
+        payload = request.entry().payload if request is not None else None
+        if not isinstance(payload, TurnRequestedPayload):
+            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
+        return ActiveTurn(turn=turn, request=payload)
+
+    async def check_tool(self, active: ActiveTurn, tool: str) -> None:
+        if tool not in active.request.tools.dmw:
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                f"The tool {tool} is not allowed in this turn.",
+                details={"tool": tool, "allowed": list(active.request.tools.dmw)},
+            )
+        calls = await self._context.storage.entries.count_of_turn(
+            active.turn.turn_id, TOOL_CALL_KIND
+        )
+        if calls >= self._maximum_calls:
+            raise DmwError(
+                ErrorCode.TOOL_CALL_LIMIT_EXCEEDED,
+                "This turn has made as many tool calls as it may.",
+                details={"setting": "threads.mcp_endpoint.maximum_tool_calls_per_turn"},
+            )
+
+    async def session_tools(self, thread_id: ThreadId, session_key: AgentSessionKey) -> list[str]:
+        """For `tools/list`: an isolated session's step tools; otherwise every tool the
+        Thread's Workflow steps and reply settings allow."""
+        session = await self._context.storage.sessions.find(session_key)
+        if session is not None and session.isolated:
+            open_turn = await self._open_turn_of_session(thread_id, session_key)
+            return list(open_turn.request.tools.dmw) if open_turn is not None else []
+        loaded = await self._context.runner.load(thread_id)
+        tools = set(loaded.view.settings.reply_tools.dmw)
+        if loaded.outline is not None:
+            for step in loaded.outline.steps:
+                opened = await self._context.content.process_items.open_step(step.step)
+                if isinstance(opened.definition, AgentStepDefinition):
+                    tools.update(opened.definition.tools.dmw)
+        return sorted(tools)
+
+    async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:
+        return await self._append(
+            active,
+            ToolCallPayload(
+                kind="tool_call",
+                turn_id=str(active.turn.turn_id),
+                tool=record.tool,
+                arguments=record.arguments,
+                outcome=record.outcome,
+                result_summary=record.result_summary,
+                references_read=record.references_read,
+                started_at=record.started_at,
+                duration_milliseconds=record.duration_milliseconds,
+            ),
+            key=f"tool-call:{active.turn.turn_id}:{uuid.uuid4()}",
+        )
+
+    async def submit_annotations(
+        self,
+        active: ActiveTurn,
+        drafts: Sequence[AnnotationDraft],
+        *,
+        document: VersionRef | None,
+    ) -> tuple[AnnotationSet, int]:
+        """Check, anchor and record a submission; the set and its entry number."""
+        expected = active.request.expected_output
+        if expected.kind is not OutputKind.ANNOTATIONS or expected.label_list is None:
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                "This turn's step does not ask for annotations.",
+                details={"tool": "submit_annotations"},
+            )
+        target = document or (
+            VersionRef.parse(expected.document) if expected.document is not None else None
+        )
+        if target is None:
+            raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
+        if len(drafts) > self._maximum_annotations:
+            raise _invalid(
+                [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
+            )
+        content = self._context.content
+        version = await content.corpora.open_document(target)
+        labels = (
+            await content.process_items.open_label_list(VersionRef.parse(expected.label_list))
+        ).label_keys()
+        annotations, problems = _anchor(version.document, target, drafts, labels)
+        if problems:
+            raise _invalid(problems)
+        output = AnnotationSet(
+            output_kind="annotations",
+            document=str(target),
+            label_list=expected.label_list,
+            annotations=tuple(annotations),
+        )
+        number = await self._append(
+            active,
+            StepOutputPayload(
+                kind="step_output", turn_id=str(active.turn.turn_id), part="result", output=output
+            ),
+            key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
+        )
+        return output, number
+
+    async def change_set_opened_here(self, thread_id: ThreadId, change_set_id: str) -> bool:
+        """Whether a `propose_change_set` call on this Thread's path opened it."""
+        loaded = await self._context.runner.load(thread_id)
+        return any(
+            isinstance(entry.payload, ToolCallPayload)
+            and entry.payload.tool == "propose_change_set"
+            and entry.payload.result_summary.get("change_set_id") == change_set_id
+            for entry in loaded.path
+        )
+
+    async def record_change_set(self, active: ActiveTurn, change_set_id: str, head: str) -> int:
+        """The latest successful proposal of a change-set step is its result (W-6)."""
+        return await self._append(
+            active,
+            StepOutputPayload(
+                kind="step_output",
+                turn_id=str(active.turn.turn_id),
+                part="result",
+                output=ChangeSetResult(
+                    output_kind="change_set", change_set_id=change_set_id, head=head
+                ),
+            ),
+            key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
+        )
+
+    async def _append(
+        self, active: ActiveTurn, payload: ToolCallPayload | StepOutputPayload, *, key: str
+    ) -> int:
+        thread = await self._context.storage.threads.find(active.turn.thread_id)
+        if thread is None:
+            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's Thread is missing.")
+        appended = await self._context.log.append(
+            thread,
+            EntryDraft(
+                author=AgentAuthor(kind="agent", turn_id=str(active.turn.turn_id)),
+                payload=payload,
+                idempotency_key=key,
+                turn_id=active.turn.turn_id,
+            ),
+            expected_last=None,
+        )
+        return appended.entry.number
+
+
+def _anchor(
+    document: CorpusDocument,
+    reference: VersionRef,
+    drafts: Sequence[AnnotationDraft],
+    labels: frozenset[str],
+) -> tuple[list[Annotation], list[JsonValue]]:
+    annotations: list[Annotation] = []
+    problems: list[JsonValue] = []
+    seen: set[tuple[int, int, str]] = set()
+    for index, draft in enumerate(drafts):
+        reason = _problem_of(draft, labels)
+        if reason is None:
+            try:
+                path = SegmentPath.parse(draft.segment_path)
+            except DmwError:
+                reason = "The segment path is not a valid path."
+            else:
+                segment = document.root_segment.descendant(path)
+                if segment is None:
+                    reason = "The document version has no segment at this path."
+                else:
+                    start = _nth(document.text_of(segment), draft.quote, draft.occurrence)
+                    if start is None:
+                        reason = "The quote does not occur that often in the segment."
+                    else:
+                        span = (segment.start + start, segment.start + start + len(draft.quote))
+                        if (*span, draft.label) in seen:
+                            reason = "The same span already has this label."
+                        else:
+                            seen.add((*span, draft.label))
+                            annotations.append(
+                                Annotation(
+                                    segment=str(SegmentRef(document=reference, segment_path=path)),
+                                    start=span[0],
+                                    end=span[1],
+                                    quote=draft.quote,
+                                    label=draft.label,
+                                    note=draft.note,
+                                )
+                            )
+        if reason is not None:
+            problems.append({"index": index, "reason": reason})
+    return annotations, problems
+
+
+def _problem_of(draft: AnnotationDraft, labels: frozenset[str]) -> str | None:
+    if draft.label not in labels:
+        return f"'{draft.label}' is no label of the label list."
+    if not draft.quote:
+        return "The quote is empty."
+    if draft.occurrence < 1:
+        return "The occurrence counts from 1."
+    return None
+
+
+def _nth(text: str, quote: str, occurrence: int) -> int | None:
+    position = -1
+    for _ in range(occurrence):
+        position = text.find(quote, position + 1)
+        if position < 0:
+            return None
+    return position
+
+
+def _invalid(problems: list[JsonValue]) -> DmwError:
+    return DmwError(
+        ErrorCode.OUTPUT_INVALID,
+        "The submission is invalid; nothing was recorded. Correct the listed items.",
+        details={"problems": problems},
+    )

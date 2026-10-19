@@ -598,3 +598,59 @@ connector list, on the generated API types and `schema/thread-live/`.
 fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
 ([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
 "Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).
+
+## As built in M3 (server)
+
+Code: `server/src/dmw/threads/` (`domain/` pure values, the fold and `decide`;
+`persistence/`; `preparation/`; `service/`; `connector_hub/`; `live/`) and
+`server/src/dmw/api/routes/threads/`. Where the build settles a detail this document left
+open, or differs, it is listed here.
+
+- **Entry storage.** Each entry's MongoDB `_id` is `<thread id>#<number>`, so the primary
+  key is the sequencer; the (thread, number) index stays for reads. The idempotency key is
+  checked after the last number is read, so a retry never meets its own first write as a
+  conflict.
+- **Authors** are `{kind: "user", user_id}`, `{kind: "agent", turn_id}` or
+  `{kind: "system"}`: one discriminator, like every other union.
+- **Close and reopen** are `hosting_changed` entries with `change: closed` or `reopened`;
+  there is no separate entry kind.
+- **The revision** a conditional change names is the last entry number the actor saw
+  (`expected_last_entry_number`); there is no separate revision counter.
+- **Pending messages** are the Thread's own uncovered messages. A fork's inherited
+  messages are history, never pending, so nothing answers at a fork (T-10).
+- **No connector, no agent turn.** A Thread without an attached connector requests no agent
+  turn; due steps and addressed messages wait until the host attaches one. Human steps do
+  not wait.
+- **Blocked candidates.** A preparation failure is a `problem` entry naming the runner's
+  candidate (`step:<key>` or `reply:<last message>`). The same candidate is not tried
+  again until a new message, a settings change, a Workflow action, a hand-off or the
+  Thread going live.
+- **Workflow completion.** When every step is done or skipped, the runner appends
+  `workflow_event completed`, also in a fork whose path already has every step done.
+- **Human steps** are requested when they become due through progress in this Thread,
+  whatever their `start`.
+- **A lost agent session.** When the connector no longer has a `continue` session, the
+  turn fails with `provider_contact: none`, the server closes that session record, covered
+  messages are pending again, and a step is requested once more as `fresh` (T-5).
+- **Agent session records** are written when a turn is first sent, because only then is
+  the connector known. A `continue` needs the session's MCP token to outlive the turn's
+  timeout by five minutes. Every `turn.start` of a `fresh` or `isolated` session carries a
+  newly issued token; a re-sent `turn.start` gets a new one for the same session.
+- **A queued turn cancelled** before it was sent is finished by the server
+  (`reported_by: server`, `outcome: cancelled`, `provider_contact: none`). An orphaned turn
+  ends `failed` along the finishing path of the turn machine.
+- **Defaults of a new Thread** without settings: no route (the host must pick one), the
+  profile `dmw_tools_only`, no DMW tools in reply turns, the configured preamble method.
+- **The capability manifest** has entries of `route_kind`, `agent` and `model` globs with
+  `yes`, `no` or `unknown` per capability and `context_tokens`; the first match wins, and
+  `model = "*"` also matches the agent's default model. An operator's file replaces the
+  shipped one (`kernel/model-capabilities.toml`, which knows Claude agents only).
+- **Search** uses MongoDB text indexes with `default_language: none` (no stemming, any
+  language) over entry text and Thread titles.
+- **Events.** The kernel's in-process `EventBus` carries `ConnectorRevoked` from module A
+  and module C's own `ThreadEntryAppended`, `ThreadStateChanged` and `TurnProgressed`. The
+  live hub delivers entries by reading the log after the last number it sent, so entries
+  reach a browser contiguous and once, whatever order events arrive in.
+- **Background work.** The server recovers (finishes turn records whose result exists,
+  runs `decide` for every open Thread) and then sweeps every two seconds: grace, orphans,
+  re-sends and queued turns.

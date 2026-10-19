@@ -1,0 +1,238 @@
+"""`read_source_text` and `search_corpus` (mcp-endpoint.md, Tools)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
+
+from pydantic import Field
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.content import DocumentVersion, Segment
+    from dmw.kernel.refs import SegmentStep
+
+DOCUMENT_PAGE: Final = 200
+
+
+class ReadSourceTextInput(ToolModel):
+    reference: Annotated[str, Field(min_length=1, max_length=300)]
+    """A document `<item id>@<blob>`, a segment `<item id>@<blob>#<path>`, or a document
+    key, resolved at the Thread's corpus version."""
+    offset: Annotated[int, Field(ge=0)] = 0
+    """Where to start, in code points of the text."""
+    max_characters: Annotated[int, Field(ge=1)] | None = None
+    include_segments: bool = False
+
+
+class SegmentOutline(ToolModel):
+    path: str
+    segment: str
+    start: int
+    end: int
+
+
+class ReadSourceTextOutput(ToolModel):
+    document: str
+    segment: str | None
+    key: str
+    metadata: dict[str, str]
+    text: str
+    offset: int
+    total_characters: int
+    truncated: bool
+    segments: list[SegmentOutline] | None
+
+
+class ReadSourceText(TypedTool[ReadSourceTextInput]):
+    name: ClassVar[str] = "read_source_text"
+    description: ClassVar[str] = (
+        "Read a document or one segment of it, at an exact version, in pages. Name it by "
+        "version reference, segment reference or document key."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadSourceTextInput]:
+        return ReadSourceTextInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadSourceTextOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadSourceTextInput) -> ToolResult:
+        version, segment_reference = await _resolve(context, arguments.reference)
+        document = version.document
+        segment: Segment = document.root_segment
+        path: tuple[SegmentStep, ...] = ()
+        if segment_reference is not None:
+            found = document.root_segment.descendant(segment_reference.segment_path)
+            if found is None:
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "The document version has no segment at this path.",
+                    details={"resource_kind": "segment"},
+                )
+            segment, path = found, segment_reference.segment_path.steps
+        text = document.text_of(segment)
+        limit = min(
+            arguments.max_characters or context.settings.maximum_tool_result_characters,
+            context.settings.maximum_tool_result_characters,
+        )
+        page = text[arguments.offset : arguments.offset + limit]
+        truncated = arguments.offset + len(page) < len(text)
+        output = ReadSourceTextOutput(
+            document=str(version.reference),
+            segment=str(segment_reference) if segment_reference is not None else None,
+            key=document.key,
+            metadata=dict(document.metadata),
+            text=page,
+            offset=arguments.offset,
+            total_characters=len(text),
+            truncated=truncated,
+            segments=(
+                _outline(version.reference, segment, path) if arguments.include_segments else None
+            ),
+        )
+        read = str(segment_reference) if segment_reference is not None else str(version.reference)
+        return ToolResult(
+            output=output,
+            recorded_arguments={
+                "reference": arguments.reference,
+                "offset": arguments.offset,
+                "max_characters": arguments.max_characters,
+            },
+            result_summary={"characters": len(page), "truncated": truncated},
+            references_read=(read,),
+        )
+
+
+async def _resolve(
+    context: ToolContext, reference: str
+) -> tuple[DocumentVersion, SegmentRef | None]:
+    corpora = context.content.corpora
+    if "@" in reference:
+        if "#" in reference:
+            segment = SegmentRef.parse(reference)
+            return await corpora.open_document(segment.document), segment
+        return await corpora.open_document(VersionRef.parse(reference)), None
+    corpus_text = context.loaded.view.bindings.corpus_version
+    if corpus_text is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The Thread binds no corpus version to look a document key up in.",
+            details={"resource_kind": "corpus_version"},
+        )
+    corpus_version = CollectionVersionRef.parse(corpus_text)
+    offset = 0
+    while True:
+        listing = await corpora.list_documents(corpus_version, offset=offset, limit=DOCUMENT_PAGE)
+        for entry in listing.documents:
+            if entry.key == reference:
+                return await corpora.open_document(entry.reference), None
+        offset += len(listing.documents)
+        if not listing.documents or offset >= listing.total_document_count:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The Thread's corpus version has no document with this key.",
+                details={"resource_kind": "document", "key": reference},
+            )
+
+
+def _outline(
+    reference: VersionRef, segment: Segment, path: tuple[SegmentStep, ...]
+) -> list[SegmentOutline]:
+    outline: list[SegmentOutline] = []
+
+    def walk(current: Segment, steps: tuple[SegmentStep, ...]) -> None:
+        for child in current.children:
+            child_steps = (*steps, child.step)
+            child_path = SegmentPath(child_steps)
+            outline.append(
+                SegmentOutline(
+                    path=str(child_path),
+                    segment=str(SegmentRef(document=reference, segment_path=child_path)),
+                    start=child.start,
+                    end=child.end,
+                )
+            )
+            walk(child, child_steps)
+
+    walk(segment, path)
+    return outline
+
+
+class SearchCorpusInput(ToolModel):
+    query: Annotated[str, Field(min_length=1, max_length=500)]
+    segment_type: str | None = None
+    limit: Annotated[int, Field(ge=1)] = 20
+
+
+class CorpusHit(ToolModel):
+    segment: str | None
+    document: str
+    document_key: str
+    snippet: str
+    score: float
+
+
+class SearchCorpusOutput(ToolModel):
+    corpus_version: str
+    hits: list[CorpusHit]
+
+
+class SearchCorpus(TypedTool[SearchCorpusInput]):
+    name: ClassVar[str] = "search_corpus"
+    description: ClassVar[str] = (
+        "Search the Thread's corpus version for segments that hold every word of the query."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[SearchCorpusInput]:
+        return SearchCorpusInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SearchCorpusOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SearchCorpusInput) -> ToolResult:
+        corpus_text = context.loaded.view.bindings.corpus_version
+        if corpus_text is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The Thread binds no corpus version.",
+                details={"resource_kind": "corpus_version"},
+            )
+        result = await context.content.corpora.search_documents(
+            CollectionVersionRef.parse(corpus_text),
+            arguments.query,
+            segment_type=arguments.segment_type,
+            limit=min(arguments.limit, context.settings.maximum_search_results),
+        )
+        hits = [
+            CorpusHit(
+                segment=str(hit.segment) if hit.segment is not None else None,
+                document=str(hit.document),
+                document_key=hit.document_key,
+                snippet=hit.snippet,
+                score=hit.score,
+            )
+            for hit in result.hits
+        ]
+        return ToolResult(
+            output=SearchCorpusOutput(corpus_version=str(result.corpus_version), hits=hits),
+            recorded_arguments={"query": arguments.query, "segment_type": arguments.segment_type},
+            result_summary={"hits": len(hits)},
+            references_read=(str(result.corpus_version),),
+        )

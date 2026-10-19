@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.ports import Clock
     from dmw.kernel.config import AccountsSettings, ConnectorHubSettings
+    from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 
@@ -62,9 +63,11 @@ def build_accounts_module(
     *,
     connector_hub: ConnectorHubSettings,
     clock: Clock,
+    events: EventBus,
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
-    authentication settings (`[threads.connector_hub]`), which module A enforces."""
+    authentication settings (`[threads.connector_hub]`), which module A enforces. Revoked
+    connectors are announced on `events`."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -112,7 +115,11 @@ def build_accounts_module(
         members=MemberService(storage=storage, access=access, clock=clock),
         curators=CuratorService(storage=storage, access=access, clock=clock),
         connector_pairing=ConnectorPairingService(
-            storage=storage, signatures=signatures, clock=clock, policy=connector_policy
+            storage=storage,
+            signatures=signatures,
+            clock=clock,
+            policy=connector_policy,
+            events=events,
         ),
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy

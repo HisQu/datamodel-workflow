@@ -1,0 +1,239 @@
+"""Entry payloads about agent turns: the frozen request, tool calls, structured outputs and
+the result (threads.md T-2, T-4, T-12; mcp-endpoint.md, What is recorded).
+
+The wire parts of a turn (route, tools, limits, input blocks, usage, local tool calls)
+are the connector protocol's own models, so the log holds exactly what was sent and
+received, with no second definition.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import TYPE_CHECKING, Annotated, Final, Literal
+
+from pydantic import Field, JsonValue, StringConstraints
+
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentRan,
+    AgentSessionRequest,
+    InputBlock,
+    LocalToolCall,
+    ProviderContact,
+    SessionUse,
+    StopReason,
+    TurnKind,
+    TurnLimits,
+    TurnOutcome,
+    TurnRoute,
+    TurnTools,
+    TurnUsage,
+)
+from dmw.threads.domain.values import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    EntryNumber,
+    KeyName,
+    LocalName,
+    SegmentRefText,
+    ThreadsModel,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
+)
+
+if TYPE_CHECKING:
+    from dmw.kernel.errors import DmwError
+
+MAXIMUM_ANNOTATION_NOTE: Final = 2000
+MAXIMUM_QUOTE: Final = 2000
+
+
+class RecordedProblem(ThreadsModel):
+    """A problem as the log keeps it: the kernel's problem details without the request
+    they first appeared in (NFR-5)."""
+
+    code: str
+    title: str
+    status: int
+    detail: str
+    details: dict[str, JsonValue]
+
+    @classmethod
+    def of(cls, error: DmwError) -> RecordedProblem:
+        return cls(
+            code=error.code.identifier,
+            title=error.code.title,
+            status=error.code.http_status.value,
+            detail=error.message,
+            details=dict(error.details),
+        )
+
+
+class OutputKind(StrEnum):
+    TEXT = "text"
+    ANNOTATIONS = "annotations"
+    CHANGE_SET = "change_set"
+
+
+class ExpectedOutput(ThreadsModel):
+    """What the turn's step must submit, resolved at preparation, so the MCP endpoint
+    checks submissions against exact versions."""
+
+    kind: OutputKind
+    required: bool
+    label_list: VersionRefText | None
+    """For annotations: the label list version the step's placeholder resolved to."""
+    document: VersionRefText | None
+    """For annotations: the subject document they anchor to."""
+    allowed_item_kinds: tuple[KeyName, ...]
+    """For change sets, and for `reply` turns: item kinds `propose_change_set` may touch."""
+
+
+class PlaceholderUse(ThreadsModel):
+    """How one placeholder was filled: by which selector or input, reading what."""
+
+    placeholder: KeyName
+    source: Literal["selector", "input"]
+    selector_kind: str | None
+    selector_version: int | None
+    references_read: tuple[str, ...]
+    """Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from."""
+    input_entry: EntryNumber | None
+    reduction_level: int
+    """How far compaction reduced it; 0 is unreduced."""
+
+
+class CompactionReport(ThreadsModel):
+    method: KeyName
+    version: Annotated[int, Field(ge=1)]
+    estimated_tokens_before: int
+    estimated_tokens_after: int
+    reductions: dict[KeyName, int]
+    """Placeholder → reduction level applied."""
+
+
+class VersionsUsed(ThreadsModel):
+    """Every exact version a turn's input was built from (invariant 6, NFR-16)."""
+
+    workflow: VersionRefText | None
+    step: VersionRefText | None
+    prompt: VersionRefText | None
+    content_version: CollectionVersionRefText
+    corpus_version: CollectionVersionRefText | None
+    subject: str | None
+    placeholders: tuple[PlaceholderUse, ...]
+    input_entries: tuple[EntryNumber, ...]
+    agent_instructions: VersionRefText | None
+    history_preamble: str | None
+    """The preamble method, for fresh sessions."""
+    compaction: CompactionReport | None
+    server_version: str
+
+
+class TurnRequestedPayload(ThreadsModel):
+    """The frozen turn (T-4): the connector receives exactly this input."""
+
+    kind: Literal["turn_requested"]
+    turn_id: TurnIdText
+    turn_kind: TurnKind
+    step_key: KeyName | None
+    step: VersionRefText | None
+    covers: tuple[EntryNumber, ...]
+    """Message entries this turn hands over."""
+    based_on_entry: EntryNumber
+    input: tuple[InputBlock, ...]
+    input_digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+    versions_used: VersionsUsed
+    route: TurnRoute
+    permission_profile: LocalName
+    tools: TurnTools
+    session: AgentSessionRequest
+    limits: TurnLimits
+    expected_output: ExpectedOutput
+    requested_by: UserIdText | None
+    """The participant who asked for it, or `None` for the runner."""
+
+
+class ToolCallPayload(ThreadsModel):
+    """One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
+    or annotation lists: those are in Git or in the `step_output` entry."""
+
+    kind: Literal["tool_call"]
+    turn_id: TurnIdText
+    tool: KeyName
+    arguments: dict[str, JsonValue]
+    outcome: str
+    """`ok`, or the problem code."""
+    result_summary: dict[str, JsonValue]
+    references_read: tuple[str, ...]
+    started_at: str
+    duration_milliseconds: int
+
+
+class Annotation(ThreadsModel):
+    """One anchored annotation: half-open code-point offsets into the document text."""
+
+    segment: SegmentRefText
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=MAXIMUM_QUOTE)]
+    label: KeyName
+    note: Annotated[str, StringConstraints(max_length=MAXIMUM_ANNOTATION_NOTE)]
+
+
+class AnnotationSet(ThreadsModel):
+    """Annotations of one document version against one label list version (W-6)."""
+
+    output_kind: Literal["annotations"]
+    document: VersionRefText
+    label_list: VersionRefText
+    annotations: tuple[Annotation, ...]
+
+
+class ChangeSetResult(ThreadsModel):
+    output_kind: Literal["change_set"]
+    change_set_id: str
+    head: str
+
+
+type StructuredOutput = Annotated[
+    AnnotationSet | ChangeSetResult, Field(discriminator="output_kind")
+]
+
+
+class StepOutputPayload(ThreadsModel):
+    """A valid structured submission; a later one in the same turn replaces it."""
+
+    kind: Literal["step_output"]
+    turn_id: TurnIdText
+    part: Literal["result"]
+    output: StructuredOutput
+
+
+class TurnFinishedPayload(ThreadsModel):
+    """The result of a turn, appended once (key `turn-finished:<turn id>`)."""
+
+    kind: Literal["turn_finished"]
+    turn_id: TurnIdText
+    request_entry: EntryNumber
+    outcome: TurnOutcome
+    stop_reason: StopReason | None
+    agent_messages: tuple[str, ...]
+    """Every agent message in order; the last is the answer."""
+    local_tool_calls: tuple[LocalToolCall, ...]
+    output_entry: EntryNumber | None
+    """The turn's last `step_output`, if any."""
+    usage: TurnUsage
+    agent: AgentRan | None
+    session_use: SessionUse | None
+    agent_compacted_context: bool
+    provider_contact: ProviderContact
+    problem: RecordedProblem | None
+    connector_id: ConnectorIdText | None
+    permission_profile: LocalName
+    started_at: str | None
+    finished_at: str | None
+    redacted_patterns: tuple[KeyName, ...]
+    """Secret patterns that matched agent output and were replaced (T-16)."""
+    reported_by: Literal["connector", "server"]
+    """`server` when the connector never delivered a result (orphan, cancel while queued)."""

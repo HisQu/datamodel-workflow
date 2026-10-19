@@ -1,0 +1,205 @@
+"""The state machines of module C (threads.md, States and lifecycle; ADR-0004).
+
+Every status moves only by a named event along a listed transition. Thread state and
+step progress are folded from the log; turn, agent session and host offer records are
+written with conditional updates on their current state.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Final
+
+from dmw.kernel.state_machine import StateMachine, Transition
+
+
+class ThreadState(StrEnum):
+    SAVED = "saved"
+    LIVE = "live"
+    CLOSED = "closed"
+
+
+class ThreadEvent(StrEnum):
+    ATTACH = "attach"
+    CONNECTOR_RETURNED = "connector_returned"
+    DETACH = "detach"
+    CONNECTOR_OFFLINE = "connector_offline"
+    HAND_OFF_ACCEPTED = "hand_off_accepted"
+    CLOSE = "close"
+    REOPEN = "reopen"
+
+
+THREAD_STATE_MACHINE: Final = StateMachine[ThreadState, ThreadEvent](
+    name="thread",
+    transitions=[
+        Transition(ThreadState.SAVED, ThreadEvent.ATTACH, ThreadState.LIVE),
+        Transition(ThreadState.SAVED, ThreadEvent.CONNECTOR_RETURNED, ThreadState.LIVE),
+        Transition(ThreadState.LIVE, ThreadEvent.DETACH, ThreadState.SAVED),
+        Transition(ThreadState.LIVE, ThreadEvent.CONNECTOR_OFFLINE, ThreadState.SAVED),
+        Transition(ThreadState.LIVE, ThreadEvent.HAND_OFF_ACCEPTED, ThreadState.LIVE),
+        Transition(ThreadState.SAVED, ThreadEvent.HAND_OFF_ACCEPTED, ThreadState.LIVE),
+        Transition(ThreadState.LIVE, ThreadEvent.CLOSE, ThreadState.CLOSED),
+        Transition(ThreadState.SAVED, ThreadEvent.CLOSE, ThreadState.CLOSED),
+        Transition(ThreadState.CLOSED, ThreadEvent.REOPEN, ThreadState.SAVED),
+    ],
+)
+
+
+class TurnState(StrEnum):
+    QUEUED = "queued"
+    DISPATCHED = "dispatched"
+    RUNNING = "running"
+    CANCELLING = "cancelling"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+    @property
+    def is_final(self) -> bool:
+        return self in _FINAL_TURN_STATES
+
+
+_FINAL_TURN_STATES: Final = frozenset({TurnState.COMPLETED, TurnState.FAILED, TurnState.CANCELLED})
+
+
+class TurnEvent(StrEnum):
+    DISPATCH = "dispatch"
+    REJECTED_RETRIABLE = "rejected_retriable"
+    ACCEPTED = "accepted"
+    REJECTED_FINAL = "rejected_final"
+    CANCEL = "cancel"
+    FINISHED_COMPLETED = "finished_completed"
+    FINISHED_FAILED = "finished_failed"
+    FINISHED_CANCELLED = "finished_cancelled"
+    ORPHAN_TIMEOUT = "orphan_timeout"
+
+
+TURN_STATE_MACHINE: Final = StateMachine[TurnState, TurnEvent](
+    name="turn",
+    transitions=[
+        Transition(TurnState.QUEUED, TurnEvent.DISPATCH, TurnState.DISPATCHED),
+        Transition(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE, TurnState.QUEUED),
+        Transition(TurnState.DISPATCHED, TurnEvent.ACCEPTED, TurnState.RUNNING),
+        Transition(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL, TurnState.FAILED),
+        Transition(TurnState.QUEUED, TurnEvent.CANCEL, TurnState.CANCELLED),
+        Transition(TurnState.DISPATCHED, TurnEvent.CANCEL, TurnState.CANCELLING),
+        Transition(TurnState.RUNNING, TurnEvent.CANCEL, TurnState.CANCELLING),
+        Transition(TurnState.RUNNING, TurnEvent.FINISHED_COMPLETED, TurnState.COMPLETED),
+        Transition(TurnState.RUNNING, TurnEvent.FINISHED_FAILED, TurnState.FAILED),
+        Transition(TurnState.RUNNING, TurnEvent.ORPHAN_TIMEOUT, TurnState.FAILED),
+        Transition(TurnState.CANCELLING, TurnEvent.FINISHED_CANCELLED, TurnState.CANCELLED),
+        Transition(TurnState.CANCELLING, TurnEvent.FINISHED_COMPLETED, TurnState.COMPLETED),
+        Transition(TurnState.CANCELLING, TurnEvent.FINISHED_FAILED, TurnState.FAILED),
+        Transition(TurnState.CANCELLING, TurnEvent.ORPHAN_TIMEOUT, TurnState.FAILED),
+    ],
+)
+"""threads.md, Turn. A `turn.finished` for a turn still `dispatched` is applied as
+`accepted`, then finished (connector-protocol.md, Delivery)."""
+
+
+class StepProgressState(StrEnum):
+    NOT_DUE = "not_due"
+    DUE = "due"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class StepProgressEvent(StrEnum):
+    BECAME_DUE = "became_due"
+    TURN_REQUESTED = "turn_requested"
+    HUMAN_STEP_REQUESTED = "human_step_requested"
+    OUTPUT_RECORDED = "output_recorded"
+    TURN_FAILED = "turn_failed"
+    TURN_CANCELLED = "turn_cancelled"
+    OUTPUT_MISSING = "output_missing"
+    RERUN = "rerun"
+    SKIP = "skip"
+
+
+STEP_PROGRESS_STATE_MACHINE: Final = StateMachine[StepProgressState, StepProgressEvent](
+    name="step_progress",
+    transitions=[
+        Transition(StepProgressState.NOT_DUE, StepProgressEvent.BECAME_DUE, StepProgressState.DUE),
+        Transition(
+            StepProgressState.DUE, StepProgressEvent.TURN_REQUESTED, StepProgressState.IN_PROGRESS
+        ),
+        Transition(
+            StepProgressState.DUE,
+            StepProgressEvent.HUMAN_STEP_REQUESTED,
+            StepProgressState.IN_PROGRESS,
+        ),
+        Transition(
+            StepProgressState.IN_PROGRESS,
+            StepProgressEvent.OUTPUT_RECORDED,
+            StepProgressState.DONE,
+        ),
+        Transition(
+            StepProgressState.IN_PROGRESS, StepProgressEvent.TURN_FAILED, StepProgressState.FAILED
+        ),
+        Transition(
+            StepProgressState.IN_PROGRESS,
+            StepProgressEvent.TURN_CANCELLED,
+            StepProgressState.FAILED,
+        ),
+        Transition(
+            StepProgressState.IN_PROGRESS,
+            StepProgressEvent.OUTPUT_MISSING,
+            StepProgressState.FAILED,
+        ),
+        Transition(
+            StepProgressState.FAILED, StepProgressEvent.RERUN, StepProgressState.IN_PROGRESS
+        ),
+        Transition(StepProgressState.DONE, StepProgressEvent.RERUN, StepProgressState.IN_PROGRESS),
+        Transition(StepProgressState.DUE, StepProgressEvent.SKIP, StepProgressState.SKIPPED),
+        Transition(StepProgressState.FAILED, StepProgressEvent.SKIP, StepProgressState.SKIPPED),
+        Transition(
+            StepProgressState.SKIPPED, StepProgressEvent.RERUN, StepProgressState.IN_PROGRESS
+        ),
+    ],
+)
+
+
+class AgentSessionState(StrEnum):
+    ACTIVE = "active"
+    CLOSED = "closed"
+
+
+class AgentSessionEvent(StrEnum):
+    CLOSE = "close"
+
+
+AGENT_SESSION_STATE_MACHINE: Final = StateMachine[AgentSessionState, AgentSessionEvent](
+    name="agent_session",
+    transitions=[
+        Transition(AgentSessionState.ACTIVE, AgentSessionEvent.CLOSE, AgentSessionState.CLOSED)
+    ],
+)
+
+
+class HostOfferState(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    WITHDRAWN = "withdrawn"
+    EXPIRED = "expired"
+    """Never stored: observed when a pending offer reaches its expiry, as in module A."""
+
+
+class HostOfferEvent(StrEnum):
+    ACCEPT = "accept"
+    DECLINE = "decline"
+    WITHDRAW = "withdraw"
+    EXPIRE = "expire"
+
+
+HOST_OFFER_STATE_MACHINE: Final = StateMachine[HostOfferState, HostOfferEvent](
+    name="host_offer",
+    transitions=[
+        Transition(HostOfferState.PENDING, HostOfferEvent.ACCEPT, HostOfferState.ACCEPTED),
+        Transition(HostOfferState.PENDING, HostOfferEvent.DECLINE, HostOfferState.DECLINED),
+        Transition(HostOfferState.PENDING, HostOfferEvent.WITHDRAW, HostOfferState.WITHDRAWN),
+        Transition(HostOfferState.PENDING, HostOfferEvent.EXPIRE, HostOfferState.EXPIRED),
+    ],
+)

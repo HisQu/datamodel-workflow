@@ -96,6 +96,66 @@ maximum_search_query_characters = 500
 
 # Threads (module C). See docs/components/threads.md.
 [threads]
+# When the agent answers in a new Thread: "addressed_or_step_due" (a message mentions the
+# agent, or a Workflow step is due) or "every_message". The host can change it per Thread.
+default_answering_policy = "addressed_or_step_due"
+# Text in a message that addresses the agent.
+agent_mention = "@agent"
+# How a fresh agent session learns the Thread so far: full_history@1 or recent_entries@1.
+default_history_preamble = "full_history@1"
+# A host's Threads stay live this long after their connector went offline.
+host_offline_grace_seconds = 60
+# A connector back after the grace makes its saved Threads live again.
+reattach_on_reconnect = true
+# A running turn whose connector stays away this long fails with connector_lost.
+turn_orphan_timeout_seconds = 600
+# Turn limits where a step sets none.
+default_turn_timeout_seconds = 1800
+default_maximum_tool_rounds = 50
+# Attempts of an unconditional append when other writers keep winning.
+append_retry_limit = 20
+maximum_message_characters = 20000
+# A turn's rendered input. 2097152 = 2 MiB; must stay 64 KiB below the frame limit.
+maximum_turn_input_bytes = 2097152
+maximum_entries_per_page = 200
+# Entries a browser gets on subscribing; more must be paged over HTTP.
+maximum_backfill_entries = 1000
+host_offer_lifetime_hours = 24
+# Capabilities of models by route, agent and model ID. Empty: model-capabilities.toml
+# next to this file.
+model_capability_manifest_file = ""
+
+# Text matching any of these RE2 patterns never enters a Thread's log (threads.md T-16).
+[[threads.secret_patterns]]
+name = "dmw_token"
+pattern = '\bdmw[siwmd]_[A-Za-z0-9_-]{20,}'
+[[threads.secret_patterns]]
+name = "openai_key"
+pattern = '\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}'
+[[threads.secret_patterns]]
+name = "google_api_key"
+pattern = '\bAIza[0-9A-Za-z_-]{35}'
+[[threads.secret_patterns]]
+name = "github_token"
+pattern = '\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}'
+[[threads.secret_patterns]]
+name = "aws_access_key"
+pattern = '\bAKIA[0-9A-Z]{16}\b'
+[[threads.secret_patterns]]
+name = "private_key_block"
+pattern = '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+[threads.preparation]
+# Token estimate of rendered input, for budgets (workflows.md W-9).
+estimated_characters_per_token = 4
+
+# The browser socket GET /threads/live (threads.md T-15).
+[threads.live_updates]
+# Origins a browser may connect from; empty means the server's own origin only.
+allowed_origins = []
+maximum_subscriptions_per_connection = 50
+# The session is checked again this often; an ended session closes the socket.
+session_recheck_seconds = 60
 
 # The connector hub and connector pairing. See docs/components/connector-protocol.md.
 [threads.connector_hub]

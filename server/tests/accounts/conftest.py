@@ -8,6 +8,7 @@ import pytest
 import pytest_asyncio
 
 from dmw.accounts import build_accounts_module
+from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
     CONNECTOR_TEST_DATABASE_PREFIX,
@@ -50,6 +51,7 @@ async def accounts(
             mongo_accounts_settings.accounts,
             connector_hub=mongo_accounts_settings.threads.connector_hub,
             clock=clock,
+            events=EventBus(),
         )
         await module.ensure_storage_ready()
         yield module
@@ -68,6 +70,7 @@ async def connector_accounts(
                 settings.accounts,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
+                events=EventBus(),
             )
             await module.ensure_storage_ready()
             yield module

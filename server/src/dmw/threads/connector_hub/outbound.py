@@ -1,0 +1,206 @@
+"""Building the server's messages: one envelope, a fresh message ID, the server's clock."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.ids import generate_uuid7
+from dmw.threads.connector_hub.protocol.codec import (
+    encode_server_message,
+    problem_about_message,
+)
+from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProblemPayload
+from dmw.threads.connector_hub.protocol.server_messages import (
+    AgentSessionClose,
+    AgentSessionCloseMessage,
+    AgentSessionCloseReason,
+    AuthChallenge,
+    AuthChallengeMessage,
+    CapabilitiesChangedAckMessage,
+    ClosingReason,
+    ConnectionClosing,
+    ConnectionClosingMessage,
+    ConnectionRejectedMessage,
+    ConnectionRejectedPayload,
+    ConnectionWelcome,
+    ConnectionWelcomeMessage,
+    ConnectorHelloAckMessage,
+    ConnectorRevokedMessage,
+    HeartbeatAck,
+    HeartbeatAckMessage,
+    TurnCancel,
+    TurnCancelMessage,
+    TurnCancelReason,
+    TurnFinishedAck,
+    TurnFinishedAckMessage,
+    TurnStartMessage,
+)
+from dmw.threads.connector_hub.protocol.values import (
+    PROTOCOL_NAME,
+    EmptyPayload,
+    format_timestamp,
+)
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.kernel.errors import DmwError
+    from dmw.threads.connector_hub.protocol.turns import TurnStart
+
+EMPTY: Final = EmptyPayload()
+
+
+def _envelope(now: datetime, in_reply_to: str | None) -> dict[str, object]:
+    return {
+        "protocol": PROTOCOL_NAME,
+        "message_id": str(generate_uuid7()),
+        "sent_at": format_timestamp(now),
+        "in_reply_to": in_reply_to,
+    }
+
+
+def auth_challenge(now: datetime, *, nonce: str, origin: str, versions: list[int]) -> str:
+    return encode_server_message(
+        AuthChallengeMessage.model_validate(
+            {
+                **_envelope(now, None),
+                "type": "auth.challenge",
+                "payload": AuthChallenge(
+                    nonce=nonce,
+                    server_origin=origin,
+                    server_time=format_timestamp(now),
+                    protocol_versions=versions,
+                ),
+            }
+        )
+    )
+
+
+def welcome(now: datetime, payload: ConnectionWelcome, in_reply_to: str) -> str:
+    return encode_server_message(
+        ConnectionWelcomeMessage.model_validate(
+            {**_envelope(now, in_reply_to), "type": "connection.welcome", "payload": payload}
+        )
+    )
+
+
+def rejected(now: datetime, error: DmwError, about: str) -> str:
+    return encode_server_message(
+        ConnectionRejectedMessage.model_validate(
+            {
+                **_envelope(now, about),
+                "type": "connection.rejected",
+                "payload": ConnectionRejectedPayload(
+                    problem=problem_about_message(error, message_id=about)
+                ),
+            }
+        )
+    )
+
+
+def closing(now: datetime, reason: ClosingReason, reconnect_after: int | None) -> str:
+    return encode_server_message(
+        ConnectionClosingMessage.model_validate(
+            {
+                **_envelope(now, None),
+                "type": "connection.closing",
+                "payload": ConnectionClosing(
+                    reason=reason, reconnect_after_seconds=reconnect_after
+                ),
+            }
+        )
+    )
+
+
+def revoked(now: datetime) -> str:
+    return encode_server_message(
+        ConnectorRevokedMessage.model_validate(
+            {**_envelope(now, None), "type": "connector.revoked", "payload": EMPTY}
+        )
+    )
+
+
+def hello_ack(now: datetime, in_reply_to: str) -> str:
+    return encode_server_message(
+        ConnectorHelloAckMessage.model_validate(
+            {**_envelope(now, in_reply_to), "type": "connector.hello.ack", "payload": EMPTY}
+        )
+    )
+
+
+def capabilities_ack(now: datetime, in_reply_to: str) -> str:
+    return encode_server_message(
+        CapabilitiesChangedAckMessage.model_validate(
+            {**_envelope(now, in_reply_to), "type": "capabilities.changed.ack", "payload": EMPTY}
+        )
+    )
+
+
+def heartbeat_ack(now: datetime, in_reply_to: str) -> str:
+    return encode_server_message(
+        HeartbeatAckMessage.model_validate(
+            {
+                **_envelope(now, in_reply_to),
+                "type": "heartbeat.ack",
+                "payload": HeartbeatAck(server_time=format_timestamp(now)),
+            }
+        )
+    )
+
+
+def turn_start(now: datetime, payload: TurnStart) -> str:
+    return encode_server_message(
+        TurnStartMessage.model_validate(
+            {**_envelope(now, None), "type": "turn.start", "payload": payload}
+        )
+    )
+
+
+def turn_cancel(now: datetime, turn_id: str, reason: TurnCancelReason) -> str:
+    return encode_server_message(
+        TurnCancelMessage.model_validate(
+            {
+                **_envelope(now, None),
+                "type": "turn.cancel",
+                "payload": TurnCancel(turn_id=turn_id, reason=reason),
+            }
+        )
+    )
+
+
+def turn_finished_ack(now: datetime, turn_id: str, entry_number: int, in_reply_to: str) -> str:
+    return encode_server_message(
+        TurnFinishedAckMessage.model_validate(
+            {
+                **_envelope(now, in_reply_to),
+                "type": "turn.finished.ack",
+                "payload": TurnFinishedAck(turn_id=turn_id, entry_number=entry_number),
+            }
+        )
+    )
+
+
+def session_close(now: datetime, session_key: str, reason: AgentSessionCloseReason) -> str:
+    return encode_server_message(
+        AgentSessionCloseMessage.model_validate(
+            {
+                **_envelope(now, None),
+                "type": "agent_session.close",
+                "payload": AgentSessionClose(session_key=session_key, reason=reason),
+            }
+        )
+    )
+
+
+def error(now: datetime, problem_error: DmwError, about: str) -> str:
+    return encode_server_message(
+        ErrorMessage.model_validate(
+            {
+                **_envelope(now, about),
+                "type": "error",
+                "payload": ProblemPayload(
+                    problem=problem_about_message(problem_error, message_id=about)
+                ),
+            }
+        )
+    )

@@ -12,6 +12,7 @@ from dmw.accounts import (
     DeviceAuthorizationState,
     DevicePollStatus,
 )
+from dmw.threads import CapabilityReport, ConnectorStatus
 
 if TYPE_CHECKING:
     from dmw.accounts import (
@@ -124,3 +125,23 @@ class ConnectorBody(_Body):
             paired_at=connector.paired_at,
             revoked_at=connector.revoked_at,
         )
+
+
+class ConnectorStatusBody(_Body):
+    """Presence and the latest capability report (connector-protocol.md, Pairing)."""
+
+    online: bool
+    report_received_at: datetime | None
+    report: CapabilityReport | None
+
+    @classmethod
+    def of(cls, status: ConnectorStatus) -> Self:
+        return cls(
+            online=status.online,
+            report_received_at=status.report_received_at,
+            report=status.report,
+        )
+
+
+class ConnectorListItemBody(ConnectorBody):
+    status: ConnectorStatusBody

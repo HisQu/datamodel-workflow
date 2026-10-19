@@ -430,3 +430,19 @@ Connector: see [connector.md](connector.md#testing).
 ## Open points
 
 None of its own; the ADR (0011) is proposed.
+
+## As built in M3 (server)
+
+Code: `server/src/dmw/threads/connector_hub/`, the route in
+`server/src/dmw/api/routes/connectors/socket.py`.
+
+- `GET /connectors` lists each connector with `status {online, report_received_at,
+  report}`: presence from the hub and the full latest capability report (Q-57 option
+  (a), with the whole report instead of a summary).
+- A connector silent for `missed_heartbeats_before_offline` intervals is closed with 1001.
+- On every heartbeat the server checks that the device is still active and its user
+  enabled; if not, it revokes the connector's tokens and closes with 4401. A revocation
+  in the web app closes at once with `connector.revoked` and 4403.
+- `connection.welcome.features` is empty: no feature exists before `keychain` (M4).
+- The server serves WebSockets through uvicorn with the `websockets` library.
+

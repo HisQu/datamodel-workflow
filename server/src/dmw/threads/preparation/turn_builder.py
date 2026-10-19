@@ -1,0 +1,405 @@
+"""Building a turn's frozen input (threads.md T-4).
+
+For a `step` turn: resolve every selector against the bindings, resolve every input slot
+to the latest output of its step key on the path (or to the entries a user picked for an
+ad-hoc run), render the placeholders, apply the step's compaction, assemble the blocks
+and hash them. A `reply` turn's input is the pending messages. A `fresh` session adds the
+Thread's agent instructions and a history preamble; an `isolated` one gets exactly the
+step's input.
+
+Anything that keeps a turn from being requested raises a `DmwError`: the runner records
+it as a `problem` entry and the step stays due (NFR-5).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content import (
+    AgentStepDefinition,
+    InputSource,
+    RequiredCapabilities,
+    SelectorSource,
+    SessionMode,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
+from dmw.threads.connector_hub.protocol.codec import turn_input_digest
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    InputBlock,
+    InputPurpose,
+    TurnKind,
+    TurnLimits,
+    TurnTools,
+)
+from dmw.threads.domain.turn_entries import (
+    ExpectedOutput,
+    OutputKind,
+    PlaceholderUse,
+    TurnRequestedPayload,
+    VersionsUsed,
+)
+from dmw.threads.preparation.compaction import compact
+from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
+from dmw.threads.preparation.turn_inputs import (
+    InputContext,
+    expected_output,
+    input_text,
+    render_template,
+    turn_note,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
+
+    from dmw.content import ContentModule
+    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.turn_entries import CompactionReport
+    from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+
+REPLY_CAPABILITIES: Final = RequiredCapabilities(
+    text=True,
+    reasoning=False,
+    tools=False,
+    skills=False,
+    image_input=False,
+    minimum_context_tokens=None,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparationPolicy:
+    maximum_turn_input_bytes: int
+    characters_per_token: int
+    default_timeout_seconds: int
+    default_maximum_tool_rounds: int
+    server_version: str
+
+
+type SessionChooser = Callable[[bool, TurnRoute, tuple[str, ...]], Awaitable[AgentSessionRequest]]
+"""(isolated, route, skill servers) → the session the turn runs in (T-5)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TurnPlan:
+    """What to prepare: a reply, a Workflow step by key, or a step version ad hoc."""
+
+    turn_id: str
+    turn_kind: TurnKind
+    step_key: str | None
+    step: VersionRef | None
+    """The step version; `None` takes the Workflow's step for `step_key`."""
+    covers: tuple[UncoveredMessage, ...]
+    input_entries: Mapping[str, int]
+    """Ad-hoc runs: input slot → the entry whose output fills it."""
+    requested_by: str | None
+    choose_session: SessionChooser
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedTurn:
+    payload: TurnRequestedPayload
+    required_capabilities: RequiredCapabilities
+
+
+@dataclass(frozen=True, slots=True)
+class _Placeholders:
+    texts: dict[str, tuple[str, ...]]
+    uses: dict[str, PlaceholderUse]
+    label_lists: dict[str, VersionRef]
+    input_entries: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _TurnBody:
+    """What the step (or the reply) contributes to a turn."""
+
+    prompt_block: InputBlock | None
+    step: VersionRef | None
+    prompt: VersionRef | None
+    placeholder_uses: tuple[PlaceholderUse, ...]
+    input_entries: tuple[int, ...]
+    compaction: CompactionReport | None
+    tools: TurnTools
+    expected: ExpectedOutput
+    limits: TurnLimits
+    required: RequiredCapabilities
+    isolated: bool
+
+
+@final
+class TurnBuilder:
+    __slots__ = ("_content", "_policy", "_selectors")
+
+    def __init__(
+        self, content: ContentModule, selectors: SelectorReader, policy: PreparationPolicy
+    ) -> None:
+        self._content = content
+        self._selectors = selectors
+        self._policy = policy
+
+    async def build(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+        names: Mapping[str, str],
+    ) -> PreparedTurn:
+        settings = view.settings
+        route = settings.route_for(plan.step_key)
+        if route is None:
+            raise DmwError(
+                ErrorCode.CAPABILITY_MISMATCH,
+                "The host has not chosen a route for this Thread yet.",
+                details={"missing": ["route"]},
+            )
+        body = (
+            await self._step_body(view, outline, path, plan)
+            if plan.turn_kind is TurnKind.STEP
+            else self._reply_body(view)
+        )
+        session = await plan.choose_session(body.isolated, route, tuple(body.tools.skill_servers))
+        fresh = session.mode is AgentSessionMode.FRESH
+        blocks: list[InputBlock] = []
+        if fresh:
+            blocks.extend(await self._fresh_session_blocks(view, path, plan, names))
+        if body.prompt_block is not None:
+            blocks.append(body.prompt_block)
+        if plan.covers:
+            blocks.append(
+                InputBlock(
+                    purpose=InputPurpose.PENDING_MESSAGES,
+                    text=pending_messages_block(plan.covers, names),
+                )
+            )
+        blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=turn_note(body.tools)))
+        self._check_size(blocks)
+        payload = TurnRequestedPayload(
+            kind="turn_requested",
+            turn_id=plan.turn_id,
+            turn_kind=plan.turn_kind,
+            step_key=plan.step_key,
+            step=str(body.step) if body.step is not None else None,
+            covers=tuple(message.number for message in plan.covers),
+            based_on_entry=view.last_number,
+            input=tuple(blocks),
+            input_digest=turn_input_digest(blocks),
+            versions_used=VersionsUsed(
+                workflow=view.workflow if plan.turn_kind is TurnKind.STEP else None,
+                step=str(body.step) if body.step is not None else None,
+                prompt=str(body.prompt) if body.prompt is not None else None,
+                content_version=view.bindings.content_version,
+                corpus_version=view.bindings.corpus_version,
+                subject=view.bindings.subject,
+                placeholders=body.placeholder_uses,
+                input_entries=body.input_entries,
+                agent_instructions=settings.agent_instructions if fresh else None,
+                history_preamble=settings.history_preamble if fresh else None,
+                compaction=body.compaction,
+                server_version=self._policy.server_version,
+            ),
+            route=route,
+            permission_profile=settings.permission_profile,
+            tools=body.tools,
+            session=session,
+            limits=body.limits,
+            expected_output=body.expected,
+            requested_by=plan.requested_by,
+        )
+        return PreparedTurn(payload=payload, required_capabilities=body.required)
+
+    # ------------------------------------------------------------ parts
+
+    async def _step_body(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+    ) -> _TurnBody:
+        step_reference = self._step_reference(outline, plan)
+        step = await self._agent_step(step_reference)
+        prompt_reference = VersionRef.parse(step.prompt)
+        template = (await self._content.process_items.open_prompt(prompt_reference)).template()
+        placeholders = await self._placeholders(view, outline, path, plan, step)
+        levels, compaction = compact(
+            step.context_compaction,
+            {name: len(texts) for name, texts in placeholders.texts.items()},
+            lambda chosen: render_template(template, placeholders.texts, chosen),
+            characters_per_token=self._policy.characters_per_token,
+        )
+        limits = step.limits
+        return _TurnBody(
+            prompt_block=InputBlock(
+                purpose=InputPurpose.STEP_PROMPT,
+                text=render_template(template, placeholders.texts, levels),
+            ),
+            step=step_reference,
+            prompt=prompt_reference,
+            placeholder_uses=tuple(
+                use.model_copy(update={"reduction_level": levels.get(name, 0)})
+                for name, use in placeholders.uses.items()
+            ),
+            input_entries=placeholders.input_entries,
+            compaction=compaction,
+            tools=TurnTools(
+                dmw=list(step.tools.dmw),
+                skill_servers=list(step.tools.skill_servers),
+                agent_skills=list(step.tools.agent_skills),
+            ),
+            expected=expected_output(step, placeholders.label_lists, view),
+            limits=TurnLimits(
+                timeout_seconds=(
+                    limits.timeout_seconds
+                    if limits is not None
+                    else self._policy.default_timeout_seconds
+                ),
+                maximum_tool_rounds=(
+                    limits.maximum_tool_rounds
+                    if limits is not None
+                    else self._policy.default_maximum_tool_rounds
+                ),
+            ),
+            required=step.required_capabilities,
+            isolated=step.session.mode is SessionMode.ISOLATED,
+        )
+
+    def _reply_body(self, view: PathView) -> _TurnBody:
+        tools = view.settings.reply_tools
+        return _TurnBody(
+            prompt_block=None,
+            step=None,
+            prompt=None,
+            placeholder_uses=(),
+            input_entries=(),
+            compaction=None,
+            tools=tools,
+            expected=ExpectedOutput(
+                kind=OutputKind.TEXT,
+                required=False,
+                label_list=None,
+                document=None,
+                allowed_item_kinds=view.settings.reply_item_kinds,
+            ),
+            limits=TurnLimits(
+                timeout_seconds=self._policy.default_timeout_seconds,
+                maximum_tool_rounds=self._policy.default_maximum_tool_rounds,
+            ),
+            required=REPLY_CAPABILITIES.model_copy(update={"tools": bool(tools.dmw)}),
+            isolated=False,
+        )
+
+    async def _fresh_session_blocks(
+        self,
+        view: PathView,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+        names: Mapping[str, str],
+    ) -> list[InputBlock]:
+        blocks: list[InputBlock] = []
+        if view.settings.agent_instructions is not None:
+            prompt = await self._content.process_items.open_prompt(
+                VersionRef.parse(view.settings.agent_instructions)
+            )
+            blocks.append(InputBlock(purpose=InputPurpose.AGENT_INSTRUCTIONS, text=prompt.text))
+        preamble = history_preamble(
+            view.settings.history_preamble,
+            path,
+            excluded=frozenset(message.number for message in plan.covers),
+            names=names,
+        )
+        blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
+        return blocks
+
+    def _step_reference(self, outline: WorkflowOutline | None, plan: TurnPlan) -> VersionRef:
+        if plan.step is not None:
+            return plan.step
+        outline_step = (
+            outline.step(plan.step_key)
+            if outline is not None and plan.step_key is not None
+            else None
+        )
+        if outline_step is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The Thread's Workflow has no step with this key.",
+                details={"resource_kind": "step", "step_key": plan.step_key},
+            )
+        return outline_step.step
+
+    async def _agent_step(self, reference: VersionRef) -> AgentStepDefinition:
+        definition = (await self._content.process_items.open_step(reference)).definition
+        if not isinstance(definition, AgentStepDefinition):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A human step is answered by participants, not run as an agent turn.",
+                details={"field": "step", "step": str(reference)},
+            )
+        return definition
+
+    async def _placeholders(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+        step: AgentStepDefinition,
+    ) -> _Placeholders:
+        subject: Subject | None = await self._selectors.subject(view.bindings)
+        texts: dict[str, tuple[str, ...]] = {}
+        uses: dict[str, PlaceholderUse] = {}
+        label_lists: dict[str, VersionRef] = {}
+        input_entries: list[int] = []
+        for name, source in step.placeholders.items():
+            if isinstance(source, SelectorSource):
+                rendered = await self._selectors.render(source.selector, view.bindings, subject)
+                texts[name] = rendered.levels
+                if rendered.resolved is not None:
+                    label_lists[name] = rendered.resolved
+                uses[name] = PlaceholderUse(
+                    placeholder=name,
+                    source="selector",
+                    selector_kind=source.selector.kind,
+                    selector_version=source.selector.version,
+                    references_read=rendered.references_read,
+                    input_entry=None,
+                    reduction_level=0,
+                )
+            elif isinstance(source, InputSource):
+                text, entry = input_text(
+                    InputContext(view=view, outline=outline, path=path, plan=plan),
+                    slot=source.input,
+                    required=step.inputs[source.input].required,
+                )
+                texts[name] = (text,)
+                if entry is not None:
+                    input_entries.append(entry)
+                uses[name] = PlaceholderUse(
+                    placeholder=name,
+                    source="input",
+                    selector_kind=None,
+                    selector_version=None,
+                    references_read=(),
+                    input_entry=entry,
+                    reduction_level=0,
+                )
+        return _Placeholders(texts, uses, label_lists, tuple(sorted(set(input_entries))))
+
+    def _check_size(self, blocks: Sequence[InputBlock]) -> None:
+        size = sum(len(block.text.encode()) for block in blocks)
+        if size > self._policy.maximum_turn_input_bytes:
+            raise DmwError(
+                ErrorCode.CONTEXT_LIMIT_EXCEEDED,
+                "The turn's input is larger than the server sends in one turn.",
+                details={
+                    "input_bytes": size,
+                    "setting": "threads.maximum_turn_input_bytes",
+                },
+            )

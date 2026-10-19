@@ -1,0 +1,75 @@
+"""The in-process event bus: modules tell each other what happened without importing each
+other (architecture §4.1, the kernel's "events").
+
+A publisher awaits every handler in subscription order. A failing handler is logged and
+does not stop the others or the publisher: the publisher's own write has already
+happened, and each subscriber is responsible for its own reaction (for example, module C
+re-reads the log at startup). Events are facts in the past tense, immutable dataclasses.
+
+The MVP runs one server process, so the bus is in memory. Several processes later need a
+shared transport (MongoDB change streams) behind the same interface (threads.md T-15).
+
+Events that cross modules live here, so that publisher and subscriber share the type
+without importing each other. Events a module publishes only to itself live in it.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.kernel.structured_logging import log_fields
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from dmw.kernel.ids import ConnectorId, UserId
+
+_logger: Final = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class DomainEvent:
+    """Base of every event."""
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorRevoked(DomainEvent):
+    """Module A revoked a connector device. Module C closes its connection, saves its
+    Threads and revokes the scoped tokens it was issued for (mcp-endpoint.md, Tokens)."""
+
+    connector_id: ConnectorId
+    user_id: UserId
+
+
+type _Dispatch = Callable[[DomainEvent], Awaitable[None]]
+
+
+@final
+class EventBus:
+    """Publish and subscribe, in memory. Subscribe at composition, before publishing."""
+
+    __slots__ = ("_handlers",)
+
+    def __init__(self) -> None:
+        self._handlers: dict[type[DomainEvent], list[_Dispatch]] = {}
+
+    def subscribe[EventT: DomainEvent](
+        self, event_type: type[EventT], handler: Callable[[EventT], Awaitable[None]]
+    ) -> None:
+        async def dispatch(event: DomainEvent) -> None:
+            if isinstance(event, event_type):
+                await handler(event)
+
+        self._handlers.setdefault(event_type, []).append(dispatch)
+
+    async def publish(self, event: DomainEvent) -> None:
+        for dispatch in tuple(self._handlers.get(type(event), ())):
+            try:
+                await dispatch(event)
+            except Exception:
+                _logger.exception(
+                    "An event handler failed",
+                    extra=log_fields(event_type=type(event).__name__),
+                )

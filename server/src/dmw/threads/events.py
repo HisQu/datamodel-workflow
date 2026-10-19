@@ -1,0 +1,39 @@
+"""Events module C publishes on the kernel's bus, for its own live hub (threads.md T-15).
+
+Entries are facts in MongoDB; these events only tell listeners in this process to look.
+`TurnProgressed` is the exception: progress is ephemeral and lives only in the event.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.kernel.events import DomainEvent
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+    from dmw.threads.connector_hub.protocol.turns import ProgressEvent
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadEntryAppended(DomainEvent):
+    thread_id: ThreadId
+    project_id: ProjectId
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadStateChanged(DomainEvent):
+    """Presence or delivery changed in a way the log does not show: the host's connector
+    went on- or offline, or the open turn's delivery state moved."""
+
+    thread_id: ThreadId
+
+
+@dataclass(frozen=True, slots=True)
+class TurnProgressed(DomainEvent):
+    thread_id: ThreadId
+    turn_id: TurnId
+    progress_sequence: int
+    events: tuple[ProgressEvent, ...]

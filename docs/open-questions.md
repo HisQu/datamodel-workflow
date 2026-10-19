@@ -886,6 +886,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** [connector-protocol.md](components/connector-protocol.md#pairing-http) says `GET /connectors` returns "the user's connectors with presence and last report". The route returns ID, state, device, paired and revoked times only (`ConnectorBody`). The web app's Connectors page (`/profile/connectors`) says "coming in milestone M3" in place of online state, agents and models (`frontend/src/milestones/plannedFeatures.ts`, `connectorStatus`).
 - **Options:** (a) add to `ConnectorBody` a `presence` (`online`, `last_seen_at`) and a summary of the last capability report (agents with name, version and status; models with `observed_at`); (b) a separate `GET /connectors/{id}/status`; (c) only in Thread views, where a connector is picked.
 - **Proposal:** (a), once the hub tracks connections; the web app then drops the "coming in M3" line.
+- **Input (M3 server part 2):** built as (a) with the whole report: each item of `GET /connectors` has `status {online, report_received_at, report}` ([connector-protocol.md](components/connector-protocol.md#as-built-in-m3-server)). `last_seen_at` is not tracked yet.
 - **Status:** open
 
 ### Q-58 · Administrators finding other users' connectors

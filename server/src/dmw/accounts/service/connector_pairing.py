@@ -9,7 +9,8 @@
 An authorization is decided at most once (a conditional write on pending and unexpired).
 Approving first stores the decision with the new connector's ID (the commit point), then
 creates the device; a poll after approval creates it if the server stopped in between.
-A revoked device keeps its record, so a late poll never brings it back.
+A revoked device keeps its record, so a late poll never brings it back. Revoking publishes
+`ConnectorRevoked`, on which module C closes the connection and revokes its tokens.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from dmw.accounts.domain.identifiers import DeviceAuthorizationId
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.service.failures import ResourceKindName, lost_transition_error, not_found
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.persistence.documents import InsertOutcome
 
@@ -44,6 +46,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock, SignatureVerifier
+    from dmw.kernel.events import EventBus
 
 _USER_CODE_ATTEMPTS: Final = 5
 
@@ -90,7 +93,7 @@ class DevicePollResult:
 
 @final
 class ConnectorPairingService:
-    __slots__ = ("_clock", "_policy", "_signatures", "_storage")
+    __slots__ = ("_clock", "_events", "_policy", "_signatures", "_storage")
 
     def __init__(
         self,
@@ -99,11 +102,13 @@ class ConnectorPairingService:
         signatures: SignatureVerifier,
         clock: Clock,
         policy: ConnectorPolicy,
+        events: EventBus,
     ) -> None:
         self._storage = storage
         self._signatures = signatures
         self._clock = clock
         self._policy = policy
+        self._events = events
 
     async def start(self, device: DeviceDescription) -> StartedDeviceAuthorization:
         self._policy.require_server_origin()
@@ -226,6 +231,9 @@ class ConnectorPairingService:
         revoked = await self._storage.connector_devices.find_by_id(connector_id)
         if revoked is None:
             raise not_found(ResourceKindName.CONNECTOR, "The connector disappeared.")
+        await self._events.publish(
+            ConnectorRevoked(connector_id=connector_id, user_id=connector.user_id)
+        )
         return revoked
 
     async def _decide(

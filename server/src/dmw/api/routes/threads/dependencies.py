@@ -1,0 +1,91 @@
+"""FastAPI dependencies of the Thread routes, and their permission checks (Q-42 option
+(a), the proposal in threads.md, Provided interface).
+
+Module C checks only its own rules (the host, live and saved); the project actions are
+module A's, asked here first. No `from __future__ import annotations`: FastAPI reads these
+annotations at runtime.
+"""
+
+from dataclasses import dataclass
+from typing import Annotated, Final
+
+from fastapi import Depends, Request
+
+from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.resources import application_resources
+from dmw.api.routes.accounts.dependencies import (
+    AUTHENTICATED_ROUTE_RESPONSES,
+    Accounts,
+    CurrentPrincipal,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.threads import ThreadRecord, ThreadsModule
+
+THREAD_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **AUTHENTICATED_ROUTE_RESPONSES,
+    404: problem_response_documentation("`resource_not_found`: Thread, entry, turn or offer."),
+}
+THREAD_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **THREAD_RESPONSES,
+    409: problem_response_documentation(
+        "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, "
+        "`thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or "
+        "`illegal_state_transition`."
+    ),
+    413: problem_response_documentation("`content_limit_exceeded`."),
+    422: problem_response_documentation(
+        "`request_validation_failed`, `invalid_value`, `secret_detected`, "
+        "`capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+    ),
+}
+
+
+async def threads_module(request: Request) -> ThreadsModule:
+    threads = application_resources(request).threads
+    await threads.ensure_storage_ready()
+    return threads
+
+
+Threads = Annotated[ThreadsModule, Depends(threads_module)]
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadCaller:
+    """Who calls, and the modules they call."""
+
+    principal: Principal
+    accounts: AccountsModule
+    threads: ThreadsModule
+
+    async def require(self, action: Action, project_id: ProjectId) -> None:
+        await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def thread(self, thread_id: ThreadId, action: Action) -> ThreadRecord:
+        """The Thread, if the caller may take `action` in its project. A Thread the
+        caller may not read is reported as not found."""
+        record = await self.threads.reads.record(thread_id)
+        resource = ProjectResource(record.project_id)
+        if not await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No Thread has this ID.",
+                details={"resource_kind": "thread", "thread_id": str(thread_id)},
+            )
+        await self.accounts.access.require(self.principal, action, resource)
+        return record
+
+    async def administers(self, project_id: ProjectId) -> bool:
+        return await self.accounts.access.can(
+            self.principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+        )
+
+
+async def thread_caller(
+    principal: CurrentPrincipal, accounts: Accounts, threads: Threads
+) -> ThreadCaller:
+    return ThreadCaller(principal=principal, accounts=accounts, threads=threads)
+
+
+Caller = Annotated[ThreadCaller, Depends(thread_caller)]

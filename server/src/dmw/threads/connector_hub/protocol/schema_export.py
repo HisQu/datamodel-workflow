@@ -27,25 +27,25 @@ JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
 _SCHEMA_ID_PREFIX: Final = "urn:dmw:schema:connector-protocol:1:"
 
 
-def _without_openapi_discriminators(schema: object) -> object:
+def without_openapi_discriminators(schema: object) -> object:
     """Drop Pydantic's OpenAPI `discriminator` objects: they are no JSON Schema 2020-12
     keyword, and validators such as Ajv reject them in strict mode. Each union member
     still names its `type` (or `kind`) with `const`, so `oneOf` selects exactly one."""
     if isinstance(schema, dict):
         return {
-            key: _without_openapi_discriminators(value)
+            key: without_openapi_discriminators(value)
             for key, value in schema.items()
             if not (key == "discriminator" and isinstance(value, dict) and "propertyName" in value)
         }
     if isinstance(schema, list):
-        return [_without_openapi_discriminators(value) for value in schema]
+        return [without_openapi_discriminators(value) for value in schema]
     return schema
 
 
 def _message_schema(
     adapter: TypeAdapter[object], *, name: str, title: str, description: str
 ) -> dict[str, object]:
-    schema = _without_openapi_discriminators(adapter.json_schema(mode="validation", by_alias=True))
+    schema = without_openapi_discriminators(adapter.json_schema(mode="validation", by_alias=True))
     if not isinstance(schema, dict):
         message = "a JSON Schema is an object"
         raise TypeError(message)
