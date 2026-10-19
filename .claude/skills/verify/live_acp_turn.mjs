@@ -7,7 +7,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 
-const [connectorDirectory, agentId] = process.argv.slice(2);
+const [connectorArgument, agentId] = process.argv.slice(2);
+// `createRequire` takes an absolute path only; the recipe passes `connector`.
+const connectorDirectory = path.resolve(connectorArgument);
 const dist = (relative) => pathToFileURL(path.join(connectorDirectory, "dist", relative)).href;
 const require = createRequire(path.join(connectorDirectory, "package.json"));
 const { McpServer } = await import(pathToFileURL(require.resolve("@modelcontextprotocol/sdk/server/mcp.js")).href);
