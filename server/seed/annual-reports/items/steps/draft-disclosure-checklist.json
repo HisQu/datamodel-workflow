@@ -78,7 +78,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15428-d25a-7908-aa33-597650be8cd8@12ee59b8c966deabc2221950edcef94a276463b9",
+  "prompt": "01a15428-d25a-7908-aa33-597650be8cd8@6a722a72c05b92ad97893c19bc4466d880789155",
   "requirements": [
     {
       "capability": "text",
@@ -103,6 +103,7 @@
   "skills": [],
   "tools": {
     "dmw": [
+      "list_process_items",
       "propose_change_set",
       "read_process_item",
       "read_term_cards",

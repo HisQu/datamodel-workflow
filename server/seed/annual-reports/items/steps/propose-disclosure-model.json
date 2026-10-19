@@ -73,7 +73,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15428-d25d-7514-a2ed-789c7e5ca68b@d88b32f24c5af1036710be367c7e3d6b1898adbf",
+  "prompt": "01a15428-d25d-7514-a2ed-789c7e5ca68b@0febf27fce702bb43bb8bf83c0a09123559b9f76",
   "requirements": [
     {
       "capability": "text",
@@ -108,6 +108,7 @@
   "tools": {
     "dmw": [
       "find_term_usage",
+      "list_process_items",
       "propose_change_set",
       "read_competency_questions",
       "read_ontology_slice",
