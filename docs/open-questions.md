@@ -20,7 +20,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
   suit in-process bindings (PyO3/maturin). Stateful engines such as a triplestore
   suit a separate service behind a capability contract. v1 already did this for the
   store with `dmw-store-check/1`, implemented by NRESE/OWL-RS.
-- **Status:** open
+- **Status:** decided by ADR-0004 (Python server, Rust through PyO3 where measured hot).
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-2 · Frontend framework and how agnostic to be
 
@@ -34,7 +35,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
   client from the backend schema. The node-graph library constrains the choice: xyflow
   ships React Flow and Svelte Flow. Design tokens (themes) as CSS custom properties work
   with any framework.
-- **Status:** open
+- **Status:** decided by Q-28 (the existing React frontend, restructured).
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-3 · Persistence
 
@@ -46,7 +48,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** v1 needed compare-and-set revisions, append-only histories, operation
   replay and a replica-set check to get transactions out of MongoDB. Those needs suggest
   evaluating a transactional relational store.
-- **Status:** open
+- **Status:** decided by ADR-0003 and ADR-0004 (Git for versioned content, MongoDB for app records).
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-4 · Triplestore and reasoning boundary
 
@@ -152,6 +155,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   Kubernetes/Helm later; desktop/local mode for developers. One installation per
   organisation (v1 non-goal: several customers on one installation).
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-6 · Model provider layer
 
@@ -198,7 +202,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
   engine (e.g. Temporal); a task queue (e.g. Celery or Dramatiq) with own checkpoints.
 - **Input:** requirements drive this: human pauses that last days, no repeated paid
   calls after a crash, and resume from the last completed step.
-- **Status:** open
+- **Status:** decided by ADR-0004 and ADR-0007 (a small runner over the Thread log; connectors do the work).
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-8 · Source of truth for the datamodel
 
@@ -281,6 +286,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Open:** must v2 import v1 data (corpus in `RG_raw`, annotations, threads, results)? Or
   is v2 a fresh start with only the corpus re-imported?
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-11 · Repository layout for a polyglot codebase
 
@@ -288,7 +294,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** one monorepo with per-language workspaces (uv workspace, Cargo workspace,
   npm/pnpm workspace) and a shared `contracts/` folder for schemas; or separate repos
   per component.
-- **Status:** open
+- **Status:** decided by ADR-0006 (one v2 repository with server, connector, frontend).
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-12 · Where mass-extraction LLM calls run
 
@@ -375,7 +382,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Since then:** Johannes wants an MVP soon. Proposed scope in
   [requirements §11](requirements.md#11-mvp-target), build order in
   [architecture §9](architecture.md#9-mvp-build-order).
-- **Status:** proposal awaiting confirmation with the architecture.
+- **Status:** decided: the MVP scope in requirements §11, built as milestones M0 to M6.
 
 ### Q-17 · Safe storage of per-user API keys
 
@@ -433,6 +440,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   conditions in the single call; the orchestrator shows its plan and the expected
   cost before it starts.
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-19 · When the agent answers in a shared Thread
 
@@ -633,6 +641,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
     on the server.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
 - **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-28 · How much of the existing frontend may change in the MVP
 
@@ -698,7 +707,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** v1 delivered documents already split into sections. The v2 import splits documents with declarative rules (content spec, P-2). Should pre-split input also be accepted?
 - **Options:** (a) only rule-based splitting; (b) also accept input that already carries its segments.
 - **Proposal:** (b), because some corpora arrive segmented and re-splitting them risks errors.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: accept documents that arrive already split. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-31](carry-over/v1-decisions-for-open-questions.md#q-31)
 
 ### Q-32 · Safe split patterns
 
@@ -712,7 +722,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Should a segmentation configuration be able to require counts, such as "exactly one head per entry", and flag documents that break them (content spec, P-4)?
 - **Options:** (a) no counts; (b) optional min/max counts per segment type, reported as import findings.
 - **Proposal:** (b): it catches source errors early without blocking the import.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: optional count rules per segment type, reported at import. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-33](carry-over/v1-decisions-for-open-questions.md#q-33)
 
 ### Q-34 · IRI form of references
 
@@ -720,13 +731,15 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** Decided together with Q-27.
 - **Proposal (M6):** HTTP IRIs under one configured base, one path form per kind, resolved by the server: [ADR-0012](adr/0012-iris-under-one-configured-base.md), [knowledge-data.md K-4](components/knowledge-data.md#k-4--identifiers-proposal-for-q-34). A w3id.org redirect can sit in front later.
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-35 · Where the web app is served, and the API's path
 
 - **Context:** The server serves its routes at the root (`/health`, `/accounts`, `/projects`, `/content`). The web app calls the API under `/api`, which the Vite dev server forwards with the prefix stripped (`frontend/vite.config.ts`). v1's `nginx.conf` was not carried over, and `compose.yaml` has no web app yet. Architecture §6 allows "static files served by the server or a small web server". Without a prefix, app routes such as `/projects` or `/sources` and API routes share one namespace.
 - **Options:** (a) the server mounts its API under `/api` and serves the built app from `frontend/dist`: one process, one origin, no CORS; (b) a small web server serves `dist` and forwards `/api` to the server with the prefix stripped; (c) API and app both at the root, kept apart by path names.
 - **Proposal:** (a), the fewest moving parts (NFR-15). The frontend needs no change for (a) or (b); only its dev proxy would stop stripping the prefix under (a).
-- **Status:** Johannes 2026-10-20: follow v1's setup unless it doesn't fit v2. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** decided 2026-10-20 by v1 evidence: one public origin; the server mounts routes under /api (public IRIs at /id/); a web container serves the app and forwards /api (with WebSockets) and /id. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-35](carry-over/v1-decisions-for-open-questions.md#q-35)
 
 ### Q-36 · Self-registration, password reset and email verification screens
 
@@ -734,13 +747,15 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) replace "create an account" with "accept an invitation" (the token link), and drop reset and verification; (b) as (a), and add password reset and email verification to accounts when mail sending exists; (c) keep self-registration.
 - **Proposal:** (b). Until it is decided, the screens stay, wired to typed seams that show "coming in milestone M1".
 - **Status:** decided 2026-10-20: reuse v1's sign-up, with email through Resend as in v1. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-36](carry-over/v1-decisions-for-open-questions.md#q-36)
 
 ### Q-37 · The project in the address
 
 - **Context:** The UX review proposes routes such as `/p/:project/sources/:docId@:version` (UX-1). Projects arrive in M1 (the server already has `/projects` routes). The web app's routes are not project-scoped yet; all of them are built in one module (`frontend/src/app/appPaths.ts`), so adding a project segment is one change.
 - **Options:** (a) every working route names the project, `/p/<project id>/…`; (b) the project is chosen in the shell and kept out of addresses.
 - **Proposal:** (a): a link must name everything needed to open the same item again (NFR-16), and users can work in two projects in two tabs.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: the project is part of the address. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-37](carry-over/v1-decisions-for-open-questions.md#q-37)
 
 ### Q-38 · v1 run and review dialogs not carried over
 
@@ -748,7 +763,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) re-carry the merge-review components from `legacy/` when M5 starts, through a new carry-over row; (b) restore them in `v2/frontend` now, unwired.
 - **Proposal:** (a): they need rework for all item kinds anyway, and unwired code would drift from the views it should fit.
 - **Input (M5):** the change-set review was written new for every item kind ([reviews.md](components/reviews.md), `frontend/src/features/reviews/`); the v1 cards were design evidence only (cards per item, an open-items counter, "next open item", blocking findings), so no carry-over row was needed. The other dialogs stay removed.
-- **Status:** open
+- **Status:** decided 2026-10-20: closed; nothing to re-carry, their work lives in Threads and reviews.
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-38](carry-over/v1-decisions-for-open-questions.md#q-38)
 
 ### Q-39 · Checks in a bounded worker process
 
@@ -756,7 +772,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep the in-process engine and its limits; (b) run each check run in a separate worker process with a hard time limit and a memory cap (a Job Object on Windows, `RLIMIT_AS` on Linux), killed when it exceeds them; (c) wait for NRESE, which runs as its own service with its own limits.
 - **Input:** (b) costs about a second per run for starting Python with rdflib and pySHACL, unless a worker is kept warm. It fits behind the same `CheckEngine` contract, so nothing else changes.
 - **Proposal:** (a) for the MVP, (b) before untrusted users can write queries or a server is shared widely; (c) replaces both when NRESE is ready.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: checks move to a separate, killable worker pool with a memory cap (after the MVP). ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-39](carry-over/v1-decisions-for-open-questions.md#q-39)
 
 ### Q-40 · Merging a change set whose checks fail
 
@@ -772,7 +789,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep item-level conflicts: the second change set is updated by hand; (b) merge by triples when the two sides touch disjoint terms (D-12's touched terms), otherwise conflict; (c) always merge by triples and rely on the checks.
 - **Proposal:** (b), in M5 together with the conflict check, which already computes touched terms.
 - **Input (M5):** not built: merges stay item-level (option (a)) until this is decided. The conflict check's term changes (`dmw.content.conflicts.term_changes`) are what (b) would compare.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: merge automatically when the changed terms don't overlap; otherwise decide per term. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-41](carry-over/v1-decisions-for-open-questions.md#q-41)
 
 ### Q-42 · Who may write in and host a shared Thread, and whose rights the agent uses
 
@@ -805,6 +823,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) never selectable for a step that needs the unknown capability; (b) selectable by the host with an explicit override, recorded in the turn; (c) selectable without notice.
 - **Proposal:** (b): hosts often know their model, and the override stays visible in the Thread and in provenance. Until decided, the build does (a).
 - **Status:** superseded 2026-10-20: model capabilities are not hardcoded; they are discovered from providers and grow with them, building on GTA. Redesign pending. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-45](carry-over/v1-decisions-for-open-questions.md#q-45)
 
 ### Q-46 · Default isolation of agents on the PC
 
@@ -826,7 +845,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) fail closed, as now; (b) an age-encrypted file under a passphrase asked at start; (c) environment variables.
 - **Input:** (c) leaks keys into process listings and child processes, including agents.
 - **Proposal:** (a) for the MVP; (b) when someone needs a headless connector.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: fail closed when there is no OS keychain. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-48](carry-over/v1-decisions-for-open-questions.md#q-48)
 
 ### Q-49 · One subject per Thread
 
@@ -834,20 +854,23 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) one subject; several documents through batches or through tools; (b) a list of subjects, with selectors over all of them.
 - **Proposal:** (a). A list can be added later without breaking anything; `subject_text` would gain an index.
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-50 · Cost limits before the orchestrator
 
 - **Context:** v1 reserved usage before and settled it after every call (V1-K13). The MVP records usage per turn ([threads spec T-12](components/threads.md#t-12--usage-fr-conn-7)) but sets no budget; Q-18 puts budgets on the orchestrator.
 - **Options:** (a) none until the orchestrator; (b) per-Thread limits on turns, tokens or cost, set by the host and checked before each request; (c) per-project limits set by administrators.
 - **Proposal:** (a) for M3 and M4, with a `limits` field already in every turn; (b) together with Q-18.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: unknown usage is never 0; limits are in tokens and calls. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-50](carry-over/v1-decisions-for-open-questions.md#q-50)
 
 ### Q-51 · Problem statuses and titles in the exported protocol schema
 
 - **Context:** the exported connector-protocol schema carries the problem `code` as an enum, but not each code's HTTP `status` and `title` from `kernel/errors.py`. The connector must send both in every problem, so it keeps a copy of the table for the codes it raises (`connector/src/protocol/problems.ts`). A copy can drift from the registry.
 - **Options:** (a) keep the copy, checked by a contract test against the examples; (b) export a `code → {status, title}` table next to the schema (`schema/connector-protocol/problem-codes.json`) and generate the connector's table from it; (c) let the connector send only the code and the server fill in status and title.
 - **Proposal:** (b): one registry, generated like the types (NFR-14).
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: one exported table of problem codes. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-51](carry-over/v1-decisions-for-open-questions.md#q-51)
 
 ### Q-52 · Pairing routes in the OpenAPI document
 
@@ -855,6 +878,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) generate the pairing types from `schema/openapi.json` once the routes are there; (b) keep the hand-written shapes.
 - **Proposal:** (a), when module A's routes land; also confirm `public_key` is the raw 32-byte key as base64url without padding, as the connector sends it.
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-53 · Interrupted turns that never reached a provider
 
@@ -862,7 +886,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) always `possible`, as written; (b) `none` for turns still `accepted`, `possible` (or `confirmed`) for later states.
 - **Input:** (b) lets the runner release the covered messages again (threads.md T-6), which is safe because nothing was paid; it never repeats a turn that may have reached a provider.
 - **Proposal:** (b). The connector does (b) now; switching to (a) is one line in `interruptedTurnResult`.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: a turn that never left the PC may be released. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-53](carry-over/v1-decisions-for-open-questions.md#q-53)
 
 ### Q-54 · Codex asks for MCP tool approval through elicitation
 
@@ -870,20 +895,23 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) offer elicitation and answer approval requests for `dmw` and allowed skill servers by the profile, as permission requests are; (b) configure the dedicated Codex profile to trust the `dmw` MCP server; (c) leave Codex without DMW tools.
 - **Proposal:** check with a recorded real session first (architecture §10); then (b) if the profile setting exists, else (a).
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-55 · A turn result larger than the frame limit
 
 - **Context:** a `turn.finished` must fit one frame (`maximum_frame_bytes`, 4 MiB by default). A very long answer or many tool calls could exceed it; the connector then cannot deliver the result, which stays in its journal and is never acknowledged.
 - **Options:** (a) truncate `agent_messages` from the start, keeping the last (the answer), and record the truncation in the result; (b) fail the turn with `content_limit_exceeded` and send no messages; (c) split results over several frames (a protocol change).
 - **Proposal:** (a), with a new optional field `truncated_messages: int` (additive within `dmw-connector/1`).
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: cut over-long results and mark the cut. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-55](carry-over/v1-decisions-for-open-questions.md#q-55)
 
 ### Q-56 · A problem code for a missing API key
 
 - **Context:** a turn on an API-key route whose key is not in the keychain fails before any provider is contacted. No registry code fits; the connector uses `agent_unavailable` with a detail.
 - **Options:** (a) keep `agent_unavailable` for both routes; (b) add `api_key_missing` (503), raised by the connector at admission, not retriable.
 - **Proposal:** (b): the web app can then tell the host to run `dmw-connector keys set <name>`.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: a separate problem code for a missing API key. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-56](carry-over/v1-decisions-for-open-questions.md#q-56)
 
 ### Q-57 · Presence and capabilities in the list of connectors
 
@@ -899,7 +927,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** an administrator may revoke any connector (`DELETE /connectors/{id}`), but `GET /connectors` lists only the caller's own (`connector_pairing.list_connectors`). An administrator cannot find the ID of someone else's connector, for example of a lost laptop, in the web app.
 - **Options:** (a) `GET /connectors?scope=all` for administrators, with each owner's display name; (b) a user's connectors on an account administration page, when there is one; (c) leave revoking others' connectors to the server's tools.
 - **Proposal:** (a), shown on the Connectors page as a second list for administrators.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: administrators may list other users' connectors. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-58](carry-over/v1-decisions-for-open-questions.md#q-58)
 
 ### Q-59 · The key fingerprint during pairing
 
@@ -907,6 +936,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the connector prints the fingerprint next to the code, in the server's form (first 16 bytes of the key's SHA-256, hexadecimal in groups); (b) the page hides the fingerprint during pairing and shows it only in the list.
 - **Proposal:** (a): it costs one line in the connector and lets a careful user match the PC exactly.
 - **Status:** open
+- **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-60 · How the recipient of a host offer learns of it
 
@@ -915,7 +945,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** T-9 calls the hand-off "recorded in the Thread" (FR-THREAD-6); the acceptance is recorded (`host_changed`), the offer is not. Fork offers already work as (b) and need no link.
 - **Proposal:** (b), with (a) for the host's withdraw button after a reload.
 - **As built:** (a): `GET /host-offers` (the caller's open offers, only in projects they can read) and `GET /threads/{t}/host-offers` (the host's own, for withdrawing). The web app shows them in an inbox in the Threads sidebar with a badge on the Threads tab; the link stays as a fallback. (b) is not built: T-2 has no host-offer entry kind, and adding one is a spec change.
-- **Status:** open (for (b))
+- **Status:** decided 2026-10-20: keep the inbox as built.
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-60](carry-over/v1-decisions-for-open-questions.md#q-60)
 
 ### Q-61 · Status of each Thread in the Thread list
 
@@ -955,7 +986,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) expose the public origin to the web app and show it in the command; (b) settle it with Q-35 (one origin for app and API); (c) keep it.
 - **Proposal:** (b) for deployments, (a) until then.
 - **As built:** (a): `GET /connectors/server-address` returns the configured `public_origin` (or `null`), and the web app shows `dmw-connector pair <origin>` with it. Q-35 is untouched.
-- **Status:** open (for (b), with Q-35)
+- **Status:** decided 2026-10-20 with Q-35: one origin, so the pairing link always lands on the web app.
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-65](carry-over/v1-decisions-for-open-questions.md#q-65)
 
 ### Q-66 · Where "read up to" is kept
 
@@ -963,6 +995,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the server keeps, per user and Thread, the last entry read (one small record, written when a page shows entries); (b) the browser only.
 - **Proposal:** (b) for the MVP; (a) when users work across devices.
 - **Status:** open
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-66](carry-over/v1-decisions-for-open-questions.md#q-66)
 
 ### Q-67 · Approvals when curator assignments change
 
@@ -977,7 +1010,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the conflict check's levels are server configuration, `[content.conflict_rules]`, and every run records the rules it used ([reviews.md R-5](components/reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)). §6.10 says "teams can tune them"; one installation may host several teams.
 - **Options:** (a) installation-wide settings (as built); (b) a versioned `conflict_rules` item in each project's content, reviewed like any change; (c) both, the item overriding the settings.
 - **Proposal:** (a) until a second team needs other rules, then (c).
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: installation-wide rules now; projects may only narrow them later. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-68](carry-over/v1-decisions-for-open-questions.md#q-68)
 
 ### Q-69 · Few-shot examples in prompts
 
@@ -985,14 +1019,16 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a selector `few_shot_examples@1` (by tags or pinned items, rendering input and output, with a reduction ladder for compaction); (b) examples only through a tool the agent calls; (c) both.
 - **Input:** v1 retrieved examples by similarity (Embedding repositories); a deterministic selector keeps turns reproducible (NFR-4), similarity search could become a later selector version.
 - **Proposal:** (a), with the format confirmed by Johannes first.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: a fixed selector in v1's example format, plus a similarity-search tool whose results are recorded. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-69](carry-over/v1-decisions-for-open-questions.md#q-69)
 
 ### Q-70 · Who may resolve an issue
 
 - **Context:** anyone who may comment can open, resolve and reopen issues ([reviews.md R-7](components/reviews.md#r-7--comments-and-issues-on-any-item-fr-version-6)). GitHub lets authors and maintainers close; review tools often let only the author or a curator resolve.
 - **Options:** (a) anyone with `comment` (as built); (b) the issue's author and the curators of its subject; (c) a new action `resolve_issue`.
 - **Proposal:** (a) for the MVP: every change is recorded with actor and reason, and reopening is one click.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: anyone who may comment can resolve an issue. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-70](carry-over/v1-decisions-for-open-questions.md#q-70)
 
 ### Q-71 · Which property a new definition uses
 
@@ -1000,6 +1036,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) always `skos:definition` (as built); (b) the property most terms of the version already use; (c) a project setting.
 - **Proposal:** (a) for the MVP; (c) if a project follows OBO conventions (IAO_0000115).
 - **Status:** open
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-71](carry-over/v1-decisions-for-open-questions.md#q-71)
 
 ### Q-72 · Types of individuals in the term card
 
@@ -1007,21 +1044,24 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) add `types` (named classes from `rdf:type`) to the card, so individuals hang below their classes and the card says "Gerold Erdacht is a Monk"; (b) leave cards as they are.
 - **Input:** agents reading term cards (MCP `search_ontology_terms`) would see types too; the card grows by one list.
 - **Proposal:** (a).
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: show individuals' types. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-72](carry-over/v1-decisions-for-open-questions.md#q-72)
 
 ### Q-73 · Proposing changes while looking at an older version
 
 - **Context:** the browser offers its simple edits (add or rename a label, edit a definition, add a subclass) only on the latest model version. A new change set branches from `main`, and each patch names the module version it was made on (D-17), so a patch made on an older version would fail with `content_version_conflict` whenever the module changed since.
 - **Options:** (a) latest version only (as built; older versions say "switch to the latest version"); (b) allow it and let the server refuse a stale patch; (c) rebase the patch onto the latest version when its triples still apply.
 - **Proposal:** (a).
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: edits only on the latest version. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-73](carry-over/v1-decisions-for-open-questions.md#q-73)
 
 ### Q-74 · Large ontologies in the browser
 
 - **Context:** `GET /projects/{project}/content/ontology/terms` returns every term card of a model version in one response, and the browser builds its trees from it. That suits project ontologies of hundreds to a few thousand terms. A large standard module added as an item (FR-MODEL-8) could hold tens of thousands.
 - **Options:** (a) one response (as built); (b) page the listing and load subtrees on demand (children of a term); (c) a size limit with a message, choosing a module first.
 - **Proposal:** (a) for the MVP; (b) when a project adds a large standard module.
-- **Status:** open
+- **Status:** decided 2026-10-20 by v1 evidence: one response now, load subtrees on demand later. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-74](carry-over/v1-decisions-for-open-questions.md#q-74)
 
 ### Q-75 · Who accepts extraction results into the knowledge data
 
