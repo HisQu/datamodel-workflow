@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMW mockup · Review: Add abbeys and their abbots</title>
+<!-- Mockup for docs/components/curation-ui.md. Fictional content only. Self-contained. -->
+<style>
+  :root {
+    --bg: #f4f5f8; --surface: #ffffff; --muted: #f6f8fb; --text: #1f2937; --text-muted: #4b5563;
+    --text-faint: #6b7280; --border: #d8dee8; --border-strong: #b9c2d1; --accent: #4f6f9a;
+    --accent-hover: #3f5d86; --accent-soft: #e8eef6; --danger: #9f3a3a; --danger-soft: #fae8e8;
+    --success: #2f6b52; --success-soft: #e6f2eb; --warning: #8c6a24; --warning-soft: #f8f1dc;
+    --info: #2f547a; --info-soft: #e6eef8; --r-sm: .375rem; --r-md: .5rem; --r-lg: .75rem;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .app-nav { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .app-nav b { font-size: 15px; }
+  .app-nav a { color: var(--text-muted); text-decoration: none; font-size: 13px; }
+  .app-nav a.active { color: var(--text); font-weight: 600; }
+  .badge { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; margin-left: 4px; }
+
+  .topbar { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .topbar h1 { margin: 0; font-size: 18px; }
+  .meta { color: var(--text-muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; font-size: 12px; background: var(--muted); color: var(--text-muted); white-space: nowrap; }
+  .chip.conflict { background: var(--danger-soft); border-color: #e9c3c3; color: var(--danger); }
+  .chip.check { background: var(--warning-soft); border-color: #eadbb0; color: var(--warning); }
+  .chip.info { background: var(--info-soft); border-color: #c9d9ee; color: var(--info); }
+  .chip.ok { background: var(--success-soft); border-color: #c4dfd0; color: var(--success); }
+  .chip.dup { background: #f1ecf9; border-color: #dccff0; color: #5b4386; }
+  .chip.state { background: var(--success-soft); color: var(--success); border-color: #c4dfd0; font-weight: 600; }
+  .actions { display: flex; gap: 8px; align-items: start; justify-content: end; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: var(--r-md); padding: 5px 12px; font-size: 13px; }
+  .btn:hover { background: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.primary[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+  .btn.danger { color: var(--danger); }
+  .btn.small { padding: 2px 8px; font-size: 12px; }
+  .kbd { font: 11px var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--text-muted); background: var(--surface); }
+  .progress { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--text-muted); grid-column: 1 / -1; flex-wrap: wrap; }
+  .bar { width: 140px; height: 6px; border-radius: 3px; background: var(--muted); border: 1px solid var(--border); overflow: hidden; display: inline-block; vertical-align: middle; }
+  .bar > i { display: block; height: 100%; background: var(--success); }
+  .avatars { display: inline-flex; }
+  .av { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; border: 2px solid var(--surface); margin-left: -6px; }
+  .av:first-child { margin-left: 0; }
+  .av.ada { background: #4f6f9a; } .av.bo { background: #8c6a24; } .av.cy { background: #2f6b52; } .av.dara { background: #7a4f8c; }
+  .av.sm { width: 18px; height: 18px; font-size: 9px; border-width: 1px; }
+  .av.ticked { box-shadow: 0 0 0 2px var(--success); }
+
+  .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr) 300px; gap: 12px; padding: 12px 16px 24px; align-items: start; }
+  .pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+  .outline { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid var(--border); }
+  .filters button { border: 1px solid var(--border); background: var(--muted); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--text-muted); }
+  .filters button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); font-weight: 600; }
+  .filters input { flex: 1 1 100%; border: 1px solid var(--border); border-radius: var(--r-md); padding: 4px 8px; font: inherit; font-size: 12px; }
+  .group { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .group:last-child { border-bottom: 0; }
+  .group h3 { margin: 4px 12px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); display: flex; justify-content: space-between; }
+  .group h4 { margin: 6px 12px 2px; font-size: 11px; color: var(--text-faint); font-weight: 600; }
+  .row { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: center; padding: 5px 12px; cursor: pointer; border-left: 3px solid transparent; }
+  .row:hover { background: var(--muted); }
+  .row[aria-selected="true"] { background: var(--accent-soft); border-left-color: var(--accent); }
+  .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sub { display: flex; gap: 4px; align-items: center; }
+  .row .ch { font-size: 11px; color: var(--text-faint); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.conflict { background: var(--danger); } .dot.check { background: #c9a03c; } .dot.info { background: #7ea3cc; } .dot.none { background: var(--border-strong); }
+  .mark { width: 14px; text-align: center; font-size: 12px; color: var(--text-faint); }
+  .mark.ok { color: var(--success); } .mark.nc { color: var(--danger); }
+  .row.hidden { display: none; }
+
+  .focus { min-height: 70vh; display: flex; flex-direction: column; }
+  .focus-head { padding: 14px 18px 8px; border-bottom: 1px solid var(--border); }
+  .focus-head h2 { margin: 4px 0 2px; font-size: 18px; }
+  .iri { font: 12px var(--mono); color: var(--text-faint); }
+  .focus-body { padding: 14px 18px; flex: 1; }
+  .focus-body h5 { margin: 18px 0 6px; font-size: 13px; }
+  .lead { font-size: 15px; margin: 0 0 10px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.t th, table.t td { text-align: left; border-bottom: 1px solid var(--border); padding: 6px 8px; vertical-align: top; }
+  table.t th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-faint); font-weight: 600; }
+  del { background: var(--danger-soft); color: var(--danger); text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
+  ins { background: var(--success-soft); color: var(--success); text-decoration: none; padding: 0 2px; border-radius: 3px; }
+  .card-muted { background: var(--muted); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; }
+  .dup-box { border: 1px solid #dccff0; background: #faf8fd; border-radius: var(--r-md); padding: 12px; margin-top: 12px; }
+  .dup-box h5 { margin: 0 0 6px; }
+  .ev { display: grid; grid-template-columns: 90px 120px 1fr; gap: 6px 10px; align-items: center; font-size: 12px; margin: 8px 0; }
+  .ev .lab { color: var(--text-muted); }
+  .meter { height: 6px; background: var(--muted); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: #7a63a8; }
+  .cmp { display: grid; grid-template-columns: 110px 1fr 1fr; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; font-size: 13px; background: var(--surface); }
+  .cmp > div { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .cmp > div:nth-last-child(-n+3) { border-bottom: 0; }
+  .cmp .h { background: var(--muted); font-weight: 600; font-size: 12px; }
+  .cmp .k { color: var(--text-faint); font-size: 12px; }
+  .same { color: var(--success); font-size: 11px; }
+  .resolve { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  details summary { cursor: pointer; color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+  .fields { font-size: 12px; margin-top: 6px; }
+  .fields td { padding: 4px 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-sm); overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); padding: 1px 7px; font-size: 11px; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .used li { margin: 3px 0; }
+  .tech { display: none; margin-top: 14px; }
+  .tech.on { display: block; }
+  pre { font: 12px/1.5 var(--mono); background: var(--muted); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; overflow: auto; margin: 6px 0 0; white-space: pre-wrap; }
+  .actionbar { border-top: 1px solid var(--border); padding: 10px 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--muted); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+  .actionbar .spacer { flex: 1; }
+  .note { display: none; padding: 0 18px 12px; background: var(--muted); }
+  .note.on { display: block; }
+  .note textarea { width: 100%; min-height: 60px; border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 6px 8px; font: inherit; }
+
+  .context { position: sticky; top: 8px; }
+  .ctx { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .ctx:last-child { border-bottom: 0; }
+  .ctx h6 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); }
+  .who { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; margin: 4px 0; }
+  .here { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--text-muted); font-size: 12px; }
+  .live { width: 7px; height: 7px; background: #3aa76d; border-radius: 50%; display: inline-block; }
+  .cmt { border-left: 2px solid var(--border-strong); padding: 2px 0 2px 8px; margin: 8px 0; }
+  .cmt .by { font-size: 11px; color: var(--text-faint); }
+  .quote { border-left: 3px solid #c9a03c; background: var(--warning-soft); padding: 2px 6px; font-size: 12px; margin: 3px 0; color: #5f4a1c; }
+  .ctx textarea { width: 100%; min-height: 48px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 6px; font: inherit; font-size: 12px; }
+
+  .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(17,24,39,.35); }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 460px; max-width: 100%; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -12px 0 30px rgba(29,38,52,.18); padding: 18px; overflow: auto; transform: translateX(105%); transition: transform .15s; }
+  .drawer.on { transform: none; }
+  .drawer-bg.on { display: block; }
+  .drawer h3 { margin: 0 0 10px; }
+  .drawer label { display: block; font-size: 12px; color: var(--text-muted); margin: 10px 0 4px; }
+  .drawer textarea { width: 100%; min-height: 70px; border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 6px 8px; font: inherit; }
+  .findings li { margin: 4px 0; font-size: 13px; }
+  .help { position: fixed; bottom: 12px; left: 16px; font-size: 12px; color: var(--text-faint); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 4px 8px; }
+  .toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 6px 12px; border-radius: var(--r-md); font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: .95; }
+  .pending td:first-child { width: 24px; }
+  .muted { color: var(--text-muted); }
+  .faint { color: var(--text-faint); font-size: 12px; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 280px minmax(0,1fr); } .context { grid-column: 2; position: static; } }
+</style>
+</head>
+<body>
+<nav class="app-nav" aria-label="Main">
+  <b>DMW</b>
+  <a href="#">Threads</a><a href="#">Workflows</a><a href="#">Ontology</a><a href="#">Sources</a>
+  <a href="curation-inbox.html" class="active">Reviews <span class="badge">3</span></a>
+  <span style="flex:1"></span>
+  <span class="faint">Project: Fictional abbeys (demo)</span>
+  <span class="av ada" title="Ada (you)">A</span>
+</nav>
+
+<header class="topbar">
+  <div>
+    <div class="meta"><a href="curation-inbox.html">← Waiting for me</a></div>
+    <h1>Add abbeys and their abbots</h1>
+    <div class="meta">
+      <span class="chip state">Open</span>
+      <span>head <code>9c41e2</code> · 3 commits</span>
+      <span>proposed by <b>Bo</b> from Thread <a href="#">“Model the Sonstwo entry” #14</a></span>
+      <span>base <code>main@71d0a3</code></span>
+    </div>
+  </div>
+  <div class="actions">
+    <span class="avatars" title="On this review now: Ada (you), Bo, Cy">
+      <span class="av ada">A</span><span class="av bo">B</span><span class="av cy">C</span>
+    </span>
+    <button class="btn" data-open="request">Request changes <span class="kbd">r</span></button>
+    <button class="btn" data-open="approve">Approve <span class="kbd">a</span></button>
+    <button class="btn primary" data-open="merge" aria-disabled="true" title="Waiting for Dara (label list)">Merge <span class="kbd">m</span></button>
+  </div>
+  <div class="progress">
+    <span>You: <b id="me-count">1 of 6</b> units <span class="bar"><i id="me-bar" style="width:17%"></i></span></span>
+    <span>Team: <b id="team-count">6 of 13</b> marked</span>
+    <span class="chip conflict">1 conflict</span>
+    <span class="chip check">3 check</span>
+    <span class="chip dup">2 possible duplicates</span>
+    <span class="chip conflict">checks: 2 failing</span>
+    <span>approvals on this head: <span class="av sm cy ticked">C</span> Cy · missing: Ada, Dara</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="pane outline" aria-label="Units of this change set">
+    <div class="filters" role="toolbar" aria-label="Filter units">
+      <button class="on" data-filter="all">All 13</button>
+      <button data-filter="me">Needs me 5</button>
+      <button data-filter="open">Open 7</button>
+      <button data-filter="dup">Possible duplicates 2</button>
+      <input id="q" type="search" placeholder="Filter units  ( / )" aria-label="Filter units by name">
+    </div>
+    <div role="tree" id="tree"></div>
+  </aside>
+
+  <section class="pane focus" aria-live="polite" aria-labelledby="focus-title">
+    <div class="focus-head" id="focus-head"></div>
+    <div class="focus-body" id="focus-body"></div>
+    <div class="note" id="note">
+      <label class="faint" for="note-text">Needs change: what should change? This becomes a comment on the unit.</label>
+      <textarea id="note-text">The definition should say that an abbey is ruled by an abbot or abbess, as Monastery's does.</textarea>
+      <div style="display:flex; gap:8px; margin-top:6px"><button class="btn small" id="note-save">Save note</button><button class="btn small" id="note-cancel">Cancel</button></div>
+    </div>
+    <div class="actionbar">
+      <button class="btn" id="btn-ok">✓ OK <span class="kbd">o</span></button>
+      <button class="btn" id="btn-nc">Needs change <span class="kbd">x</span></button>
+      <button class="btn" id="btn-c">Comment <span class="kbd">c</span></button>
+      <button class="btn small" id="btn-t">Technical details <span class="kbd">t</span></button>
+      <span class="spacer"></span>
+      <button class="btn" id="btn-prev">↑ <span class="kbd">k</span></button>
+      <button class="btn" id="btn-next">↓ <span class="kbd">j</span></button>
+      <button class="btn primary" id="btn-n">Next unresolved <span class="kbd">n</span></button>
+    </div>
+  </section>
+
+  <aside class="pane context" aria-label="Context of this unit" id="context"></aside>
+</main>
+
+<div class="drawer-bg" id="drawer-bg"></div>
+<aside class="drawer" id="drawer" aria-label="Decide" aria-hidden="true"></aside>
+<div class="help">Keys: <span class="kbd">j</span>/<span class="kbd">k</span> move · <span class="kbd">n</span> next unresolved · <span class="kbd">o</span> OK · <span class="kbd">x</span> needs change · <span class="kbd">t</span> technical · <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> duplicate · <span class="kbd">?</span> all keys</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ME = "ada";
+const people = { ada: "Ada", bo: "Bo", cy: "Cy", dara: "Dara" };
+const av = (p, ticked) => `<span class="av sm ${p}${ticked ? " ticked" : ""}" title="${people[p]}${ticked ? " approved" : ""}">${people[p][0]}</span>`;
+
+const units = [
+  { key: "conversation", group: "Conversation", kind: "💬", name: "Conversation and history", change: "4 comments", level: "none", curators: [], mine: false,
+    head: `<span class="chip">Change set</span><h2>Conversation</h2><div class="iri">origin: Thread “Model the Sonstwo entry”, entries 9–14</div>`,
+    body: `<p class="lead">Bo proposed this from a Thread in which the agent modelled the fictional entry “Gerold Erdacht, monk of the abbey of Sonstwo”.</p>
+      <h5>History</h5>
+      <table class="t"><tr><th>When</th><th>Who</th><th>What</th></tr>
+      <tr><td>2 h ago</td><td>Bo</td><td>opened with 2 commits (head 4be0a7)</td></tr>
+      <tr><td>1 h ago</td><td>Cy</td><td>requested changes on 4be0a7: “Abbot needs an English label.”</td></tr>
+      <tr><td>40 min ago</td><td>Bo</td><td>resubmitted (head 9c41e2): added the label, regenerated the label list</td></tr>
+      <tr><td>25 min ago</td><td>Cy</td><td>approved 9c41e2 (ontology modules)</td></tr></table>
+      <h5>Change-set discussion</h5>
+      <div class="cmt"><div class="by">Bo · 2 h ago</div>The entry calls Sonstwo an abbey, not a monastery. I think we need both terms; see the agent's explanation in entry 12.</div>
+      <div class="cmt"><div class="by">Cy · 1 h ago</div>Are abbeys not just monasteries headed by an abbot? Let's look at the duplicate proposal.</div>` },
+
+  { key: "term:Abbey", group: "Changes", sub: "Classes", kind: "◆", name: "Abbey", change: "added", level: "info", dup: true, curators: ["ada", "cy"], approved: ["cy"], mine: true,
+    head: `<span class="chip">Class · added</span> <span class="chip info">info</span> <span class="chip dup">possible duplicate</span><h2>Abbey</h2><div class="iri">ex:Abbey · module “Fictional core”</div>`,
+    body: `<p class="lead">Adds the class <b>Abbey</b>, a kind of <b>Religious house</b>: “A religious community whose head is an abbot.”</p>
+      <table class="t"><tr><th>Field</th><th>Before</th><th>After</th></tr>
+        <tr><td>Label</td><td class="faint">—</td><td><ins>Abbey</ins>@en · <ins>Abtei</ins>@de</td></tr>
+        <tr><td>Definition</td><td class="faint">—</td><td><ins>A religious community whose head is an abbot.</ins></td></tr>
+        <tr><td>Parent</td><td class="faint">—</td><td><ins>Religious house</ins></td></tr></table>
+      <div class="dup-box" id="dup-block">
+        <h5>May duplicate <b>Monastery</b> <span class="iri">ex:Monastery</span> · <b>0.86</b></h5>
+        <div class="faint">Found by the lexical matcher on this head and by <i>match_equivalent_terms</i> in Thread #14 (entry 11). 1 more candidate: <a href="#">Priory 0.41</a></div>
+        <div class="ev"><span class="lab">lexical</span><span class="meter"><i style="width:62%"></i></span><span>0.62 · “Abtei”@de equals an alternative label of Monastery</span>
+          <span class="lab">semantic</span><span class="meter"><i style="width:91%"></i></span><span>0.91 · term cards are close (embedding on Bo's PC)</span>
+          <span class="lab">structural</span><span class="meter"><i style="width:80%"></i></span><span>0.80 · same parent: Religious house</span>
+          <span class="lab">usage</span><span></span><span>Monastery is used by 4 examples, 2 questions and the label “monastery”</span></div>
+        <div class="cmp">
+          <div class="h"></div><div class="h">Abbey (new)</div><div class="h">Monastery (exists)</div>
+          <div class="k">Labels</div><div>Abbey@en, Abtei@de</div><div>Monastery@en, Kloster@de, Abtei@de</div>
+          <div class="k">Definition</div><div>A religious community whose head is an abbot.</div><div>A community of monks or nuns living under a rule, ruled by an abbot, abbess or prior.</div>
+          <div class="k">Parent</div><div>Religious house</div><div>Religious house <span class="same">same</span></div>
+        </div>
+        <div class="resolve">
+          <button class="btn" data-resolve="keep">Keep new <span class="kbd">1</span></button>
+          <label class="faint"><input type="checkbox"> as a narrower term of Monastery</label>
+          <button class="btn primary" data-resolve="merge">Merge into Monastery <span class="kbd">2</span></button>
+          <button class="btn danger" data-resolve="drop">Drop new <span class="kbd">3</span></button>
+        </div>
+        <details><summary>Field choices for “merge into” · 2 differ</summary>
+          <table class="t fields"><tr><th>Field</th><th>Abbey has</th><th>Choice</th></tr>
+          <tr><td>alternative label</td><td>Abbey@en</td><td><span class="seg"><button class="on">add</button><button>replace</button><button>skip</button></span></td></tr>
+          <tr><td>definition</td><td>A religious community whose head is an abbot.</td><td><span class="seg"><button>add</button><button>replace</button><button class="on">skip</button></span></td></tr></table>
+          <div class="faint">Merging rewrites ex:Abbey to ex:Monastery in 2 modules, 1 example, 1 question and the label list adjustments, as one commit.</div>
+        </details>
+      </div>
+      <h5>Used by, in this change set</h5>
+      <ul class="used"><li>Example <a href="abox-view.html">“Monk in an abbey”</a>: Sonstwo is typed as an Abbey</li><li>Question “Which abbots led which abbey?”</li><li>Label list “Fictional core labels”: pending term</li></ul>
+      <div class="tech" id="tech"><pre>+ &lt;http://example.invalid/fictional#Abbey&gt; rdf:type owl:Class .
++ &lt;…#Abbey&gt; rdfs:label "Abbey"@en , "Abtei"@de .
++ &lt;…#Abbey&gt; rdfs:subClassOf &lt;…#ReligiousHouse&gt; .
++ &lt;…#Abbey&gt; skos:definition "A religious community whose head is an abbot."@en .</pre></div>` },
+
+  { key: "term:Abbot", group: "Changes", sub: "Classes", kind: "◆", name: "Abbot", change: "added", level: "check", dup: true, curators: ["ada", "cy"], approved: ["cy"], mine: true,
+    head: `<span class="chip">Class · added</span> <span class="chip check">check</span> <span class="chip dup">possible duplicate · low</span><h2>Abbot</h2><div class="iri">ex:Abbot · module “Fictional core”</div>`,
+    body: `<p class="lead">Adds the class <b>Abbot</b>, a kind of <b>Religious person</b>: “The head of an abbey.”</p>
+      <div class="dup-box"><h5>May duplicate <b>Prior</b> · 0.41 <span class="faint">(below 0.5: can be kept in bulk)</span></h5>
+      <div class="ev"><span class="lab">lexical</span><span class="meter"><i style="width:20%"></i></span><span>0.20</span><span class="lab">structural</span><span class="meter"><i style="width:80%"></i></span><span>0.80 · same parent</span></div>
+      <div class="resolve"><button class="btn primary" data-resolve="keep">Keep new <span class="kbd">1</span></button><button class="btn" data-resolve="merge">Merge into Prior <span class="kbd">2</span></button><button class="btn danger" data-resolve="drop">Drop new <span class="kbd">3</span></button></div></div>
+      <h5>Check</h5><p>Shape “Every class has an English label” failed on the previous head; it passes now. A SHACL check still fails on the question that uses Abbot (see Checks).</p>` },
+
+  { key: "term:Monk", group: "Changes", sub: "Classes", kind: "◆", name: "Monk", change: "changed", level: "check", curators: ["ada", "cy"], approved: ["cy"], mine: true,
+    head: `<span class="chip">Class · changed</span> <span class="chip check">check</span><h2>Monk</h2><div class="iri">ex:Monk · module “Fictional core”</div>`,
+    body: `<p class="lead"><b>Monk</b> is now a kind of <b>Religious person</b> instead of <b>Person</b>. Religious person is itself a Person, so nothing that held before is lost.</p>
+      <table class="t"><tr><th>Field</th><th>Before</th><th>After</th></tr><tr><td>Parent</td><td><del>Person</del></td><td><ins>Religious person</ins></td></tr></table>
+      <h5>Used by</h5><ul class="used"><li><span class="dot check"></span> Example “Two monks of Nirgend” · <i>hierarchy changed</i> · <a href="#">open</a></li><li><span class="dot check"></span> Example “Monk in an abbey” (changed here too)</li></ul>` },
+
+  { key: "term:livesIn", group: "Changes", sub: "Properties", kind: "→", name: "lives in", change: "changed", level: "conflict", curators: ["ada", "cy"], approved: ["cy"], mine: true,
+    head: `<span class="chip">Object property · changed</span> <span class="chip conflict">conflict</span><h2>lives in</h2><div class="iri">ex:livesIn · module “Fictional core”</div>`,
+    body: `<p class="lead">The range of <b>lives in</b> widens from <b>Monastery</b> to <b>Religious house</b>.</p>
+      <table class="t"><tr><th>Field</th><th>Before</th><th>After</th></tr><tr><td>Range</td><td><del>Monastery</del></td><td><ins>Religious house</ins></td></tr><tr><td>Domain</td><td>Person</td><td>Person</td></tr></table>
+      <h5>Used by</h5><ul class="used">
+      <li><span class="dot conflict"></span> Question “Which monks lived in which monastery?” · <i>signature changed</i>; its check passed before and fails now (0 results). <a href="#" data-goto="affected:cq-monks">Go to it</a></li>
+      <li><span class="dot info"></span> Shapes “Fictional shapes”: no shape targets the range</li></ul>` },
+
+  { key: "term:headOf", group: "Changes", sub: "Properties", kind: "→", name: "head of", change: "added", level: "none", curators: ["ada", "cy"], approved: ["cy"], mine: true, marks: { cy: "ok" },
+    head: `<span class="chip">Object property · added</span><h2>head of</h2><div class="iri">ex:headOf · module “Fictional core”</div>`,
+    body: `<p class="lead">Adds <b>head of</b>, from <b>Abbot</b> to <b>Abbey</b>: “The abbey a person leads.”</p><p class="faint">No findings. Cy marked it OK on this head.</p>` },
+
+  { key: "item:example", group: "Changes", sub: "Examples and questions", kind: "▤", name: "Monk in an abbey", change: "changed", level: "info", curators: ["cy"], approved: ["cy"], mine: false, marks: { cy: "ok" },
+    head: `<span class="chip">Few-shot example · changed</span> <span class="chip info">info</span><h2>Monk in an abbey</h2><div class="iri">item 0192f0c9-… · 9 statements · 2 open questions</div>`,
+    body: `<p class="lead">The example's ABox now types St Peter's at Sonstwo as an <b>Abbey</b>. 6 statements are said by the text, 1 is inferred, and 2 are added from knowledge, among them “St Peter's is an abbey”: the text only says “mon.”.</p>
+      <div class="card-muted">Open the <a href="abox-view.html"><b>ABox view</b></a> to read the assertions, check their text evidence and answer the open interpretation question. Turtle only under “Technical details”.</div>` },
+
+  { key: "item:cq-abbots", group: "Changes", sub: "Examples and questions", kind: "?", name: "Which abbots led which abbey?", change: "added", level: "none", curators: ["cy"], mine: false, marks: { cy: "ok" }, approved: ["cy"],
+    head: `<span class="chip">Competency question · added</span><h2>Which abbots led which abbey?</h2>`,
+    body: `<p class="lead">A new question with a query and the expected result “at least one solution”. Its check passes on this head.</p><pre>SELECT ?abbot ?abbey WHERE { ?abbot a ex:Abbot ; ex:headOf ?abbey . }</pre>` },
+
+  { key: "item:labels", group: "Changes", sub: "Label lists", kind: "≡", name: "Fictional core labels", change: "regenerated", level: "check", curators: ["dara"], mine: false, approved: [], here: "bo",
+    head: `<span class="chip">Label list · regenerated</span> <span class="chip check">check</span><h2>Fictional core labels</h2><div class="iri">rules “fictional-core” v2 · generated from this head's modules · in step</div>`,
+    body: `<p class="lead">Bo regenerated the list on this head. Two new candidates wait for a decision; one adjustment drifted.</p>
+      <h5>Needs a decision</h5>
+      <table class="t pending"><tr><th></th><th>Term</th><th>Why</th><th>Decision</th></tr>
+      <tr><td><input type="checkbox" checked aria-label="select Abbey"></td><td>Abbey</td><td>new candidate under Religious house</td><td><span class="seg"><button>include</button><button>exclude</button></span></td></tr>
+      <tr><td><input type="checkbox" checked aria-label="select Abbot"></td><td>Abbot</td><td>new candidate under Religious person</td><td><span class="seg"><button>include</button><button>exclude</button></span></td></tr>
+      <tr><td></td><td>Monk</td><td><i>drifted</i>: the definition you overrode changed in the ontology</td><td><button class="btn small">Update</button> <button class="btn small">Keep mine</button></td></tr></table>
+      <div class="resolve"><button class="btn">Include 2 selected <span class="kbd">i</span></button><button class="btn">Exclude 2 selected <span class="kbd">e</span></button><span class="faint">one reason for all, one adjustment each</span></div>
+      <h5>Labels</h5><table class="t"><tr><th>Label</th><th>Change</th></tr><tr><td>monastery</td><td>triggers: <ins>“abbatia”</ins> (new alternative label in the ontology)</td></tr><tr><td>monk</td><td>description changed (see drifted adjustment)</td></tr></table>
+      <p class="faint">Only Dara curates this label list. The merge waits for Dara's approval (R-2).</p>` },
+
+  { key: "affected:cq-monks", group: "Affected items", kind: "?", name: "Which monks lived in which monastery?", change: "affected", level: "conflict", curators: ["cy"], mine: false, affectedOwner: true,
+    head: `<span class="chip">Competency question · not changed here</span> <span class="chip conflict">conflict</span><h2>Which monks lived in which monastery?</h2>`,
+    body: `<p class="lead">This question uses <b>lives in</b>, whose range changed. Its check passed on the base and returns 0 results on this head.</p>
+      <pre>SELECT ?monk ?monastery WHERE { ?monk a ex:Monk ; ex:livesIn ?monastery . ?monastery a ex:Monastery }</pre>
+      <p>Likely cause: the example now types Sonstwo as an Abbey, not a Monastery. Either the question should ask for a Religious house, or Abbey should be merged into Monastery (see the duplicate on <a href="#" data-goto="term:Abbey">Abbey</a>).</p>
+      <p class="faint">Cy curates this question and sees it under “Affects my items”. It does not block the merge; open conflicts need the merge acknowledgement.</p>` },
+
+  { key: "affected:ex-nirgend", group: "Affected items", kind: "▤", name: "Two monks of Nirgend", change: "affected", level: "check", curators: ["ada"], mine: true,
+    head: `<span class="chip">Few-shot example · not changed here</span> <span class="chip check">check</span><h2>Two monks of Nirgend</h2>`,
+    body: `<p class="lead">Uses <b>Monk</b>, whose parent changed from Person to Religious person. The example's checks still pass.</p>` },
+
+  { key: "check:shacl", group: "Checks", kind: "✓", name: "SHACL: Fictional shapes", change: "1 failing", level: "conflict", curators: [], mine: false,
+    head: `<span class="chip">Check · SHACL</span> <span class="chip conflict">failing</span><h2>Fictional shapes</h2>`,
+    body: `<p class="lead">1 violation: the question's expected result is not met.</p><table class="t"><tr><th>Focus</th><th>Rule</th><th>Message</th></tr><tr><td>Which monks lived in which monastery?</td><td>expected result</td><td>at least one solution expected, 0 found</td></tr></table><p class="faint">Consistency: pass · unsatisfiable classes: none · 4 of 5 questions pass. <a href="#">Run checks again</a></p>` },
+
+  { key: "check:summary", group: "Checks", kind: "✓", name: "Consistency and 4 other checks", change: "pass", level: "none", curators: [], mine: false,
+    head: `<span class="chip ok">Checks · pass</span><h2>Passing checks</h2>`,
+    body: `<p>Consistency (pass) · unsatisfiable classes (none) · questions: 4 of 5 pass · label list in step (pass) · label list constraints (pass).</p>` },
+];
+
+const marks = {}; // key -> {ada: 'ok'|'nc', cy: ...}
+units.forEach(u => { marks[u.key] = Object.assign({}, u.marks || {}); });
+let current = 1, filter = "all", tech = false;
+
+const levelOrder = { conflict: 0, check: 1, info: 2, none: 3 };
+const isOpen = u => !Object.keys(marks[u.key]).length && u.key !== "conversation" && u.key !== "check:summary";
+const needsMe = u => Boolean((u.mine && !marks[u.key][ME]) || (u.dup && !u.resolved));
+
+function renderTree() {
+  const q = document.getElementById("q").value.toLowerCase();
+  let html = "", lastGroup = null, lastSub = null;
+  units.forEach((u, i) => {
+    if (u.group !== lastGroup) { if (lastGroup) html += "</div>"; html += `<div class="group" role="group" aria-label="${u.group}"><h3><span>${u.group}</span></h3>`; lastGroup = u.group; lastSub = null; }
+    if (u.sub && u.sub !== lastSub) { html += `<h4>${u.sub}</h4>`; lastSub = u.sub; }
+    const m = marks[u.key][ME];
+    const hidden = (filter === "me" && !needsMe(u)) || (filter === "open" && !isOpen(u)) || (filter === "dup" && !u.dup) || (q && !u.name.toLowerCase().includes(q));
+    const others = Object.keys(marks[u.key]).filter(p => p !== ME);
+    html += `<div class="row${hidden ? " hidden" : ""}" role="treeitem" tabindex="-1" data-i="${i}" aria-selected="${i === current}">
+      <span class="mark ${m === "ok" ? "ok" : m === "nc" ? "nc" : ""}" title="${m ? "your mark" : "not marked by you"}">${m === "ok" ? "✓" : m === "nc" ? "✎" : u.kind}</span>
+      <span class="name">${u.name} <span class="ch">${u.change}</span></span>
+      <span class="sub">${u.dup && !u.resolved ? '<span class="chip dup" style="padding:0 5px">dup</span>' : ""}${u.here ? av(u.here) : ""}${others.map(p => `<span title="${people[p]}: ${marks[u.key][p]}" class="mark ok">✓</span>`).join("")}<span class="dot ${u.level}" title="${u.level === "none" ? "no findings" : u.level}"></span></span></div>`;
+  });
+  html += "</div>";
+  document.getElementById("tree").innerHTML = html;
+  document.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => select(+r.dataset.i)));
+}
+
+function renderFocus() {
+  const u = units[current];
+  document.getElementById("focus-head").innerHTML = u.head;
+  document.getElementById("focus-body").innerHTML = u.body + (u.body.includes('id="tech"') ? "" : `<div class="tech" id="tech"><pre># Technical details: triples and item references of this unit\n# (shown only on request, as in Daniel's viewer)</pre></div>`);
+  document.getElementById("tech").classList.toggle("on", tech);
+  document.getElementById("note").classList.remove("on");
+  document.querySelectorAll("[data-goto]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); select(units.findIndex(x => x.key === a.dataset.goto)); }));
+  document.querySelectorAll("[data-resolve]").forEach(b => b.addEventListener("click", () => resolve(b.dataset.resolve)));
+  renderContext();
+}
+
+function renderContext() {
+  const u = units[current];
+  const decides = u.curators.length
+    ? u.curators.map(p => `<div class="who"><span>${av(p, (u.approved || []).includes(p))} ${people[p]}${p === ME ? " (you)" : ""}</span><span class="faint">${(u.approved || []).includes(p) ? "approved this head" : "not yet"}</span></div>`).join("")
+    : `<div class="faint">${u.key.startsWith("check") ? "Checks are acknowledged by the merging curator." : "Nothing to approve: discussion only."}</div>`;
+  const others = Object.entries(marks[u.key]).filter(([p]) => p !== ME).map(([p, v]) => `<div class="who"><span>${av(p)} ${people[p]}</span><span class="chip ${v === "ok" ? "ok" : "check"}">${v === "ok" ? "OK" : "needs change"}</span></div>`).join("") || `<div class="faint">No marks by others on this head.</div>`;
+  const comments = u.key === "term:Abbey"
+    ? `<div class="cmt"><div class="by">Cy · 50 min ago</div><div class="quote">“A religious community whose head is an abbot.”</div>Monastery's definition already covers this. Merge?</div>
+       <div class="cmt"><div class="by">Bo · 45 min ago</div>The sources distinguish abbeys from priories, though. Maybe keep Abbey as a narrower term?</div>`
+    : u.key === "affected:cq-monks" ? `<div class="cmt"><div class="by">Cy · 20 min ago</div>I can change the question to Religious house once we know what happens to Abbey.</div>` : `<div class="faint">No comments on this unit.</div>`;
+  document.getElementById("context").innerHTML = `
+    <div class="ctx"><h6>Who decides</h6>${decides}</div>
+    <div class="ctx"><h6>Here now</h6>
+      <div class="here"><span class="live"></span>${av("bo")} Bo · on “Fictional core labels”</div>
+      <div class="here"><span class="live"></span>${av("cy")} Cy · on “Which monks lived in which monastery?”</div></div>
+    <div class="ctx"><h6>Marks by others</h6>${others}</div>
+    <div class="ctx"><h6>Discussion of this unit</h6>${comments}<textarea placeholder="Comment on ${u.name}…  ( c )" aria-label="Comment"></textarea>
+      <div style="display:flex; gap:6px; margin-top:6px"><button class="btn small">Comment</button><button class="btn small">Open issue</button><button class="btn small" data-open="ask">Ask someone to look</button></div></div>`;
+  document.querySelectorAll("#context [data-open]").forEach(b => b.addEventListener("click", () => openDrawer(b.dataset.open)));
+}
+
+function counters() {
+  const mine = units.filter(u => u.mine);
+  const done = mine.filter(u => marks[u.key][ME]).length;
+  document.getElementById("me-count").textContent = `${done} of ${mine.length}`;
+  document.getElementById("me-bar").style.width = `${Math.round(100 * done / mine.length)}%`;
+  const all = units.filter(u => u.key !== "conversation" && u.key !== "check:summary");
+  document.getElementById("team-count").textContent = `${all.filter(u => Object.keys(marks[u.key]).length).length} of ${all.length}`;
+}
+
+function select(i) {
+  if (i < 0 || i >= units.length) return;
+  current = i; renderTree(); renderFocus();
+  const row = document.querySelector(`.row[data-i="${i}"]`); if (row) row.scrollIntoView({ block: "nearest" });
+}
+function move(d) { let i = current; do { i += d; } while (i >= 0 && i < units.length && document.querySelector(`.row[data-i="${i}"]`).classList.contains("hidden")); select(i); }
+function nextUnresolved() {
+  const order = units.map((u, i) => ({ u, i })).filter(({ u }) => needsMe(u) || (u.level === "conflict" && isOpen(u)))
+    .sort((a, b) => (needsMe(b.u) - needsMe(a.u)) || (levelOrder[a.u.level] - levelOrder[b.u.level]) || a.i - b.i);
+  if (!order.length) return toast("Nothing left for you on this head.");
+  const pos = order.findIndex(o => o.i === current);
+  select(order[(pos + 1) % order.length].i);
+}
+function setMark(v) {
+  const u = units[current];
+  if (u.key === "conversation" || u.key === "check:summary") return toast("Nothing to mark here.");
+  if (marks[u.key][ME] === v) delete marks[u.key][ME]; else marks[u.key][ME] = v;
+  counters(); renderTree(); renderContext();
+  toast(marks[u.key][ME] ? (v === "ok" ? `Marked “${u.name}” OK on head 9c41e2` : `Note saved as a comment on “${u.name}”`) : "Mark removed");
+}
+function resolve(kind) {
+  const u = units[current]; if (!u.dup || u.resolved) return;
+  u.resolved = true; u.change += kind === "keep" ? " · kept" : kind === "merge" ? " · merged" : " · dropped";
+  const target = u.key === "term:Abbey" ? "Monastery" : "Prior";
+  toast(kind === "merge" ? `Committed: ${u.name} merged into ${target}. New head a17f3c; 9 unchanged units keep their marks.` : kind === "keep" ? `Recorded: ${u.name} is not a duplicate of ${target}.` : `Committed: ${u.name} dropped.`);
+  { const left = units.filter(x => x.dup && !x.resolved).length; document.querySelector(".progress .chip.dup").textContent = `${left} possible duplicate${left === 1 ? "" : "s"}`; }
+  renderTree();
+}
+
+function openDrawer(kind) {
+  const d = document.getElementById("drawer"), bg = document.getElementById("drawer-bg");
+  const mineOpen = units.filter(u => u.mine && !marks[u.key][ME]).length;
+  const titles = { approve: "Approve head 9c41e2", request: "Request changes", merge: "Merge head 9c41e2", ask: "Ask someone to look" };
+  let body = "";
+  if (kind === "approve") body = `<p>You approve the items you curate: <b>module “Fictional core”</b>.</p>${mineOpen ? `<p class="chip check">${mineOpen} of your units are not marked. Approve anyway?</p>` : ""}<label>Comment (optional)</label><textarea></textarea><div class="resolve"><button class="btn primary">Approve</button></div>`;
+  if (kind === "request") body = `<p>Sent back to Bo with your notes. The Thread gets them as one message.</p><label>Comment (required)</label><textarea>${units.filter(u => marks[u.key][ME] === "nc").map(u => `- ${u.name}: see my note`).join("\n") || "- Abbey: merge into Monastery or explain the difference in the definition."}</textarea><div class="resolve"><button class="btn primary">Request changes</button></div>`;
+  if (kind === "merge") body = `<p class="chip conflict">Waiting for Dara (label list) · your approval is your merge</p>
+    <h5>Open findings at this head</h5><ul class="findings">
+    <li><span class="dot conflict"></span> Conflict: “Which monks lived in which monastery?” uses lives in (range changed)</li>
+    <li><span class="dot conflict"></span> Check failing: Fictional shapes, expected result not met</li>
+    <li><span class="dot conflict"></span> Check failing: question “Which monks lived in which monastery?” (regressed)</li>
+    <li><span class="dot check"></span> Possible duplicate over 0.75 not resolved: Abbey ~ Monastery</li>
+    <li><span class="dot check"></span> 2 pending label terms (Abbey, Abbot)</li></ul>
+    <p class="faint">Consistency passes, so nothing blocks outright. Logical inconsistency would block with no acknowledgement (Q-40).</p>
+    <label>Acknowledgement: what do you accept knowingly? (names check run 7 and conflict check 9)</label><textarea placeholder="For example: the question is fixed in a follow-up by Cy."></textarea>
+    <div class="resolve"><button class="btn primary" aria-disabled="true">Merge</button><span class="faint">enabled when Dara approves</span></div>`;
+  if (kind === "ask") body = `<label>Ask</label><select class="btn"><option>Dara · curates the label list</option><option>Cy · curates the question and the module</option><option>Bo · proposer</option></select>
+    <label>About</label><select class="btn"><option>${units[current].name}</option><option>the whole change set</option></select><label>Note</label><textarea>Could you decide the two pending label terms? Abbey may be merged into Monastery first.</textarea><div class="resolve"><button class="btn primary">Send request</button></div><p class="faint">A request grants nothing; it shows in their “Asked of me”.</p>`;
+  d.innerHTML = `<h3>${titles[kind]}</h3>${body}<p class="faint" style="margin-top:16px">Esc closes.</p>`;
+  d.classList.add("on"); bg.classList.add("on"); d.setAttribute("aria-hidden", "false");
+}
+function closeDrawer() { document.getElementById("drawer").classList.remove("on"); document.getElementById("drawer-bg").classList.remove("on"); }
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); }
+
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openDrawer(b.dataset.open)));
+document.getElementById("drawer-bg").addEventListener("click", closeDrawer);
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.filter; document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("on", x === b)); renderTree(); }));
+document.getElementById("q").addEventListener("input", renderTree);
+document.getElementById("btn-ok").onclick = () => setMark("ok");
+document.getElementById("btn-nc").onclick = () => document.getElementById("note").classList.add("on");
+document.getElementById("note-save").onclick = () => { setMark("nc"); document.getElementById("note").classList.remove("on"); };
+document.getElementById("note-cancel").onclick = () => document.getElementById("note").classList.remove("on");
+document.getElementById("btn-c").onclick = () => document.querySelector("#context textarea").focus();
+document.getElementById("btn-t").onclick = () => { tech = !tech; document.getElementById("tech").classList.toggle("on", tech); };
+document.getElementById("btn-next").onclick = () => move(1);
+document.getElementById("btn-prev").onclick = () => move(-1);
+document.getElementById("btn-n").onclick = nextUnresolved;
+document.addEventListener("keydown", e => {
+  if (e.target instanceof Element && e.target.matches("input, textarea, select")) { if (e.key === "Escape") e.target.blur(); return; }
+  const k = e.key;
+  if (k === "Escape") return closeDrawer();
+  if (k === "j" || k === "ArrowDown") { e.preventDefault(); move(1); }
+  else if (k === "k" || k === "ArrowUp") { e.preventDefault(); move(-1); }
+  else if (k === "n") nextUnresolved();
+  else if (k === "N") move(-1);
+  else if (k === "o") setMark("ok");
+  else if (k === "x") { document.getElementById("note").classList.add("on"); document.getElementById("note-text").focus(); e.preventDefault(); }
+  else if (k === "c") { document.querySelector("#context textarea").focus(); e.preventDefault(); }
+  else if (k === "t") document.getElementById("btn-t").click();
+  else if (k === "1") resolve("keep"); else if (k === "2") resolve("merge"); else if (k === "3") resolve("drop");
+  else if (k === "a") openDrawer("approve"); else if (k === "r") openDrawer("request"); else if (k === "m") openDrawer("merge");
+  else if (k === "/") { e.preventDefault(); document.getElementById("q").focus(); }
+  else if (k === "?") toast("j/k move · n next unresolved · o OK · x needs change · c comment · t technical · 1/2/3 duplicate · i/e label terms · a/r/m decide · / filter");
+});
+renderTree(); renderFocus(); counters();
+</script>
+</body>
+</html>

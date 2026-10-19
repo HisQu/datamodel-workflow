@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMW mockup · Reviews: waiting for me</title>
+<!-- Mockup for docs/components/curation-ui.md CU-10. Fictional content only. Self-contained. -->
+<style>
+  :root {
+    --bg: #f4f5f8; --surface: #ffffff; --muted: #f6f8fb; --text: #1f2937; --text-muted: #4b5563;
+    --text-faint: #6b7280; --border: #d8dee8; --border-strong: #b9c2d1; --accent: #4f6f9a;
+    --accent-soft: #e8eef6; --danger: #9f3a3a; --danger-soft: #fae8e8; --success: #2f6b52;
+    --success-soft: #e6f2eb; --warning: #8c6a24; --warning-soft: #f8f1dc; --info: #2f547a; --info-soft: #e6eef8;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .app-nav { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .app-nav b { font-size: 15px; }
+  .app-nav a { color: var(--text-muted); font-size: 13px; }
+  .app-nav a.active { color: var(--text); font-weight: 600; }
+  .badge { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; margin-left: 4px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .tabs { display: flex; gap: 6px; margin: 12px 0 16px; }
+  .tabs a { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: 13px; color: var(--text-muted); }
+  .tabs a.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; margin-bottom: 14px; }
+  section h2 { margin: 0; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
+  section h2 .why { font-weight: 400; color: var(--text-faint); font-size: 12px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--muted); }
+  .title { font-weight: 600; }
+  .meta { font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .right { display: flex; flex-direction: column; align-items: end; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; background: var(--muted); color: var(--text-muted); }
+  .chip.conflict { background: var(--danger-soft); border-color: #e9c3c3; color: var(--danger); }
+  .chip.check { background: var(--warning-soft); border-color: #eadbb0; color: var(--warning); }
+  .chip.dup { background: #f1ecf9; border-color: #dccff0; color: #5b4386; }
+  .chip.ok { background: var(--success-soft); border-color: #c4dfd0; color: var(--success); }
+  .chip.me { background: var(--accent-soft); border-color: #c4d2e6; color: var(--accent); font-weight: 600; }
+  .av { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; border: 2px solid var(--surface); margin-left: -5px; }
+  .av:first-child { margin-left: 0; }
+  .ada { background: #4f6f9a; } .bo { background: #8c6a24; } .cy { background: #2f6b52; } .dara { background: #7a4f8c; }
+  .live { width: 7px; height: 7px; background: #3aa76d; border-radius: 50%; display: inline-block; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: .5rem; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .note { font-size: 13px; background: var(--muted); border-left: 3px solid var(--accent); padding: 4px 8px; margin-top: 4px; }
+  .faint { color: var(--text-faint); font-size: 12px; }
+</style>
+</head>
+<body>
+<nav class="app-nav" aria-label="Main">
+  <b>DMW</b>
+  <a href="#">Threads</a><a href="#">Workflows</a><a href="#">Ontology</a><a href="#">Sources</a>
+  <a href="#" class="active">Reviews <span class="badge">3</span></a>
+  <span style="flex:1"></span><span class="faint">Project: Fictional abbeys (demo)</span><span class="av ada">A</span>
+</nav>
+<main>
+  <h1>Reviews</h1>
+  <div class="faint">You curate: the ontology module “Fictional core” and the example “Two monks of Nirgend”. Badge = to approve + asked of you.</div>
+  <div class="tabs"><a href="#" class="on">Waiting for me · 3</a><a href="#">All open · 5</a><a href="#">Recently merged</a></div>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">To approve <span class="why">you curate a touched item and have not approved its current head</span></h2>
+    <div class="row">
+      <div><a class="title" href="curation-review.html">Add abbeys and their abbots</a>
+        <div class="meta"><span>by Bo · from Thread “Model the Sonstwo entry”</span><span>head 9c41e2 · resubmitted 40 min ago</span>
+          <span class="chip me">6 units for you</span><span class="chip conflict">1 conflict</span><span class="chip dup">2 possible duplicates</span><span class="chip conflict">2 checks failing</span></div></div>
+      <div class="right"><span><span class="live"></span> <span class="av bo">B</span><span class="av cy">C</span></span><span class="faint">approved: Cy · waiting: you, Dara</span></div>
+    </div>
+    <div class="row">
+      <div><a class="title" href="#">Example: two abbots elected in one year</a>
+        <div class="meta"><span>by Cy · by hand</span><span>head 1d22b0 · 3 h ago</span><span class="chip me">1 unit for you</span><span class="chip ok">checks pass</span></div></div>
+      <div class="right"><span class="faint">approved: — · waiting: you</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">Asked of me <span class="why">someone asked you to look; a request grants nothing</span></h2>
+    <div class="row">
+      <div><a class="title" href="#">Rename “Religious person” to “Member of a religious order”</a>
+        <div class="meta"><span>Bo asked you about the unit <b>Religious person</b></span><span>1 h ago</span></div>
+        <div class="note">“You wrote the original definition. Does the new label still fit lay brothers?”</div></div>
+      <div class="right"><a class="btn primary" href="#">Open the unit</a><button class="btn">Decline…</button></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">My proposals <span class="why">yours, with something for you to do</span></h2>
+    <div class="row">
+      <div><a class="title" href="#">Label list: add office titles</a>
+        <div class="meta"><span class="chip check">sent back by Dara</span><span>“Exclude the two parent terms or explain the overlap.”</span></div></div>
+      <div class="right"><a class="btn" href="#">Continue in the Thread</a></div>
+    </div>
+    <div class="row">
+      <div><a class="title" href="#">Add the property “elected on”</a>
+        <div class="meta"><span class="chip dup">1 possible duplicate to resolve: “date of election” 0.92</span></div></div>
+      <div class="right"><a class="btn" href="#">Resolve</a></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">Affects my items <span class="why">findings on items you curate; you may comment, you do not block</span></h2>
+    <div class="row">
+      <div><a class="title" href="curation-review.html">Add abbeys and their abbots</a>
+        <div class="meta"><span class="chip check">check</span><span>your example “Two monks of Nirgend” uses <b>Monk</b>, whose parent changed</span></div></div>
+      <div class="right"><a class="btn" href="curation-review.html">Look</a></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5">
+    <h2 id="s5">Recently merged</h2>
+    <div class="row"><div><span class="title">Shapes: every abbey has a diocese</span><div class="meta">merged by Cy yesterday · acknowledged: “question fixed in a follow-up”</div></div><div class="right"><a href="#">History</a></div></div>
+  </section>
+</main>
+</body>
+</html>

@@ -739,6 +739,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the server mounts its API under `/api` and serves the built app from `frontend/dist`: one process, one origin, no CORS; (b) a small web server serves `dist` and forwards `/api` to the server with the prefix stripped; (c) API and app both at the root, kept apart by path names.
 - **Proposal:** (a), the fewest moving parts (NFR-15). The frontend needs no change for (a) or (b); only its dev proxy would stop stripping the prefix under (a).
 - **Status:** decided 2026-10-20 by v1 evidence: one public origin; the server mounts routes under /api (public IRIs at /id/); a web container serves the app and forwards /api (with WebSockets) and /id. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Built** 2026-10-20: every route under `/api` (IRIs at `/id/`, health at `/api/health/*`), a `web` container (nginx-unprivileged, SPA fallback, `/api` with WebSockets and `/id` forwarded unchanged, `limit_req` on the account requests) on `127.0.0.1:8080`, the server reachable inside compose only; TLS in front, documented in `server/README.md` and `frontend/README.md`. The Vite proxy no longer strips `/api`; the connector adds `/api` itself.
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-35](carry-over/v1-decisions-for-open-questions.md#q-35)
 
 ### Q-36 · Self-registration, password reset and email verification screens
@@ -747,6 +748,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) replace "create an account" with "accept an invitation" (the token link), and drop reset and verification; (b) as (a), and add password reset and email verification to accounts when mail sending exists; (c) keep self-registration.
 - **Proposal:** (b). Until it is decided, the screens stay, wired to typed seams that show "coming in milestone M1".
 - **Status:** decided 2026-10-20: reuse v1's sign-up, with email through Resend as in v1. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Built** 2026-10-20: `EmailSender` port with adapters `none` (default) and `resend`, mail sent in the background; registration (`self_registration`: `off`, `with_approval` (default), `open`), verification and reset links (SHA-256, 30 minutes, single use, newest only), states `pending_verification → pending_approval → active` (and `rejected`), an approval list for administrators, throttling per email and client address, answers that reveal no account. With `none`, administrators approve unverified accounts. See [accounts.md](components/accounts.md#sign-up-and-mail-q-36).
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-36](carry-over/v1-decisions-for-open-questions.md#q-36)
 
 ### Q-37 · The project in the address
@@ -987,6 +989,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (b) for deployments, (a) until then.
 - **As built:** (a): `GET /connectors/server-address` returns the configured `public_origin` (or `null`), and the web app shows `dmw-connector pair <origin>` with it. Q-35 is untouched.
 - **Status:** decided 2026-10-20 with Q-35: one origin, so the pairing link always lands on the web app.
+- **Built** 2026-10-20 with Q-35: `public_origin` is the one origin of app and API; `compose.yaml` sets `http://127.0.0.1:8080`. `GET /api/connectors/server-address` stays as the source of the pairing command.
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-65](carry-over/v1-decisions-for-open-questions.md#q-65)
 
 ### Q-66 · Where "read up to" is kept
@@ -1004,6 +1007,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) keeps decisions immutable and explainable ("Bo approved the question as its curator on that day"). (b) needs a principal for each approver and changes old outcomes after the fact.
 - **Proposal:** (a).
 - **Status:** decided 2026-10-20: earlier approvals keep counting after a curator role is removed ("what's done is done"). DMW keeps a history of which permissions existed when, so it can later enter the datamodel. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Built** 2026-10-20: every grant and revocation of memberships, project roles and curator assignments is an immutable event with actor and time (`accounts_permission_events`); `permissions_at` answers who held what at a time, per project or item; review decisions store `reviewer_grants`; older records are reconstructed once. Admin view: the Projects page. See [accounts.md](components/accounts.md#permission-history-q-67).
 
 ### Q-68 · Conflict rules per project
 
@@ -1137,4 +1141,36 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the MVP index is an exact cosine search bounded by `maximum_index_units` (50,000), enough for examples and ontology terms ([vector-search.md V-5](components/vector-search.md#v-5--indexes-are-derived-data-on-the-hosts-pc)). RG has about 160,000 regests; a corpus may hold a million.
 - **Options:** (a) an approximate index library on the PC (usearch, sqlite-vec) behind the SDK's `VectorIndex` port; (b) QLever or NRESE text and vector features, if they offer them; (c) only scoped searches.
 - **Proposal:** (a) when a Workflow needs corpus-wide search; until then (c).
+- **Status:** open
+
+### Q-85 · Review progress visible to the team before a decision
+
+- **Context:** on the condensed review page, each reviewer marks units (a term, an item, a duplicate) as OK or "needs change" before approving ([curation-ui.md CU-5](components/curation-ui.md#cu-5--marks-per-unit-verdicts-that-roll-up-into-one-decision)). Marks never count as approval; R-1's decisions still do. A "needs change" note is a comment at once either way.
+- **Options:** (a) marks are visible to everyone on the review as soon as they are made, with the reviewer's name; (b) private until the reviewer submits a decision, as GitHub's pending reviews; (c) private, with a per-reviewer switch to share.
+- **Input:** (a) gives the team live progress ("Cy looked at 9 of 13"), avoids two curators checking the same unit, and lets a co-curator take over where someone stopped, which is the collaborative point of [2026-10-19](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim). (b) lets a reviewer think before others see a half-formed view.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-86 · Few-shot examples with open interpretation questions
+
+- **Context:** an explained example keeps its open interpretation questions as content, for example "Does 'Nirgend. dioc.' belong to Gerold or to the monastery?" ([abox-view.md AB-4](components/abox-view.md#ab-4--open-interpretation-questions-travel-with-the-example)). Daniel records such points as caveats to resolve with the historians later (issue #115).
+- **Options:** (a) such an example may be merged and used in prompts, with its open questions shown next to it; (b) it may be merged, but few-shot selection skips it until its questions are answered; (c) it cannot be merged while a question is open.
+- **Input:** (a) shows the model how uncertainty is marked, and keeps the historians' pace from blocking modelling. (c) keeps examples clean but stalls the ones that matter most. The selector parameter `open_questions` (`render` or `skip_example`) supports (a) and (b) per step, so a Workflow can still choose.
+- **Proposal:** (a) as the default, with `skip_example` available per step.
+- **Status:** open
+
+### Q-87 · The graph view of instance data in the MVP
+
+- **Context:** Nico asked for a graphical view where "man zieht an den Knoten und die kommen mit" (issue #115). The ABox view's overview, source and reasoning tabs follow Daniel's viewer; a force-directed graph tab is designed as a second wave ([abox-view.md AB-6](components/abox-view.md#ab-6--working-with-the-view)).
+- **Options:** (a) after the MVP; (b) in the MVP, read-only (drag, zoom, click a node to select its statement), about one extra day.
+- **Input:** Daniel reviews mainly in his structured viewer, which the MVP view reproduces. React Flow is already in the app for the Workflow view; a force layout needs one small library more.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-88 · New ontology terms and the label list
+
+- **Context:** a label list is generated from the ontology by a rule set and adjusted by people ([label-lists.md L-5](components/label-lists.md#l-5--new-candidates-wait-for-a-decision)). When the ontology gains a term the rules select, it can become a label at once or wait for a decision. Measured on v1's main ontology, v1's own written criteria as rules select 451 classes; the hand list chose 166 of them (151 found by the rules).
+- **Options:** (a) new candidates wait: they are listed in the review of the ontology change for an include or exclude, in bulk where wanted; (b) they become labels at once, and people exclude what they do not want; (c) per rule set.
+- **Input:** (b) would have added about 300 unwanted labels to the main list. (a) costs one decision per new term, made in the same review as the ontology change, which is when the team knows why the term was added. (c) is already possible: the setting `new_candidates` is part of each rule set.
+- **Proposal:** (a) as the default of the seed rule sets.
 - **Status:** open

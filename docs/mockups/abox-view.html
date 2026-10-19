@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMW mockup · ABox view: Monk in an abbey</title>
+<!-- Mockup for docs/components/abox-view.md, after Daniel's issue HisQu/datamodel-workflow#115.
+     Fictional content only: the regests, people and places are invented. Self-contained. -->
+<style>
+  :root {
+    --bg: #f4f5f8; --surface: #ffffff; --muted: #f6f8fb; --text: #1f2937; --text-muted: #4b5563;
+    --text-faint: #6b7280; --border: #d8dee8; --border-strong: #b9c2d1; --accent: #4f6f9a; --accent-hover: #3f5d86;
+    --accent-soft: #e8eef6; --danger: #9f3a3a; --danger-soft: #fae8e8; --success: #2f6b52; --success-soft: #e6f2eb;
+    --warning: #8c6a24; --warning-soft: #f8f1dc; --info: #2f547a; --info-soft: #e6eef8;
+    --know: #6a4c93; --know-soft: #f1ecf9; --infer: #2f547a; --infer-soft: #e6eef8;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); padding-bottom: 90px; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .app-nav { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .app-nav b { font-size: 15px; } .app-nav a { color: var(--text-muted); font-size: 13px; text-decoration: none; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px 0; }
+  .crumbs { font-size: 12px; color: var(--text-muted); }
+  h1 { margin: 2px 0 2px; font-size: 19px; }
+  .status { font-size: 13px; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; background: var(--muted); color: var(--text-muted); white-space: nowrap; }
+  .chip.text { background: var(--success-soft); border-color: #c4dfd0; color: var(--success); }
+  .chip.inference { background: var(--infer-soft); border-color: #c9d9ee; color: var(--infer); }
+  .chip.knowledge { background: var(--know-soft); border-color: #dccff0; color: var(--know); }
+  .chip.q { background: var(--warning-soft); border-color: #eadbb0; color: var(--warning); }
+  .chip.type { background: var(--surface); border-color: #e3b9b9; color: #8a3434; font-size: 11px; padding: 0 6px; border-radius: 4px; }
+  .chip.role { background: var(--muted); font-size: 11px; border-radius: 4px; padding: 0 6px; }
+  .toolbar { display: flex; align-items: end; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 2px; }
+  .tabs button { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 7px 14px; border-radius: 8px 8px 0 0; color: var(--text-muted); }
+  .tabs button.on { background: var(--bg); border-color: var(--border); color: var(--text); font-weight: 600; margin-bottom: -1px; }
+  .tabs button[disabled] { opacity: .5; cursor: not-allowed; }
+  .spacer { flex: 1; }
+  .switch { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; margin-bottom: 6px; }
+  .switch button { border: 0; background: var(--surface); padding: 3px 10px; font-size: 12px; color: var(--text-muted); }
+  .switch button.on { background: var(--accent); color: #fff; }
+  label.tech { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: inline-flex; gap: 4px; align-items: center; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 12px 16px; align-items: start; }
+  .pane { background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; }
+  .section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .section:last-child { border-bottom: 0; }
+  .section h2 { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-faint); margin: 0 0 8px; }
+  .tl { display: grid; grid-template-columns: 110px 26px 1fr auto; gap: 4px 8px; align-items: start; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .tl:last-child { border-bottom: 0; }
+  .date { font-weight: 600; font-size: 13px; }
+  .ref { color: var(--accent); font-size: 12px; font-weight: 600; }
+  .src { color: var(--text-faint); font-size: 11px; text-align: right; }
+  .st { cursor: pointer; border-radius: 4px; padding: 1px 3px; margin: -1px -3px; display: inline; }
+  .st:hover { background: var(--accent-soft); }
+  .st.sel { background: var(--accent-soft); outline: 2px solid var(--accent); }
+  .st.rej { text-decoration: line-through; color: var(--text-faint); }
+  .nested { margin: 4px 0 0 14px; padding-left: 10px; border-left: 2px solid var(--border); font-size: 13px; }
+  .nested div { margin: 3px 0; }
+  .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); align-items: center; }
+  .row2:last-child { border-bottom: 0; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; align-items: center; font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .grid2 > .section { border-bottom: 0; }
+  .grid2 > .section:first-child { border-right: 1px solid var(--border); }
+  .verdict { font-size: 11px; margin-left: 4px; }
+  .verdict.ok { color: var(--success); } .verdict.no { color: var(--danger); }
+  .regest { font: 15px/1.9 Georgia, "Times New Roman", serif; padding: 10px 12px; background: var(--muted); border: 1px solid var(--border); border-radius: .5rem; margin: 6px 0 14px; }
+  .regest .num { font: 600 12px var(--font); color: var(--accent); margin-right: 6px; }
+  mark { background: transparent; border-bottom: 2px solid #6fae8e; cursor: pointer; padding: 0 1px; color: inherit; }
+  mark.k { border-bottom-color: #a48cc9; }
+  mark.on { background: #d8eee2; }
+  mark.k.on { background: var(--know-soft); }
+  .legend { font-size: 12px; color: var(--text-muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 18px; border-bottom: 2px solid #6fae8e; margin-right: 5px; vertical-align: middle; }
+  .legend span.none::before { border-bottom: 2px dotted var(--border-strong); }
+  .expl p { margin: 0 0 8px; }
+  .chain { font-size: 13px; }
+  .chain .from { color: var(--text-faint); font-size: 12px; }
+  .question { border: 1px solid #eadbb0; background: #fdfaf1; border-radius: .5rem; padding: 10px 12px; margin: 8px 0; }
+  .question .opts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: .5rem; padding: 3px 10px; font-size: 12px; }
+  .btn:hover { background: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); font-weight: 600; }
+  .kbd { font: 11px var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--text-muted); background: var(--surface); }
+  .side { position: sticky; top: 8px; }
+  .side .section h3 { margin: 4px 0 6px; font-size: 15px; }
+  .ev { font-size: 13px; border-left: 3px solid #6fae8e; background: var(--success-soft); padding: 3px 8px; margin: 4px 0; font-family: Georgia, serif; }
+  .ev .where { font: 11px var(--font); color: var(--text-faint); }
+  .knowbox { border-left: 3px solid #a48cc9; background: var(--know-soft); padding: 4px 8px; font-size: 13px; margin: 4px 0; }
+  pre { font: 11.5px/1.5 var(--mono); background: var(--muted); border: 1px solid var(--border); border-radius: .5rem; padding: 8px; white-space: pre-wrap; margin: 6px 0 0; }
+  .techonly { display: none; }
+  body.tech .techonly { display: block; }
+  body.tech span.techonly { display: inline; }
+  .iri { font: 11px var(--mono); color: var(--text-faint); }
+  .faint { color: var(--text-faint); font-size: 12px; }
+  .pop { position: absolute; display: none; background: #1f2937; color: #fff; border-radius: .5rem; padding: 4px; gap: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.2); z-index: 5; }
+  .pop button { background: transparent; color: #fff; border: 0; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+  .pop button:hover { background: #374151; }
+  .tray { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; box-shadow: 0 -6px 16px rgba(29,38,52,.06); }
+  .remark { display: inline-flex; gap: 4px; align-items: center; border: 1px solid #c4d2e6; background: var(--accent-soft); color: var(--accent-hover); border-radius: 999px; padding: 2px 10px; font-size: 12px; max-width: 320px; }
+  .remark span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .remark.question { background: var(--warning-soft); border-color: #eadbb0; color: var(--warning); }
+  .remark.reject { background: var(--danger-soft); border-color: #e9c3c3; color: var(--danger); }
+  .toast { position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 6px 12px; border-radius: .5rem; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: .95; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } .side { position: static; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav class="app-nav" aria-label="Main"><b>DMW</b><a href="#">Threads</a><a href="#">Workflows</a><a href="#">Ontology</a><a href="#">Sources</a><a href="curation-review.html">Reviews</a></nav>
+<header>
+  <div class="crumbs" id="crumbs"></div>
+  <h1>Vita of Gerold Erdacht · example “Monk in an abbey”</h1>
+  <div class="status">
+    <span>2 entries · 1421</span>
+    <span id="counts"></span>
+    <span id="state" class="chip"></span>
+  </div>
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button role="tab" class="on" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="source">Source</button>
+      <button role="tab" data-tab="reasoning">Reasoning</button>
+      <button role="tab" disabled title="Second wave (Q-87): drag a node and its neighbours follow">Graph</button>
+    </div>
+    <span class="spacer"></span>
+    <label class="tech"><input type="checkbox" id="tech"> Technical details</label>
+    <div class="switch" role="group" aria-label="Where this view is shown">
+      <button data-mode="thread" class="on">In the Thread</button><button data-mode="review">In review</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <main class="pane" id="main"></main>
+  <aside class="pane side" id="side" aria-label="Selected statement"></aside>
+</div>
+
+<div class="pop" id="pop" role="toolbar" aria-label="Selected passage">
+  <button data-pop="comment">Comment</button><button data-pop="question">Ask a question</button><button data-pop="evidence">Use as evidence</button>
+</div>
+<div class="tray" id="tray"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const inputs = {
+  1: { ref: "Fictional corpus 3/57 · subentry.1", text: "Gerold Erdacht monach. mon. s. Petri Sonstwen. o. s. Ben. Nirgend. dioc. de prov. de capel. s. Marie in Nirgend (4 m. arg.) vac. p.o. Udo Brenner, n.o. prioratu in Ostheim. 12 mai. 1421 S 140 77v." },
+  2: { ref: "Fictional corpus 3/57 · subentry.2", text: "Gerold Erdacht: solv. 10 fl. pro annat. capel. s. Marie in Nirgend p. manus Konrad Wiesel 3 iun. 1421 IE 12 44." },
+};
+// Spans as the server stores them: half-open code-point offsets (abox-view.md AB-2).
+const A = {
+  a1: { basis: "text", type: "Membership", st: "Gerold Erdacht is a Benedictine monk of St Peter's at Sonstwo.", ev: [[1, 15, 57]], iri: "ex:membership1", tr: ["ex:membership1 a ex:MembershipState", "ex:membership1 ex:member ex:gerold", "ex:membership1 ex:institution ex:stPeterSonstwo"] },
+  a2: { basis: "text", type: "Provision", st: "Gerold Erdacht is provided to the chapel of St Mary in Nirgend.", ev: [[1, 73, 111], [1, 173, 185]], iri: "ex:provision1", tr: ["ex:provision1 a ex:ProvisionEvent", "ex:provision1 ex:grantee ex:gerold", "ex:provision1 ex:benefice ex:chapelStMary", "ex:provision1 ex:date \"1421-05-12\"^^xsd:date"] },
+  a3: { basis: "text", type: "Vacancy", st: "The chapel is vacant by the death of Udo Brenner.", ev: [[1, 124, 145]], iri: "ex:vacancy1", tr: ["ex:vacancy1 a ex:VacancyEvent", "ex:vacancy1 ex:reason ex:death", "ex:vacancy1 ex:previousHolder ex:udo", "ex:provision1 ex:acknowledges ex:vacancy1"] },
+  a4: { basis: "text", type: "Valuation", st: "The chapel is valued at 4 marks of silver.", ev: [[1, 112, 123]], iri: "ex:value1", tr: ["ex:value1 a ex:BeneficeValueState", "ex:value1 ex:amount ex:amount1", "ex:amount1 ex:value 4 ; ex:currency ex:markSilver"] },
+  a5: { basis: "text", type: "Holding", st: "Gerold holds the priory in Ostheim (named as not standing in the way).", ev: [[1, 147, 171]], iri: "ex:holding1", tr: ["ex:holding1 a ex:BeneficeHoldingState", "ex:holding1 ex:holder ex:gerold", "ex:holding1 ex:benefice ex:prioryOstheim"] },
+  a6: { basis: "text", type: "Annate payment", st: "Gerold pays 10 florins annates for the chapel through Konrad Wiesel.", ev: [[2, 16, 39], [2, 67, 89], [2, 90, 101]], iri: "ex:annates1", tr: ["ex:annates1 a ex:AnnatePaymentEvent", "ex:annates1 ex:payer ex:gerold", "ex:annates1 ex:agent ex:konrad", "ex:annates1 ex:benefice ex:chapelStMary", "ex:annates1 ex:date \"1421-06-03\"^^xsd:date"] },
+  a7: { basis: "inference", type: "Holding", st: "Gerold holds the chapel of St Mary from 1421.", premises: ["a2", "a6"], why: "Annates are paid once a benefice is taken up, so the payment shows that the provision took effect.", iri: "ex:holding2", tr: ["ex:holding2 a ex:BeneficeHoldingState", "ex:holding2 ex:holder ex:gerold", "ex:holding2 ex:benefice ex:chapelStMary"] },
+  a8: { basis: "knowledge", type: "Role", st: "Konrad Wiesel acts for a merchant bank.", note: "Konrad Wiesel appears as an agent of a merchant bank in the fictional register of agents. The entry itself only says “p. manus”.", source: "Fictional register of merchant agents, no. 17", iri: "ex:konradRole", tr: ["ex:konradRole a ex:AgentRole", "ex:konrad ex:inRole ex:konradRole"] },
+  a9: { basis: "knowledge", type: "Classification", st: "St Peter's at Sonstwo is an abbey.", note: "The text says “mon.” (monastery). That St Peter's was headed by an abbot comes from the fictional house list of the diocese.", source: "Fictional house list of Nirgend diocese, p. 4", iri: "ex:stPeterSonstwo", tr: ["ex:stPeterSonstwo a ex:Abbey"] },
+};
+const questions = [
+  { id: "q1", about: ["a1"], q: "Does “Nirgend. dioc.” belong to Gerold or to the monastery?", opts: ["Gerold's diocese", "the monastery's diocese", "both"], anchor: [1, 58, 72] },
+  { id: "q2", about: ["a3"], q: "Is Udo Brenner the same person as the Udo Brenner of entry 3/12?", opts: ["same person", "different", "leave open"] },
+];
+const basisLabel = { text: "from the text", inference: "inferred", knowledge: "added from knowledge" };
+let tab = "overview", mode = "thread", selected = "a2", lastSelection = null;
+const verdicts = {}; const remarks = [
+  { kind: "comment", quote: "n.o. prioratu in Ostheim", text: "Is a priory a benefice here, or an office? Check with the historians." },
+];
+
+const st = id => `<span class="st${selected === id ? " sel" : ""}${verdicts[id] === "reject" ? " rej" : ""}" data-a="${id}" tabindex="0">${A[id].st}</span>${verdicts[id] ? `<span class="verdict ${verdicts[id] === "accept" ? "ok" : "no"}">${verdicts[id] === "accept" ? "✓ accepted" : verdicts[id] === "reject" ? "✗ rejected" : "✎ needs change"}</span>` : ""}`;
+const badge = id => `<span class="chip type">${A[id].type}</span>`;
+const basisChip = id => A[id].basis === "text" ? "" : `<span class="chip ${A[id].basis}">${basisLabel[A[id].basis]}</span>`;
+const refs = id => A[id].ev ? [...new Set(A[id].ev.map(e => e[0]))].map(n => `/${n}`).join(" ") : "";
+
+function overview() {
+  return `
+  <div class="section"><h2>Timeline</h2>
+    <div class="tl"><span class="date">12 May 1421</span><span class="ref">/1</span>
+      <div>${badge("a2")} ${st("a2")}
+        <div class="nested"><div>${badge("a3")} ${st("a3")}</div><div>${badge("a4")} ${st("a4")}</div><div>${badge("a5")} ${st("a5")}</div></div></div>
+      <span class="src">S 140 77v</span></div>
+    <div class="tl"><span class="date">3 June 1421</span><span class="ref">/2</span><div>${badge("a6")} ${st("a6")}</div><span class="src">IE 12 44</span></div>
+  </div>
+  <div class="section"><h2>Benefices and roles</h2>
+    <div class="row2"><span>Chapel of St Mary, Nirgend <span class="iri techonly">ex:chapelStMary</span></span>
+      <span class="badges"><span class="chip type">Provision</span>/1 <span class="chip type">Vacancy</span>Udo Brenner /1 <span class="chip type">Valuation</span>4 m. arg. /1 <span class="chip type">Annate payment</span>/2 <span class="chip type">Holding</span><span class="chip inference">inferred</span></span></div>
+    <div class="row2"><span>Priory, Ostheim <span class="iri techonly">ex:prioryOstheim</span></span><span class="badges"><span class="chip type">Holding</span>/1</span></div>
+  </div>
+  <div class="grid2">
+    <div class="section"><h2>Persons and institutions</h2>
+      <div class="row2"><span>Gerold Erdacht</span><span class="badges"><span class="chip role">monk</span><span class="chip role">grantee</span><span class="chip role">payer</span>/1 /2</span></div>
+      <div class="row2"><span>Udo Brenner</span><span class="badges"><span class="chip role">previous holder</span>/1</span></div>
+      <div class="row2"><span>Konrad Wiesel</span><span class="badges"><span class="chip role">payment agent</span>/2 <span class="chip knowledge">merchant bank: added</span></span></div>
+      <div class="row2"><span>St Peter's, Sonstwo</span><span class="badges"><span class="chip role">monastery</span>/1 <span class="chip knowledge">abbey: added</span></span></div>
+    </div>
+    <div class="section"><h2>Inferred</h2>
+      <div class="chain">${basisChip("a7")} ${st("a7")}<div class="from">← ${A.a7.premises.map(p => `<a href="#" data-a="${p}">${A[p].type} ${refs(p)}</a>`).join(", ")}</div></div>
+      <h2 style="margin-top:14px">Added from knowledge</h2>
+      <div class="chain">${basisChip("a8")} ${st("a8")}</div>
+      <div class="chain" style="margin-top:6px">${basisChip("a9")} ${st("a9")}</div>
+    </div>
+  </div>
+  <div class="section"><h2>Open questions</h2>${questions.map(questionBox).join("")}</div>
+  <div class="section techonly"><h2>Technical details: the output graph</h2><pre>${Object.values(A).flatMap(a => a.tr).map(t => t + " .").join("\n")}</pre></div>`;
+}
+
+function questionBox(q) {
+  return `<div class="question"><b>${q.id}</b> ${q.q} <span class="faint">· about ${q.about.map(a => A[a].type).join(", ")}</span>
+    <div class="opts">${q.opts.map(o => `<button class="btn${q.answer === o ? " on" : ""}" data-answer="${q.id}" data-opt="${o}">${o}</button>`).join("")}<button class="btn" data-qc="${q.id}">Comment…</button></div></div>`;
+}
+
+function marked(n) {
+  const text = inputs[n].text; const spans = [];
+  for (const [id, a] of Object.entries(A)) (a.ev || []).forEach(([i, s, e]) => { if (i === n) spans.push({ s, e, id }); });
+  spans.sort((x, y) => x.s - y.s);
+  let out = "", pos = 0;
+  for (const sp of spans) { if (sp.s < pos) continue; out += esc(text.slice(pos, sp.s)) + `<mark data-a="${sp.id}" class="${selected === sp.id ? "on" : ""}" title="${A[sp.id].st}">${esc(text.slice(sp.s, sp.e))}</mark>`; pos = sp.e; }
+  return out + esc(text.slice(pos));
+}
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function source() {
+  return `<div class="section"><h2>Source text</h2>
+    <div class="legend"><span>said by the text and used by a statement</span><span class="none">not used by any statement: “Nirgend. dioc.”, “S 140 77v.”, …</span></div>
+    ${[1, 2].map(n => `<div class="faint" style="margin-top:10px">${inputs[n].ref}</div><div class="regest" data-input="${n}"><span class="num">/${n}</span>${marked(n)}</div>`).join("")}
+    <p class="faint">Select any words to comment, ask a question or use them as evidence. Click an underlined passage to see its statement.</p></div>`;
+}
+
+function reasoning() {
+  return `<div class="section expl"><h2>The agent's explanation (written first, before any Turtle)</h2>
+    <p>The vita has two entries. The first grants Gerold, a Benedictine monk of St Peter's at Sonstwo, the chapel of St Mary in Nirgend, which fell vacant when Udo Brenner died. The chapel is valued at 4 marks of silver, and the grant does not stop Gerold from keeping his priory in Ostheim.</p>
+    <p>The second entry records the annates for the same chapel, paid through Konrad Wiesel. Because annates are paid once a benefice is taken up, I infer that Gerold held the chapel from 1421; this is marked as inferred, not as said by the text.</p>
+    <p>Two statements are not in the text: that St Peter's is an abbey, and that Konrad acts for a merchant bank. I added them from the sources named with each, and they are marked so a historian can reject them on their own.</p></div>
+  <div class="section"><h2>Inferred, with its chain</h2><div class="chain">${st("a7")}<div class="from">${A.a7.why}</div><div class="from">← ${A.a7.premises.map(p => `${A[p].st} <span class="ref">${refs(p)}</span>`).join("<br>← ")}</div></div></div>
+  <div class="section"><h2>Added from knowledge</h2>${["a8", "a9"].map(id => `<div class="chain" style="margin-bottom:8px">${st(id)}<div class="knowbox">${A[id].note}<br><span class="faint">Source: ${A[id].source}</span></div></div>`).join("")}</div>
+  <div class="section"><h2>Open questions</h2>${questions.map(questionBox).join("")}</div>`;
+}
+
+function side() {
+  const a = A[selected];
+  const ev = (a.ev || []).map(([n, s, e]) => `<div class="ev">“${esc(inputs[n].text.slice(s, e))}”<div class="where">/${n} · characters ${s}–${e}</div></div>`).join("");
+  const q = questions.filter(q => q.about.includes(selected));
+  const reviewBtns = mode === "review"
+    ? `<button class="btn${verdicts[selected] === "accept" ? " on" : ""}" data-v="accept">✓ Accept <span class="kbd">o</span></button><button class="btn${verdicts[selected] === "change" ? " on" : ""}" data-v="change">Needs change <span class="kbd">x</span></button><button class="btn${verdicts[selected] === "reject" ? " on" : ""}" data-v="reject">Reject</button>`
+    : `<button class="btn" data-v="reject">Ask the agent to drop it</button><button class="btn" data-v="change">Remark…</button>`;
+  return `<div class="section"><div>${a.basis === "text" ? '<span class="chip text">from the text</span>' : basisChip(selected)} <span class="chip type">${a.type}</span> <span class="faint">${selected}</span></div>
+      <h3>${a.st}</h3>
+      ${a.ev ? `<div class="faint">Evidence</div>${ev}` : ""}
+      ${a.premises ? `<div class="faint">Inferred from</div>${a.premises.map(p => `<div class="chain"><a href="#" data-a="${p}">${A[p].st}</a> <span class="ref">${refs(p)}</span></div>`).join("")}<div class="faint" style="margin-top:4px">${a.why}</div>` : ""}
+      ${a.note ? `<div class="faint">Not in the text. Added because:</div><div class="knowbox">${a.note}<br><span class="faint">Source: ${a.source}</span></div>` : ""}
+      ${q.length ? `<div class="faint" style="margin-top:8px">Open question</div>${q.map(x => `<div class="chip q" style="white-space:normal">${x.id}: ${x.q}</div>`).join("")}` : ""}
+      <div class="techonly"><div class="faint" style="margin-top:8px">Triples <span class="iri">${a.iri}</span></div><pre>${a.tr.map(t => t + " .").join("\n")}</pre></div>
+    </div>
+    <div class="section" style="display:flex; gap:6px; flex-wrap:wrap">${reviewBtns}</div>
+    <div class="section"><div class="faint">${mode === "review" ? "Your mark on this statement (head 9c41e2). Marks never change the example; a rejected statement is removed by a commit." : "In the Thread, remarks go to the agent as one message."}</div></div>`;
+}
+
+function render() {
+  document.body.classList.toggle("tech", document.getElementById("tech").checked);
+  document.getElementById("main").innerHTML = tab === "overview" ? overview() : tab === "source" ? source() : reasoning();
+  document.getElementById("side").innerHTML = side();
+  const all = Object.values(A); const c = b => all.filter(a => a.basis === b).length;
+  const done = Object.keys(verdicts).length;
+  document.getElementById("counts").innerHTML = `<span class="chip">${all.length} statements</span> <span class="chip text">${c("text")} from the text</span> <span class="chip inference">${c("inference")} inferred</span> <span class="chip knowledge">${c("knowledge")} added from knowledge</span> <span class="chip q">${questions.filter(q => !q.answer).length} open questions</span>`;
+  document.getElementById("state").textContent = mode === "review" ? `In review · you marked ${done} of ${all.length}` : "Not reviewed yet · proposal from the modelling step";
+  document.getElementById("crumbs").innerHTML = mode === "review" ? `<a href="curation-review.html">Review “Add abbeys and their abbots”</a> › unit “Monk in an abbey”` : `Thread “Model the Sonstwo entry” › entry 12: the agent's modelling proposal`;
+  document.querySelectorAll("[data-a]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); selected = el.dataset.a; render(); }));
+  document.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => verdict(b.dataset.v)));
+  document.querySelectorAll("[data-answer]").forEach(b => b.addEventListener("click", () => { const q = questions.find(x => x.id === b.dataset.answer); q.answer = b.dataset.opt; remarks.push({ kind: "question", quote: q.q, text: `Answer: ${q.answer}` }); render(); toast(mode === "thread" ? "The answer goes to the agent with your other remarks." : "Recorded as a remark for the proposer."); }));
+  document.querySelectorAll("[data-qc]").forEach(b => b.addEventListener("click", () => { const q = questions.find(x => x.id === b.dataset.qc); remarks.push({ kind: "comment", quote: q.q, text: "Comment on the question" }); renderTray(); }));
+  renderTray();
+}
+
+function verdict(v) {
+  if (mode === "review") { verdicts[selected] = verdicts[selected] === v ? undefined : v; if (!verdicts[selected]) delete verdicts[selected]; }
+  if (v !== "accept") remarks.push({ kind: v === "reject" ? "reject" : "comment", quote: A[selected].st, text: v === "reject" ? "Reject: not supported well enough." : "Needs change" });
+  render();
+}
+
+function renderTray() {
+  const label = mode === "thread" ? `Send ${remarks.length} remark${remarks.length === 1 ? "" : "s"} to the agent` : `Use ${remarks.length} remark${remarks.length === 1 ? "" : "s"} for “Request changes”`;
+  document.getElementById("tray").innerHTML = `<b style="font-size:12px">Remarks</b>` + remarks.map((r, i) => `<span class="remark ${r.kind}" title="${esc(r.quote)}: ${esc(r.text)}">❝ <span>${esc(r.quote)}</span> — <span>${esc(r.text)}</span> <button class="btn" style="padding:0 5px" data-rm="${i}" aria-label="remove remark">×</button></span>`).join("") + `<span class="spacer" style="flex:1"></span><button class="btn primary" id="send" ${remarks.length ? "" : "disabled"}>${label}</button>`;
+  document.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => { remarks.splice(+b.dataset.rm, 1); renderTray(); }));
+  document.getElementById("send").onclick = () => { toast(mode === "thread" ? `Sent as one message with ${remarks.length} quotes. The agent answers in the Thread.` : `Request-changes comment drafted from ${remarks.length} remarks.`); remarks.length = 0; renderTray(); };
+}
+
+const pop = document.getElementById("pop");
+document.addEventListener("mouseup", e => {
+  if (pop.contains(e.target)) return;
+  const sel = window.getSelection(); const t = sel.toString().trim();
+  if (!t || t.length < 2 || !document.getElementById("main").contains(sel.anchorNode)) { pop.style.display = "none"; return; }
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  lastSelection = t; pop.style.display = "flex"; pop.style.left = `${r.left + window.scrollX}px`; pop.style.top = `${r.bottom + window.scrollY + 6}px`;
+});
+pop.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.pop;
+  remarks.push({ kind: k === "question" ? "question" : "comment", quote: lastSelection, text: k === "comment" ? "Comment…" : k === "question" ? "Question…" : "Use as evidence for the selected statement" });
+  pop.style.display = "none"; window.getSelection().removeAllRanges(); renderTray();
+  toast(k === "evidence" ? `Anchored to “${lastSelection}” (quote, prefix, suffix, offsets).` : "Remark added. It keeps the exact quote and its position.");
+}));
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b)); render(); }));
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b)); render(); }));
+document.getElementById("tech").addEventListener("change", render);
+document.addEventListener("keydown", e => {
+  if (e.target instanceof Element && e.target.matches("input, textarea")) return;
+  const ids = Object.keys(A); const i = ids.indexOf(selected);
+  if (e.key === "j") { selected = ids[Math.min(ids.length - 1, i + 1)]; render(); }
+  if (e.key === "k") { selected = ids[Math.max(0, i - 1)]; render(); }
+  if (e.key === "t") { const t = document.getElementById("tech"); t.checked = !t.checked; render(); }
+  if (mode === "review" && e.key === "o") verdict("accept");
+  if (mode === "review" && e.key === "x") verdict("change");
+});
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); }
+render();
+</script>
+</body>
+</html>
