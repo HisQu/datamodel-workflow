@@ -150,7 +150,7 @@ def test_fulltext_search_returns_total_and_has_next_for_paginated_results(monkey
     assert len(payload["results"]) == 2
 
 
-def test_fulltext_search_accepts_annotation_label_query_parameters(monkeypatch):
+def test_plain_fulltext_search_does_not_expose_annotation_label_parameters(monkeypatch):
     _configure_branch_collections(monkeypatch)
 
     async def _fake_count_regests_by_fulltext(_parsed_query):
@@ -171,21 +171,134 @@ def test_fulltext_search_accepts_annotation_label_query_parameters(monkeypatch):
     )
 
     client = _build_test_client()
-    response = client.get(
-        "/api/regests/fulltext/person"
-        "?header_annotation_labels=Person"
-        "&header_annotation_labels=Place"
-        "&subentry_annotation_labels=Event"
-    )
+    response = client.get("/api/regests/fulltext/person")
 
     assert response.status_code == 200
     parameters = client.get("/openapi.json").json()["paths"][
         "/api/regests/fulltext/{query}"
     ]["get"]["parameters"]
+    assert not {parameter["name"] for parameter in parameters} & {
+        "header_annotation_labels",
+        "subentry_annotation_labels",
+    }
+
+
+def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatch):
+    _configure_branch_collections(monkeypatch)
+    calls = {}
+
+    async def _unexpected_count_regests_by_fulltext(_parsed_query):
+        raise AssertionError(
+            "Annotation search total should come from the annotation results."
+        )
+
+    async def _fake_get_regests_with_annotations(
+        context,
+        parsed_query,
+        header_labels,
+        subentry_labels,
+        page,
+        page_size,
+    ):
+        calls["args"] = (
+            context.branch_slug,
+            header_labels,
+            subentry_labels,
+            page,
+            page_size,
+        )
+        return [{"id": "5555", "score": 7.5}], 4
+
+    monkeypatch.setattr(
+        regests_module.rg_raw,
+        "count_regests_by_fulltext",
+        _unexpected_count_regests_by_fulltext,
+    )
+    monkeypatch.setattr(
+        branch_storage,
+        "get_regests_with_annotations",
+        _fake_get_regests_with_annotations,
+    )
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/fulltext-with-annotation/person"
+        "?page_size=1"
+        "&header_annotation_labels=Person"
+        "&header_annotation_labels=Place"
+        "&subentry_annotation_labels=Event"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 4
+    assert response.json()["has_next"] is True
+    assert response.json()["results"] == [
+        {"id": "5555", "type": "raw", "score": 7.5}
+    ]
+    assert calls["args"] == ("main", ["Person", "Place"], ["Event"], 1, 1)
+
+    parameters = client.get("/openapi.json").json()["paths"][
+        "/api/regests/fulltext-with-annotation/{query}"
+    ]["get"]["parameters"]
     assert {parameter["name"] for parameter in parameters} >= {
         "header_annotation_labels",
         "subentry_annotation_labels",
     }
+
+
+def test_get_regests_with_annotations_returns_total_from_single_search(monkeypatch):
+    captured = {}
+    matches = [
+        {"id": "1001", "score": 9.0},
+        {"id": "1002", "score": 8.0},
+        {"id": "1003", "score": 7.0},
+        {"id": "1004", "score": 6.0},
+    ]
+
+    async def _fake_get_regests_with_annotations(
+        query,
+        header_labels,
+        subentry_labels,
+        *,
+        page,
+        page_size,
+        branch_slug,
+    ):
+        captured["call"] = (
+            query,
+            header_labels,
+            subentry_labels,
+            page,
+            page_size,
+            branch_slug,
+        )
+        offset = (page - 1) * page_size
+        return matches[offset : offset + page_size], len(matches)
+
+    monkeypatch.setattr(
+        branch_storage.mongo_ontologies,
+        "get_regests_with_annotations",
+        _fake_get_regests_with_annotations,
+    )
+    context = branch_storage.build_branch_context("research")
+
+    data, total = asyncio.run(
+        branch_storage.get_regests_with_annotations(
+            context,
+            {"type": "phrase", "value": "example"},
+            ["Person"],
+            ["Place"],
+            page=2,
+            page_size=2,
+        )
+    )
+
+    assert data == matches[2:4]
+    assert total == 4
+    assert captured["call"][0] == {"type": "phrase", "value": "example"}
+    assert captured["call"][1:3] == (["Person"], ["Place"])
+    assert captured["call"][3:5] == (2, 2)
+    assert captured["call"][5] == "research"
 
 
 def test_fulltext_search_second_page_returns_remaining_results_and_total_count(monkeypatch):

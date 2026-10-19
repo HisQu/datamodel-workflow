@@ -210,19 +210,26 @@ const AppInner: React.FC = () => {
           setFulltextSearchLoadingMore(true);
         }
 
+        const hasAnnotationLabels =
+          headerAnnotationLabels.length > 0 ||
+          subentryAnnotationLabels.length > 0;
         const endpoint = searchOntologyBoxes
           ? `/api/get/fulltextontology/${encodeURIComponent(query)}`
-          : `/api/regests/fulltext/${encodeURIComponent(query)}`;
+          : hasAnnotationLabels
+            ? `/api/regests/fulltext-with-annotation/${encodeURIComponent(query)}`
+            : `/api/regests/fulltext/${encodeURIComponent(query)}`;
         const baseUrl = apiUrl(withBranchQuery(endpoint, activeBranch));
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
-        headerAnnotationLabels.forEach((label) =>
-          url.searchParams.append("header_annotation_labels", label)
-        );
-        subentryAnnotationLabels.forEach((label) =>
-          url.searchParams.append("subentry_annotation_labels", label)
-        );
+        if (!searchOntologyBoxes && hasAnnotationLabels) {
+          headerAnnotationLabels.forEach((label) =>
+            url.searchParams.append("header_annotation_labels", label)
+          );
+          subentryAnnotationLabels.forEach((label) =>
+            url.searchParams.append("subentry_annotation_labels", label)
+          );
+        }
         if (!searchOntologyBoxes && activeType !== "all") {
           url.searchParams.set("regest_type", activeType);
         }
