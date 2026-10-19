@@ -12,13 +12,16 @@ this package exports.
 """
 
 from dmw.data.checks.engine import EmbeddedCheckEngine
+from dmw.data.checks.engine_threads import CheckEngineUnavailableError, EngineThreadsState
 from dmw.data.checks.outcomes import CheckLimits
-from dmw.data.module import DataModule, build_check_engine, build_data_module
+from dmw.data.module import DataModule, build_check_engine, open_data_module
 
 __all__ = [
+    "CheckEngineUnavailableError",
     "CheckLimits",
     "DataModule",
     "EmbeddedCheckEngine",
+    "EngineThreadsState",
     "build_check_engine",
-    "build_data_module",
+    "open_data_module",
 ]

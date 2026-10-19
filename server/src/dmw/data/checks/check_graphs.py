@@ -8,11 +8,17 @@
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
+
+Every pyoxigraph and `reasonable` object of a run is created here, on the run's engine
+thread, and released there: the store by `close` when the run ends, the reasoner when
+`_owl_2_rl_triples` returns. None is held at module level or in a stored exception, so no
+reference cycle can carry one to the garbage collector on another thread
+(`engine_threads.py`).
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 import pyoxigraph
 import reasonable
@@ -23,6 +29,7 @@ from dmw.kernel.checks import CannotRunReason, InferenceMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from types import TracebackType
 
     from rdflib.term import Node
 
@@ -32,8 +39,8 @@ if TYPE_CHECKING:
 type QueryGraph = pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.DefaultGraph
 """A graph a query may read as part of its default graph."""
 
-ASSERTED_GRAPH: Final = pyoxigraph.NamedNode("urn:dmw:check-run:asserted")
-CLOSURE_GRAPH: Final = pyoxigraph.NamedNode("urn:dmw:check-run:closure")
+ASSERTED_GRAPH_IRI: Final = "urn:dmw:check-run:asserted"
+CLOSURE_GRAPH_IRI: Final = "urn:dmw:check-run:closure"
 _W3C_VOCABULARIES: Final = (
     str(RDF),
     "http://www.w3.org/2000/01/rdf-schema#",
@@ -56,6 +63,8 @@ def parse_turtle_graph(source: RdfGraphSource, into: Graph | None = None) -> Gra
 
 
 class CheckGraphs:
+    """Use as a context manager: leaving it releases the run's native objects."""
+
     def __init__(
         self, sources: Sequence[RdfGraphSource], limits: CheckLimits, budget: RunBudget
     ) -> None:
@@ -71,8 +80,26 @@ class CheckGraphs:
                     "triples (data.checks.maximum_input_triples).",
                 )
         self._closure: Graph | None = None
-        self._closure_failure: CheckCannotRun | None = None
+        # The reason and message only: a stored exception would keep its traceback's
+        # frames, and with them this object, in a reference cycle.
+        self._closure_failure: tuple[CannotRunReason, str] | None = None
         self._store: pyoxigraph.Store | None = None
+        self._store_has_closure = False
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exception_type: type[BaseException] | None,
+        exception: BaseException | None,
+        exception_traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Release the SPARQL store now, on this thread."""
+        self._store = None
         self._store_has_closure = False
 
     @property
@@ -86,13 +113,13 @@ class CheckGraphs:
         """The OWL 2 RL closure, computed on first use. A closure that could not be built
         fails every later caller the same way."""
         if self._closure_failure is not None:
-            raise self._closure_failure
+            raise CheckCannotRun(*self._closure_failure)
         if self._closure is None:
             self._budget.require_time()
             try:
                 self._closure = self._materialised_closure()
             except CheckCannotRun as failure:
-                self._closure_failure = failure
+                self._closure_failure = (failure.reason, failure.message)
                 raise
         return self._closure
 
@@ -100,15 +127,16 @@ class CheckGraphs:
         """The named graphs a query in this mode reads, loaded into the store if needed."""
         store = self.sparql_store()
         if inference is InferenceMode.NONE:
-            return [ASSERTED_GRAPH]
+            return [pyoxigraph.NamedNode(ASSERTED_GRAPH_IRI)]
+        closure_graph = pyoxigraph.NamedNode(CLOSURE_GRAPH_IRI)
         if not self._store_has_closure:
             store.load(
                 self.closure().serialize(format="nt", encoding="utf-8"),
                 pyoxigraph.RdfFormat.N_TRIPLES,
-                to_graph=CLOSURE_GRAPH,
+                to_graph=closure_graph,
             )
             self._store_has_closure = True
-        return [CLOSURE_GRAPH]
+        return [closure_graph]
 
     def sparql_store(self) -> pyoxigraph.Store:
         if self._store is None:
@@ -116,20 +144,19 @@ class CheckGraphs:
             self._store.load(
                 self.asserted.serialize(format="nt", encoding="utf-8"),
                 pyoxigraph.RdfFormat.N_TRIPLES,
-                to_graph=ASSERTED_GRAPH,
+                to_graph=pyoxigraph.NamedNode(ASSERTED_GRAPH_IRI),
             )
         return self._store
 
     def is_asserted(self, triple: pyoxigraph.Triple) -> bool:
+        asserted_graph = pyoxigraph.NamedNode(ASSERTED_GRAPH_IRI)
         return (
-            pyoxigraph.Quad(triple.subject, triple.predicate, triple.object, ASSERTED_GRAPH)
+            pyoxigraph.Quad(triple.subject, triple.predicate, triple.object, asserted_graph)
             in self.sparql_store()
         )
 
     def _materialised_closure(self) -> Graph:
-        reasoner = reasonable.PyReasoner()
-        reasoner.from_graph(self.asserted)
-        triples = reasoner.reason()
+        triples = _owl_2_rl_triples(self.asserted)
         if len(triples) > self._limits.maximum_inferred_triples:
             raise CheckCannotRun(
                 CannotRunReason.INFERENCE_TOO_LARGE,
@@ -141,6 +168,13 @@ class CheckGraphs:
             if triple in self.asserted or not _is_bookkeeping(triple):
                 closure.add(triple)
         return closure
+
+
+def _owl_2_rl_triples(asserted: Graph) -> list[tuple[Node, Node, Node]]:
+    """The closure's triples as rdflib terms; the reasoner is freed when this returns."""
+    reasoner = reasonable.PyReasoner()
+    reasoner.from_graph(asserted)
+    return reasoner.reason()
 
 
 def _is_bookkeeping(triple: tuple[Node, Node, Node]) -> bool:

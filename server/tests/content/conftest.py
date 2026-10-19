@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
+import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts
 from dmw.data import build_check_engine
@@ -15,6 +16,7 @@ from tests.content.support import version_store_provider
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
     from dmw.content import ContentModule
@@ -45,12 +47,17 @@ def content_records() -> InMemoryContentRecords:
     return InMemoryContentRecords()
 
 
-@pytest.fixture
-def content_module(settings: DmwSettings, content_records: InMemoryContentRecords) -> ContentModule:
-    return build_content_module_from_parts(
+@pytest_asyncio.fixture
+async def content_module(
+    settings: DmwSettings, content_records: InMemoryContentRecords
+) -> AsyncIterator[ContentModule]:
+    check_engine = build_check_engine(settings.data.checks)
+    check_engine.start()
+    yield build_content_module_from_parts(
         settings.content,
         provider=version_store_provider(settings.content.repositories_root_directory),
         records=content_records,
-        check_engine=build_check_engine(settings.data.checks),
+        check_engine=check_engine,
         now=lambda: datetime.now(UTC),
     )
+    await check_engine.stop()

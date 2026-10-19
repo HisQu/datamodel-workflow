@@ -48,11 +48,13 @@ LIMITS: Final = CheckLimits(
     maximum_query_solutions=100,
     maximum_findings_per_check=10,
 )
+pytestmark = pytest.mark.asyncio
+
 CORE: Final = RdfGraphSource(name="core", turtle=CORE_TURTLE.encode())
 EXAMPLES: Final = RdfGraphSource(name="examples", turtle=EXAMPLES_TURTLE.encode())
 
 
-def _run(
+async def _run(
     *,
     model: tuple[RdfGraphSource, ...] = (CORE, EXAMPLES),
     shapes: tuple[ShapesCheck, ...] = (),
@@ -66,15 +68,19 @@ def _run(
         if clock is None
         else EmbeddedCheckEngine(limits, maximum_concurrent_runs=1, clock=clock)
     )
-    return engine.run_checks_now(
-        CheckRequest(
-            model=model,
-            data=(),
-            shapes_checks=shapes,
-            competency_question_checks=questions,
-            run_consistency_checks=consistency,
+    engine.start()
+    try:
+        return await engine.run_checks(
+            CheckRequest(
+                model=model,
+                data=(),
+                shapes_checks=shapes,
+                competency_question_checks=questions,
+                run_consistency_checks=consistency,
+            )
         )
-    )
+    finally:
+        await engine.stop()
 
 
 def _shapes(check_id: str, turtle: str, inference: InferenceMode) -> ShapesCheck:
@@ -98,8 +104,8 @@ def _only(report: CheckReport) -> CheckResult:
     return result
 
 
-def test_shapes_fail_only_when_owl_2_rl_entails_the_violating_fact() -> None:
-    report = _run(
+async def test_shapes_fail_only_when_owl_2_rl_entails_the_violating_fact() -> None:
+    report = await _run(
         shapes=(
             _shapes("as-written", PERSON_NAME_SHAPES_TURTLE, InferenceMode.NONE),
             _shapes("with-inference", PERSON_NAME_SHAPES_TURTLE, InferenceMode.OWL_2_RL),
@@ -115,8 +121,10 @@ def test_shapes_fail_only_when_owl_2_rl_entails_the_violating_fact() -> None:
     assert report.inferred_triple_count > report.asserted_triple_count
 
 
-def test_tbox_shapes_pass_on_the_model_as_written() -> None:
-    result = _only(_run(shapes=(_shapes("labels", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.NONE),)))
+async def test_tbox_shapes_pass_on_the_model_as_written() -> None:
+    result = _only(
+        await _run(shapes=(_shapes("labels", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.NONE),))
+    )
 
     assert result.status is CheckStatus.PASSED
 
@@ -130,19 +138,19 @@ def test_tbox_shapes_pass_on_the_model_as_written() -> None:
         pytest.param(ExactSolutions(("person",), ()), CheckStatus.FAILED, id="exact, differs"),
     ],
 )
-def test_competency_question_passes_or_fails_against_its_expected_result(
+async def test_competency_question_passes_or_fails_against_its_expected_result(
     expected: ExpectedAnswer | None, status: CheckStatus
 ) -> None:
-    result = _only(_run(questions=(_question(PERSONS_QUERY, expected),)))
+    result = _only(await _run(questions=(_question(PERSONS_QUERY, expected),)))
 
     assert result.status is status
     assert result.solution_count == 1
 
 
-def test_ask_question_fails_on_the_wrong_answer() -> None:
+async def test_ask_question_fails_on_the_wrong_answer() -> None:
     ask = f"PREFIX ex: <{FICTIONAL_NAMESPACE}> ASK {{ ex:gerold a ex:Monk }}"
 
-    result = _only(_run(questions=(_question(ask, BooleanAnswer(value=True)),)))
+    result = _only(await _run(questions=(_question(ask, BooleanAnswer(value=True)),)))
 
     assert result.status is CheckStatus.FAILED
     assert result.summary == "Expected true, got false."
@@ -169,7 +177,7 @@ def test_ask_question_fails_on_the_wrong_answer() -> None:
         ),
     ],
 )
-def test_competency_question_that_cannot_run_says_why(
+async def test_competency_question_that_cannot_run_says_why(
     query: str, expected: ExpectedAnswer | None, reason: CannotRunReason
 ) -> None:
     limits = CheckLimits(
@@ -180,15 +188,16 @@ def test_competency_question_that_cannot_run_says_why(
         maximum_findings_per_check=10,
     )
 
-    result = _only(_run(questions=(_question(query, expected),), limits=limits))
+    result = _only(await _run(questions=(_question(query, expected),), limits=limits))
 
     assert (result.status, result.cannot_run_reason) == (CheckStatus.CANNOT_RUN, reason)
 
 
-def test_disjointness_violation_is_reported_with_the_axioms_involved() -> None:
+async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> None:
     contradiction = RdfGraphSource("contradiction", CONTRADICTING_EXAMPLES_TURTLE.encode())
 
-    consistency, unsatisfiable = _run(model=(CORE, contradiction), consistency=True).results
+    report = await _run(model=(CORE, contradiction), consistency=True)
+    consistency, unsatisfiable = report.results
 
     assert (consistency.check_id, consistency.status) == (CONSISTENCY_CHECK_ID, CheckStatus.FAILED)
     (finding,) = consistency.findings
@@ -206,10 +215,11 @@ def test_disjointness_violation_is_reported_with_the_axioms_involved() -> None:
     assert unsatisfiable.status is CheckStatus.PASSED
 
 
-def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
+async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
     unsatisfiable_class = RdfGraphSource("unsatisfiable", UNSATISFIABLE_CLASS_TURTLE.encode())
 
-    consistency, unsatisfiable = _run(model=(CORE, unsatisfiable_class), consistency=True).results
+    report = await _run(model=(CORE, unsatisfiable_class), consistency=True)
+    consistency, unsatisfiable = report.results
 
     assert consistency.status is CheckStatus.PASSED
     assert unsatisfiable.check_id == UNSATISFIABLE_CLASSES_CHECK_ID
@@ -219,7 +229,7 @@ def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
     }
 
 
-def test_too_large_input_makes_every_check_cannot_run() -> None:
+async def test_too_large_input_makes_every_check_cannot_run() -> None:
     tiny = CheckLimits(
         maximum_input_triples=5,
         maximum_inferred_triples=10_000,
@@ -228,7 +238,7 @@ def test_too_large_input_makes_every_check_cannot_run() -> None:
         maximum_findings_per_check=10,
     )
 
-    report = _run(
+    report = await _run(
         shapes=(_shapes("labels", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.NONE),),
         questions=(_question(PERSONS_QUERY, None),),
         consistency=True,
@@ -241,7 +251,7 @@ def test_too_large_input_makes_every_check_cannot_run() -> None:
     assert report.status is CheckStatus.CANNOT_RUN
 
 
-def test_too_large_closure_stops_only_the_checks_that_need_inference() -> None:
+async def test_too_large_closure_stops_only_the_checks_that_need_inference() -> None:
     small_closure = CheckLimits(
         maximum_input_triples=1_000,
         maximum_inferred_triples=10,
@@ -250,21 +260,22 @@ def test_too_large_closure_stops_only_the_checks_that_need_inference() -> None:
         maximum_findings_per_check=10,
     )
 
-    as_written, with_inference, consistency, unsatisfiable = _run(
+    report = await _run(
         shapes=(
             _shapes("as-written", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.NONE),
             _shapes("with-inference", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.OWL_2_RL),
         ),
         consistency=True,
         limits=small_closure,
-    ).results
+    )
+    as_written, with_inference, consistency, unsatisfiable = report.results
 
     assert as_written.status is CheckStatus.PASSED
     for result in (with_inference, consistency, unsatisfiable):
         assert result.cannot_run_reason is CannotRunReason.INFERENCE_TOO_LARGE
 
 
-def test_checks_not_started_within_the_time_budget_cannot_run() -> None:
+async def test_checks_not_started_within_the_time_budget_cannot_run() -> None:
     # Each reading of the clock moves it 40 seconds on: the run sets its deadline at 0 + 60,
     # the first check starts at 40, the second finds the budget spent at 80. The questions
     # need no inference, so nothing else reads the clock.
@@ -276,30 +287,17 @@ def test_checks_not_started_within_the_time_budget_cannot_run() -> None:
         for check_id in ("first", "second")
     )
 
-    first, second = _run(questions=questions, clock=lambda: float(next(ticks))).results
+    report = await _run(questions=questions, clock=lambda: float(next(ticks)))
+    first, second = report.results
 
     assert first.status is CheckStatus.PASSED
     assert second.cannot_run_reason is CannotRunReason.TIME_LIMIT_EXCEEDED
 
 
-def test_graph_that_does_not_parse_makes_every_check_cannot_run_naming_it() -> None:
+async def test_graph_that_does_not_parse_makes_every_check_cannot_run_naming_it() -> None:
     broken = RdfGraphSource(name="broken-module", turtle=b"this is not turtle")
 
-    result = _only(_run(model=(CORE, broken), questions=(_question(PERSONS_QUERY, None),)))
+    result = _only(await _run(model=(CORE, broken), questions=(_question(PERSONS_QUERY, None),)))
 
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
     assert "broken-module" in result.summary
-
-
-@pytest.mark.asyncio
-async def test_async_run_gives_the_same_report_as_the_synchronous_one() -> None:
-    engine = EmbeddedCheckEngine(LIMITS, maximum_concurrent_runs=1)
-    request = CheckRequest(
-        model=(CORE, EXAMPLES),
-        data=(),
-        shapes_checks=(),
-        competency_question_checks=(_question(PERSONS_QUERY, None),),
-        run_consistency_checks=True,
-    )
-
-    assert await engine.run_checks(request) == engine.run_checks_now(request)

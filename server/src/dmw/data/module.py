@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -9,22 +10,35 @@ from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
 
 if TYPE_CHECKING:
-    from dmw.kernel.checks import CheckEngine
+    from collections.abc import AsyncIterator
+
     from dmw.kernel.config import CheckSettings, DataSettings
 
 
 @dataclass(frozen=True, slots=True)
 class DataModule:
-    check_engine: CheckEngine
+    check_engine: EmbeddedCheckEngine
     """Module B receives it at composition, through the kernel's check contract."""
 
 
 def build_data_module(settings: DataSettings) -> DataModule:
-    """The module over the embedded engine. Does no I/O."""
+    """The module over the embedded engine, not yet started. Does no I/O."""
     return DataModule(check_engine=build_check_engine(settings.checks))
 
 
+@asynccontextmanager
+async def open_data_module(settings: DataSettings) -> AsyncIterator[DataModule]:
+    """The module with its check engine running; stopped when the context ends."""
+    module = build_data_module(settings)
+    module.check_engine.start()
+    try:
+        yield module
+    finally:
+        await module.check_engine.stop()
+
+
 def build_check_engine(settings: CheckSettings) -> EmbeddedCheckEngine:
+    """The engine, not yet started: it runs checks between `start` and `stop`."""
     return EmbeddedCheckEngine(
         CheckLimits(
             maximum_input_triples=settings.maximum_input_triples,

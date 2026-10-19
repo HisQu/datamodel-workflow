@@ -1,9 +1,11 @@
 """The embedded check engine: the kernel's `CheckEngine` on rdflib, pySHACL, `reasonable`
 and pyoxigraph (docs/components/checks.md). No Java; native libraries only (Q-4, C-2).
 
-A run executes in a worker thread. At most `maximum_concurrent_runs` run at once, so memory
-is bounded by that many runs; the others wait their turn. Before each check the time budget
-is checked; a check that has started cannot be stopped inside the process (Q-39).
+A run executes on one of the engine's own threads, from start to end, because pyoxigraph and
+`reasonable` objects may not change threads (`engine_threads.py`). The threads run between
+`start` and `stop`, in the app's lifespan. At most `maximum_concurrent_runs` run at once, so
+memory is bounded by that many runs; the others wait their turn. Before each check the time
+budget is checked; a check that has started cannot be stopped inside the process (Q-39).
 
 Every requested check gets exactly one result, in request order. A failure inside one
 check is that check's `cannot_run` result; an unknown library error is logged and becomes
@@ -12,7 +14,6 @@ check is that check's `cannot_run` result; an unknown library error is logged an
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from functools import partial
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
+from dmw.data.checks.engine_threads import EngineThreads, forget_frame_locals
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shapes import run_shapes_check
 from dmw.kernel.checks import (
@@ -36,6 +38,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dmw.data.checks.engine_threads import EngineThreadsState
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckRequest, CheckResult
 
@@ -47,7 +50,7 @@ type _PlannedCheck = tuple[str, CheckKind, Callable[[CheckGraphs], CheckResult]]
 
 @final
 class EmbeddedCheckEngine:
-    __slots__ = ("_clock", "_limits", "_runs_in_progress")
+    __slots__ = ("_clock", "_limits", "_threads")
 
     def __init__(
         self,
@@ -58,14 +61,24 @@ class EmbeddedCheckEngine:
     ) -> None:
         self._limits = limits
         self._clock = clock
-        self._runs_in_progress = asyncio.Semaphore(maximum_concurrent_runs)
+        self._threads = EngineThreads(maximum_concurrent_runs)
+
+    @property
+    def state(self) -> EngineThreadsState:
+        return self._threads.state
+
+    def start(self) -> None:
+        self._threads.start()
+
+    async def stop(self) -> None:
+        """Refuse new runs; return when the accepted ones have ended."""
+        await self._threads.stop()
 
     async def run_checks(self, request: CheckRequest) -> CheckReport:
-        async with self._runs_in_progress:
-            return await asyncio.to_thread(self.run_checks_now, request)
+        """`CheckEngineUnavailableError` unless the engine is running."""
+        return await self._threads.run(partial(self._run_on_engine_thread, request))
 
-    def run_checks_now(self, request: CheckRequest) -> CheckReport:
-        """The same run, synchronously, in the calling thread."""
+    def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:
         budget = RunBudget(
             deadline=self._clock() + self._limits.maximum_run_seconds,
             clock=self._clock,
@@ -80,15 +93,16 @@ class EmbeddedCheckEngine:
                 for check_id, kind, _ in planned
             )
             return CheckReport(engine_description(), 0, None, results)
-        results = tuple(
-            _run_one(check_id, kind, run, graphs, budget) for check_id, kind, run in planned
-        )
-        return CheckReport(
-            engine=engine_description(),
-            asserted_triple_count=len(graphs.asserted),
-            inferred_triple_count=graphs.closure_triple_count,
-            results=results,
-        )
+        with graphs:
+            results = tuple(
+                _run_one(check_id, kind, run, graphs, budget) for check_id, kind, run in planned
+            )
+            return CheckReport(
+                engine=engine_description(),
+                asserted_triple_count=len(graphs.asserted),
+                inferred_triple_count=graphs.closure_triple_count,
+                results=results,
+            )
 
 
 def engine_description() -> str:
@@ -139,7 +153,8 @@ def _run_one(
         return run(graphs)
     except CheckCannotRun as failure:
         return cannot_run_result(check_id, kind, failure.reason, failure.message)
-    except Exception:
+    except Exception as error:
+        forget_frame_locals(error)
         _logger.exception(
             "A check failed inside the check engine.",
             extra=log_fields(check_id=check_id, check_kind=kind.value),

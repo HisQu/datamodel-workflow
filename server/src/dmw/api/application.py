@@ -19,7 +19,7 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.content import build_content_module
-from dmw.data import build_data_module
+from dmw.data import open_data_module
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 
 if TYPE_CHECKING:
@@ -36,9 +36,12 @@ def create_app(settings: DmwSettings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[dict[str, ApplicationResources]]:
-        async with open_mongo_database_connection(settings.mongo) as connection:
+        async with (
+            open_mongo_database_connection(settings.mongo) as connection,
+            # The check engine's threads run until shutdown (docs/components/checks.md).
+            open_data_module(settings.data) as data,
+        ):
             accounts = build_accounts_module(connection, settings.accounts, clock=SystemClock())
-            data = build_data_module(settings.data)
             # Module D's check engine reaches B through the kernel's check contract (§4.3).
             content = build_content_module(
                 settings.content, connection, check_engine=data.check_engine

@@ -125,8 +125,9 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_findings_per_check` | 100 | findings listed per check |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 
-- A run executes in a worker thread, so the server stays responsive. At most
-  `maximum_concurrent_runs` run at once, so memory is bounded by that many runs.
+- A run executes on an engine thread, so the server stays responsive. The engine owns
+  `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
+  is bounded by that many runs; the others wait their turn.
 - The time budget starts when the run starts. Before each step the engine checks it;
   checks not started in time are `cannot_run` (`time_limit_exceeded`). A step that has
   started (one pySHACL validation, one query, the closure) cannot be interrupted inside
@@ -134,6 +135,22 @@ Section `[data.checks]` in `configuration_defaults.toml`:
   bounded in practice; a hard bound needs a separate worker process (Q-39).
 - Memory: rdflib holds roughly 1 KB per triple, so the defaults keep a run in the
   hundreds of megabytes. The limits are settings, so a small server can lower them.
+
+## Threading model
+
+pyoxigraph and `reasonable` objects are unsendable: they must be created, used and freed on
+one thread, or they crash or leak. So a whole run executes on one engine thread, from
+parsing to the report, and only DMW's plain, immutable values leave it: the report, or a
+fresh `DmwError` without a cause. Native objects are released on that thread before the
+run ends; none sits in a module constant, a stored exception or a logged traceback (their
+frames are cleared), so neither a reference cycle nor the garbage collector on another
+thread can free one there. The engine's threads exist between `start` and `stop`, which
+the app's lifespan calls (`open_data_module`); the status is a state machine
+(`not_started`, `running`, `stopped`), and an engine that is not running refuses a run
+with `dependency_unavailable`. `stop` refuses new runs at once and returns when the
+accepted ones have ended. Because everything native stays behind this one call boundary
+with plain values on both sides, a separate worker process (Q-39) could take the threads'
+place without changing the contract.
 
 ## Quality
 
@@ -154,7 +171,10 @@ Fictional ontologies only. SHACL pass and fail, with and without RL inference (a
 `rdfs:subClassOf`); competency questions that pass, fail and cannot run (invalid query,
 `SERVICE`, too many results, an expected result that does not fit);
 consistency violations (disjoint classes) and an unsatisfiable class; limits producing
-`cannot_run` for every affected check, never a partial pass.
+`cannot_run` for every affected check, never a partial pass. Every run executes on the one
+engine thread; repeated runs (passing, failing, over the closure limit, with a logged
+engine failure) leave no native object for the garbage collector on another thread; an
+engine that is not running refuses work.
 
 ## Open points
 
