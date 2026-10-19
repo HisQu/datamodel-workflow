@@ -1,6 +1,6 @@
 # ADR-0020: LLM API calls go through GTA, run by the connector as a pinned sidecar
 
-- Status: proposed
+- Status: accepted 2026-10-20 (see [Acceptance](#acceptance-2026-10-20))
 - Date: 2026-10-20
 - Deciders: Claude, on Johannes's delegation (2026-10-20); Johannes accepts ADRs
 - Requirements: FR-CONN-2, FR-CONN-3, FR-CONN-4, FR-CONN-6, FR-CONN-7, C-3, NFR-11, NFR-12,
@@ -99,3 +99,18 @@ Option 4.
   agent-runtime port.
 - **Batch completion.** The contract reserves a `batch.*` namespace for bulk
   completions, for example the model steps of a mass-extraction Workflow.
+
+## Acceptance (2026-10-20)
+
+Accepted by Johannes
+([verbatim](../sources/johannes-intent-2026-10-20.md#on-accepting-adr-0020-and-modularity-same-day-verbatim)):
+"if we regret it later, at least its easy to change as its easier to replace a separated
+module or component rather than some hardstuck stuff in the main code base". The costs
+were accepted on the condition that they stay as listed, so two guards come with it:
+
+- **Enforced boundary.** A connector check fails when a provider SDK becomes a connector
+  dependency, or when connector code outside the GTA client names a provider API host or a
+  provider-specific request field. Duplication cannot creep back in unnoticed.
+- **Review trigger.** After MVP 2, count the DMW changes that also needed a GTA change
+  (contract or behaviour). If that becomes routine rather than occasional, the boundary
+  is in the wrong place; revisit this ADR with the numbers.

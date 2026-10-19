@@ -223,3 +223,7 @@ Obviously the harness casing must be fixed, but we should again look how industr
 On automatic or on request:
 
 Only on request so much i can tell, it needs to be some sort of pattern, some reflection going on, but the skill for it, the setup needs to feel easy so its not hard to craft a good skill out of the observations and workflow things you have, and it also needs to be as easy to omit skills, and have skills for certain models, as often they can fix model behavior ticks more than anything else and might be trained out with the next gen anyways. The whole architecture always should be designed so it can scale and keep up with the progress we see in LLMs and overall system design at least the next 5 years
+
+## On accepting ADR-0020 and modularity, same day, verbatim
+
+Yes, and if we regret it later, at least its easy to change as its easier to replace a separated module or component rather than some hardstuck stuff in the main code base, and that should be the philosophy anyways for many other parts as well to be modualr flexible and scaleable by design

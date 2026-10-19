@@ -25,4 +25,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0017](0017-capabilities-as-discovered-facts.md) | Model capabilities are discovered facts with sources; overrides are versioned data | accepted | 2026-10-20 |
 | [0018](0018-curated-artifacts-and-local-derived-data.md) | Curated artifacts are reviewed items in Git; derived data is content-addressed, local-first and rebuildable | proposed | 2026-10-20 |
 | [0019](0019-agent-runtime-port.md) | The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it | accepted | 2026-10-19 |
-| [0020](0020-llm-api-access-through-gta.md) | LLM API calls go through GTA, run by the connector as a pinned sidecar; DMW's TypeScript API clients are removed | proposed | 2026-10-20 |
+| [0020](0020-llm-api-access-through-gta.md) | LLM API calls go through GTA, run by the connector as a pinned sidecar; DMW's TypeScript API clients are removed | accepted | 2026-10-20 |
