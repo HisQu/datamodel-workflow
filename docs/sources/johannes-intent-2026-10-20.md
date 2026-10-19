@@ -197,3 +197,29 @@ No, why we ll deprecate once we superceed with v2 and merge/close thigns down la
 On workflows, skills and distillation:
 
 On that note: We ll have to check how the workflows and their versioning setup stuff works out and how it compares to MCP and skills as they often have been compared to condensed workflows. But we do these in parallel and vertical after all. We should be able to not onyl create workflows though but also skills. Can you check if the pstack itself offers some skill destillation thign we can maybe use so the overall app can enhance itself and its process over time? Or would that be unscientific?
+
+## On skill distillation questions, same day, verbatim
+
+On which Thread content a distillation may use:
+
+I am unsure if that's actually the issue, distillations are following an intent, and the intent can be enacted by an agent, we should check how pstack skills do that for reflection
+
+On what a skill change must pass:
+
+These are overly specific also here my recommendation check what others do for the same type of problem
+
+On trying skills before merge:
+
+I would go so far as to have skills shareable, personalized and so on, maybe even have the overall cookbook so to speak be a versioned item. But in the end, we can also again look how others are doing it, how does cursor handle it, how is anthropic doing this?
+
+On export to Claude Code and Codex:
+
+The whole point of skills is them to be usable so they need to integrate with the existing solutions, but can't we let the agents handle this too?
+
+On how agents receive skills:
+
+Obviously the harness casing must be fixed, but we should again look how industry lead does it, so i don'T see me answering these questiosn really. These are no really new ideas, new in the sense they are recent yes but not new by me
+
+On automatic or on request:
+
+Only on request so much i can tell, it needs to be some sort of pattern, some reflection going on, but the skill for it, the setup needs to feel easy so its not hard to craft a good skill out of the observations and workflow things you have, and it also needs to be as easy to omit skills, and have skills for certain models, as often they can fix model behavior ticks more than anything else and might be trained out with the next gen anyways. The whole architecture always should be designed so it can scale and keep up with the progress we see in LLMs and overall system design at least the next 5 years
