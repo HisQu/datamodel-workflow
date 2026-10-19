@@ -22,6 +22,6 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0014](0014-exchange-through-graph-store-and-files.md) | Exchange with QLever and NRESE through one exporter port, by named graphs, with a staged backward direction | proposed | 2026-10-19 |
 | [0015](0015-tools-run-on-the-hosts-connector.md) | Item tools run on the host's connector in a restricted process; only reviewed versions run | proposed | 2026-10-20 |
 | [0016](0016-skills-as-versioned-agent-skills.md) | Skills are versioned items in the Agent Skills format, delivered by folder sync and through DMW's MCP | proposed | 2026-10-20 |
-| [0017](0017-capabilities-as-discovered-facts.md) | Model capabilities are discovered facts with sources; overrides are versioned data | proposed | 2026-10-20 |
+| [0017](0017-capabilities-as-discovered-facts.md) | Model capabilities are discovered facts with sources; overrides are versioned data | accepted | 2026-10-20 |
 | [0018](0018-curated-artifacts-and-local-derived-data.md) | Curated artifacts are reviewed items in Git; derived data is content-addressed, local-first and rebuildable | proposed | 2026-10-20 |
 | [0019](0019-agent-runtime-port.md) | The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it | accepted | 2026-10-19 |

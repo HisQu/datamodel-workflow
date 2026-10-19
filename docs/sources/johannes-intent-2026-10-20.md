@@ -151,3 +151,21 @@ Well we can buidl the dataset but the idea was, that we can make the demo about 
 ## What "MVP 2 ready" includes, same day, verbatim
 
 i ll wait until we get the full mvp 2 coverage and no kisski or openai stuff commented out for connection
+
+## On reusing working components, probing and ADR-0017, same day, verbatim
+
+Asked whether GTA and Embedding should move into one repository with DMW (earlier the same day):
+
+I don't see a reason why we should have a mono Repo when embedding and GTA are fully working on their own and can be extended as their own projects no? We could reuse them as components in other tools and software stacks too if i am not mistaken. Molecularity is a design chose we settled on at the very start, with properly differentiated concerns and ownership levels … you haven't ever presented me with the decision and benefits/concerns or downsides for not using working parts of things that we have and rather reinventing them?
+
+Later, on how to resolve it:
+
+I would have thought we can have no split brain typology and isntead have one source of truth, clear ownership and work it out. If moving over GTAs fnctionality all to a monorepo, hell we can do it sure. I am just never sur if that is the only solution. I am torn what atually you want me to decide here, i would like a robust solution, and i trust you to pick the best state of the art design that honours my intent to be maintainable and updateable to all the fast pace changes withthe LLM world and have all the features we can have for all the different conenctors etc. The better organized our codebase becomes, the more we can scale it, so we shoudl always prioritize that and have that also be dictated by performant non redundant code designs
+
+Quoting Q-93 (a **Probe** button for models in the web app):
+
+i don't see the benefit for a manual process we can show the status somewhere where we have those connector information set up in the settings or sth similiar to what T3 code does
+
+Quoting ADR-0017 (capabilities as discovered facts), accepting it:
+
+we need to ofc be mindful and cache things that won't change over time, and not rediscover the same capabilities over and over

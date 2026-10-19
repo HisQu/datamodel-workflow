@@ -73,13 +73,14 @@ work at once; the critical path is WP0 → WP1 → WP2 → WP3 → WP8b.
 
 | WP | Scope | Depends on |
 |---|---|---|
-| W2-1 Embedding and few-shot selection | connector loopback embedding endpoint on the API-key route; SDK `embed`, `writeVectorSet`, `topK`; seed tools `embed_units`, `vector_query`; selector `source_scope@1`, `few_shot_examples@1`; sub-workflow `select_few_shot_examples` replacing tags in `annotate_and_model` | slice; Q-80 (f) |
+| W2-1 Embedding and few-shot selection | *revised 2026-10-20, awaiting Johannes:* Python seed tools over the pinned `embedding` package, no loopback endpoint or SDK `embed`/`topK` ([vector-search.md V-2 to V-5](vector-search.md#v-2--the-search-code-is-item-tools)); was: connector loopback embedding endpoint on the API-key route; SDK `embed`, `writeVectorSet`, `topK`; seed tools `embed_units`, `vector_query`; selector `source_scope@1`, `few_shot_examples@1`; sub-workflow `select_few_shot_examples` replacing tags in `annotate_and_model` | slice; Q-80 (f) |
 | W2-2 PC cache, lazy fetch, memo | `POST /connector/blobs`, connection read token in the hello; content-addressed cache with LRU bound; run digest memo; derived data store | slice |
 | W2-3 Capability facts | capability report v2; discovery adapters (`/models`, OpenRouter-style, Ollama-style, Gemini-style, Anthropic-style) with fixtures; `capability_overrides` item; resolution with sources; route picker shows sources; remove `model-capabilities.toml` | slice |
 | W2-4 Session efficiency | journal native session IDs; ACP `session/load` before `fresh`; `seen_through_entry` and delta input; stable-prefix warning; warm adapter pool for isolated steps; MCP auth memo | slice |
 | W2-5 Skill folder sync | `skills_directory` per agent; render to the session folder before `session/new`; record delivery mode | slice |
 | W2-6 Local MCP facade and `run_tool` | the connector serves the agent's `dmw` MCP; cached reads; `run_tool` for item tools; locally answered calls in the turn result | W2-2 |
 | W2-7 Remaining seed processes | `match_equivalent_terms`, `check_trigger_coverage`, `draft_competency_questions`, `guideline-lookup` skill | W2-1 |
+| W2-8 Reuse the Ontology-Development tools and MongoDBAPI (NFR-17, draft) | after the MVP 1 sign-off: replace `render_annotation_guideline.mjs` and `check_trigger_coverage.mjs` with Python tools that import `rg_ontology_processor` (`HisQu/Ontology-Development`, pinned), improving the package by pull request where DMW needs more ([carry-over CO-4](../carry-over/carry-over-matrix.md)); check whether MongoDBAPI should load the local RG store instead of `tools/rg`'s own loader, and put the trade-off to Johannes (CO-5) | MVP 1 sign-off; the Python tool runtime |
 
 ## Acceptance script
 

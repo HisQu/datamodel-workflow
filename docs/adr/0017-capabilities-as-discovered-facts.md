@@ -1,6 +1,6 @@
 # ADR-0017: Model capabilities are discovered facts with sources; overrides are versioned data
 
-- Status: proposed
+- Status: accepted 2026-10-20, with a condition (see [Acceptance](#acceptance-2026-10-20))
 - Date: 2026-10-20
 - Deciders: Johannes
 - Requirements: FR-CONN-6, NFR-12, NFR-13, NFR-14; Q-25, Q-45 (superseded 2026-10-20).
@@ -40,3 +40,13 @@ items, reviewed like any item.
 - Without reports or overrides, a new model is unusable for steps with requirements until
   probed or asserted. This is deliberate: unknown is not suitable.
 - The shipped manifest file is removed.
+
+## Acceptance (2026-10-20)
+
+Accepted by Johannes
+([verbatim](../sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim)),
+on this condition: "we need to ofc be mindful and cache things that won't change over
+time, and not rediscover the same capabilities over and over". Built for MVP 2 as
+described in [capabilities.md, As built](../components/capabilities.md#as-built). Probing
+is automatic, cached and saved, with no manual button (Q-93). Discovery for API-key routes
+moves into the GTA component (ADR-0020).
