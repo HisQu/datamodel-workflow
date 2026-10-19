@@ -1,0 +1,31 @@
+# DMW for local use: the server and MongoDB. `docker compose up --build`.
+# Ports are published on 127.0.0.1 only.
+
+name: dmw-v2
+
+services:
+  server:
+    build:
+      context: ./server
+    environment:
+      DMW_MONGO__CONNECTION_URL: mongodb://mongo:27017
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "127.0.0.1:27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  mongo-data:

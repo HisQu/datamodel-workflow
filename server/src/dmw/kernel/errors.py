@@ -1,0 +1,182 @@
+"""The one error model of DMW (NFR-5, architecture §7).
+
+Every failure is a `DmwError` with a stable code from `ErrorCode`, a human message,
+structured details and an optional cause. Every surface (HTTP now; WebSocket and MCP
+later) returns it in the same shape: RFC 9457 problem details (`ProblemDetails`).
+
+Rules:
+- Raise `DmwError`, never a bare `ValueError` or `Exception`, for failures DMW knows about.
+- The message and details are shown to API clients. Never put secrets, prompt bodies or
+  personal data in them. Internal facts belong in the cause, which is only logged.
+- An exception DMW does not know about becomes `ErrorCode.INTERNAL_ERROR` through
+  `to_dmw_error`. It keeps the original as its cause, so the traceback is logged.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum, unique
+from http import HTTPStatus
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, override
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.kernel.ids import RequestId
+
+PROBLEM_TYPE_URI_PREFIX: Final = "urn:dmw:error:"
+"""Problem `type` URIs are `urn:dmw:error:<code>`. A URN, because DMW has no fixed public
+host to serve problem documentation from yet."""
+
+INTERNAL_ERROR_MESSAGE: Final = (
+    "An unexpected error occurred. Quote the request ID when reporting it."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorCodeSpecification:
+    """What a code means on every surface: its stable identifier, HTTP status and title."""
+
+    identifier: str
+    http_status: HTTPStatus
+    title: str
+
+
+@unique
+class ErrorCode(Enum):
+    """The central registry of error codes. Identifiers are stable: clients may key on them.
+
+    Add a member here before raising a new kind of error. Never rename an identifier.
+    """
+
+    _value_: ErrorCodeSpecification
+
+    INTERNAL_ERROR = ErrorCodeSpecification(
+        "internal_error", HTTPStatus.INTERNAL_SERVER_ERROR, "Internal error"
+    )
+    CONFIGURATION_INVALID = ErrorCodeSpecification(
+        "configuration_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Invalid configuration"
+    )
+    DEPENDENCY_UNAVAILABLE = ErrorCodeSpecification(
+        "dependency_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Dependency unavailable"
+    )
+    INVALID_IDENTIFIER = ErrorCodeSpecification(
+        "invalid_identifier", HTTPStatus.BAD_REQUEST, "Invalid identifier"
+    )
+    INVALID_VERSION_REFERENCE = ErrorCodeSpecification(
+        "invalid_version_reference", HTTPStatus.BAD_REQUEST, "Invalid version reference"
+    )
+    ILLEGAL_STATE_TRANSITION = ErrorCodeSpecification(
+        "illegal_state_transition", HTTPStatus.CONFLICT, "Illegal state transition"
+    )
+    STATE_MACHINE_DEFINITION_INVALID = ErrorCodeSpecification(
+        "state_machine_definition_invalid",
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+        "Invalid state machine definition",
+    )
+    REQUEST_VALIDATION_FAILED = ErrorCodeSpecification(
+        "request_validation_failed", HTTPStatus.UNPROCESSABLE_CONTENT, "Request validation failed"
+    )
+    MALFORMED_REQUEST = ErrorCodeSpecification(
+        "malformed_request", HTTPStatus.BAD_REQUEST, "Malformed request"
+    )
+    ROUTE_NOT_FOUND = ErrorCodeSpecification(
+        "route_not_found", HTTPStatus.NOT_FOUND, "Route not found"
+    )
+    METHOD_NOT_ALLOWED = ErrorCodeSpecification(
+        "method_not_allowed", HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed"
+    )
+
+    @property
+    def identifier(self) -> str:
+        return self.value.identifier
+
+    @property
+    def http_status(self) -> HTTPStatus:
+        return self.value.http_status
+
+    @property
+    def title(self) -> str:
+        return self.value.title
+
+    @property
+    def problem_type_uri(self) -> str:
+        return f"{PROBLEM_TYPE_URI_PREFIX}{self.identifier}"
+
+
+class DmwError(Exception):
+    """The one DMW error type. Subclasses may add typed attributes but keep this shape."""
+
+    code: Final[ErrorCode]
+    message: Final[str]
+    details: Final[Mapping[str, JsonValue]]
+
+    def __init__(
+        self,
+        code: ErrorCode,
+        message: str,
+        *,
+        details: Mapping[str, JsonValue] | None = None,
+        cause: BaseException | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = MappingProxyType(dict(details) if details is not None else {})
+        if cause is not None:
+            self.__cause__ = cause
+
+    @property
+    def cause(self) -> BaseException | None:
+        return self.__cause__
+
+    @override
+    def __str__(self) -> str:
+        return f"[{self.code.identifier}] {self.message}"
+
+
+def to_dmw_error(error: BaseException) -> DmwError:
+    """Return `error` itself if it is a `DmwError`; otherwise an internal error caused by it.
+
+    The original exception is kept as the cause, never discarded.
+    """
+    if isinstance(error, DmwError):
+        return error
+    return DmwError(ErrorCode.INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE, cause=error)
+
+
+class ProblemDetails(BaseModel):
+    """RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
+    `details`."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    problem_type: str = Field(
+        alias="type", description="URI of the problem type: urn:dmw:error:<code>."
+    )
+    title: str = Field(
+        description="Short summary of the problem type; the same for every occurrence."
+    )
+    status: int = Field(description="HTTP status code.")
+    detail: str = Field(description="Explanation of this occurrence.")
+    instance: str = Field(description="The request path this occurrence belongs to.")
+    code: str = Field(description="Stable machine-readable error code.")
+    request_id: str = Field(description="ID of the request; it appears in every server log line.")
+    details: dict[str, JsonValue] = Field(description="Structured facts about this occurrence.")
+
+
+def problem_details_for(error: DmwError, *, request_id: RequestId, instance: str) -> ProblemDetails:
+    """Serialise `error` as problem details. The cause is never included."""
+    return ProblemDetails(
+        problem_type=error.code.problem_type_uri,
+        title=error.code.title,
+        status=error.code.http_status.value,
+        detail=error.message,
+        instance=instance,
+        code=error.code.identifier,
+        request_id=str(request_id),
+        details=dict(error.details),
+    )

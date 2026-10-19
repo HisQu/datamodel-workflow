@@ -1,0 +1,9 @@
+"""Threads (module C).
+
+Owns Threads, their ordered entry log, runs, hosts, forks, usage and the search index.
+Starts a Thread from a Workflow version, appends messages, hands a step to the host's
+connector, records results, forks, hands off and searches.
+
+May import project content (B), knowledge data (D) and the kernel. Other modules and the
+API use only what this package exports.
+"""

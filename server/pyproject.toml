@@ -1,0 +1,213 @@
+[project]
+name = "dmw"
+version = "0.1.0"
+description = "DMW v2 server: accounts and projects, project content, Threads and knowledge data behind one HTTP API."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.146,<0.147",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "pymongo>=4.19,<5",
+    "uvicorn>=0.54,<0.55",
+]
+
+[project.scripts]
+dmw-server = "dmw.entry_point:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.14,<3",
+    "import-linter>=2.15,<3",
+    "mypy>=2.4,<3",
+    "pytest>=9.1,<10",
+    "pytest-asyncio>=1.4,<2",
+    "ruff>=0.17,<0.18",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.17,<0.14"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------- ruff
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A",     # builtins shadowing
+    "ANN",   # annotations
+    "ARG",   # unused arguments
+    "ASYNC", # async pitfalls
+    "B",     # bugbear
+    "BLE",   # blind except
+    "C4",    # comprehensions
+    "DTZ",   # naive datetimes
+    "E",
+    "EM",    # exception messages
+    "ERA",   # commented-out code
+    "F",
+    "FBT",   # boolean positional arguments
+    "FURB",
+    "I",     # import order
+    "LOG",
+    "N",     # naming
+    "PERF",
+    "PIE",
+    "PL",    # pylint
+    "PT",    # pytest style
+    "PTH",   # pathlib
+    "RET",
+    "RSE",
+    "RUF",
+    "S",     # security
+    "SIM",
+    "SLF",   # private member access
+    "T20",   # print
+    "TC",    # type-checking imports
+    "TRY",   # exception handling
+    "UP",
+    "W",
+]
+ignore = [
+    "PLR2004", # magic values in comparisons: tests compare against literal HTTP statuses
+    "TRY003",  # long messages in exceptions: DmwError messages are written at the raise site
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",    # assert is how pytest checks
+    "PLR0913", # test functions take many fixtures
+]
+
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"]
+
+# ---------------------------------------------------------------- mypy
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+disallow_any_explicit = true
+disallow_any_unimported = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "explicit-override"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+markers = [
+    "mongo_integration: needs a real MongoDB at DMW_TEST_MONGO_URL; skipped when it is not set",
+]
+
+# ---------------------------------------------------------------- import-linter
+# Enforces architecture §4.3. Module names: accounts = A, content = B, threads = C, data = D.
+
+[tool.importlinter]
+root_package = "dmw"
+include_external_packages = true
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+id = "kernel-imports-no-module"
+name = "The shared kernel imports no module, no API and no entry point"
+type = "forbidden"
+source_modules = ["dmw.kernel"]
+forbidden_modules = ["dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "accounts-imports-only-kernel"
+name = "Accounts and projects (A) import only the kernel"
+type = "forbidden"
+source_modules = ["dmw.accounts"]
+forbidden_modules = ["dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "content-imports-only-kernel"
+name = "Project content (B) imports only the kernel"
+type = "forbidden"
+source_modules = ["dmw.content"]
+forbidden_modules = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "data-imports-content-and-kernel"
+name = "Knowledge data (D) imports only project content and the kernel"
+type = "forbidden"
+source_modules = ["dmw.data"]
+forbidden_modules = ["dmw.accounts", "dmw.threads", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "threads-imports-content-data-and-kernel"
+name = "Threads (C) import only project content, knowledge data and the kernel"
+type = "forbidden"
+source_modules = ["dmw.threads"]
+forbidden_modules = ["dmw.accounts", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "api-imported-only-by-entry-point"
+name = "Only the entry point imports the API"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data"]
+forbidden_modules = ["dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "accounts-internals-private"
+name = "Accounts and projects (A): other code imports only the package itself, never its submodules"
+type = "protected"
+protected_modules = ["dmw.accounts.**"]
+allowed_importers = ["dmw.accounts"]
+broken_contract_guidance = "Export what you need from dmw.accounts (its __init__) and import it from there."
+
+[[tool.importlinter.contracts]]
+id = "content-internals-private"
+name = "Project content (B): other code imports only the package itself, never its submodules"
+type = "protected"
+protected_modules = ["dmw.content.**"]
+allowed_importers = ["dmw.content"]
+broken_contract_guidance = "Export what you need from dmw.content (its __init__) and import it from there."
+
+[[tool.importlinter.contracts]]
+id = "threads-internals-private"
+name = "Threads (C): other code imports only the package itself, never its submodules"
+type = "protected"
+protected_modules = ["dmw.threads.**"]
+allowed_importers = ["dmw.threads"]
+broken_contract_guidance = "Export what you need from dmw.threads (its __init__) and import it from there."
+
+[[tool.importlinter.contracts]]
+id = "data-internals-private"
+name = "Knowledge data (D): other code imports only the package itself, never its submodules"
+type = "protected"
+protected_modules = ["dmw.data.**"]
+allowed_importers = ["dmw.data"]
+broken_contract_guidance = "Export what you need from dmw.data (its __init__) and import it from there."
+
+[[tool.importlinter.contracts]]
+id = "http-framework-only-in-api"
+name = "FastAPI, Starlette and uvicorn are used only by the API and the entry point"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data"]
+forbidden_modules = ["fastapi", "starlette", "uvicorn"]
+
+[[tool.importlinter.contracts]]
+id = "mongodb-driver-behind-persistence-port"
+name = "The MongoDB driver is used only behind the persistence port"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["pymongo", "bson"]
+allow_indirect_imports = true
+ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]

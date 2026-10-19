@@ -1,0 +1,45 @@
+"""Helpers shared by tests. Fixtures live in conftest.py."""
+
+from __future__ import annotations
+
+import json
+import socket
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.config import DmwSettings, load_settings
+
+if TYPE_CHECKING:
+    import io
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
+
+
+def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:
+    """Settings from the real defaults file, overridden by `local_configuration` (TOML)."""
+    local_configuration_file = tmp_path / "local.toml"
+    local_configuration_file.write_text(local_configuration, encoding="utf-8")
+    return load_settings(local_configuration_file=local_configuration_file)
+
+
+def unused_local_port() -> int:
+    """A TCP port on 127.0.0.1 that nothing listens on right now."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+    return port
+
+
+class JsonLogCapture:
+    """The JSON lines DMW would write, formatted when emitted (as in production)."""
+
+    def __init__(self, stream: io.StringIO) -> None:
+        self._stream = stream
+
+    def entries(self) -> list[dict[str, JsonValue]]:
+        return [json.loads(line) for line in self._stream.getvalue().splitlines() if line]
+
+    def entries_at_level(self, level: str) -> list[dict[str, JsonValue]]:
+        return [entry for entry in self.entries() if entry["level"] == level]

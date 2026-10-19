@@ -1,0 +1,32 @@
+# DMW server configuration: every default value, in one place (NFR-13).
+#
+# Override any value, in increasing precedence:
+#   1. a local TOML file with the same layout, named by DMW_LOCAL_CONFIGURATION_FILE;
+#   2. environment variables DMW_<SECTION>__<SETTING>, for example DMW_SERVER__PORT=8100.
+# Unknown sections or settings are rejected at startup.
+
+[server]
+# Interface the HTTP server listens on. Containers set 0.0.0.0.
+host = "127.0.0.1"
+port = 8000
+
+[mongo]
+# May contain credentials; it is never logged.
+connection_url = "mongodb://127.0.0.1:27017"
+database_name = "dmw"
+# How long the driver looks for a reachable server before an operation fails.
+server_selection_timeout_milliseconds = 2000
+connect_timeout_milliseconds = 2000
+
+[logging]
+# One of: debug, info, warning, error.
+level = "info"
+
+# One section per module. They have no settings yet; each milestone adds its own here.
+[accounts]
+
+[content]
+
+[threads]
+
+[data]
