@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { RouteOption } from "../../../api/threads/routeOptions";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
-import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeFitOf, settingsWithChoice, suggestedProfile, withFallback, type TurnRoute } from "./routeChoices";
+import type { ListedConnector } from "../../../api/connectorsApi";
+import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeChoicesOf, routeFitOf, settingsWithChoice, suggestedProfile, withFallback, type TurnRoute } from "./routeChoices";
 
 const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
@@ -112,5 +113,13 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
       route: claude,
       fallback_routes: [codex, kisski],
     });
+  });
+});
+
+describe("an API route Go live… cannot use", () => {
+  it("says the key is missing, though the connector reports such a route as failed", () => {
+    const route = { routeId: "kisski", status: "failed", baseUrlHost: "chat-ai.academiccloud.de", keyPresent: false, models: [], api: "openai_compatible", providerState: null, problem: "no key" } as const;
+    const connector = { status: { agents: [], apiRoutes: [route, { ...route, routeId: "openai", keyPresent: true }] } } as unknown as ListedConnector;
+    expect(routeChoicesOf(connector).map((choice) => choice.unavailableBecause)).toEqual(["no_key", "failed"]);
   });
 });
