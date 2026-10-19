@@ -47,10 +47,10 @@ def main() -> int:
         _say(f"{CONNECTOR_CONFIGURATION_FILE} has no permission profile '{PROFILE}'.")
         _say("Run `just configure-local` (or `just configure-local docker`) again, then this.")
         return 1
-    _say("1/2 Building the converter's wheel …")
+    _say("1/2 Building the converter's wheel...")
     wheel = build_converter_wheel(WHEELS_DIRECTORY)
     _say(f"    {wheel.name} in {WHEELS_DIRECTORY}")
-    _say("2/2 Putting the annual reports into the workspace …")
+    _say("2/2 Putting the annual reports into the workspace...")
     copied = copy_converted_pdfs(CONVERTED_PDF_DIRECTORY, REPORTS_DIRECTORY)
     if copied:
         _say(f"    copied from {CONVERTED_PDF_DIRECTORY}: {', '.join(copied)}")

@@ -11,6 +11,7 @@ a pinned one is never changed. Standard library only.
 from __future__ import annotations
 
 import argparse
+import http.client
 import re
 import sys
 import urllib.error
@@ -32,6 +33,8 @@ REQUEST_HEADERS: Final = {
     "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
 }
 TIMEOUT_SECONDS: Final = 300
+DOWNLOAD_ATTEMPTS: Final = 3
+"""A server that breaks a download off mid-file is asked again, twice."""
 _PDF_SIGNATURE: Final = b"%PDF-"
 
 
@@ -100,18 +103,15 @@ def pin_digest(reports_file: Path, report_id: str, digest: str) -> None:
 
 def _download(url: str, path: Path) -> None:
     partial = path.with_suffix(".part")
-    request = urllib.request.Request(url, headers=REQUEST_HEADERS)  # noqa: S310 - https only
-    try:
-        with (
-            urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response,  # noqa: S310
-            partial.open("wb") as file,
-        ):
-            while chunk := response.read(1024 * 1024):
-                file.write(chunk)
-    except (urllib.error.URLError, OSError) as error:
-        partial.unlink(missing_ok=True)
-        message = f"download failed: {error}"
-        raise FetchError(message) from error
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        try:
+            _download_once(url, partial)
+            break
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+            partial.unlink(missing_ok=True)
+            if attempt == DOWNLOAD_ATTEMPTS or isinstance(error, urllib.error.HTTPError):
+                message = f"download failed after {attempt} attempt(s): {error!r}"
+                raise FetchError(message) from error
     with partial.open("rb") as file:
         signature = file.read(len(_PDF_SIGNATURE))
     if signature != _PDF_SIGNATURE:
@@ -119,6 +119,22 @@ def _download(url: str, path: Path) -> None:
         message = "the server did not send a PDF (perhaps it refuses scripted downloads)."
         raise FetchError(message)
     partial.replace(path)
+
+
+def _download_once(url: str, partial: Path) -> None:
+    request = urllib.request.Request(url, headers=REQUEST_HEADERS)  # noqa: S310 - https only
+    with (
+        urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response,  # noqa: S310
+        partial.open("wb") as file,
+    ):
+        written = 0
+        while chunk := response.read(1024 * 1024):
+            written += file.write(chunk)
+        # A connection closed early ends the loop like the end of the file does.
+        promised = response.headers.get("Content-Length")
+        if promised is not None and written != int(promised):
+            received = b""  # the bytes are in the file already
+            raise http.client.IncompleteRead(received, int(promised) - written)
 
 
 if __name__ == "__main__":
