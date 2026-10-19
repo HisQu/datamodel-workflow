@@ -1,0 +1,198 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
+import { silentLogger } from "../../src/logging/logger.js";
+import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
+import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
+import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import { TurnResultBuilder } from "../../src/turns/turnResultBuilder.js";
+import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
+import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
+
+interface FakeAgentRecord {
+  initialize?: { clientCapabilities: { fs: { readTextFile: boolean; writeTextFile: boolean }; terminal: boolean } };
+  newSession?: { cwd: string; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
+  setConfigOption?: { configId: string; value: string };
+  prompt?: { type: string; text: string }[];
+  permissionAnswers?: Record<string, { outcome: { outcome: string; optionId?: string } }>;
+  cancelled?: boolean;
+  grandchildPid?: number;
+}
+
+function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}) {
+  const directory = temporaryDirectory("acp");
+  const workspace = path.join(directory, "workspace");
+  fs.mkdirSync(workspace);
+  const recordFile = path.join(directory, "record.json");
+  vi.stubEnv("FAKE_ACP_SCENARIO", scenario);
+  vi.stubEnv("FAKE_ACP_RECORD_FILE", recordFile);
+  const configuration = testConfiguration(`
+[workspaces.notes]
+path = "${workspace.replaceAll("\\", "/")}"
+
+[permission_profiles.notes-read]
+workspace = "notes"
+read = "allow"
+write = "allow"
+execute = "deny"
+fetch = "deny"
+`);
+  const lostSessions: string[] = [];
+  const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
+  const observations: AgentObservations & { statuses: string[] } = {
+    statuses: [],
+    observeModels: () => undefined,
+    observeStatus(_agentId, status) {
+      this.statuses.push(status);
+    },
+  };
+  const route = new AcpTurnRoute({
+    configuration,
+    dataDirectory: path.join(directory, "data"),
+    connectorVersion: "0.0.0-test",
+    mcpBridge: { command: process.execPath, args: ["bridge.js", "mcp-bridge"] },
+    skillServerKeys: new InMemorySecretStore(),
+    registry,
+    agentObservations: observations,
+    logger: silentLogger,
+  });
+  const message = turnStartMessage({ permission_profile: "notes-read", ...routeOverrides });
+  const result = new TurnResultBuilder(message.payload);
+  const progress: ProgressEvent[] = [];
+  const contact = { beforeCalls: 0, outputCalls: 0 };
+  const stop = new AbortController();
+  const run = () =>
+    route.run({
+      turn: message.payload,
+      startMessageId: message.message_id,
+      result,
+      stopSignal: stop.signal,
+      events: {
+        progress: (event) => progress.push(event),
+        beforeProviderContact: () => {
+          contact.beforeCalls += 1;
+          return Promise.resolve();
+        },
+        providerOutputArrived: () => {
+          contact.outputCalls += 1;
+          result.raiseProviderContact("confirmed");
+        },
+      },
+    });
+  const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
+  return { run, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("the ACP route against a scripted fake agent", () => {
+  it("runs a turn: no client file system or terminal, DMW's MCP over HTTP, mapped updates and usage", async () => {
+    const test = setUp("complete");
+    await test.run();
+    const finished = test.result.build();
+    const record = test.readRecord();
+
+    expect(record.initialize?.clientCapabilities).toMatchObject({ fs: { readTextFile: false, writeTextFile: false }, terminal: false });
+    expect(record.newSession?.cwd).toBe(test.workspace);
+    expect(record.newSession?.mcpServers).toEqual([
+      { type: "http", name: "dmw", url: "https://dmw.example.invalid/mcp", headers: [{ name: "Authorization", value: "Bearer dmwm_fictional-token-for-tests-only" }] },
+    ]);
+    expect(record.prompt?.map((block) => block.type)).toEqual(["text", "text"]);
+
+    expect(finished).toMatchObject({ outcome: "completed", stop_reason: "end_turn", provider_contact: "confirmed", session_use: "isolated" });
+    expect(finished.agent_messages).toEqual(["Reading the notes.", "Done."]);
+    expect(finished.agent).toEqual({ name: "fake-agent", version: "0.0.1", model_id: "fake-model-a" });
+    expect(finished.local_tool_calls.find((toolCall) => toolCall.tool_call_id === "t1")).toMatchObject({ tool_kind: "read", status: "completed", locations: ["notes.txt"] });
+    expect(finished.local_tool_calls.find((toolCall) => toolCall.tool_call_id === "t2")?.locations).toEqual(["<outside workspace>"]);
+    expect(finished.usage.records).toEqual([
+      expect.objectContaining({ input_tokens: 1200, output_tokens: 300, cached_input_tokens: 100, reasoning_tokens: 40, cost: { amount: 0.25, currency: "USD" }, source: "agent_reported" }),
+    ]);
+    expect(test.contact.beforeCalls).toBe(1);
+    expect(test.progress.some((event) => event.kind === "plan")).toBe(true);
+    expect(test.progress.filter((event) => event.kind === "message_delta").map((event) => event.message_index)).toEqual([0, 0, 1]);
+    // Isolated sessions are closed after the turn; the server is not told it was lost.
+    expect(test.registry.processCount).toBe(0);
+    expect(test.lostSessions).toEqual([]);
+  });
+
+  it("answers permission requests from the profile, with once options only", async () => {
+    const test = setUp("complete");
+    await test.run();
+    const answers = test.readRecord().permissionAnswers;
+    expect(answers?.["readInside"]?.outcome).toEqual({ outcome: "selected", optionId: "yes-once" });
+    expect(answers?.["editOutside"]?.outcome).toEqual({ outcome: "selected", optionId: "no-once" });
+    expect(answers?.["dmwTool"]?.outcome).toEqual({ outcome: "selected", optionId: "yes-once" });
+    expect(answers?.["otherServer"]?.outcome).toEqual({ outcome: "selected", optionId: "no-once" });
+  });
+
+  it("gives an agent without HTTP MCP the stdio bridge with the token in its environment", async () => {
+    const test = setUp("stdio_mcp");
+    await test.run();
+    const [server] = test.readRecord().newSession?.mcpServers ?? [];
+    expect(server).toMatchObject({ name: "dmw", env: [{ name: "DMW_MCP_URL", value: "https://dmw.example.invalid/mcp" }, { name: "DMW_MCP_TOKEN", value: "dmwm_fictional-token-for-tests-only" }] });
+  });
+
+  it("selects the requested model, and fails before any prompt when it is not offered", async () => {
+    const selected = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    await selected.run();
+    expect(selected.readRecord().setConfigOption).toMatchObject({ configId: "model", value: "fake-model-b" });
+    expect(selected.result.build().agent.model_id).toBe("fake-model-b");
+
+    const missing = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-z" } });
+    await missing.run();
+    expect(missing.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "model_unavailable" } });
+    expect(missing.readRecord().prompt).toBeUndefined();
+    expect(missing.contact.beforeCalls).toBe(0);
+  });
+
+  it("cancels through session/cancel when the agent honours it", async () => {
+    const test = setUp("honour_cancel");
+    const running = test.run();
+    await eventually(() => test.readRecord().prompt !== undefined);
+    test.stop.abort("cancel");
+    await running;
+    expect(test.readRecord().cancelled).toBe(true);
+    expect(test.result.build()).toMatchObject({ outcome: "cancelled", stop_reason: "cancelled", provider_contact: "possible" });
+  });
+
+  it("kills the whole process tree when the agent ignores the cancel, and reports the session lost", async () => {
+    const test = setUp("hang");
+    const running = test.run();
+    await eventually(() => test.readRecord().grandchildPid !== undefined);
+    const grandchildPid = required(test.readRecord().grandchildPid, "grandchild PID");
+    expect(isProcessAlive(grandchildPid)).toBe(true);
+    test.stop.abort("cancel");
+    await running;
+    expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "possible" });
+    await eventually(() => !isProcessAlive(grandchildPid));
+    expect(test.lostSessions).toHaveLength(1);
+    expect(test.lostSessions[0]).toMatch(/:agent_exited$/);
+  });
+
+  it("finishes a turn past its time limit as failed with turn_timed_out", async () => {
+    const test = setUp("hang");
+    const running = test.run();
+    await eventually(() => test.readRecord().grandchildPid !== undefined);
+    test.stop.abort("timeout");
+    await running;
+    expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out" } });
+  });
+
+  it("reports a missing login without contacting a provider", async () => {
+    const test = setUp("auth_required");
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+  });
+
+  it("reports an adapter that dies during the prompt as agent_failed with possible contact", async () => {
+    const test = setUp("crash");
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "possible", problem: { code: "agent_failed" } });
+  });
+});

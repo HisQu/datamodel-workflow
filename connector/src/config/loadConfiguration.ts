@@ -1,0 +1,87 @@
+import fs from "node:fs";
+
+import { parse as parseToml } from "smol-toml";
+
+import { connectorConfigurationSchema } from "./generated/connectorConfigurationSchema.js";
+import { createJsonSchemaValidator } from "../validation/jsonSchemaValidator.js";
+import { defaultPermissionProfile, defaultPermissionProfileName } from "./builtInProfiles.js";
+import type { ConnectorConfiguration } from "./generated/connectorConfiguration.js";
+import { parseServerOrigin, ServerOriginError } from "./serverOrigin.js";
+
+export type { ConnectorConfiguration } from "./generated/connectorConfiguration.js";
+
+export class ConfigurationError extends Error {
+  constructor(
+    readonly configurationFile: string,
+    readonly problems: readonly string[],
+  ) {
+    super(`Invalid configuration in ${configurationFile}:\n- ${problems.join("\n- ")}`);
+  }
+}
+
+const configurationValidator = createJsonSchemaValidator<ConnectorConfiguration>(connectorConfigurationSchema, {
+  applyDefaults: true,
+});
+
+/** Loads connector.toml; a missing file is an empty configuration with every default. */
+export function loadConfiguration(configurationFile: string): ConnectorConfiguration {
+  const text = fs.existsSync(configurationFile) ? fs.readFileSync(configurationFile, "utf8") : "";
+  return parseConfiguration(text, configurationFile);
+}
+
+export function parseConfiguration(tomlText: string, configurationFile: string): ConnectorConfiguration {
+  let raw: unknown;
+  try {
+    raw = parseToml(tomlText);
+  } catch (error) {
+    throw new ConfigurationError(configurationFile, [`not valid TOML: ${(error as Error).message}`]);
+  }
+  const checked = configurationValidator.check(raw);
+  if (!checked.valid) {
+    throw new ConfigurationError(
+      configurationFile,
+      checked.violations.map((violation) => `${violation.path}: ${violation.message}`),
+    );
+  }
+  const configuration = checked.value;
+  configuration.permission_profiles[defaultPermissionProfileName] ??= { ...defaultPermissionProfile };
+  const problems = crossReferenceProblems(configuration);
+  if (problems.length > 0) throw new ConfigurationError(configurationFile, problems);
+  return configuration;
+}
+
+function crossReferenceProblems(configuration: ConnectorConfiguration): string[] {
+  const problems: string[] = [];
+  for (const server of configuration.servers) {
+    try {
+      parseServerOrigin(server.origin);
+    } catch (error) {
+      if (!(error instanceof ServerOriginError)) throw error;
+      problems.push(`servers: ${error.message}`);
+    }
+  }
+  for (const [agentId, agent] of Object.entries(configuration.agents)) {
+    if (agent === undefined) continue;
+    if ((agent.adapter === undefined) === (agent.command === undefined)) {
+      problems.push(`agents.${agentId}: set exactly one of adapter and command`);
+    }
+  }
+  for (const [name, skillServer] of Object.entries(configuration.skill_servers)) {
+    if (skillServer === undefined) continue;
+    if ((skillServer.command === undefined) === (skillServer.url === undefined)) {
+      problems.push(`skill_servers.${name}: set exactly one of command and url`);
+    }
+  }
+  for (const [name, profile] of Object.entries(configuration.permission_profiles)) {
+    if (profile === undefined) continue;
+    if (profile.workspace !== "" && configuration.workspaces[profile.workspace] === undefined) {
+      problems.push(`permission_profiles.${name}: no workspace named ${profile.workspace}`);
+    }
+    for (const skillServer of profile.skill_servers) {
+      if (configuration.skill_servers[skillServer] === undefined) {
+        problems.push(`permission_profiles.${name}: no skill server named ${skillServer}`);
+      }
+    }
+  }
+  return problems;
+}

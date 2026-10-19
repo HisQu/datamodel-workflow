@@ -1,0 +1,236 @@
+import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
+
+import type { AgentObservations } from "../../capabilities/agentObservations.js";
+import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
+import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
+import type { Logger } from "../../logging/logger.js";
+import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
+import { createProblem } from "../../protocol/problems.js";
+import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { answerFor, decidePermission, type PermissionContext } from "./permissionAnswers.js";
+import {
+  AgentNotInstalledError,
+  isAuthenticationRequired,
+  modelConfigOption,
+  offeredModelsOf,
+  openAcpSession,
+  selectOptionsOf,
+  type AcpSessionOpenerDependencies,
+} from "./acpSessionOpener.js";
+import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
+import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
+
+export interface AcpTurnRouteDependencies extends AcpSessionOpenerDependencies {
+  readonly configuration: ConnectorConfiguration;
+  readonly registry: AcpSessionRegistry;
+  readonly agentObservations: AgentObservations;
+  readonly logger: Logger;
+}
+
+type SessionPreparation = { readonly kind: "ready"; readonly session: AcpLiveSession } | { readonly kind: "concluded" };
+
+/** Runs a turn through an agent the user is logged into (connector.md CN-5, CN-8, CN-11). */
+export class AcpTurnRoute implements TurnRoute {
+  constructor(private readonly dependencies: AcpTurnRouteDependencies) {}
+
+  async run(execution: TurnExecution): Promise<void> {
+    const route = execution.turn.route as AgentRoute;
+    const prepared = await this.prepareSession(execution, route);
+    if (prepared.kind === "concluded") return;
+    const { session } = prepared;
+    session.busy = true;
+    try {
+      if (!(await this.selectModelAndMode(execution, session, route))) return;
+      await this.prompt(execution, session);
+    } finally {
+      session.connection.detachSessionHandlers(session.acpSessionId);
+      session.busy = false;
+      if (execution.turn.agent_session.mode === "isolated") await this.dependencies.registry.close(session.key);
+    }
+  }
+
+  private async prepareSession(execution: TurnExecution, route: AgentRoute): Promise<SessionPreparation> {
+    const { turn, result } = execution;
+    const existing = this.dependencies.registry.get(turn.agent_session.key);
+    if (turn.agent_session.mode === "continue") {
+      if (existing !== undefined) return { kind: "ready", session: existing };
+      this.fail(execution, "agent_session_unavailable", "The agent session ended before the turn started.");
+      return { kind: "concluded" };
+    }
+    try {
+      const session = await openAcpSession(turn, route.agent_id, this.dependencies);
+      this.dependencies.registry.add(session);
+      return { kind: "ready", session };
+    } catch (error) {
+      if (isAuthenticationRequired(error)) {
+        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
+        this.fail(execution, "agent_unavailable", "The agent is not logged in.");
+      } else if (error instanceof AgentNotInstalledError) {
+        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
+        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+      } else {
+        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id });
+        this.fail(execution, "agent_failed", "The agent could not open a session.");
+      }
+      result.raiseProviderContact("none");
+      return { kind: "concluded" };
+    }
+  }
+
+  /** CN-5 step 4: select the requested model and the restrictive mode, before any prompt. */
+  private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
+    const { connection, acpSessionId } = session;
+    this.dependencies.agentObservations.observeModels(session.agentId, offeredModelsOf(session.configOptions));
+    const modelOption = modelConfigOption(session.configOptions);
+    let selectedModel = modelOption?.currentValue ?? null;
+    if (route.model_id !== null) {
+      const offered = modelOption !== undefined && selectOptionsOf(modelOption).some((choice) => choice.value === route.model_id);
+      if (modelOption === undefined || !offered) {
+        this.fail(execution, "model_unavailable", "The agent does not offer the requested model.", { model_id: route.model_id });
+        return false;
+      }
+      if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
+      selectedModel = route.model_id;
+    }
+    const restrictiveMode = this.dependencies.configuration.agents[session.agentId]?.restrictive_mode;
+    if (restrictiveMode !== undefined) {
+      const modeOption = session.configOptions.find((option) => option.category === "mode" && option.type === "select");
+      if (modeOption?.type === "select" && selectOptionsOf(modeOption).some((choice) => choice.value === restrictiveMode)) {
+        await connection.setConfigOption(acpSessionId, modeOption.id, restrictiveMode);
+      } else if (session.modes?.availableModes.some((mode) => mode.id === restrictiveMode) === true) {
+        await connection.setMode(acpSessionId, restrictiveMode);
+      }
+    }
+    const agentInfo = connection.initializeResponse.agentInfo;
+    execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: selectedModel });
+    return true;
+  }
+
+  private async prompt(execution: TurnExecution, session: AcpLiveSession): Promise<void> {
+    const { turn, result, events, stopSignal } = execution;
+    const { connection, acpSessionId } = session;
+    const mappingState = newUpdateMappingState();
+    const pendingPermissions = new Set<(response: RequestPermissionResponse) => void>();
+    const internalStop = new AbortController();
+    // Changed from callbacks, so kept in an object the compiler does not narrow.
+    const stopping: { graceTimer: NodeJS.Timeout | null; killedAfterGrace: boolean } = { graceTimer: null, killedAfterGrace: false };
+
+    const permissionContext: PermissionContext = {
+      profile: this.dependencies.configuration.permission_profiles[turn.permission_profile] ?? defaultPermissionProfile,
+      workspace: session.workspace,
+      allowedMcpServers: new Set(["dmw", ...session.skillServers]),
+    };
+    const onPermissionRequest = (request: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
+      result.observeToolCall(toolCallObservation(request.toolCall, session.workspace));
+      if (stopSignal.aborted || internalStop.signal.aborted) return Promise.resolve(cancelledAnswer);
+      const outcome = answerFor(decidePermission(request.toolCall, permissionContext), request.options);
+      if (outcome !== null) return Promise.resolve({ outcome });
+      this.fail(execution, "permission_answer_impossible", "The agent offered no once option for the profile's answer.");
+      internalStop.abort("cancel");
+      return Promise.resolve(cancelledAnswer);
+    };
+    connection.attachSessionHandlers(acpSessionId, {
+      onUpdate: (notification) => {
+        applySessionUpdate(notification.update, {
+          result,
+          workspace: session.workspace,
+          state: mappingState,
+          emitProgress: (event) => { events.progress(event); },
+          providerOutputArrived: () => { events.providerOutputArrived(); },
+        });
+      },
+      onPermissionRequest: (request) =>
+        new Promise((resolve) => {
+          pendingPermissions.add(resolve);
+          void onPermissionRequest(request).then((response) => {
+            if (pendingPermissions.delete(resolve)) resolve(response);
+          });
+        }),
+    });
+
+    const beginStop = (): void => {
+      if (stopping.graceTimer !== null) return;
+      for (const resolve of pendingPermissions) resolve(cancelledAnswer);
+      pendingPermissions.clear();
+      void connection.cancel(acpSessionId).catch(() => undefined);
+      stopping.graceTimer = setTimeout(() => {
+        stopping.killedAfterGrace = true;
+        void connection.terminate();
+      }, this.dependencies.configuration.limits.cancel_grace_seconds * 1000);
+    };
+    stopSignal.addEventListener("abort", beginStop, { once: true });
+    internalStop.signal.addEventListener("abort", beginStop, { once: true });
+
+    if (stopSignal.aborted) {
+      // Stopped before the prompt: nothing reached a provider.
+      this.concludeStopped(execution);
+      return;
+    }
+    await events.beforeProviderContact();
+    result.raiseProviderContact("possible");
+    try {
+      const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
+      this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
+      this.concludeFromStopReason(execution, response);
+    } catch {
+      if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
+      else this.fail(execution, "agent_failed", "The agent returned an error or exited.");
+      if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
+    } finally {
+      if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
+      stopSignal.removeEventListener("abort", beginStop);
+    }
+  }
+
+  private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {
+    if (response.stopReason === "cancelled") {
+      this.concludeStopped(execution);
+      return;
+    }
+    execution.result.conclude({ outcome: "completed", stopReason: response.stopReason });
+  }
+
+  private concludeStopped(execution: TurnExecution): void {
+    if (execution.stopSignal.aborted && stopReasonOf(execution.stopSignal) === "timeout") {
+      this.fail(execution, "turn_timed_out", "The turn ran past its time limit.");
+    } else {
+      execution.result.conclude({ outcome: "cancelled" });
+    }
+  }
+
+  private recordUsage(execution: TurnExecution, session: AcpLiveSession, response: PromptResponse, latestCost: AcpLiveSession["cumulativeCost"]): void {
+    const before = session.cumulativeCost;
+    const after = latestCost ?? null;
+    const cost = before === undefined ? after : costDifference(before, after);
+    session.cumulativeCost = after;
+    const usage = response.usage ?? null;
+    if (usage === null && cost === null) return;
+    const agent = execution.result.agentRan;
+    const record: UsageRecord = {
+      route_kind: "agent",
+      agent_name: agent.name,
+      agent_version: agent.version,
+      provider: null,
+      model_id: agent.model_id,
+      input_tokens: usage?.inputTokens ?? null,
+      output_tokens: usage?.outputTokens ?? null,
+      cached_input_tokens: usage?.cachedReadTokens ?? null,
+      reasoning_tokens: usage?.thoughtTokens ?? null,
+      cost,
+      source: "agent_reported",
+    };
+    execution.result.addUsageRecord(record);
+  }
+
+  private fail(execution: TurnExecution, code: Parameters<typeof createProblem>[0], detail: string, details: Record<string, string> = {}): void {
+    execution.result.conclude({ outcome: "failed", problem: createProblem(code, detail, execution.startMessageId, details) });
+  }
+}
+
+/** Read through a call, so an earlier check does not narrow it: the signal changes asynchronously. */
+function isAborted(signal: AbortSignal): boolean {
+  return signal.aborted;
+}
+
+const cancelledAnswer: RequestPermissionResponse = { outcome: { outcome: "cancelled" } };
+

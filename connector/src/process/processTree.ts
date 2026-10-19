@@ -1,0 +1,65 @@
+import { spawn, type ChildProcessByStdio } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
+
+export type PipedChildProcess = ChildProcessByStdio<Writable, Readable, Readable>;
+
+export interface ProcessLaunch {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly environment: NodeJS.ProcessEnv;
+}
+
+/**
+ * Starts a child with piped stdio. Elsewhere than Windows it leads its own process group,
+ * so the whole tree can be signalled at once. On every platform its stdin is the
+ * connector's pipe: when the connector dies the pipe closes, and ACP adapters exit on
+ * end of input (CN-12, "children are started so that they do").
+ */
+export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
+  return spawn(launch.command, [...launch.args], {
+    cwd: launch.cwd,
+    env: launch.environment,
+    stdio: ["pipe", "pipe", "pipe"],
+    detached: process.platform !== "win32",
+    windowsHide: true,
+  });
+}
+
+export function hasExited(child: { readonly exitCode: number | null; readonly signalCode: NodeJS.Signals | null }): boolean {
+  return child.exitCode !== null || child.signalCode !== null;
+}
+
+/** Resolves once the child has exited (immediately if it already has). */
+export function waitForExit(child: PipedChildProcess): Promise<void> {
+  if (hasExited(child)) return Promise.resolve();
+  return new Promise((resolve) => child.once("exit", () => { resolve(); }));
+}
+
+/**
+ * Kills a child and every process it started (CN-11): `taskkill /T /F` on Windows, the
+ * process group elsewhere. Resolves when the child itself has exited.
+ */
+export async function killProcessTree(child: PipedChildProcess): Promise<void> {
+  const processId = child.pid;
+  if (processId === undefined || hasExited(child)) return;
+  const exited = waitForExit(child);
+  if (process.platform === "win32") {
+    await runTaskkill(processId);
+  } else {
+    try {
+      process.kill(-processId, "SIGKILL");
+    } catch {
+      child.kill("SIGKILL");
+    }
+  }
+  await exited;
+}
+
+function runTaskkill(processId: number): Promise<void> {
+  return new Promise((resolve) => {
+    const taskkill = spawn("taskkill", ["/PID", String(processId), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    taskkill.once("exit", () => { resolve(); });
+    taskkill.once("error", () => { resolve(); });
+  });
+}

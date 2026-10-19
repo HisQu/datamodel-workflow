@@ -1,0 +1,81 @@
+name: connector
+
+# The connector (connector/, ADR-0005): types, lint, tests and build on Linux and Windows
+# (process-tree cancellation differs between them), and the protocol contract: the
+# connector's types are generated from the schema the server exports (ADR-0011). That job
+# fails when schema/connector-protocol/ or the generated types are out of date: run
+# `npm run protocol:generate` in connector/ and commit the result.
+
+on:
+  push:
+    branches: [v2]
+    paths:
+      - "connector/**"
+      - "schema/connector-protocol/**"
+      - "server/src/dmw/threads/connector_hub/**"
+      - "server/src/dmw/kernel/errors.py"
+      - ".github/workflows/connector.yml"
+  pull_request:
+    paths:
+      - "connector/**"
+      - "schema/connector-protocol/**"
+      - "server/src/dmw/threads/connector_hub/**"
+      - "server/src/dmw/kernel/errors.py"
+      - ".github/workflows/connector.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connector-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: connector
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: connector/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Types, lint, tests, file sizes, build
+        run: npm run check
+
+  connector-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.9.17"
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: connector/package-lock.json
+      - name: Install server
+        working-directory: server
+        run: uv sync --locked
+      - name: Install connector
+        working-directory: connector
+        run: npm ci
+      - name: Export the protocol schema and generate the types
+        working-directory: connector
+        run: npm run protocol:generate && npm run config:types
+      - name: Fail if they differ from the committed files
+        run: git diff --exit-code -- schema/connector-protocol connector/src/protocol/generated connector/src/config/generated

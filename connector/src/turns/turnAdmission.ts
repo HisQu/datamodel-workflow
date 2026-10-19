@@ -1,0 +1,83 @@
+import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import { turnInputDigest } from "../protocol/canonicalJson.js";
+import type { TurnStart } from "../protocol/messages.js";
+import type { ConnectorProblemCode } from "../protocol/problems.js";
+import type { SessionDirectory } from "../routes/sessionDirectory.js";
+
+export type TurnAdmission =
+  | { readonly kind: "accept" }
+  | { readonly kind: "reject"; readonly code: ConnectorProblemCode; readonly detail: string; readonly retriable: boolean };
+
+export interface AdmissionContext {
+  readonly configuration: ConnectorConfiguration;
+  readonly sessions: SessionDirectory;
+  readonly agentIsReady: (agentId: string) => boolean;
+  readonly runningTurnCount: number;
+  readonly agentProcessCount: number;
+}
+
+const accept: TurnAdmission = { kind: "accept" };
+
+function reject(code: ConnectorProblemCode, detail: string, retriable = false): TurnAdmission {
+  return { kind: "reject", code, detail, retriable };
+}
+
+/**
+ * The checks before a turn is accepted (connector.md CN-5 step 1, threads.md T-5). A
+ * rejected turn contacted nothing. `retriable` only for a busy connector: the same turn
+ * may come again unchanged as the next attempt.
+ */
+export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmission {
+  const { configuration } = context;
+  if (turnInputDigest(turn.input) !== turn.input_digest) {
+    return reject("turn_input_digest_mismatch", "The turn's input does not match its digest.");
+  }
+  const profile = configuration.permission_profiles[turn.permission_profile];
+  if (profile === undefined) return reject("permission_profile_unknown", "No permission profile of that name on this PC.");
+
+  if (turn.route.kind === "agent") {
+    if (configuration.agents[turn.route.agent_id] === undefined) return reject("agent_unavailable", "No agent of that name on this PC.");
+    if (!context.agentIsReady(turn.route.agent_id)) return reject("agent_unavailable", "The agent is not ready on this PC.");
+  } else {
+    const route = configuration.api_routes[turn.route.route_id];
+    if (route === undefined) return reject("agent_unavailable", "No API route of that name on this PC.");
+    if (route.models.length > 0 && !route.models.includes(turn.route.model_id)) {
+      return reject("model_unavailable", "The API route does not offer the requested model.");
+    }
+  }
+
+  for (const skillServer of turn.tools.skill_servers) {
+    if (configuration.skill_servers[skillServer] === undefined || !profile.skill_servers.includes(skillServer)) {
+      return reject("skill_server_unavailable", "A skill server of the turn is missing or not allowed by the profile.");
+    }
+  }
+
+  const live = context.sessions.find(turn.agent_session.key);
+  if (turn.agent_session.mode === "continue") {
+    const routeId = turn.route.kind === "agent" ? turn.route.agent_id : turn.route.route_id;
+    const sameSettings =
+      live !== undefined &&
+      live.routeKind === turn.route.kind &&
+      live.routeId === routeId &&
+      live.profileName === turn.permission_profile &&
+      sameNames(live.skillServers, turn.tools.skill_servers);
+    // Not retriable: the input must change, so the server requests a new, fresh turn (T-5).
+    if (!sameSettings) return reject("agent_session_unavailable", "This PC no longer has that agent session.");
+    if (live.busy) return reject("connector_busy", "The agent session is running another turn.", true);
+  } else {
+    if (turn.mcp === null) return reject("protocol_message_invalid", "A new session needs MCP access.");
+    if (live !== undefined) return reject("protocol_message_invalid", "That session key is already live.");
+    if (turn.route.kind === "agent" && context.agentProcessCount >= configuration.limits.maximum_agent_processes) {
+      return reject("connector_busy", "No free agent process slot.", true);
+    }
+  }
+
+  if (context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
+    return reject("connector_busy", "No free turn slot.", true);
+  }
+  return accept;
+}
+
+function sameNames(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && [...left].sort().every((name, index) => name === [...right].sort()[index]);
+}

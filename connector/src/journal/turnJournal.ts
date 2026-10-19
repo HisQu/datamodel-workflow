@@ -1,0 +1,182 @@
+import { readJsonFile, writeJsonFileAtomically } from "../storage/atomicJsonFile.js";
+import type { ProviderContact, TurnFinished } from "../protocol/messages.js";
+import {
+  journalTurnStateMachine,
+  type AcceptedTurn,
+  type JournalDocument,
+  type JournalTurnRecord,
+  type JournalTurnState,
+} from "./journalTypes.js";
+
+export class TurnAlreadyJournaledError extends Error {
+  constructor(readonly turnId: string) {
+    super(`Turn ${turnId} is already in the journal; a turn is accepted at most once.`);
+  }
+}
+
+export class UnknownJournalTurnError extends Error {
+  constructor(readonly turnId: string) {
+    super(`Turn ${turnId} is not in the journal.`);
+  }
+}
+
+const providerContactRank: Readonly<Record<ProviderContact, number>> = { none: 0, possible: 1, confirmed: 2 };
+const millisecondsPerDay = 86_400_000;
+
+/**
+ * The connector's durable record of accepted turns and undelivered results (connector.md
+ * CN-12, threads.md T-11). Every change is written to disk, atomically, before the method
+ * returns; so a turn is journaled before `turn.accepted` is sent and marked `running`
+ * before any provider is contacted.
+ */
+export class TurnJournal {
+  private readonly records = new Map<string, JournalTurnRecord>();
+
+  private constructor(
+    private readonly filePath: string,
+    private readonly now: () => Date,
+  ) {}
+
+  static open(filePath: string, now: () => Date = () => new Date()): TurnJournal {
+    const journal = new TurnJournal(filePath, now);
+    const document = readJsonFile(filePath) as JournalDocument | undefined;
+    for (const record of document?.turns ?? []) journal.records.set(record.turn_id, record);
+    return journal;
+  }
+
+  find(turnId: string): JournalTurnRecord | undefined {
+    return this.records.get(turnId);
+  }
+
+  /** Accepts a turn at most once, ever: a known ID throws, whatever its attempt. */
+  recordAccepted(turn: AcceptedTurn): JournalTurnRecord {
+    if (this.records.has(turn.turnId)) throw new TurnAlreadyJournaledError(turn.turnId);
+    const at = this.timestamp();
+    const record: JournalTurnRecord = {
+      turn_id: turn.turnId,
+      attempt: turn.attempt,
+      thread_id: turn.threadId,
+      session_key: turn.sessionKey,
+      session_mode: turn.sessionMode,
+      route_name: turn.routeName,
+      start_message_id: turn.startMessageId,
+      state: "accepted",
+      accepted_at: at,
+      updated_at: at,
+      provider_contact: "none",
+      result: null,
+    };
+    this.records.set(turn.turnId, record);
+    this.persist();
+    return record;
+  }
+
+  /** Call immediately before the first prompt or request goes to a provider. */
+  markProviderContactPossible(turnId: string): void {
+    const record = this.require(turnId);
+    const state = record.state === "accepted" ? journalTurnStateMachine.assertTransition("accepted", "running") : record.state;
+    this.replace(record, { state, provider_contact: higherContact(record.provider_contact, "possible") });
+  }
+
+  markProviderContactConfirmed(turnId: string): void {
+    const record = this.require(turnId);
+    if (record.provider_contact === "confirmed") return;
+    this.replace(record, { provider_contact: "confirmed" });
+  }
+
+  markCancelling(turnId: string): void {
+    const record = this.require(turnId);
+    this.replace(record, { state: journalTurnStateMachine.assertTransition(record.state, "cancelling") });
+  }
+
+  recordResult(turnId: string, result: TurnFinished): void {
+    const record = this.require(turnId);
+    this.replace(record, {
+      state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
+      provider_contact: higherContact(record.provider_contact, result.provider_contact),
+      result,
+    });
+  }
+
+  /** `turn.finished.ack`: forget the result, remember the ID. Repeated acks are harmless. */
+  markDelivered(turnId: string): void {
+    const record = this.records.get(turnId);
+    if (record === undefined || record.state === "delivered") return;
+    this.replace(record, { state: journalTurnStateMachine.assertTransition(record.state, "delivered"), result: null });
+  }
+
+  pendingResults(): TurnFinished[] {
+    return [...this.records.values()].flatMap((record) =>
+      record.state === "finishing" && record.result !== null ? [record.result] : [],
+    );
+  }
+
+  unfinishedTurns(): JournalTurnRecord[] {
+    return [...this.records.values()].filter(
+      (record) => record.state === "accepted" || record.state === "running" || record.state === "cancelling",
+    );
+  }
+
+  /**
+   * After a connector restart, every accepted but unfinished turn gets a result built by
+   * `interruptedResult` (`turn_interrupted`); its agent process died with the connector.
+   * Returns the turns recovered.
+   */
+  recoverInterruptedTurns(interruptedResult: (record: JournalTurnRecord) => TurnFinished): JournalTurnRecord[] {
+    const interrupted = this.unfinishedTurns();
+    for (const record of interrupted) {
+      const result = interruptedResult(record);
+      this.records.set(record.turn_id, {
+        ...record,
+        state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
+        provider_contact: higherContact(record.provider_contact, result.provider_contact),
+        result,
+        updated_at: this.timestamp(),
+      });
+    }
+    if (interrupted.length > 0) this.persist();
+    return interrupted;
+  }
+
+  /** Drops delivered IDs older than the retention period. */
+  pruneDelivered(retentionDays: number): number {
+    const cutoff = this.now().getTime() - retentionDays * millisecondsPerDay;
+    let removed = 0;
+    for (const record of [...this.records.values()]) {
+      if (record.state === "delivered" && Date.parse(record.updated_at) < cutoff) {
+        this.records.delete(record.turn_id);
+        removed += 1;
+      }
+    }
+    if (removed > 0) this.persist();
+    return removed;
+  }
+
+  stateOf(turnId: string): JournalTurnState | undefined {
+    return this.records.get(turnId)?.state;
+  }
+
+  private require(turnId: string): JournalTurnRecord {
+    const record = this.records.get(turnId);
+    if (record === undefined) throw new UnknownJournalTurnError(turnId);
+    return record;
+  }
+
+  private replace(record: JournalTurnRecord, changes: Partial<JournalTurnRecord>): void {
+    this.records.set(record.turn_id, { ...record, ...changes, updated_at: this.timestamp() });
+    this.persist();
+  }
+
+  private persist(): void {
+    const document: JournalDocument = { format: "dmw-connector-journal/1", turns: [...this.records.values()] };
+    writeJsonFileAtomically(this.filePath, document);
+  }
+
+  private timestamp(): string {
+    return this.now().toISOString();
+  }
+}
+
+function higherContact(current: ProviderContact, observed: ProviderContact): ProviderContact {
+  return providerContactRank[observed] > providerContactRank[current] ? observed : current;
+}

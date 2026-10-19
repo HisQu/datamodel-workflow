@@ -837,3 +837,46 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) none until the orchestrator; (b) per-Thread limits on turns, tokens or cost, set by the host and checked before each request; (c) per-project limits set by administrators.
 - **Proposal:** (a) for M3 and M4, with a `limits` field already in every turn; (b) together with Q-18.
 - **Status:** open
+
+### Q-51 · Problem statuses and titles in the exported protocol schema
+
+- **Context:** the exported connector-protocol schema carries the problem `code` as an enum, but not each code's HTTP `status` and `title` from `kernel/errors.py`. The connector must send both in every problem, so it keeps a copy of the table for the codes it raises (`connector/src/protocol/problems.ts`). A copy can drift from the registry.
+- **Options:** (a) keep the copy, checked by a contract test against the examples; (b) export a `code → {status, title}` table next to the schema (`schema/connector-protocol/problem-codes.json`) and generate the connector's table from it; (c) let the connector send only the code and the server fill in status and title.
+- **Proposal:** (b): one registry, generated like the types (NFR-14).
+- **Status:** open
+
+### Q-52 · Pairing routes in the OpenAPI document
+
+- **Context:** the device authorization routes (`POST /connectors/device-authorizations`, `…/poll`; [connector-protocol.md](components/connector-protocol.md#pairing-http)) are not in `schema/openapi.json` yet. The connector's pairing client follows the spec and checks the answers at runtime (`connector/src/pairing/deviceAuthorizationClient.ts`); it is the one hand-written wire shape in the connector.
+- **Options:** (a) generate the pairing types from `schema/openapi.json` once the routes are there; (b) keep the hand-written shapes.
+- **Proposal:** (a), when module A's routes land; also confirm `public_key` is the raw 32-byte key as base64url without padding, as the connector sends it.
+- **Status:** open
+
+### Q-53 · Interrupted turns that never reached a provider
+
+- **Context:** [connector.md CN-12](components/connector.md#cn-12--crash-reconnect-and-the-journal) reports every turn that was accepted but not finished at a restart as `provider_contact: possible`. The journal marks a turn `running` immediately before the first prompt or request leaves the PC, so a turn still journaled as `accepted` certainly reached no provider.
+- **Options:** (a) always `possible`, as written; (b) `none` for turns still `accepted`, `possible` (or `confirmed`) for later states.
+- **Input:** (b) lets the runner release the covered messages again (threads.md T-6), which is safe because nothing was paid; it never repeats a turn that may have reached a provider.
+- **Proposal:** (b). The connector does (b) now; switching to (a) is one line in `interruptedTurnResult`.
+- **Status:** open
+
+### Q-54 · Codex asks for MCP tool approval through elicitation
+
+- **Context:** the Codex ACP adapter (`@agentclientprotocol/codex-acp` 2.2) routes approvals of MCP tool calls through ACP elicitation, not `session/request_permission`. The connector offers no elicitation (CN-1: no approvals UI), so Codex may decline its own calls of DMW's tools unless its approval policy trusts the `dmw` server. Not yet tried with a real Codex login.
+- **Options:** (a) offer elicitation and answer approval requests for `dmw` and allowed skill servers by the profile, as permission requests are; (b) configure the dedicated Codex profile to trust the `dmw` MCP server; (c) leave Codex without DMW tools.
+- **Proposal:** check with a recorded real session first (architecture §10); then (b) if the profile setting exists, else (a).
+- **Status:** open
+
+### Q-55 · A turn result larger than the frame limit
+
+- **Context:** a `turn.finished` must fit one frame (`maximum_frame_bytes`, 4 MiB by default). A very long answer or many tool calls could exceed it; the connector then cannot deliver the result, which stays in its journal and is never acknowledged.
+- **Options:** (a) truncate `agent_messages` from the start, keeping the last (the answer), and record the truncation in the result; (b) fail the turn with `content_limit_exceeded` and send no messages; (c) split results over several frames (a protocol change).
+- **Proposal:** (a), with a new optional field `truncated_messages: int` (additive within `dmw-connector/1`).
+- **Status:** open
+
+### Q-56 · A problem code for a missing API key
+
+- **Context:** a turn on an API-key route whose key is not in the keychain fails before any provider is contacted. No registry code fits; the connector uses `agent_unavailable` with a detail.
+- **Options:** (a) keep `agent_unavailable` for both routes; (b) add `api_key_missing` (503), raised by the connector at admission, not retriable.
+- **Proposal:** (b): the web app can then tell the host to run `dmw-connector keys set <name>`.
+- **Status:** open

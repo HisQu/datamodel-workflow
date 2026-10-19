@@ -1,0 +1,87 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
+import type { ProcessLaunch } from "../../process/processTree.js";
+
+/** The configuration folder variable of the pinned adapters (CN-3, Q-46). */
+const knownProfileVariables: Readonly<Record<string, string>> = {
+  "@agentclientprotocol/claude-agent-acp": "CLAUDE_CONFIG_DIR",
+  "@agentclientprotocol/codex-acp": "CODEX_HOME",
+};
+
+export interface AdapterPackage {
+  readonly name: string;
+  readonly version: string | null;
+  readonly binPath: string;
+}
+
+export type AdapterResolution =
+  | { readonly kind: "resolved"; readonly launchCommand: readonly string[]; readonly adapter: { readonly package: string; readonly version: string | null } }
+  | { readonly kind: "not_installed"; readonly reason: string };
+
+const requireFromConnector = createRequire(import.meta.url);
+
+/** Finds a pinned adapter package's executable; it runs with the connector's own Node. */
+export function resolveAdapterPackage(packageName: string): AdapterPackage | null {
+  let manifestPath: string;
+  try {
+    manifestPath = requireFromConnector.resolve(`${packageName}/package.json`);
+  } catch {
+    return null;
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as { version?: string; bin?: string | Record<string, string> };
+  const bin = typeof manifest.bin === "string" ? manifest.bin : Object.values(manifest.bin ?? {})[0];
+  if (bin === undefined) return null;
+  return { name: packageName, version: manifest.version ?? null, binPath: path.resolve(path.dirname(manifestPath), bin) };
+}
+
+export function resolveAdapter(agent: AgentConfiguration): AdapterResolution {
+  if (agent.command !== undefined) {
+    return { kind: "resolved", launchCommand: agent.command, adapter: { package: agent.command[0], version: null } };
+  }
+  const packageName = agent.adapter ?? "";
+  const adapterPackage = resolveAdapterPackage(packageName);
+  if (adapterPackage === null) return { kind: "not_installed", reason: `adapter package ${packageName} is not installed` };
+  return {
+    kind: "resolved",
+    launchCommand: [process.execPath, adapterPackage.binPath],
+    adapter: { package: adapterPackage.name, version: adapterPackage.version },
+  };
+}
+
+export function agentProfileDirectory(dataDirectory: string, agentId: string): string {
+  return path.join(dataDirectory, "agent-profiles", agentId);
+}
+
+export class AgentProfileError extends Error {}
+
+/**
+ * The environment an adapter starts with. A dedicated profile points the agent's own
+ * configuration folder at the connector's data folder, so the user's other MCP servers,
+ * hooks and settings are not loaded into a Thread other people steer (CN-3).
+ */
+export function adapterEnvironment(
+  agentId: string,
+  agent: AgentConfiguration,
+  dataDirectory: string,
+  baseEnvironment: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = { ...baseEnvironment };
+  if (agent.profile === "user") return environment;
+  const variable = agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
+  if (variable === undefined) {
+    throw new AgentProfileError(`agents.${agentId}: a dedicated profile needs profile_environment_variable`);
+  }
+  const directory = agentProfileDirectory(dataDirectory, agentId);
+  fs.mkdirSync(directory, { recursive: true });
+  environment[variable] = directory;
+  return environment;
+}
+
+export function adapterLaunch(launchCommand: readonly string[], cwd: string, environment: NodeJS.ProcessEnv): ProcessLaunch {
+  const [command, ...args] = launchCommand;
+  if (command === undefined) throw new Error("An adapter command needs at least one element.");
+  return { command, args, cwd, environment };
+}

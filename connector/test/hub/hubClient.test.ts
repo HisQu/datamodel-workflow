@@ -1,0 +1,149 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { parseServerOrigin } from "../../src/config/serverOrigin.js";
+import { hubConnectionStateMachine, reconnectDelayMilliseconds } from "../../src/hub/connectionStates.js";
+import { HubClient, type HubSessionDelegate } from "../../src/hub/hubClient.js";
+import { openWebSocket } from "../../src/hub/hubSocket.js";
+import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
+import { silentLogger } from "../../src/logging/logger.js";
+import type { ConnectorPayloadOfType, ServerToConnectorMessage } from "../../src/protocol/messages.js";
+import { IllegalStateTransitionError } from "../../src/stateMachine/stateMachine.js";
+import { FakeHubServer } from "../fakes/fakeHubServer.js";
+import { eventually, protocolExamplesDirectory } from "../support/fixtures.js";
+
+const connectorId = "0192f0d0-6666-7000-8000-000000000006";
+const exampleHello = (JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, "connector.hello.json"), "utf8")) as {
+  payload: ConnectorPayloadOfType<"connector.hello">;
+}).payload;
+
+interface RecordingDelegate extends HubSessionDelegate {
+  readonly handled: ServerToConnectorMessage[];
+  resends: number;
+  pendingResultTurnIds: string[];
+}
+
+function recordingDelegate(): RecordingDelegate {
+  const delegate: RecordingDelegate = {
+    handled: [],
+    resends: 0,
+    pendingResultTurnIds: [],
+    hello: () => ({ ...exampleHello, running_turns: [], live_agent_sessions: [], pending_result_turn_ids: [...delegate.pendingResultTurnIds] }),
+    heartbeat: () => ({ running_turn_ids: [], free_turn_slots: 2 }),
+    resendPendingResults: () => { delegate.resends += 1; },
+    handle: (message) => { delegate.handled.push(message); },
+  };
+  return delegate;
+}
+
+const servers: FakeHubServer[] = [];
+const hubs: HubClient[] = [];
+
+async function setUp(options: { challengeOrigin?: string } = {}) {
+  const identity = DeviceIdentity.generate();
+  const server = new FakeHubServer({ connectorId, publicKeyBase64Url: identity.publicKeyBase64Url(), ...options });
+  servers.push(server);
+  const hub = new HubClient({
+    origin: parseServerOrigin(await server.origin()),
+    connectorId,
+    identity,
+    connectorVersion: "0.0.0-test",
+    maximumFrameBytes: 4194304,
+    resultResendMilliseconds: 60_000,
+    reconnectInitialDelayMilliseconds: 20,
+    reconnectMaximumDelayMilliseconds: 100,
+    openSocket: openWebSocket,
+    logger: silentLogger,
+  });
+  hubs.push(hub);
+  const delegate = recordingDelegate();
+  return { server, hub, delegate };
+}
+
+afterEach(async () => {
+  for (const hub of hubs.splice(0)) hub.stop();
+  for (const server of servers.splice(0)) await server.stop();
+});
+
+describe("the hub client against a scripted server", () => {
+  it("authenticates by signing the challenge, says hello and resends pending results after the ack", async () => {
+    const { server, hub, delegate } = await setUp();
+    delegate.pendingResultTurnIds = ["0192f0d0-2222-7000-8000-000000000002"];
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    expect(server.authenticatedConnections).toEqual([1]);
+    const [response] = server.messagesOfType("auth.response");
+    expect(response?.payload).toMatchObject({ connector_id: connectorId, protocol_versions: [1], connector_version: "0.0.0-test" });
+    expect(server.messagesOfType("connector.hello")[0]?.payload["pending_result_turn_ids"]).toEqual(["0192f0d0-2222-7000-8000-000000000002"]);
+    expect(delegate.resends).toBe(1);
+  });
+
+  it("reconnects after a lost connection, authenticates again and rebuilds state from a new hello", async () => {
+    const { server, hub, delegate } = await setUp();
+    const states: string[] = [];
+    hub.onStateChange((state) => states.push(state));
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    delegate.pendingResultTurnIds = ["0192f0d0-2222-7000-8000-000000000003"];
+    server.dropConnection();
+    await eventually(() => server.authenticatedConnections.length === 2 && hub.connectionState === "ready");
+    expect(states).toEqual(["connecting", "authenticating", "greeting", "ready", "backing_off", "connecting", "authenticating", "greeting", "ready"]);
+    const hellos = server.messagesOfType("connector.hello");
+    expect(hellos.map((hello) => hello.connection)).toEqual([1, 2]);
+    expect(hellos[1]?.payload["pending_result_turn_ids"]).toEqual(["0192f0d0-2222-7000-8000-000000000003"]);
+    expect(delegate.resends).toBe(2);
+  });
+
+  it("hands turn messages to the connector and answers an unknown type without closing", async () => {
+    const { server, hub, delegate } = await setUp();
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    server.send("turn.cancel", { turn_id: "0192f0d0-2222-7000-8000-000000000002", reason: "participant" });
+    server.send("turn.teleport", {});
+    await eventually(() => delegate.handled.length === 1 && server.messagesOfType("error").length === 1);
+    expect(delegate.handled[0]?.type).toBe("turn.cancel");
+    expect(server.messagesOfType("error")[0]?.payload["problem"]).toMatchObject({ code: "message_type_unsupported" });
+    expect(hub.connectionState).toBe("ready");
+  });
+
+  it("stops for good when the device is revoked", async () => {
+    const { server, hub, delegate } = await setUp();
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    server.send("connector.revoked", {});
+    server.close(4403);
+    await expect(hub.stopped()).resolves.toBe("revoked");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(server.connections).toBe(1);
+  });
+
+  it("stops when it is replaced by another process with the same identity", async () => {
+    const { server, hub, delegate } = await setUp();
+    hub.start(delegate);
+    await eventually(() => hub.connectionState === "ready");
+    server.close(4409);
+    await expect(hub.stopped()).resolves.toBe("replaced");
+  });
+
+  it("refuses a challenge that names another origin, signing nothing", async () => {
+    const { server, hub, delegate } = await setUp({ challengeOrigin: "https://elsewhere.example.invalid" });
+    hub.start(delegate);
+    await expect(hub.stopped()).resolves.toBe("challenge_origin_mismatch");
+    expect(server.messagesOfType("auth.response")).toEqual([]);
+  });
+});
+
+describe("reconnect back-off and connection states", () => {
+  it("doubles from the initial delay up to the maximum, with jitter in the upper half", () => {
+    const delays = [0, 1, 2, 3, 10].map((attempt) => reconnectDelayMilliseconds(attempt, 1000, 60_000, () => 1));
+    expect(delays).toEqual([1000, 2000, 4000, 8000, 60_000]);
+    expect(reconnectDelayMilliseconds(3, 1000, 60_000, () => 0)).toBe(4000);
+  });
+
+  it("has no way back from stopped", () => {
+    expect(() => hubConnectionStateMachine.assertTransition("stopped", "connecting")).toThrow(IllegalStateTransitionError);
+    expect(() => hubConnectionStateMachine.assertTransition("authenticating", "ready")).toThrow(IllegalStateTransitionError);
+  });
+});

@@ -1,0 +1,50 @@
+{
+  "name": "dmw-connector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runs DMW turns on the user's PC through their own agents (ACP) or API keys.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "dmw-connector": "dist/cli/main.js"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "check:file-size": "node scripts/check-file-size.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run check:file-size && npm run build",
+    "protocol:export": "uv run --directory ../server dmw-export-schemas ../schema",
+    "protocol:types": "node scripts/generate-types.mjs protocol",
+    "protocol:generate": "npm run protocol:export && npm run protocol:types",
+    "config:types": "node scripts/generate-types.mjs config"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.93.0",
+    "@agentclientprotocol/codex-acp": "^2.2.2",
+    "@agentclientprotocol/sdk": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@napi-rs/keyring": "^2.1.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "openai": "^7.39.0",
+    "smol-toml": "^1.9.1",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "json-schema-to-typescript": "^16.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.2",
+    "vitest": "^5.0.5",
+    "ws": "^8.22.0"
+  }
+}

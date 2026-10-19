@@ -1,0 +1,81 @@
+import type { PermissionOption, RequestPermissionOutcome, ToolCallUpdate } from "@agentclientprotocol/sdk";
+
+import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
+import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
+
+export type PermissionDecision = "allow" | "deny";
+
+/** What the profile allows for one turn: its settings, its workspace, the MCP servers it may call. */
+export interface PermissionContext {
+  readonly profile: PermissionProfileConfiguration;
+  readonly workspace: WorkspaceBoundary;
+  /** `dmw` and the skill servers allowed for this turn. */
+  readonly allowedMcpServers: ReadonlySet<string>;
+}
+
+/**
+ * The profile's answer to one `session/request_permission` (connector.md CN-8). Locations
+ * must all lie inside the workspace for read and write kinds.
+ */
+export function decidePermission(toolCall: ToolCallUpdate, context: PermissionContext): PermissionDecision {
+  const locations = (toolCall.locations ?? []).map((location) => location.path);
+  const insideWorkspace = locations.every((location) => context.workspace.contains(location));
+  const kind = toolCall.kind ?? "other";
+  switch (kind) {
+    case "read":
+    case "search":
+      return context.profile.read === "allow" && insideWorkspace ? "allow" : "deny";
+    case "edit":
+    case "delete":
+    case "move":
+      return context.profile.write === "allow" && insideWorkspace ? "allow" : "deny";
+    case "execute":
+      return context.profile.execute;
+    case "fetch":
+      return context.profile.fetch;
+    case "think":
+      return "allow";
+    case "switch_mode":
+    case "other": {
+      const server = mcpServerOfToolCall(toolCall);
+      return server !== null && context.allowedMcpServers.has(server) ? "allow" : "deny";
+    }
+  }
+}
+
+/**
+ * The agent's own option for a decision, always a `once` kind, never `always`, so an
+ * agent cannot remember a wider grant. `null`: no fitting option (the turn is then
+ * cancelled with `permission_answer_impossible`).
+ */
+export function answerFor(decision: PermissionDecision, options: readonly PermissionOption[]): RequestPermissionOutcome | null {
+  const wantedKind = decision === "allow" ? "allow_once" : "reject_once";
+  const option = options.find((candidate) => candidate.kind === wantedKind);
+  return option === undefined ? null : { outcome: "selected", optionId: option.optionId };
+}
+
+function property(value: unknown, key: string): unknown {
+  return value !== null && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
+}
+
+const mcpToolNamePattern = /^mcp__([^_].*?)__/;
+const codexMcpTitlePattern = /^MCP \S+ on (\S+)$/;
+
+/**
+ * The MCP server a tool call belongs to, as the adapters report it: Claude's
+ * `_meta.claudeCode.mcpServer.name` or an `mcp__<server>__<tool>` name, Codex's
+ * "MCP <tool> on <server>" title. Agent-supplied text; it only ever narrows a decision
+ * to servers the profile allows anyway.
+ */
+export function mcpServerOfToolCall(toolCall: ToolCallUpdate): string | null {
+  const claudeMeta = toolCall._meta?.["claudeCode"];
+  const claudeServerName = property(property(claudeMeta, "mcpServer"), "name");
+  if (typeof claudeServerName === "string") return claudeServerName;
+  const candidates = [property(claudeMeta, "toolName"), toolCall.name, toolCall.title];
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    const server = mcpToolNamePattern.exec(candidate)?.[1] ?? codexMcpTitlePattern.exec(candidate)?.[1];
+    if (server !== undefined) return server;
+  }
+  return null;
+}

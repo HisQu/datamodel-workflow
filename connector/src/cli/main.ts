@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+import { parseArgs } from "node:util";
+
+import { ConfigurationError } from "../config/loadConfiguration.js";
+import { ServerOriginError } from "../config/serverOrigin.js";
+import { runStdioBridge } from "../mcp/stdioBridge.js";
+import { PairingRequestError } from "../pairing/deviceAuthorizationClient.js";
+import { ConnectorAlreadyRunningError } from "../runtime/processLock.js";
+import { SecretStoreUnavailableError } from "../secrets/secretStore.js";
+import { UsageError } from "./commandContext.js";
+import { agentsCommand } from "./commands/agentsCommand.js";
+import { forgetCommand } from "./commands/forgetCommand.js";
+import { keysCommand } from "./commands/keysCommand.js";
+import { pairCommand } from "./commands/pairCommand.js";
+import { runCommand } from "./commands/runCommand.js";
+import { statusCommand } from "./commands/statusCommand.js";
+import { NoTerminalError, printError, printLine } from "./terminal.js";
+
+const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
+
+  dmw-connector pair <server-url> [--label <name>]   pair this PC with a DMW server
+  dmw-connector run [--server <url>]                  serve turns until Ctrl+C
+  dmw-connector status                                pairings, agents, routes, journal
+  dmw-connector keys set <name> | list | remove <name>
+  dmw-connector agents login <agent>                  the agent's own login, dedicated profile
+  dmw-connector forget [--server <url>]               delete this PC's key for a server
+
+  --config <file>   another connector.toml`;
+
+/** Errors a user can act on are shown plainly; anything else is a defect. */
+const expectedErrors = [
+  UsageError,
+  ConfigurationError,
+  ServerOriginError,
+  PairingRequestError,
+  ConnectorAlreadyRunningError,
+  SecretStoreUnavailableError,
+  NoTerminalError,
+];
+
+async function main(argv: readonly string[]): Promise<number> {
+  const [command, ...rest] = argv;
+  if (command === "mcp-bridge") return await mcpBridge();
+  const { values, positionals } = parseArgs({
+    args: [...rest],
+    allowPositionals: true,
+    options: {
+      config: { type: "string" },
+      server: { type: "string" },
+      label: { type: "string" },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+  const flags = { config: values.config, server: values.server };
+  switch (command) {
+    case "pair":
+      return await pairCommand(positionals[0], { ...flags, label: values.label });
+    case "run":
+      return await runCommand(flags);
+    case "status":
+      return await statusCommand(flags);
+    case "keys":
+      return await keysCommand(positionals[0], positionals[1], flags);
+    case "agents":
+      return await agentsCommand(positionals[0], positionals[1], flags);
+    case "forget":
+      return await forgetCommand(flags);
+    case undefined:
+    case "help":
+      printLine(help);
+      return 0;
+    default:
+      throw new UsageError(`Unknown command ${command}.\n\n${help}`);
+  }
+}
+
+/** The stdio form of DMW's MCP server, started by an agent (CN-7). */
+async function mcpBridge(): Promise<number> {
+  const endpointUrl = process.env["DMW_MCP_URL"];
+  const token = process.env["DMW_MCP_TOKEN"];
+  if (endpointUrl === undefined || token === undefined) {
+    printError("mcp-bridge needs DMW_MCP_URL and DMW_MCP_TOKEN.");
+    return 2;
+  }
+  await runStdioBridge({ endpointUrl, token, input: process.stdin, output: process.stdout });
+  return 0;
+}
+
+main(process.argv.slice(2)).then(
+  (exitCode) => { process.exitCode = exitCode; },
+  (error: unknown) => {
+    if (expectedErrors.some((errorType) => error instanceof errorType)) {
+      printError((error as Error).message);
+      process.exitCode = 2;
+      return;
+    }
+    printError(`Unexpected error: ${error instanceof Error ? error.name : "unknown"}. See the connector log.`);
+    process.exitCode = 70;
+  },
+);

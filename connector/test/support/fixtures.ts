@@ -1,0 +1,113 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { parseConfiguration, type ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
+import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
+import { newMessageId } from "../../src/protocol/identifiers.js";
+import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
+
+export const fakeAgentScript = fileURLToPath(new URL("../fakes/fakeAcpAgent.mjs", import.meta.url));
+export const protocolExamplesDirectory = fileURLToPath(new URL("../../../schema/connector-protocol/examples", import.meta.url));
+
+const createdDirectories: string[] = [];
+
+export function temporaryDirectory(prefix: string): string {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), `dmw-connector-${prefix}-`));
+  createdDirectories.push(directory);
+  return directory;
+}
+
+/** Removes every temporary directory this test file made (see test/support/setup.ts). */
+export function removeTemporaryDirectories(): void {
+  for (const directory of createdDirectories.splice(0)) fs.rmSync(directory, { recursive: true, force: true, maxRetries: 3 });
+}
+
+/** A configuration with one scripted fake agent and one API route to a local fake server. */
+export function testConfiguration(extraToml = ""): ConnectorConfiguration {
+  const nodePath = process.execPath.replaceAll("\\", "/");
+  const scriptPath = fakeAgentScript.replaceAll("\\", "/");
+  return parseConfiguration(
+    `
+[agents.fake]
+command = ["${nodePath}", "${scriptPath}"]
+profile = "user"
+
+[api_routes.local]
+base_url = "http://127.0.0.1:9/v1"
+key = "fictional-key"
+models = ["fake-model"]
+
+[limits]
+cancel_grace_seconds = 1
+progress_flush_milliseconds = 50
+${extraToml}
+`,
+    "test.toml",
+  );
+}
+
+const fictionalInput: InputBlock[] = [
+  { purpose: "step_prompt", text: "You annotate one document of a fictional corpus. Gerold Erdacht lived in Sonstwo." },
+  { purpose: "turn_note", text: "DMW tools in this step: read_source_text." },
+];
+
+let turnCounter = 0;
+
+/** A valid `turn.start` with fictional values and a correct input digest. */
+export function turnStartMessage(overrides: Partial<TurnStart> = {}): ServerMessageOfType<"turn.start"> {
+  turnCounter += 1;
+  const suffix = String(turnCounter).padStart(12, "0");
+  const input = overrides.input ?? fictionalInput;
+  const payload: TurnStart = {
+    turn_id: `0192f0d0-2222-7000-8000-${suffix}`,
+    attempt: 1,
+    thread_id: "0192f0d0-3333-7000-8000-000000000003",
+    project_id: "0192f0d0-4444-7000-8000-000000000004",
+    request_entry_number: 42,
+    based_on_entry_number: 41,
+    kind: "step",
+    step_key: "annotate",
+    route: { kind: "agent", agent_id: "fake", model_id: null },
+    permission_profile: "dmw_tools_only",
+    agent_session: { mode: "isolated", key: `0192f0d0-5555-7000-8000-${suffix}` },
+    input,
+    input_digest: turnInputDigest(input),
+    tools: { dmw: ["read_source_text"], skill_servers: [], agent_skills: [] },
+    limits: { timeout_seconds: 60, maximum_tool_rounds: 5 },
+    mcp: { url: "https://dmw.example.invalid/mcp", token: "dmwm_fictional-token-for-tests-only", expires_at: "2026-10-20T00:00:00.000Z" },
+    ...overrides,
+  };
+  return {
+    protocol: "dmw-connector/1",
+    message_id: newMessageId(),
+    sent_at: new Date().toISOString(),
+    in_reply_to: null,
+    type: "turn.start",
+    payload,
+  };
+}
+
+export function isProcessAlive(processId: number): boolean {
+  try {
+    process.kill(processId, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function eventually(check: () => boolean, timeoutMilliseconds = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMilliseconds;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error("Condition not met in time.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+/** The value, or a failed test when it is missing. */
+export function required<T>(value: T | null | undefined, what = "value"): T {
+  if (value === null || value === undefined) throw new Error(`Expected a ${what}.`);
+  return value;
+}

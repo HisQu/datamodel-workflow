@@ -1,0 +1,154 @@
+// The one place that knows the ACP SDK's connection API (NFR-12).
+import { Readable, Writable } from "node:stream";
+
+import {
+  client as acpClient,
+  methods,
+  ndJsonStream,
+  PROTOCOL_VERSION,
+  type ClientConnection,
+  type ContentBlock,
+  type InitializeResponse,
+  type NewSessionRequest,
+  type NewSessionResponse,
+  type PromptResponse,
+  type RequestPermissionRequest,
+  type RequestPermissionResponse,
+  type SessionNotification,
+} from "@agentclientprotocol/sdk";
+
+import { hasExited, killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess, type ProcessLaunch } from "../../process/processTree.js";
+
+export interface SessionHandlers {
+  onUpdate(notification: SessionNotification): void;
+  onPermissionRequest(request: RequestPermissionRequest, signal: AbortSignal): Promise<RequestPermissionResponse>;
+}
+
+const clientInformation = { name: "dmw-connector", title: "DMW connector" } as const;
+
+/**
+ * One adapter process and its ACP connection (one per session, so crashes stay contained,
+ * CN-5). The connector offers no client file system and no terminal: the agent only gets
+ * what it does itself, subject to the permission answers.
+ */
+export class AcpAgentConnection {
+  private exitedFlag = false;
+
+  private constructor(
+    private readonly child: PipedChildProcess,
+    private readonly connection: ClientConnection,
+    readonly initializeResponse: InitializeResponse,
+    /** Routes the agent's session updates and permission requests to the running turn. */
+    private readonly handlersBySession: Map<string, SessionHandlers>,
+  ) {
+    void waitForExit(child).then(() => {
+      this.exitedFlag = true;
+      connection.close(new Error("The agent adapter exited."));
+    });
+  }
+
+  static async start(launch: ProcessLaunch, initializeTimeoutMilliseconds: number, connectorVersion: string): Promise<AcpAgentConnection> {
+    const child = spawnProcessTree(launch);
+    // Adapter diagnostics may echo prompts; they are drained, never logged.
+    child.stderr.resume();
+    const spawnFailure = new Promise<never>((_resolve, reject) => {
+      child.once("error", (error) => { reject(error); });
+    });
+    const handlersBySession = new Map<string, SessionHandlers>();
+    const stream = ndJsonStream(
+      Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
+      Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
+    );
+    const connection = acpClient({ name: clientInformation.name })
+      .onNotification(methods.client.session.update, (context) => {
+        handlersBySession.get(context.params.sessionId)?.onUpdate(context.params);
+      })
+      .onRequest(methods.client.session.requestPermission, (context) => {
+        const handlers = handlersBySession.get(context.params.sessionId);
+        if (handlers === undefined) return { outcome: { outcome: "cancelled" } };
+        return handlers.onPermissionRequest(context.params, context.signal);
+      })
+      .connect(stream);
+    try {
+      const initializeResponse = await Promise.race([
+        connection.agent.request(methods.agent.initialize, {
+          protocolVersion: PROTOCOL_VERSION,
+          clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+          clientInfo: { ...clientInformation, version: connectorVersion },
+        }),
+        spawnFailure,
+        timeoutAfter(initializeTimeoutMilliseconds, "The agent did not answer initialize in time."),
+      ]);
+      return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession);
+    } catch (error) {
+      connection.close(error);
+      await killProcessTree(child);
+      throw error;
+    }
+  }
+
+  get isAlive(): boolean {
+    return !this.exitedFlag && !hasExited(this.child);
+  }
+
+  get supportsHttpMcp(): boolean {
+    return this.initializeResponse.agentCapabilities?.mcpCapabilities?.http === true;
+  }
+
+  get supportsSessionClose(): boolean {
+    return this.initializeResponse.agentCapabilities?.sessionCapabilities?.close !== undefined &&
+      this.initializeResponse.agentCapabilities.sessionCapabilities.close !== null;
+  }
+
+  newSession(request: NewSessionRequest): Promise<NewSessionResponse> {
+    return this.connection.agent.request(methods.agent.session.new, request);
+  }
+
+  attachSessionHandlers(sessionId: string, handlers: SessionHandlers): void {
+    this.handlersBySession.set(sessionId, handlers);
+  }
+
+  detachSessionHandlers(sessionId: string): void {
+    this.handlersBySession.delete(sessionId);
+  }
+
+  async setConfigOption(sessionId: string, configId: string, value: string): Promise<void> {
+    await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+  }
+
+  async setMode(sessionId: string, modeId: string): Promise<void> {
+    await this.connection.agent.request(methods.agent.session.setMode, { sessionId, modeId });
+  }
+
+  prompt(sessionId: string, prompt: ContentBlock[]): Promise<PromptResponse> {
+    return this.connection.agent.request(methods.agent.session.prompt, { sessionId, prompt });
+  }
+
+  async cancel(sessionId: string): Promise<void> {
+    await this.connection.agent.notify(methods.agent.session.cancel, { sessionId });
+  }
+
+  async closeSession(sessionId: string): Promise<void> {
+    if (this.supportsSessionClose && this.isAlive) {
+      await this.connection.agent.request(methods.agent.session.close, { sessionId });
+    }
+  }
+
+  /** Ends the adapter and every process it started. */
+  async terminate(): Promise<void> {
+    this.connection.close();
+    this.child.stdin.end();
+    await killProcessTree(this.child);
+  }
+
+  /** Resolves when the adapter process has exited, for whatever reason. */
+  exited(): Promise<void> {
+    return waitForExit(this.child);
+  }
+}
+
+function timeoutAfter(milliseconds: number, message: string): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    setTimeout(() => { reject(new Error(message)); }, milliseconds).unref();
+  });
+}

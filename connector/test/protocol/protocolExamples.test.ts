@@ -1,0 +1,80 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { connectorToServerSchema } from "../../src/protocol/generated/connectorToServerSchema.js";
+import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
+import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
+import { buildConnectorMessage } from "../../src/protocol/envelope.js";
+import { createProblem } from "../../src/protocol/problems.js";
+import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
+import { protocolExamplesDirectory, turnStartMessage } from "../support/fixtures.js";
+
+const inboundTypes = messageTypesOf(serverToConnectorSchema);
+const outboundTypes = messageTypesOf(connectorToServerSchema);
+
+function readExample(type: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, `${type}.json`), "utf8"));
+}
+
+describe("the shared protocol examples (schema/connector-protocol/examples)", () => {
+  it("cover every message type of both directions", () => {
+    const exampleTypes = fs.readdirSync(protocolExamplesDirectory).map((name) => name.replace(/\.json$/, ""));
+    for (const type of new Set([...inboundTypes, ...outboundTypes])) expect(exampleTypes).toContain(type);
+  });
+
+  it.each(inboundTypes)("server-to-connector %s validates and parses", (type) => {
+    const example = readExample(type);
+    expect(checkInbound(example)).toEqual([]);
+    const frame = parseInboundFrame(JSON.stringify(example));
+    expect(frame.kind).toBe("valid");
+  });
+
+  it.each(outboundTypes)("connector-to-server %s validates", (type) => {
+    expect(checkOutbound(readExample(type))).toEqual([]);
+  });
+
+  it("turn.start carries the digest the connector computes (RFC 8785 form)", () => {
+    const example = readExample("turn.start") as { payload: { input: unknown; input_digest: string } };
+    expect(turnInputDigest(example.payload.input)).toBe(example.payload.input_digest);
+  });
+});
+
+describe("inbound frames", () => {
+  it("rejects a frame that is not a JSON object as unparsable", () => {
+    expect(parseInboundFrame("not json").kind).toBe("unparsable");
+    expect(parseInboundFrame("[1,2]").kind).toBe("unparsable");
+  });
+
+  it("reports an unknown type as unsupported, with its message ID", () => {
+    const frame = parseInboundFrame(JSON.stringify({ ...turnStartMessage(), type: "turn.teleport" }));
+    expect(frame).toMatchObject({ kind: "unsupported_type", type: "turn.teleport" });
+  });
+
+  it("reports a known type with a wrong payload as invalid", () => {
+    const message = turnStartMessage();
+    const frame = parseInboundFrame(JSON.stringify({ ...message, payload: { ...message.payload, attempt: 0 } }));
+    expect(frame).toMatchObject({ kind: "invalid", type: "turn.start", messageId: message.message_id });
+  });
+
+  it("ignores fields it does not know (additive changes within a major version)", () => {
+    const message = turnStartMessage();
+    const frame = parseInboundFrame(JSON.stringify({ ...message, payload: { ...message.payload, future_field: 1 } }));
+    expect(frame.kind).toBe("valid");
+  });
+});
+
+describe("outbound messages", () => {
+  it("built by the connector match the schema", () => {
+    const aboutId = turnStartMessage().message_id;
+    const rejected = buildConnectorMessage("turn.rejected", {
+      turn_id: "0192f0d0-2222-7000-8000-000000000002",
+      attempt: 1,
+      retriable: true,
+      problem: createProblem("connector_busy", "No free turn slot.", aboutId),
+    }, aboutId);
+    expect(checkOutbound(rejected)).toEqual([]);
+    expect(rejected.payload.problem).toMatchObject({ status: 503, code: "connector_busy", request_id: aboutId });
+  });
+});

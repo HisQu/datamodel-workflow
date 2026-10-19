@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+
+/** Replaces a JSON file atomically: write a temporary file, flush it, rename (CN-12). */
+export function writeJsonFileAtomically(filePath: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const temporaryPath = `${filePath}.${process.pid}.tmp`;
+  const descriptor = fs.openSync(temporaryPath, "w");
+  try {
+    fs.writeSync(descriptor, `${JSON.stringify(value, null, 2)}\n`, null, "utf8");
+    fs.fsyncSync(descriptor);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+  fs.renameSync(temporaryPath, filePath);
+}
+
+export function readJsonFile(filePath: string): unknown {
+  if (!fs.existsSync(filePath)) return undefined;
+  return JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown;
+}
