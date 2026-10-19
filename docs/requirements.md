@@ -1,7 +1,9 @@
 # DMW v2 requirements
 
-**Status:** draft for Johannes's review, 2026-10-19. Nothing here is agreed until
-Johannes marks it. Structure follows [the outline](outlines/requirements.md).
+**Status:** agreed by Johannes on 2026-10-19 after review ("yes and yes to the rest,
+let's go") [S26], except the measures and acceptance scenarios still open in Q-27.
+Structure follows [the outline](outlines/requirements.md). The next target is an MVP
+(§11).
 
 Every item cites the statement it comes from, as a short key such as [S1] (see the
 [source key](#source-key) at the end). Johannes's words are recorded verbatim in
@@ -120,7 +122,7 @@ flowchart LR
 
 ## 6. Functional requirements
 
-All rows have status **draft**.
+All rows were agreed on 2026-10-19 [S26].
 
 ### 6.1 Corpus (CORPUS)
 
@@ -139,9 +141,9 @@ All rows have status **draft**.
 | FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
 | FR-MODEL-4 | Check competency questions as SPARQL against the datamodel built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
-| FR-MODEL-5 | Reason over the ontology (consistency, unsatisfiable classes, inferred hierarchy). | should | Inconsistency is reported with the axioms involved. | [S11] |
-| FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24] |
-| FR-MODEL-7 | Support annotation of documents with labels from a versioned label list. | may | A team can annotate a document and the annotations are versioned. | [S24; S6] |
+| FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
+| FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations; later, building on what Patrick's v1 frontend (dev branch) already has. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24; S26] |
+| FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
 | FR-MODEL-8 | Keep the existing standards and datamodel modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
 
 ### 6.3 Versions and review (VERSION)
@@ -152,10 +154,10 @@ All rows have status **draft**.
 | FR-VERSION-2 | Store versions lazily, Git-style, as changes rather than copies, in built-in Git-based source control. | must | Two versions differing in one module store only the difference; history is readable by standard Git tools. | [S8; S25 point 5; ADR-0003] |
 | FR-VERSION-3 | A change that warrants a new version goes to review: merge, send back with feedback, or scrap as redundant or outdated. | must | Each outcome is recorded with reviewer, time and reason. | [S5; S6] |
 | FR-VERSION-4 | Linked changes that come up together are reviewed together and merged all or nothing; items that belong together (TBox, shapes, competency questions, examples) can form one combined version. | must | A change set with an ontology change and its label list merges as one, or not at all. | [S7; S25 point 5] |
-| FR-VERSION-5 | Show reviewers which earlier decisions a change conflicts with, so the team can decide or discuss. | must | A change that breaks a previously passing competency question, shape or reviewed example is flagged with the earlier decision. | [S23] |
+| FR-VERSION-5 | Any change to the core datamodel version triggers a conflict check on the existing items connected to it (few-shot examples first, also competency questions, shapes, annotations, Workflows), so people can review them. What counts as a real conflict versus an empty check is refined with use; default rules are in §6.10. | must | Changing a class used by an example flags that example for review. | [S23; S26] |
 | FR-VERSION-6 | Comments and issues can be attached to any item: a Thread entry, an ontology element, a document, a version. | must | A comment on an ontology class is visible from the class and from the review. | [S1 ¶3; S8] |
 | FR-VERSION-7 | Show changes to the ontology as triples or axioms, not text lines. | must | Reformatting a Turtle file shows no change; adding a property shows one. | [ADR-0003] |
-| FR-VERSION-8 | Optionally mirror the project repository to an external Git host; changes pushed there return as proposals. | may | A push to the mirror appears as a proposal in DMW. | [S8; ADR-0003] |
+| FR-VERSION-8 | Git repositories both locally and on the server, mirrored to an external Git host such as GitHub, as v1 does, so DMW can replace v1. Linkage is configurable, and the concerns are kept separate. Changes pushed to the mirror return as proposals. | must | A merged version appears on the mirror; a push to the mirror appears as a proposal. | [S8; S26; ADR-0003] |
 
 ### 6.4 Steps and Workflows (WORKFLOW)
 
@@ -176,7 +178,7 @@ All rows have status **draft**.
 | FR-THREAD-2 | Fork a Thread at any output and continue with other steps, inputs or versions; nothing reruns by itself. | must | A fork shares history up to the fork point; sibling forks do not affect each other. | [S4] |
 | FR-THREAD-3 | Several users write in one shared Thread; the agent listens and answers. | must | Two users and the agent converse in one Thread with each message attributed. | [S3] |
 | FR-THREAD-4 | A shared Thread has one host whose connector runs the agent. While the host is online the Thread is live; offline, it is saved and can only be picked up as a fork. | must | When the host disconnects, others can fork but not continue the live Thread. | [S15] |
-| FR-THREAD-5 | One authoritative order of all entries, so no desyncs. | must | Messages sent at the same time by different users end up in one order for everyone. | [S15] |
+| FR-THREAD-5 | One authoritative order of all entries, so no desyncs; all linked information is versioned and FAIR, so a Thread can be reproduced. | must | Messages sent at the same time by different users end up in one order for everyone; every entry names the exact versions it used. | [S15; S26] |
 | FR-THREAD-6 | Hand-off by passing the host role while live, or by offering a fork. | must | Both work, and the host change is recorded in the Thread. | [S3; S16] |
 | FR-THREAD-7 | The agent answers only when addressed or when a step is due by default; the host can change this per Thread. | must | With the default, a message between humans triggers no model call. | [S17] |
 | FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
@@ -202,8 +204,8 @@ All rows have status **draft**.
 | FR-DATA-2 | Start a large extraction with one call to an agent orchestrator that picks the right model per job and condenses context to keep cost down. | must | The orchestrator shows its plan before starting; each document's result is inspectable and can be rerun. | [S2] |
 | FR-DATA-3 | Extracted data carries provenance from recorded facts only, expressed with the project's core ontology. | must | Every extracted statement traces to its source version, step, Workflow version and model. | [S21; S25 point 4] |
 | FR-DATA-4 | Export to ResearchSpace with QLever, and to NRESE. | must | An exported dataset loads in each target and keeps its provenance. | [S1 §5] |
-| FR-DATA-5 | Transfer data back and forth with those targets. | should | Changes made in ResearchSpace can be brought back as proposals. | [S1 §5] |
-| FR-DATA-6 | Export a reduced version to FactGrid. | may | Later. | [S1 §5] |
+| FR-DATA-5 | Transfer data back and forth with those targets. The MVP builds the forward direction; the ResearchSpace connection can wait. The exchange is designed so the backward direction and ResearchSpace plug in later without rework, and are built right away if that is simpler. | must | Changes made in a target can be brought back as proposals. | [S1 §5; S26] |
+| FR-DATA-6 | Export a reduced version to FactGrid, later. Nothing is hardcoded for FactGrid's data model; the ResearchSpace export covers what is needed. | may | Later. | [S1 §5; S26] |
 | FR-DATA-7 | Check data with SHACL and competency questions through one check contract, with native, low-memory engines now and NRESE later. | must | Swapping the check engine changes no other part of DMW. | [S11] |
 
 ### 6.8 Access (ACCESS)
@@ -211,17 +213,33 @@ All rows have status **draft**.
 | ID | Requirement | Priority | Acceptance criterion | Source |
 |---|---|---|---|---|
 | FR-ACCESS-1 | DMW's own accounts with email, password and invitations. | must | A local install works with no external login service. | [S9] |
-| FR-ACCESS-2 | Optional shared login (OAuth/OIDC) with sibling apps, and direct app-to-app data transfer with scoped tokens. | should | With a shared provider configured, one login works in DMW and a sibling app. | [S9] |
+| FR-ACCESS-2 | Shared login (OAuth/OIDC) with sibling apps, also in a local setup, and direct app-to-app data transfer with scoped tokens, so apps share data in one space. | must | With a shared provider configured, one login works in DMW and a sibling app, locally and on a server. | [S9; S26] |
 | FR-ACCESS-3 | Flexible permissions: admins decide who reviews what; different processes can have different curators. | must | Two Workflows with different curators each accept reviews only from their own. | [S6; S23] |
 
 ### 6.9 User interface (UI)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
 |---|---|---|---|---|
-| FR-UI-1 | First goal: the current frontend, unchanged in design, with Threads and Workflows connected. | must | The existing views work against the new backend, plus Thread and Workflow views. | [S25 point 7] |
+| FR-UI-1 | First goal: reuse the current frontend and wire Threads and Workflows on top. | must | The existing views work against the new backend, plus Thread and Workflow views. | [S25 point 7; S26] |
+| FR-UI-5 | Review the existing frontend as a UX designer would, from the user's point of view, to see what can be made more intuitive and consistent. | must | A written UX review with prioritised findings exists before the MVP frontend work. | [S26] |
 | FR-UI-2 | Views for Threads, Workflows, Ontology and Source, combinable and linked to each other. | should | Final design is decided later, to avoid locking in early. | [S25 point 7] |
 | FR-UI-3 | A Thread overview modelled on T3 Code; good search; multitasking. | should | Several Threads are visible with their status at once. | [S1 ¶3] |
 | FR-UI-4 | Display Workflows graphically with an existing library (for example React Flow). | should | A Workflow renders as a graph of steps. | [S25 point 7] |
+
+### 6.10 Default conflict rules (proposal)
+
+Johannes asked for good defaults and trusts the design to refine them with use [S26].
+When a new core datamodel version is proposed, DMW compares it with the previous one
+and checks every connected item. Each finding gets one of three levels:
+
+| Level | When | Examples |
+|---|---|---|
+| **Conflict** (review needed) | Something the item relies on is gone or now contradicts it. | A class or property the item uses was removed or renamed; a domain, range, cardinality or datatype changed so the item no longer fits; an item that passed SHACL or a competency question before now fails. |
+| **Check** (look at it) | Something the item relies on changed meaning, but nothing is broken. | The superclass of a used class changed; a used class was split or merged; a label or definition of a used term changed. |
+| **Info** (no action) | The change does not touch anything the item uses. | New classes or properties nobody uses yet; comment changes on unused terms. |
+
+The rules are configuration, not code, so teams can tune them. Reviewing flagged items
+also shows which patterns really matter.
 
 ## 7. Quality requirements
 
@@ -239,11 +257,12 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-7 | Flexibility | No corset: users are not locked into one Workflow. | See FR-WF-4. | [S23] |
 | NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Cost per document is reported; targets open (Q-27). | [S2] |
 | NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | Targets open (Q-27). | [S1 §5, ¶3] |
-| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. | Memory budget open (Q-27). | [S1 §3; S11] |
+| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. Checks and reasoning have clear memory bounds and efficient internal scheduling without overhead, so the app never runs out of memory. May follow the MVP, but the design must make it easy to add. | Memory budget open (Q-27). | [S1 §3; S11; S26] |
 | NFR-11 | Maintainability | Concerns properly separated; state-of-the-art code quality; performance-heavy code in a compiled language such as Rust via PyO3. | Architecture rules enforced in CI. | [S19; S25 point 7] |
 | NFR-12 | Replaceability | Every dependency isolated and swappable per component; good open source used instead of reimplementation, without deep lock-in. | Replacing one dependency touches only its component. | [S25 point 7] |
 | NFR-13 | Configurability | Configurable to the core; no hardcoded defaults. | Every default lives in central configuration. | [S13; S25 point 7] |
 | NFR-14 | Central concerns | One central place per cross-cutting concern (configuration, errors, providers, storage, and so on). | Each concern has one owner module. | [S25 point 7] |
+| NFR-16 | Linkage | Linking the systems is a core engineering challenge: every link between items (sources, versions, Threads, Workflows, data) is versioned and FAIR, so results are reproducible. | Following any link gives the exact version it pointed to when it was made. | [S26] |
 | NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
 
 ## 8. Constraints
@@ -276,6 +295,36 @@ Not yet stated by Johannes. Open: which end-to-end scenarios must pass for v2, a
 signs them off (Q-27). A first-build scope is proposed in
 [Q-16](open-questions.md#q-16--first-build-scope).
 
+## 11. MVP target
+
+Johannes wants an MVP built soon [S26]. **Proposal** for its scope, to confirm with the
+architecture (Q-16):
+
+**In the MVP:**
+
+- Corpus import with user-defined segmenting and versioned sources (FR-CORPUS-1 to 4).
+- Ontology modules, SHACL shapes and competency questions, versioned in built-in Git,
+  with SHACL checks, competency-question SPARQL and basic consistency checks
+  (FR-MODEL-1 to 5, 8; FR-VERSION-1 to 4, 6, 7).
+- Review with the default conflict rules (FR-VERSION-3 to 5).
+- The generic step, Workflows, and shared, forkable Threads with a host (FR-WF-1 to 6;
+  FR-THREAD-1 to 9).
+- Annotation steps (FR-MODEL-7).
+- The connector with both routes, keys on the PC, and capability filtering
+  (FR-CONN-1 to 7).
+- Provenance and forward export (FR-DATA-3, 4, 7; the forward part of FR-DATA-5).
+- Own accounts and per-process curators (FR-ACCESS-1, 3).
+- The existing frontend reused, with Threads and Workflows wired on top, after a UX
+  review (FR-UI-1, 5).
+
+**Designed in, built after the MVP:** the backward exchange and the ResearchSpace
+connection (FR-DATA-5), shared login (FR-ACCESS-2), mirroring to an external Git host
+(FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
+large orchestrated extraction (FR-DATA-1, 2), and the Protégé functions (FR-MODEL-6).
+
+**Later:** FactGrid (FR-DATA-6), the final view design (FR-UI-2 to 4), and model
+scores from reviewed outputs (the second part of FR-CONN-6).
+
 ## Source key
 
 | Key | Statement (all 2026-10-19, verbatim in the source file) |
@@ -305,6 +354,7 @@ signs them off (Q-27). A first-build scope is proposed in
 | [S23] | [How to notice DMW does better](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim) |
 | [S24] | [What DMW is not](sources/johannes-intent-2026-10-19.md#what-dmw-is-not-same-day-verbatim) |
 | [S25] | [From v1: keep, drop, change](sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim), points 1–7 |
+| [S26] | [Review of the requirements draft](sources/johannes-intent-2026-10-19.md#review-of-the-requirements-draft-same-day-verbatim) |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -312,3 +362,4 @@ signs them off (Q-27). A first-build scope is proposed in
 | Date | Change | By |
 |---|---|---|
 | 2026-10-19 | First draft from Johannes's statements of 2026-10-19 | Claude |
+| 2026-10-19 | Review applied: FR-DATA-5, FR-ACCESS-2, FR-MODEL-5, FR-MODEL-7 and FR-VERSION-8 raised to must; conflict rules (§6.10), FR-UI-5, NFR-16 and the MVP target (§11) added; agreed | Johannes, Claude |

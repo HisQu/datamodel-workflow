@@ -229,3 +229,59 @@ these stand as they were stated so yes to
 Be views that we need, and in different combinations, and their interlinkage work too. But i am not sold yet that we can finalize that first. Especially for the intuitive way. What just needs to work is at least the frontend we have now with added threads and workflows conencted, But we can do that ocne we rebuild the whole backend without all that tech debt and with properly split concersn and properly components and performance intensive stuff being redone in compiled rust or sth better than jut plain python. But overall we might use pyo3 or sth for that. In the end it needs to be just good code quality, state of the art minimum and we don'T want to reimplement everything, where we can use good opensoruce solutions without lockign in too hard on huge dependencies we should use them, like for fronted display of the workflows we could use react flow or sth like that. But overall we want the dependency lockin always be somethign we can isolate, somethign we can component wise swap out, no ahrdcoded defaults everywhere, just configurability to the core. Thats also why we had multiple languages and the different deisgns, so we can make sure the app has centralized proper management of those systems, but that should be at least the standrd for all such systems that penetrate throughout, so we can make sure its instead properly referenced and collected, condensed centralized per concern so its easy to understand, fix or even swap out
 
 (Recorder's note: the `core` branch exists in HisQu/Ontology-Development. Open PR #68 "Fix Benefice domain reference" from branch `coreApplied` may be the fix he mentions. Not yet confirmed.)
+
+## Review of the requirements draft, same day, verbatim
+
+i want an MVP built soon, so i would like that being the target next
+
+Here my answers
+> FR-DATA-5
+
+Yes forward and backward is a must but we can omit the connection to research space and have the forward conenction built for now, we ll just need to make sure if its easier to just plug it in correctly right away to do that, else we need to make sure it is not so ahrd later on
+
+> FR-ACCESS-2
+
+Ye that is a must too, we need the ability to have some sort of auth system that can connect especially locally with other apps to make the whole setup easier for everyone, and just share data in one space together
+
+> FR-MODEL-5
+
+For example for the consistency checks alone and SHACL as ell, we need logical checks, so reasoning is one way to achieve some parts of that, so yes that is a must
+-> but ye if its out of scope for the MVP we can find a good solution how to add that later maybe with NRESE but we need at least basic consistency checks from some connected tool or reasoner 
+
+And ofc we need to have if we have somethign liek that, clear bounds for memory footprint in case the app woudl otherwise run out of ram we need some clever design/effcicient internal scheduling, wthout any overhead, but ye maybe thats also out of MVP scope, jsut make sure its not too hard to add later!)
+
+> Protégé's main functions in the frontend
+
+Yes later, we have already good chunks of it in the existing v1 frontend from patrick on the dev branch
+
+> Annotation
+
+That is just one formed out instantiated workflow process and havign annotation export formats would be something we might offer too, annotations are a core feature however for any type of text corpus work so we should have the tooling build in to support those types of process steps!
+
+> Mirroring to an external Git host
+
+Well v1 does that already so yes that is a feature we should have anyways and we should be able to replace v1 later so we should be able to have both the git local stuff and on the server as well, and also mirroring that on the server with a github instance and proper linkage with customizatability ofc again at the forefront for the design with differentiation of concerns!
+
+> FactGrid export
+
+Well that is later, we don'T want to hardcore for factgrids data model so the export functionality to research space should cover the parts that we need anyways
+
+> Final views, T3-style overview, React Flow
+
+For the MCP Mockup we should reuse the existing frontend and wire that on top, and make sure we have a consistent overall look at the existing frontend to see what can be improved for intuitive like a UX designer would look at it from the users perspective to understand how you work with the App
+
+> FR-VERSION-5
+
+a conflict is something that does conflict with the datamodel first and foremost, that mostly applies for the fewshot examples. I think that can be mostly just said for: A class has changed that was used or something like that, we need to properly work that out when we get there, but for now we should just mark any changes to the datamodel, the main core version, trigger a conflict check for exisitng stuff that is connected, so that people can review that, and we can maybe find out what the schemas/patterns are for what actually counts as a conflict vs. what is just an empty checkup. Maybe you have already some good default ideas for me on what to mark conflicting by a good choice in design
+i am trusting you to also come up with some good solutions throughout the app design whiel implementing!
+
+(We can ofc discuss more later, but going deep on a narrow design decision now is often worse than finding the best solution that fits when we get to that problem!)
+
+> FR-CORPUS-2.
+correct
+
+> FR-THREAD-5
+
+Yes and ofc we need all the linked infromation versioned and FAIR (so reproduceable) The linakge of the systems is one of the core engineering components and design challenges!
+
+yes and yes to the rest, let's go
