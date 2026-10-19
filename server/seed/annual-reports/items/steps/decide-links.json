@@ -1,0 +1,19 @@
+{
+  "description": "A participant decides which of the gathered links go into the model, with corrections.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "links": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Read the table of links. For each, open both passages and decide: keep it, correct it (another passage, another relation) or drop it. Write your decision as a short list: which rows to keep, with corrections. Only these links are proposed in the next step. A link to another company's report, or a \"continues from\" that is not exactly one year back, is wrong.",
+  "item_id": "01a15428-d263-7b7f-8ae6-6d33eceb600b",
+  "kind": "human",
+  "name": "Decide which links to keep",
+  "response": {
+    "kind": "text"
+  }
+}

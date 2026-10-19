@@ -1,0 +1,58 @@
+# dmw-shapes/1
+# item_id: 01a15428-d26d-78fe-91d2-0ffa9448fd66
+# name: Intangibles shapes
+# inference: none
+
+# What a modelled disclosure must state (datamodel DM-4). The shapes see the graphs as
+# written (no inference), so the SPARQL constraints list the link sub-properties
+# explicitly. Two shapes show what the demo is about: evidence for every disclosure, and
+# links that stay within one company and run one year back.
+
+@prefix ia:   <http://example.invalid/intangibles#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ia:AnnualReportShape a sh:NodeShape ; sh:targetClass ia:AnnualReport ;
+    sh:property [ sh:path ia:reportingEntity ; sh:class ia:ReportingEntity ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path ia:fiscalYear ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+ia:DisclosureShape a sh:NodeShape ; sh:targetClass ia:Disclosure ;
+    sh:property [ sh:path ia:about ; sh:class ia:IntangibleResource ; sh:minCount 1 ;
+                  sh:message "A disclosure says which intangible it is about." ] ,
+                [ sh:path ia:inReport ; sh:class ia:AnnualReport ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path ia:inPart ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( ia:ManagementReport ia:PrimaryStatements ia:Notes ia:SustainabilityStatement ia:OtherPart ) ] ,
+                [ sh:path prov:wasDerivedFrom ; sh:nodeKind sh:IRI ; sh:minCount 1 ;
+                  sh:message "Every disclosure names the passage it comes from." ] .
+
+ia:QuantitativeDisclosureShape a sh:NodeShape ; sh:targetClass ia:QuantitativeDisclosure ;
+    sh:property [ sh:path ia:measure ; sh:class ia:Measure ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path ia:amount ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path ia:unit ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path ia:scale ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
+    sh:xone ( [ sh:path ia:asOf ; sh:minCount 1 ; sh:maxCount 1 ]
+              [ sh:path ia:forFiscalYear ; sh:minCount 1 ; sh:maxCount 1 ] ) ;
+    sh:message "A figure has either a reporting date (stock) or a fiscal year (flow), not both." .
+
+ia:LinkWithinOneCompanyShape a sh:NodeShape ; sh:targetClass ia:Disclosure ;
+    sh:sparql [ a sh:SPARQLConstraint ;
+        sh:message "A link connects disclosures of two different companies." ;
+        sh:select """
+            SELECT $this ?other WHERE {
+              $this (<http://example.invalid/intangibles#linkedTo>|<http://example.invalid/intangibles#sameFigureAs>|<http://example.invalid/intangibles#explains>|<http://example.invalid/intangibles#continuesFrom>) ?other .
+              $this <http://example.invalid/intangibles#inReport>/<http://example.invalid/intangibles#reportingEntity> ?first .
+              ?other <http://example.invalid/intangibles#inReport>/<http://example.invalid/intangibles#reportingEntity> ?second .
+              FILTER (?first != ?second)
+            }""" ] .
+
+ia:ContinuesFromPreviousYearShape a sh:NodeShape ; sh:targetSubjectsOf ia:continuesFrom ;
+    sh:sparql [ a sh:SPARQLConstraint ;
+        sh:message "'continues from' points to the previous year's report." ;
+        sh:select """
+            SELECT $this ?earlier WHERE {
+              $this <http://example.invalid/intangibles#continuesFrom> ?earlier .
+              $this <http://example.invalid/intangibles#inReport>/<http://example.invalid/intangibles#fiscalYear> ?year .
+              ?earlier <http://example.invalid/intangibles#inReport>/<http://example.invalid/intangibles#fiscalYear> ?earlierYear .
+              FILTER (?year - ?earlierYear != 1)
+            }""" ] .

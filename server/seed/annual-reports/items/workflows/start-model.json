@@ -1,0 +1,44 @@
+{
+  "derived_from": null,
+  "description": "Say what the model should cover; the agent proposes a seed ontology module, shapes, the label list and SPARQL for the competency questions as one change set, and DMW runs the checks.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d26b-71eb-b92a-5eb160f2f4fa",
+  "name": "Start the data model",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "describe",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153b7-46a4-7638-a750-b1ea1b8d8603@690242e7ef68f6b53142e701e7f4282fbe4ece53"
+    },
+    {
+      "input_bindings": {
+        "request": {
+          "from_step": "describe",
+          "part": "comment"
+        }
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d26a-73b5-ac72-16ec2cbf552a@9169e6ceb4c68dbb067c6d4d8122d4ff177a0eae"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "propose",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

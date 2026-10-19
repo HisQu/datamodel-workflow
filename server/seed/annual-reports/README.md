@@ -1,0 +1,106 @@
+# The second example: intangibles in annual reports (MVP 2)
+
+This folder is the seed of the MVP 2 demo ([scope](../../../docs/mvp2/scope.md)). A
+researcher studies how companies disclose intangible assets in their annual reports:
+goodwill, development costs, patents, brands, but also the skills of the workforce, which
+no balance sheet shows. The same asset appears in the management report, in the notes and
+in the sustainability statement, as figures and as text, year after year. The demo shows
+how a team starts a data model for this with DMW and builds the process around it,
+reusing MVP 1's machinery without a line of domain code.
+
+**Everything here is invented or quoted with its source.** The company "Fabelwerk AG",
+its chapters and its figures do not exist. No text from a real report is in this folder;
+the real reports are converted and imported locally only
+([ingestion](../../../docs/mvp2/ingestion.md)). The standards excerpts quote EU legal
+texts, each with its regulation and paragraph.
+
+## Three parts
+
+| Folder | What it is | When it is used |
+|---|---|---|
+| `items/` | **The starter project**: everything the team has before the demo begins. The processes reused from MVP 1, one new tool, two new skills, the standards excerpts, and the Workflows the demo runs but does not build. | Loaded when the demo project is set up. |
+| `prepared/` | **What the demo makes live**: the model (module, shapes, eight competency questions, the label list with 13 labels), the glossary, the drafted checklist, and the steps and Workflows built in the browser. Two invented examples show a modelled chapter. | Only as a fallback, if a live step fails during the demo. Loaded on top of the starter. |
+| `fixtures/` | Invented Fabelwerk chapters (2024 and 2025) in the converter's output shape: text, pre-split segments, page maps. | Tests only. |
+
+The demo creates the model, the glossary and several steps live, so the starter does not
+contain them. Three starter items are **placeholders** that the demo fills: the label list
+(one screening label), the disclosure checklist (empty) and the annotation guideline (a
+note saying it is not built yet). Steps that read them name them by item ID, so filling
+them means a new version of the same item, and those steps read the new version at once.
+
+## The Workflows
+
+| Workflow | What it does, in plain words | In |
+|---|---|---|
+| **Ingest a report** | A person checks the converter's report for one annual report and accepts the import. The agent reads only the report's table of contents and marks the chapters that probably talk about intangibles. A person corrects the marks; the result is the team's reading plan for that report. | starter |
+| **Start the data model** | A person says what the model should cover. The agent proposes a small ontology, its shapes, the label list and queries for the team's questions, built on the accounting standards by citing them, not copying them. DMW runs the checks. | starter |
+| **Draft the disclosure checklist** | The agent turns the standards excerpts into a checklist: what a report must disclose about intangibles, item by item, in plain words, each with its paragraph and the labels that fit. Curators review it; the checklist then records that this Workflow made it. | starter |
+| **Link disclosures across parts and years** | For one chapter, the agent looks for the same figures and topics elsewhere in the same report and in the previous year's report. A person decides which links are right. The agent writes the kept links into the model, each side with the passage it comes from, and DMW checks that links stay within one company and go back exactly one year. | starter |
+| **Select candidate passages** | A tool, with no AI and no cost, keeps the paragraphs and table rows of a chapter that mention words from the team's glossary, so the agent reads 20 passages instead of 40 pages. | prepared |
+| **Find intangible disclosures** | Modelling mode for a chapter: select the passages, the agent marks what they disclose, a person checks the marks, the agent proposes what the model is missing together with the chapter written in the model, with evidence; DMW runs the checks. | prepared |
+| **Analyse a chapter** | "Find intangible disclosures" followed by the link steps: the checked marks of the first feed the second. This is how Workflows are connected. | prepared |
+| **Extract disclosures** | Extraction mode for a released model: every disclosure the model can express, marked exactly, so researchers can compare companies and years, down to the page. | prepared |
+| **Build the annotation guideline**, **Draft competency questions**, **Improve this process** | From MVP 1. The guideline tool is the same version; only the label list it reads is this project's. | starter |
+
+## What comes from MVP 1
+
+- **Unchanged, byte for byte**, so the same versions run in both projects: the guideline
+  tool, the skills `ontology-lookup` and `dmw-authoring`, the assistant step and its
+  prompt, the request, decision and check steps, "Improve this process", the guideline
+  placeholder and the process formats reference.
+- **Adapted, as new versions of the same items**: the guideline step (this project's
+  label list and trigger phrases), the modelling conventions the `ontology-lookup` skill
+  bundles (now about reports, figures and evidence), and the prompt of "Draft competency
+  questions" (it named the register of petitions). Their Workflows get new versions too,
+  because they pin these items.
+
+The tests compare these files with MVP 1's seed, so a copy cannot drift unnoticed.
+
+## Where this seed differs from the design documents
+
+These are choices made while building; each is a question for Johannes.
+
+1. **"Start the data model" is new.** The demo script asks the agent to propose the
+   module, shapes and label list, but no MVP 1 step may propose ontology modules and
+   shapes together with a label list without chapter annotations. This small Workflow
+   does it.
+2. **The label list and the checklist are placeholders in the starter**, not absent:
+   the guideline step, "Ingest a report" and "Draft the disclosure checklist" must name
+   them by item ID before the demo creates their content.
+3. **The skill `report-navigation` bundles no glossary.** The glossary is made by hand
+   in the demo, so a starter skill cannot name it; the skill searches with the model's
+   German wordings and the figures instead.
+4. **"Find candidate passages" returns paragraphs first, then table rows**, each in
+   reading order: a text unit has no position, so the two lists cannot be merged exactly.
+5. **The standards excerpts are quoted from memory of the EUR-Lex texts.** Check each
+   quotation against EUR-Lex before the demo; the paraphrased ones say so.
+
+## Folder layout and upkeep
+
+```
+items/       starter: tools/ skills/ artifacts/ prompts/ steps/ workflows/ label-lists/
+prepared/    fallback: ontology-modules/ shapes/ competency-questions/ few-shot-examples/
+             label-lists/ artifacts/ prompts/ steps/ workflows/
+fixtures/    documents/<report>.jsonl  segments/<report>.jsonl  segmentation.json
+repin.py     keeps definitions canonical and their version pins current
+```
+
+Steps and Workflows name exact versions of what they use. After editing a definition, run
+from `server/`:
+
+```
+uv run python seed/annual-reports/repin.py
+```
+
+The tests in `server/tests/seed/test_annual_reports_*.py` check that every item parses,
+that pins are current, that the definitions pass DMW's checks with and without the
+prepared layer, that the invented model and examples pass their shapes and questions, that
+a broken sample fails each shape rule, that the fixtures import and cite the right pages,
+and that the tools run on the fixtures.
+
+## Loading it
+
+The seed command loads a seed folder with `--seed-directory seed/annual-reports`. It needs
+two changes before this folder loads (build plan B4): this seed has no `corpus/` (the
+reports are uploaded by the converter), and `prepared/` is loaded on request, after
+`items/`, as a second change set.

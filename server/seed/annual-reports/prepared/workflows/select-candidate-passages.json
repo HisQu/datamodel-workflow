@@ -1,0 +1,25 @@
+{
+  "derived_from": null,
+  "description": "Keep the passages of a chapter that mention glossary terms, by a tool with no model and no cost, and export them as candidates for the steps that read the chapter.",
+  "exports": {
+    "candidates": {
+      "from_step": "find",
+      "part": "candidates"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d280-7dae-ae67-17763d89b8b8",
+  "name": "Select candidate passages",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "find",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d27b-7311-a22a-22fc5ae49245@cfc08a9b1033357a37daad1ed3efd96508e364bf"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

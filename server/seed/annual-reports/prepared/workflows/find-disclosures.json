@@ -1,0 +1,86 @@
+{
+  "derived_from": null,
+  "description": "Develop the data model from one chapter: select the candidate passages, annotate what they disclose about intangibles, review the annotations, propose the model change with the chapter's ABox and its evidence as one change set, and run the checks. The assistant answers questions about the run on request.",
+  "exports": {
+    "annotations": {
+      "from_step": "review_annotations",
+      "part": "result"
+    },
+    "change_set": {
+      "from_step": "propose",
+      "part": "result"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d281-77a7-8c0d-14a5feae20e2",
+  "name": "Find intangible disclosures",
+  "steps": [
+    {
+      "key": "candidates",
+      "role": "input",
+      "workflow": "01a15428-d280-7dae-ae67-17763d89b8b8@a08c911e38dd55300bdcc773157f07ba37860e97"
+    },
+    {
+      "input_bindings": {
+        "candidates": {
+          "from_step": "candidates",
+          "part": "candidates"
+        }
+      },
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@7c001582c342e6a010da97f5a80e14ed5268d31f"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "annotate",
+          "part": "result"
+        }
+      },
+      "key": "review_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d27d-746a-adf1-af36a1f8c168@ff39c794ff4a41f291f071afdf0a13eb6930796d"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "review_annotations",
+          "part": "result"
+        },
+        "review_comment": {
+          "from_step": "review_annotations",
+          "part": "comment"
+        }
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d265-7e68-8baa-61a518216a6f@3e259d0427b4e045ae1bc2a845721ed40b12d8af"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "propose",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

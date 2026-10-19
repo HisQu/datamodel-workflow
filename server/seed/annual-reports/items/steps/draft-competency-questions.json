@@ -1,0 +1,93 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 40000,
+      "reduce_in_order": [
+        "questions"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Turn what the expert wants the model to answer into competency questions with SPARQL, and propose them as one change set (the refactor's CQ step).",
+  "format": "dmw-step/2",
+  "inputs": {
+    "request": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "item_id": "01a153ae-35c1-736a-b530-cd97d586e873",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 24,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 1200
+  },
+  "name": "Draft competency questions",
+  "output": {
+    "allowed_item_kinds": [
+      "competency_question"
+    ],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "questions": {
+      "selector": {
+        "include_sparql": true,
+        "kind": "competency_questions",
+        "tags": [],
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "request": {
+      "input": "request",
+      "source": "input"
+    }
+  },
+  "prompt": "01a153ae-35c1-736a-b530-cd8d1199141b@d60c7c5b406f25562f17d9d43822f0843f41bc9b",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "reasoning",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 64000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "thread"
+  },
+  "skills": [
+    {
+      "skill": "01a153ae-35c1-736a-b530-cd8238c4beeb@242141b516bfb38d587416beb75b7a3616abae60",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "propose_change_set",
+      "read_competency_questions",
+      "read_ontology_slice",
+      "read_term_cards",
+      "run_checks",
+      "search_ontology_terms"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

@@ -1,0 +1,148 @@
+# dmw-ontology-module/1
+# item_id: 01a15428-d26c-7087-b122-6c9d6957c49d
+# name: Intangibles core
+
+# The seed module of datamodel DM-3: about twenty terms for intangible resources, the
+# disclosures about them in annual reports, and the links between disclosures across
+# report parts and years. Standards are cited by identifier (ia:standardReference,
+# ia:xbrlConcept); no taxonomy is imported (DM-2). Every class a category label stands for
+# carries ia:triggerPhrase, which the reused guideline tool reads; figures have none.
+
+@prefix ia:   <http://example.invalid/intangibles#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<http://example.invalid/intangibles> a owl:Ontology ;
+    rdfs:label "Intangibles in annual reports (MVP 2 seed)"@en .
+
+# References to standards: identifiers only, no taxonomy is imported (DM-2).
+ia:standardReference a owl:AnnotationProperty ; rdfs:label "standard reference"@en .
+ia:xbrlConcept a owl:AnnotationProperty ; rdfs:label "XBRL concept"@en .
+ia:triggerPhrase a owl:AnnotationProperty ; rdfs:label "trigger phrase"@en .
+
+# Reports
+ia:ReportingEntity a owl:Class ; rdfs:label "reporting entity"@en , "berichtendes Unternehmen"@de .
+ia:AnnualReport a owl:Class ; rdfs:label "annual report"@en , "Geschäftsbericht"@de .
+ia:ReportPart a owl:Class ; rdfs:label "report part"@en , "Berichtsteil"@de .
+ia:ManagementReport a ia:ReportPart ; rdfs:label "management report"@en , "Lagebericht"@de .
+ia:PrimaryStatements a ia:ReportPart ; rdfs:label "primary financial statements"@en , "Abschlussrechenwerke"@de .
+ia:Notes a ia:ReportPart ; rdfs:label "notes"@en , "Anhang"@de .
+ia:SustainabilityStatement a ia:ReportPart ; rdfs:label "sustainability statement"@en , "Nachhaltigkeitserklärung"@de .
+ia:OtherPart a ia:ReportPart ; rdfs:label "other part"@en , "sonstiger Teil"@de .
+
+ia:reportingEntity a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain ia:AnnualReport ; rdfs:range ia:ReportingEntity .
+ia:fiscalYear a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain ia:AnnualReport ; rdfs:range xsd:integer .
+
+# Intangible resources
+ia:IntangibleResource a owl:Class ; rdfs:label "intangible resource"@en , "immaterielle Ressource"@de ;
+    skos:definition "A non-physical resource of the reporting entity that the report discusses, recognised on the balance sheet or not."@en .
+ia:heldBy a owl:ObjectProperty ; rdfs:domain ia:IntangibleResource ; rdfs:range ia:ReportingEntity .
+
+ia:RecognisedIntangibleAsset a owl:Class ; rdfs:subClassOf ia:IntangibleResource ;
+    rdfs:label "recognised intangible asset"@en , "bilanzierter immaterieller Vermögenswert"@de ;
+    skos:definition "An identifiable non-monetary asset without physical substance, or goodwill, recognised in the statement of financial position."@en ;
+    ia:standardReference "IAS 38.8" , "IFRS 3.32" ; ia:xbrlConcept "ifrs-full:IntangibleAssetsAndGoodwill" .
+ia:UnrecognisedIntangibleResource a owl:Class ; rdfs:subClassOf ia:IntangibleResource ;
+    rdfs:label "unrecognised intangible resource"@en , "nicht bilanzierte immaterielle Ressource"@de ;
+    owl:disjointWith ia:RecognisedIntangibleAsset .
+ia:ResearchAndDevelopment a owl:Class ; rdfs:subClassOf ia:IntangibleResource ;
+    rdfs:label "research and development"@en , "Forschung und Entwicklung"@de ;
+    ia:standardReference "IAS 38.126" , "DRS 20.48" ;
+    ia:triggerPhrase "Forschung und Entwicklung" , "Forschungs- und Entwicklungsaufwand" , "research and development" .
+
+ia:Goodwill a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "goodwill"@en , "Geschäfts- oder Firmenwert"@de ;
+    ia:standardReference "IFRS 3.32" , "IAS 36.134" ; ia:xbrlConcept "ifrs-full:Goodwill" ;
+    ia:triggerPhrase "Geschäfts- oder Firmenwert" , "Firmenwert" , "goodwill" .
+ia:CapitalisedDevelopmentCosts a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "capitalised development costs"@en , "aktivierte Entwicklungskosten"@de ;
+    ia:standardReference "IAS 38.57" ; ia:xbrlConcept "ifrs-full:CapitalisedDevelopmentExpenditure" ;
+    ia:triggerPhrase "aktivierte Entwicklungskosten" , "Aktivierungsquote" , "capitalised development costs" .
+ia:PatentsAndLicences a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "patents, licences and product rights"@en , "Patente, Lizenzen und Produktrechte"@de ;
+    ia:standardReference "IAS 38.119" ;
+    ia:triggerPhrase "Patente" , "Lizenzen" , "Produktrechte" , "Schutzrechte" .
+ia:SoftwareAndTechnology a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "software and technology"@en , "Software und Technologie"@de ;
+    ia:standardReference "IAS 38.119" ; ia:xbrlConcept "ifrs-full:ComputerSoftware" ;
+    ia:triggerPhrase "Software" , "Technologie" .
+ia:AcquiredBrands a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "acquired brands and trademarks"@en , "erworbene Marken"@de ;
+    ia:standardReference "IAS 38.119" , "IAS 38.63" ; ia:xbrlConcept "ifrs-full:BrandNames" ;
+    ia:triggerPhrase "Marken" , "Markenrechte" , "brands" .
+ia:CustomerRelationships a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "customer relationships"@en , "Kundenbeziehungen"@de ;
+    ia:standardReference "IFRS 3.B31" ;
+    ia:triggerPhrase "Kundenbeziehungen" , "Kundenstamm" .
+ia:OtherIntangibleAssets a owl:Class ; rdfs:subClassOf ia:RecognisedIntangibleAsset ;
+    rdfs:label "other intangible assets"@en , "sonstige immaterielle Vermögenswerte"@de ;
+    ia:xbrlConcept "ifrs-full:OtherIntangibleAssets" .
+
+ia:HumanCapital a owl:Class ; rdfs:subClassOf ia:UnrecognisedIntangibleResource ;
+    rdfs:label "human capital"@en , "Humankapital"@de ;
+    skos:scopeNote "Employees' skills, experience, training and engagement."@en ;
+    ia:standardReference "ESRS S1" ;
+    ia:triggerPhrase "Mitarbeitende" , "Weiterbildung" , "Qualifizierung" .
+ia:OrganisationalCapital a owl:Class ; rdfs:subClassOf ia:UnrecognisedIntangibleResource ;
+    rdfs:label "organisational capital"@en , "Strukturkapital"@de ;
+    skos:scopeNote "Processes, IT systems, data, know-how and culture the entity keeps when people leave."@en ;
+    ia:triggerPhrase "Know-how" , "Prozesse" , "Unternehmenskultur" .
+ia:RelationalCapital a owl:Class ; rdfs:subClassOf ia:UnrecognisedIntangibleResource ;
+    rdfs:label "relational capital"@en , "Beziehungskapital"@de ;
+    skos:scopeNote "Relationships with customers, suppliers and partners, and reputation, as far as not recognised."@en ;
+    ia:triggerPhrase "Kundenzufriedenheit" , "Reputation" , "Partnerschaften" .
+
+# Disclosures
+ia:Disclosure a owl:Class ; rdfs:label "disclosure"@en , "Angabe"@de ;
+    skos:definition "A passage of an annual report that states something about an intangible resource of the reporting entity."@en .
+ia:QuantitativeDisclosure a owl:Class ; rdfs:subClassOf ia:Disclosure ;
+    rdfs:label "quantitative disclosure"@en , "quantitative Angabe"@de ;
+    skos:scopeNote "One figure with its measure, amount, unit, scale, and date or fiscal year."@en .
+ia:QualitativeDisclosure a owl:Class ; rdfs:subClassOf ia:Disclosure ;
+    rdfs:label "qualitative disclosure"@en , "qualitative Angabe"@de ;
+    owl:disjointWith ia:QuantitativeDisclosure .
+ia:AccountingPolicyDisclosure a owl:Class ; rdfs:subClassOf ia:QualitativeDisclosure ;
+    rdfs:label "accounting policy disclosure"@en , "Angabe zur Bilanzierungsmethode"@de ;
+    ia:standardReference "IAS 38.118" ;
+    ia:triggerPhrase "Nutzungsdauer" , "planmäßig" , "Bilanzierungs- und Bewertungsmethoden" .
+ia:ImpairmentTestDisclosure a owl:Class ; rdfs:subClassOf ia:Disclosure ;
+    rdfs:label "impairment test disclosure"@en , "Angabe zum Werthaltigkeitstest"@de ;
+    ia:standardReference "IAS 36.134" ;
+    ia:triggerPhrase "Wertminderung" , "Werthaltigkeitstest" , "zahlungsmittelgenerierende Einheit" .
+
+ia:about a owl:ObjectProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:IntangibleResource .
+ia:inReport a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:AnnualReport .
+ia:inPart a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:ReportPart .
+
+ia:Measure a owl:Class ; rdfs:label "measure"@en , "Kennzahl"@de .
+ia:CarryingAmount a ia:Measure ; rdfs:label "carrying amount"@en , "Buchwert"@de ; ia:standardReference "IAS 38.118(c)" .
+ia:Additions a ia:Measure ; rdfs:label "additions"@en , "Zugänge"@de ; ia:standardReference "IAS 38.118(e)(i)" .
+ia:Amortisation a ia:Measure ; rdfs:label "amortisation"@en , "Abschreibungen"@de ; ia:standardReference "IAS 38.118(e)(vi)" .
+ia:ImpairmentLoss a ia:Measure ; rdfs:label "impairment loss"@en , "Wertminderung"@de ; ia:standardReference "IAS 38.118(e)(iv)" .
+ia:Expense a ia:Measure ; rdfs:label "expense"@en , "Aufwand"@de ; ia:standardReference "IAS 38.126" .
+ia:Headcount a ia:Measure ; rdfs:label "headcount"@en , "Anzahl Mitarbeitende"@de ; ia:standardReference "ESRS S1-6" .
+
+ia:measure a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range ia:Measure .
+ia:amount a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:decimal .
+ia:unit a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:string ;
+    skos:scopeNote "ISO 4217 code for money (EUR), otherwise '%', 'FTE' or 'persons'."@en .
+ia:scale a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:integer ;
+    skos:scopeNote "Power of ten of the printed figure: 6 for 'in Mio. €'."@en .
+ia:asOf a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:date ;
+    skos:scopeNote "For stocks such as carrying amounts: the reporting date."@en .
+ia:forFiscalYear a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:integer ;
+    skos:scopeNote "For flows such as additions or expense: the fiscal year."@en .
+
+# Links between disclosures; evidence is prov:wasDerivedFrom a segment version IRI.
+ia:linkedTo a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:Disclosure ;
+    rdfs:label "linked to"@en .
+ia:sameFigureAs a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:subPropertyOf ia:linkedTo ;
+    rdfs:label "same figure as"@en ; skos:scopeNote "The same figure stated in two places, possibly rounded."@en .
+ia:explains a owl:ObjectProperty ; rdfs:subPropertyOf ia:linkedTo ;
+    rdfs:label "explains"@en ; skos:scopeNote "A qualitative passage that explains a figure or another passage."@en .
+ia:continuesFrom a owl:ObjectProperty ; rdfs:subPropertyOf ia:linkedTo ;
+    rdfs:label "continues from"@en ; skos:scopeNote "The same disclosure in the previous year's report."@en .

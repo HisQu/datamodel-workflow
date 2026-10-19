@@ -1,0 +1,94 @@
+{
+  "context_compaction": {
+    "method": "none",
+    "parameters": {},
+    "version": 1
+  },
+  "description": "Ask about anything the team works with (Workflows, steps, prompts, artifacts, Threads, the ontology) and have the process changed through a reviewed change set.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "request": {
+      "accepts": [
+        "text"
+      ],
+      "required": false
+    }
+  },
+  "item_id": "01a153bc-62c0-7702-84d4-97cbf97aed31",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 30,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 1800
+  },
+  "name": "Talk to the process assistant",
+  "output": {
+    "allowed_item_kinds": [
+      "artifact",
+      "label_list",
+      "prompt",
+      "skill",
+      "step",
+      "tool",
+      "workflow"
+    ],
+    "kind": "change_set",
+    "required": false
+  },
+  "placeholders": {
+    "request": {
+      "input": "request",
+      "source": "input"
+    }
+  },
+  "prompt": "01a153bc-62c0-7702-84d4-97c8e443c9c7@264119a37641993b5bd7741d8a9f41ecd9f1699e",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "reasoning",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 64000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "thread"
+  },
+  "skills": [
+    {
+      "skill": "01a153ae-35c1-736a-b530-cd839f88108d@ed49559cfffa5fd3be4d140b59e4e8ba0bc3be52",
+      "use": "requested"
+    },
+    {
+      "skill": "01a153ae-35c1-736a-b530-cd8238c4beeb@242141b516bfb38d587416beb75b7a3616abae60",
+      "use": "offered"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "list_process_items",
+      "propose_change_set",
+      "read_competency_questions",
+      "read_ontology_slice",
+      "read_process_item",
+      "read_source_text",
+      "read_term_cards",
+      "read_thread_entries",
+      "search_ontology_terms",
+      "search_threads",
+      "validate_definition"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

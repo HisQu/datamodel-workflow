@@ -1,0 +1,49 @@
+{
+  "derived_from": null,
+  "description": "Apply a released version of the data model to one chapter: select the candidate passages, extract every disclosure the model can express, review the extraction, and record it as proposed knowledge data with provenance. Bind the Thread to a released content version. The assistant answers questions about the run on request.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d283-7ae9-bd4e-b3d64cd245b5",
+  "name": "Extract disclosures",
+  "steps": [
+    {
+      "key": "candidates",
+      "role": "input",
+      "workflow": "01a15428-d280-7dae-ae67-17763d89b8b8@a08c911e38dd55300bdcc773157f07ba37860e97"
+    },
+    {
+      "input_bindings": {
+        "candidates": {
+          "from_step": "candidates",
+          "part": "candidates"
+        }
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d27e-777e-9bc1-6049f71b1400@c4ea5bf1180fb5f0e0eee5388d16a503208348f0"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "extract",
+          "part": "result"
+        }
+      },
+      "key": "review_extraction",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d27f-77d4-ac05-55e533f485a1@5515b29583571040aaeb89591983ebd74ae2ed7c"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

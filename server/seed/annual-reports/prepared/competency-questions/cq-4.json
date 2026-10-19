@@ -1,0 +1,15 @@
+{
+  "example_answer": "Fabelwerk AG, 2025: the knowledge and experience of the employees in research and development (human capital).",
+  "expected_result": {
+    "kind": "at_least_one_solution"
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a15428-d271-75d7-8ecc-8df0fe27f90e",
+  "question": "Which intangible resources that are not on the balance sheet does the management report discuss?",
+  "sparql": "PREFIX ia: <http://example.invalid/intangibles#>\nSELECT DISTINCT ?company ?year ?resource ?d WHERE {\n  ?d ia:inPart ia:ManagementReport ; ia:about ?resource ; ia:inReport ?report .\n  ?resource a ia:UnrecognisedIntangibleResource .\n  ?report ia:reportingEntity ?company ; ia:fiscalYear ?year .\n}\n",
+  "tags": [
+    "management-report",
+    "unrecognised"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "derived_from": null,
+  "description": "For one chapter: gather where its disclosures are stated, explained or continued in the same report and the previous year's, decide which links to keep, propose them as model statements with evidence, and run the checks.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d268-7601-8ba8-c5f13c7c3d29",
+  "name": "Link disclosures across parts and years",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "gather",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d262-720f-bf45-6d321260ed10@00394be219b74d8f7072c98fdb70d6289daa8a27"
+    },
+    {
+      "input_bindings": {
+        "links": {
+          "from_step": "gather",
+          "part": "answer"
+        }
+      },
+      "key": "decide",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d263-7b7f-8ae6-6d33eceb600b@7a7876fe935ea7de8112ec5ba3390b8ae8c16846"
+    },
+    {
+      "input_bindings": {
+        "decision": {
+          "from_step": "decide",
+          "part": "comment"
+        }
+      },
+      "key": "propose_links",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@a727e3f448884cc2b9b83f7c64a15ba815042412"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "propose_links",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

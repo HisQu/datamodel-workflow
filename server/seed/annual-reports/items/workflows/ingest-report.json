@@ -1,0 +1,39 @@
+{
+  "derived_from": null,
+  "description": "Set up one converted annual report: a participant accepts the imported corpus version, the agent marks in the report's outline where intangibles are discussed, and a participant reviews the marks, which become the report's reading plan. Run it with the report's outline document as the subject.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d266-7483-8b0a-c2cd99e01cf7",
+  "name": "Ingest a report",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "confirm_import",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d25e-789d-b126-e5020ed20d40@bed0d56bd7efee89382f9aa88b84a9e3dc91c65e"
+    },
+    {
+      "input_bindings": {},
+      "key": "map_report",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d25f-7431-bee3-9513992bf581@33bab9ba1a10fb578a819e5a83ad256fe4b244af"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "map_report",
+          "part": "result"
+        }
+      },
+      "key": "review_map",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d260-70ec-b878-1d42d0e90b07@391039a5f3dd461e45824c83a091ea7c8d967bb3"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

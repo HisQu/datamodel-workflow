@@ -1,0 +1,127 @@
+{
+  "content": {
+    "items": [
+      {
+        "id": "IAS36-134",
+        "labels": [
+          "figure",
+          "goodwill",
+          "impairment_test"
+        ],
+        "part_type": "notes",
+        "reference": "IAS 36.134",
+        "requirement": "For each cash-generating unit with a significant share of goodwill: the goodwill allocated to it, how its recoverable amount was determined, the key assumptions, the discount rate and the growth rate.",
+        "xbrl_concept": "ifrs-full:Goodwill"
+      },
+      {
+        "id": "IAS38-118a",
+        "labels": [
+          "accounting_policy"
+        ],
+        "part_type": "notes",
+        "reference": "IAS 38.118(a)",
+        "requirement": "For each class of intangible assets: whether useful lives are indefinite or finite, and if finite, the useful lives or amortisation rates.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "IAS38-118b",
+        "labels": [
+          "accounting_policy"
+        ],
+        "part_type": "notes",
+        "reference": "IAS 38.118(b)",
+        "requirement": "For each class of intangible assets with finite useful lives: the amortisation method.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "IAS38-118c",
+        "labels": [
+          "development_costs",
+          "figure",
+          "patents_licences",
+          "software_technology"
+        ],
+        "part_type": "notes",
+        "reference": "IAS 38.118(c)",
+        "requirement": "For each class of intangible assets: the gross carrying amount and the accumulated amortisation and impairment at the beginning and end of the period.",
+        "xbrl_concept": "ifrs-full:IntangibleAssetsAndGoodwill"
+      },
+      {
+        "id": "IAS38-118e",
+        "labels": [
+          "development_costs",
+          "figure",
+          "patents_licences",
+          "software_technology"
+        ],
+        "part_type": "notes",
+        "reference": "IAS 38.118(e)",
+        "requirement": "For each class of intangible assets: a reconciliation of the carrying amount from the beginning to the end of the period, with additions, impairment losses and amortisation.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "IAS38-126",
+        "labels": [
+          "figure",
+          "research_development"
+        ],
+        "part_type": "management_report",
+        "reference": "IAS 38.126",
+        "requirement": "The total research and development expense recognised in the period.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "IAS38-63",
+        "labels": [
+          "relational_capital"
+        ],
+        "part_type": "management_report",
+        "reference": "IAS 38.63",
+        "requirement": "Internally generated brands and customer lists are not recognised as assets; a report that discusses them describes an unrecognised resource.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "IFRS3-B31",
+        "labels": [
+          "brands",
+          "customer_relationships"
+        ],
+        "part_type": "notes",
+        "reference": "IFRS 3.B31",
+        "requirement": "Intangible assets acquired in a business combination, such as customer relationships, are recognised separately from goodwill.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "ESRS-S1-6",
+        "labels": [
+          "figure",
+          "human_capital"
+        ],
+        "part_type": "sustainability_statement",
+        "reference": "ESRS S1-6",
+        "requirement": "Key characteristics of the employees in the own workforce, including headcount by gender and by country with a significant share of employees.",
+        "xbrl_concept": ""
+      },
+      {
+        "id": "ESRS-S1-13",
+        "labels": [
+          "figure",
+          "human_capital"
+        ],
+        "part_type": "sustainability_statement",
+        "reference": "ESRS S1-13",
+        "requirement": "The extent of training and skills development for employees, such as the average training hours.",
+        "xbrl_concept": ""
+      }
+    ]
+  },
+  "derived_from": [
+    "01a15428-d256-7550-8880-fc5dbf9416ab@15133eef99b68aee0d2993f33e0d2831e4185bd5",
+    "01a15428-d258-7f1f-82d9-fe68c25c7312@b150bb1d700fc4269033fe50f46a005d02e58306"
+  ],
+  "format": "dmw-artifact/1",
+  "item_id": "01a15428-d257-739f-944b-bcee91b8b672",
+  "media_type": "application/json",
+  "name": "Disclosure checklist",
+  "schema": "dmw-disclosure-checklist/1"
+}

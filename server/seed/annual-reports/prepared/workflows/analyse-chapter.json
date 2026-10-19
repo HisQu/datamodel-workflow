@@ -1,0 +1,66 @@
+{
+  "derived_from": null,
+  "description": "Find the chapter's intangible disclosures and model them, then link them to the same disclosures in other parts of the report and in the previous year's report: the reviewed annotations of the first Workflow feed the link steps.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15428-d282-73c0-9ac5-745709fd016d",
+  "name": "Analyse a chapter",
+  "steps": [
+    {
+      "key": "find",
+      "role": "main",
+      "workflow": "01a15428-d281-77a7-8c0d-14a5feae20e2@d837ae091a6a945ffb294f29c2e70c42bf01f522"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "find",
+          "part": "annotations"
+        }
+      },
+      "key": "gather",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d262-720f-bf45-6d321260ed10@00394be219b74d8f7072c98fdb70d6289daa8a27"
+    },
+    {
+      "input_bindings": {
+        "links": {
+          "from_step": "gather",
+          "part": "answer"
+        }
+      },
+      "key": "decide",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d263-7b7f-8ae6-6d33eceb600b@7a7876fe935ea7de8112ec5ba3390b8ae8c16846"
+    },
+    {
+      "input_bindings": {
+        "decision": {
+          "from_step": "decide",
+          "part": "comment"
+        }
+      },
+      "key": "propose_links",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@a727e3f448884cc2b9b83f7c64a15ba815042412"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "propose_links",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

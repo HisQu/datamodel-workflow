@@ -1,0 +1,21 @@
+{
+  "description": "A participant checks the agent's annotations against the chapter and the guideline before modelling.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Check every annotation against its passage and the annotation guideline. Correct wrong labels and spans, add what is missing, remove what the text does not state. A figure carries its category label and `figure`, and its note gives measure, amount, unit, scale and date or year as printed. Then confirm. Add a comment if the modelling step should know something, for example an intangible no label covers.",
+  "item_id": "01a15428-d27d-746a-adf1-af36a1f8c168",
+  "kind": "human",
+  "name": "Review the annotations",
+  "response": {
+    "comment": "optional",
+    "input": "annotations",
+    "kind": "review_output"
+  }
+}

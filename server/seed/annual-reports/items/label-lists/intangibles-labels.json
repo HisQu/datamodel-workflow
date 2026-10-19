@@ -1,0 +1,16 @@
+{
+  "description": "Placeholder until the team proposes its label list (datamodel DM-6). One screening label for anything about intangibles, linked to no ontology term yet. The steps that read the label list name this item, so the team's list is a new version of it.",
+  "format": "dmw-label-list/1",
+  "item_id": "01a15428-d258-7f1f-82d9-fe68c25c7312",
+  "labels": [
+    {
+      "description": "A passage that says something about an intangible resource of the company: an asset on the balance sheet, research and development, the workforce's skills, brands, customer relationships.",
+      "examples": [],
+      "guidelines": "Mark the whole sentence, table row or outline entry. Used for screening until the team's label list replaces this one.",
+      "key": "intangible",
+      "name": "Intangible",
+      "ontology_terms": []
+    }
+  ],
+  "name": "Intangibles labels"
+}

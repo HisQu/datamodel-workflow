@@ -1,0 +1,18 @@
+{
+  "example_answer": "None: every disclosure names the passage it comes from.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [],
+    "variables": [
+      "d"
+    ]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a15428-d275-73b3-8f9e-f5f4d32aa78d",
+  "question": "Is there any disclosure without a source passage?",
+  "sparql": "PREFIX ia: <http://example.invalid/intangibles#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\nSELECT ?d WHERE { ?d a ia:Disclosure . FILTER NOT EXISTS { ?d prov:wasDerivedFrom ?passage } }\n",
+  "tags": [
+    "provenance"
+  ]
+}

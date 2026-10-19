@@ -1,0 +1,84 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 60000,
+      "reduce_in_order": [
+        "chapter"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Find where the chapter's disclosures are stated, explained or continued elsewhere in the same report and in the previous year's report, and answer with a table of candidate links.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": false
+    }
+  },
+  "item_id": "01a15428-d262-720f-bf45-6d321260ed10",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 24,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 1800
+  },
+  "name": "Gather links across parts and years",
+  "output": {
+    "kind": "text"
+  },
+  "placeholders": {
+    "annotations": {
+      "input": "annotations",
+      "source": "input"
+    },
+    "chapter": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a15428-d25b-736d-a9ec-bbb46f7e8268@7d6f758d5513120762942bb104cfc66fa60f198d",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "reasoning",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 64000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "thread"
+  },
+  "skills": [
+    {
+      "skill": "01a15428-d255-768d-89f7-aa109b9ce426@d7a535ae93e6f20997e6f79568d5e9c02ee2fabb",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "read_source_text",
+      "search_corpus"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}
