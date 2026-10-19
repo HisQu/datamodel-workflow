@@ -475,7 +475,9 @@ For their owners to accept or reject; this document edits none of them.
   records and evaluation links.
 - **reviews.md:** show evaluations at the current head and the evidence-scope approvals
   of SK-6 on the review page. Merge rules (R-2, R-3) unchanged.
-- **accounts.md:** permissions `create_projects` (members, by default, unlimited) and `use_personal_skills_in_shared_threads` (by default) (J-1, J-2).
+- **accounts.md:** permissions `create_projects` (members, by default, unlimited; built,
+  see J-1) and `use_personal_skills_in_shared_threads` (by default; defined when SK-4 is
+  built) (J-1, J-2).
 - **capabilities.md CAP-5:** vocabulary keys `native_skill_reads_reported` and
   `mcp_skills_extension`.
 - **mcp-endpoint.md:** `read_skill_export`; `list_skills` lists `offered` only;
@@ -494,12 +496,14 @@ project, not hardcoded rules.
 - **J-1 · Members create projects.** A permission `create_projects`, granted to members
   by default, with no limit on the number of projects. A personal project is an ordinary
   project its owner creates; personal skills live there and reuse collections, change
-  sets and reviews, so they need no new storage.
+  sets and reviews, so they need no new storage. **Built** (2026-10-20):
+  `[accounts.member_permissions] create_projects` and `project_limit`
+  ([accounts.md, As built](accounts.md#as-built-members-create-projects-j-1)).
 - **J-2 · Personal skills in shared Threads.** A permission
   `use_personal_skills_in_shared_threads`, granted by default. The host also turns on
   `allow_personal_skills` per Thread; the web app then warns that the used skills' text
   becomes readable by the Thread's readers, because provenance must be readable where
-  the output is.
+  the output is. Not built yet: defined when SK-4 is built.
 
 ## Build order (after MVP 2)
 

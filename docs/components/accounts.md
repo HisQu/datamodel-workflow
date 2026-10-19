@@ -38,7 +38,9 @@ which connector belongs to whom, and whether a connector or scoped token authent
 
 - **Account role:** `administrator` or `member`. Administrators manage accounts and create
   projects. They manage every project's members and curators, and read every project.
-  They review only where they are curators. Content work needs a membership.
+  They review only where they are curators. Content work needs a membership. Members
+  create projects too, unless the installation switches it off or sets a limit (J-1; see
+  [As built: members create projects](#as-built-members-create-projects-j-1)).
 - **Project role:** `reader` (read, comment), `contributor` (also propose changes),
   `project_administrator` (also manage members, invitations and curators).
 - **Curation scope:** an item kind (`workflow`, `ontology_module`, ...) and optionally one
@@ -55,7 +57,8 @@ which connector belongs to whom, and whether a connector or scoped token authent
 
 | Action | Resource | Allowed for |
 |---|---|---|
-| `create_project`, `manage_accounts` | installation | administrators |
+| `create_project` | installation | administrators; members if `[accounts.member_permissions] create_projects` (default: yes) |
+| `manage_accounts` | installation | administrators |
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
@@ -98,7 +101,7 @@ tag `accounts`.
 | List / revoke invitations | project or installation | `permission_denied`, `illegal_state_transition` | revoke: no |
 | Accept invitation | token, password, name → user (and membership) | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
-| Create, list, read projects | name → project (creator becomes project administrator) | `permission_denied`, `resource_not_found` | no |
+| Create, list, read projects | name → project (creator becomes project administrator) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
 | Add, change, remove member | email or user, role | `resource_already_exists`, `last_project_administrator` | no |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
@@ -266,6 +269,8 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `email.resend_api_key` | `""` | secret; set in the environment only |
 | `email.resend_api_url` · `email.request_timeout_seconds` | `https://api.resend.com` · 10 | |
 | `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
+| `member_permissions.create_projects` | `true` | members may create projects (J-1); administrators always may |
+| `member_permissions.project_limit` | `"unlimited"` | `"unlimited"` or ≥ 1: how many projects one member may create; administrators have no limit |
 
 Connector pairing and authentication read `[threads.connector_hub]` (`public_origin`,
 `device_authorization_lifetime_seconds`, `device_authorization_poll_interval_seconds`,
@@ -318,9 +323,36 @@ example's signature as a test vector.
   them. A clean-up after some days may follow.
 - Account roles have no history yet; only project memberships, roles and curations do.
 - Sessions have an absolute lifetime, no idle timeout and no refresh.
-- Only administrators create projects. Easy to open to every user later.
 - When MongoDB runs as a replica set, acceptance and project creation can use
   transactions instead of an ordered sequence.
+
+## As built: members create projects (J-1)
+
+Johannes decided on 2026-10-20 that members create projects, configurable, by default
+without a limit ([skills.md, J-1](skills.md#decided-by-johannes-2026-10-20)). Built on the
+existing permission check, not beside it:
+
+- **Setting:** `[accounts.member_permissions]` in `kernel/configuration_defaults.toml`:
+  `create_projects` (J-1's permission `create_projects`) and `project_limit`. Account
+  roles are fixed, so the setting is per installation and binds members; administrators
+  always create projects, without a limit.
+- **Check:** `MemberPermissions` (domain) carries `create_projects`. `can` takes it as
+  its last argument and grants members the installation action `create_project` when it
+  is on. `ProjectService.create` refuses with `project_creation_not_allowed` (403) when
+  `can` says no. The limit is a quota, not a permission, so `ProjectService` holds it, as
+  connector pairing holds its connector limit: it counts the projects the member created
+  (`created_by`, indexed) and refuses with `project_limit_reached` (409) at the limit. The count is check-then-write:
+  two creations at once can pass the limit by one, as with the last project administrator.
+- **Creator:** as for an administrator: `created_by` is the creator, who becomes the
+  project's only member with the role `project_administrator` and a recorded
+  `membership_granted` event. No curator assignment is made; the creator can assign one.
+- **Web app:** the session (`GET /accounts/sessions/current` and the login response)
+  lists the user's installation actions as `permitted_actions`. "New project" shows when
+  it contains `create_project`.
+- **Tests:** `tests/accounts/test_project_creation.py` (several projects, switched off,
+  limit, the creator's roles), the `can` table, and `tests/api/test_accounts_routes.py`.
+
+J-2 (`use_personal_skills_in_shared_threads`) is not built; it is defined when SK-4 is.
 
 ## Sign-up and mail (Q-36)
 
