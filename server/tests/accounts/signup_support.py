@@ -15,11 +15,8 @@ from dmw.accounts import (
     RecordingEmailSender,
     Registration,
     SecretToken,
-    build_accounts_module,
 )
-from dmw.kernel.events import EventBus
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from tests.accounts.support import PASSWORD, accounts_test_settings, disposable_test_database
+from tests.accounts.support import PASSWORD, open_test_accounts
 from tests.content.mongo_support import SIGNUP_TEST_DATABASE_PREFIX
 
 if TYPE_CHECKING:
@@ -37,22 +34,13 @@ CLIENT_ADDRESS: Final = ClientAddress("192.0.2.10")
 async def signup_accounts(
     tmp_path: Path, clock: ControlledClock, *, self_registration: str = "with_approval"
 ) -> AsyncIterator[AccountsModule]:
-    with disposable_test_database(SIGNUP_TEST_DATABASE_PREFIX) as database_name:
-        settings = accounts_test_settings(
-            tmp_path,
-            database_name=database_name,
-            extra_configuration=f'self_registration = "{self_registration}"',
-        )
-        async with open_mongo_database_connection(settings.mongo) as connection:
-            module = build_accounts_module(
-                connection,
-                settings.accounts,
-                connector_hub=settings.threads.connector_hub,
-                clock=clock,
-                events=EventBus(),
-            )
-            await module.ensure_storage_ready()
-            yield module
+    async with open_test_accounts(
+        tmp_path,
+        clock,
+        database_prefix=SIGNUP_TEST_DATABASE_PREFIX,
+        extra_configuration=f'self_registration = "{self_registration}"',
+    ) as module:
+        yield module
 
 
 async def sent_emails(accounts: AccountsModule) -> tuple[RenderedEmail, ...]:

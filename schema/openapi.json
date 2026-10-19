@@ -1653,7 +1653,18 @@
             }
           },
           "403": {
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "description": "`project_creation_not_allowed`: the installation lets only administrators create projects; or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`project_limit_reached`: the member has created as many projects as the installation allows.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -23026,6 +23037,8 @@
               "account_pending",
               "self_registration_closed",
               "email_link_invalid",
+              "project_creation_not_allowed",
+              "project_limit_reached",
               "content_version_conflict",
               "change_set_merge_conflict",
               "corpus_import_invalid",
@@ -25172,6 +25185,13 @@
               }
             ],
             "title": "Csrf Token"
+          },
+          "permitted_actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "type": "array",
+            "title": "Permitted Actions"
           }
         },
         "additionalProperties": false,
@@ -25181,7 +25201,8 @@
           "transport",
           "started_at",
           "expires_at",
-          "csrf_token"
+          "csrf_token",
+          "permitted_actions"
         ],
         "title": "SessionBody"
       },

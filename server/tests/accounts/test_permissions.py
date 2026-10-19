@@ -13,6 +13,7 @@ from dmw.accounts import (
     InstallationResource,
     ItemKindName,
     ItemResource,
+    MemberPermissions,
     Principal,
     ProjectAccess,
     ProjectResource,
@@ -42,6 +43,10 @@ ONTOLOGY_ITEM: Final = ItemResource(PROJECT, ONTOLOGY_KIND, ItemId.generate())
 CURATES_ANNOTATION_WORKFLOW: Final = CurationScope(WORKFLOW_KIND, ANNOTATION_WORKFLOW)
 CURATES_EVERY_WORKFLOW: Final = CurationScope(WORKFLOW_KIND, None)
 
+MEMBERS_CREATE_PROJECTS: Final = MemberPermissions(create_projects=True)
+"""The configuration defaults (J-1)."""
+ONLY_ADMINISTRATORS_CREATE_PROJECTS: Final = MemberPermissions(create_projects=False)
+
 
 def access(
     role: ProjectRole | None, *scopes: CurationScope, project_id: ProjectId = PROJECT
@@ -60,10 +65,10 @@ PROJECT_ADMINISTRATOR: Final = access(ProjectRole.PROJECT_ADMINISTRATOR)
 @pytest.mark.parametrize(
     ("principal", "action", "resource", "project_access", "expected"),
     [
-        # The installation: administrators only.
+        # The installation: administrators; members create projects by default (J-1).
         (ADMINISTRATOR, Action.CREATE_PROJECT, INSTALLATION, None, True),
         (ADMINISTRATOR, Action.MANAGE_ACCOUNTS, INSTALLATION, None, True),
-        (MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, False),
+        (MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, True),
         (MEMBER, Action.MANAGE_ACCOUNTS, INSTALLATION, None, False),
         # A project, by project role.
         (MEMBER, Action.READ_PROJECT, THE_PROJECT, NON_MEMBER, False),
@@ -129,7 +134,14 @@ def test_can(
     *,
     expected: bool,
 ) -> None:
-    assert can(principal, action, resource, project_access) is expected
+    assert can(principal, action, resource, project_access, MEMBERS_CREATE_PROJECTS) is expected
+
+
+def test_an_installation_can_reserve_project_creation_for_administrators() -> None:
+    permissions = ONLY_ADMINISTRATORS_CREATE_PROJECTS
+
+    assert not can(MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, permissions)
+    assert can(ADMINISTRATOR, Action.CREATE_PROJECT, INSTALLATION, None, permissions)
 
 
 def test_two_workflows_accept_reviews_only_from_their_own_curators() -> None:
@@ -139,10 +151,13 @@ def test_two_workflows_accept_reviews_only_from_their_own_curators() -> None:
         ProjectRole.CONTRIBUTOR, CurationScope(WORKFLOW_KIND, EXTRACTION_WORKFLOW)
     )
 
-    assert can(MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, annotation_curator)
-    assert not can(MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, extraction_curator)
-    assert can(MEMBER, Action.REVIEW_CHANGE, EXTRACTION_ITEM, extraction_curator)
-    assert not can(MEMBER, Action.REVIEW_CHANGE, EXTRACTION_ITEM, annotation_curator)
+    def may_review(item: ItemResource, curator: ProjectAccess) -> bool:
+        return can(MEMBER, Action.REVIEW_CHANGE, item, curator, MEMBERS_CREATE_PROJECTS)
+
+    assert may_review(ANNOTATION_ITEM, annotation_curator)
+    assert not may_review(ANNOTATION_ITEM, extraction_curator)
+    assert may_review(EXTRACTION_ITEM, extraction_curator)
+    assert not may_review(EXTRACTION_ITEM, annotation_curator)
 
 
 @pytest.mark.parametrize(
@@ -166,6 +181,6 @@ def test_a_misused_question_raises_instead_of_answering(
     action: Action, resource: Resource, project_access: ProjectAccess | None
 ) -> None:
     with pytest.raises(DmwError) as raised:
-        can(MEMBER, action, resource, project_access)
+        can(MEMBER, action, resource, project_access, MEMBERS_CREATE_PROJECTS)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR

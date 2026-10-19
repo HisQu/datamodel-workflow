@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.permissions import (
     Action,
     ItemResource,
+    MemberPermissions,
     ProjectAccess,
     can,
     permitted_actions,
@@ -24,18 +25,26 @@ if TYPE_CHECKING:
 
 @final
 class AccessControl:
-    __slots__ = ("_curator_assignments", "_memberships")
+    __slots__ = ("_curator_assignments", "_member_permissions", "_memberships")
 
     def __init__(
         self,
         memberships: MembershipRepository,
         curator_assignments: CuratorAssignmentRepository,
+        member_permissions: MemberPermissions,
     ) -> None:
         self._memberships = memberships
         self._curator_assignments = curator_assignments
+        self._member_permissions = member_permissions
 
     async def can(self, principal: Principal, action: Action, resource: Resource) -> bool:
-        return can(principal, action, resource, await self._project_access(principal, resource))
+        return can(
+            principal,
+            action,
+            resource,
+            await self._project_access(principal, resource),
+            self._member_permissions,
+        )
 
     async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
         """Return if permitted; otherwise raise `PERMISSION_DENIED`."""
@@ -53,7 +62,10 @@ class AccessControl:
         self, principal: Principal, resource: Resource
     ) -> frozenset[Action]:
         return permitted_actions(
-            principal, resource, await self._project_access(principal, resource)
+            principal,
+            resource,
+            await self._project_access(principal, resource),
+            self._member_permissions,
         )
 
     async def covering_assignments(

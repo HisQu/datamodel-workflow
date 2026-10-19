@@ -1,4 +1,8 @@
-"""Projects: create, list and read. The creator becomes the first project administrator."""
+"""Projects: create, list and read. The creator becomes the first project administrator.
+
+Administrators create projects without a limit; members as `[accounts.member_permissions]`
+allows (J-1).
+"""
 
 from __future__ import annotations
 
@@ -32,7 +36,7 @@ class ProjectOverview:
 
 @final
 class ProjectService:
-    __slots__ = ("_access", "_clock", "_history", "_storage")
+    __slots__ = ("_access", "_clock", "_history", "_member_project_limit", "_storage")
 
     def __init__(
         self,
@@ -41,14 +45,18 @@ class ProjectService:
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
+        member_project_limit: int | None,
     ) -> None:
+        """`member_project_limit`: how many projects one member may create; None: no
+        limit. Administrators have none."""
         self._storage = storage
         self._access = access
         self._clock = clock
         self._history = history
+        self._member_project_limit = member_project_limit
 
     async def create(self, principal: Principal, name: ProjectName) -> Project:
-        await self._access.require(principal, Action.CREATE_PROJECT, InstallationResource())
+        await self._require_project_creation(principal)
         now = self._clock.now()
         project = Project(
             id=ProjectId.generate(), name=name, created_by=principal.user_id, created_at=now
@@ -73,6 +81,25 @@ class ProjectService:
             actor=principal.user_id,
         )
         return project
+
+    async def _require_project_creation(self, principal: Principal) -> None:
+        """Raise unless the principal may create one more project. The limit is checked,
+        then written: two creations at once can pass it by one (no transactions)."""
+        if not await self._access.can(principal, Action.CREATE_PROJECT, InstallationResource()):
+            raise DmwError(
+                ErrorCode.PROJECT_CREATION_NOT_ALLOWED,
+                "This installation does not let members create projects.",
+                details={"setting": "accounts.member_permissions.create_projects"},
+            )
+        limit = self._member_project_limit
+        if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
+            return
+        if await self._storage.projects.count_created_by(principal.user_id) >= limit:
+            raise DmwError(
+                ErrorCode.PROJECT_LIMIT_REACHED,
+                f"A member may create at most {limit} projects.",
+                details={"setting": "accounts.member_permissions.project_limit", "limit": limit},
+            )
 
     async def list_visible(self, principal: Principal) -> list[Project]:
         """Every project for administrators; the member's own projects for everyone else."""

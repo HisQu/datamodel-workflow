@@ -72,9 +72,18 @@ class SessionBody(ResponseBody):
     expires_at: datetime
     csrf_token: str | None
     """For cookie sessions: send it as `X-CSRF-Token` on every unsafe request."""
+    permitted_actions: list[Action]
+    """The installation actions the user may take, such as `create_project`, for showing
+    or hiding controls."""
 
     @classmethod
-    def of(cls, session: Session, user: User, token: SecretToken) -> SessionBody:
+    def of(
+        cls,
+        session: Session,
+        user: User,
+        token: SecretToken,
+        permitted_actions: frozenset[Action],
+    ) -> SessionBody:
         return cls(
             user=UserBody.of(user),
             transport=session.transport,
@@ -83,6 +92,7 @@ class SessionBody(ResponseBody):
             csrf_token=(
                 csrf_token_for(token) if session.transport is SessionTransport.COOKIE else None
             ),
+            permitted_actions=sorted(permitted_actions),
         )
 
 
@@ -92,10 +102,12 @@ class StartedSessionBody(ResponseBody):
     """For bearer sessions only, shown once. Cookie sessions get it as an HttpOnly cookie."""
 
     @classmethod
-    def of(cls, started: StartedSession) -> StartedSessionBody:
+    def of(
+        cls, started: StartedSession, permitted_actions: frozenset[Action]
+    ) -> StartedSessionBody:
         is_bearer = started.session.transport is SessionTransport.BEARER
         return cls(
-            session=SessionBody.of(started.session, started.user, started.token),
+            session=SessionBody.of(started.session, started.user, started.token, permitted_actions),
             session_token=started.token.value if is_bearer else None,
         )
 

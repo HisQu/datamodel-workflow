@@ -109,6 +109,8 @@ export type Code =
   | "account_pending"
   | "self_registration_closed"
   | "email_link_invalid"
+  | "project_creation_not_allowed"
+  | "project_limit_reached"
   | "content_version_conflict"
   | "change_set_merge_conflict"
   | "corpus_import_invalid"

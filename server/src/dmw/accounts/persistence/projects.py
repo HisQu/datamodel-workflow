@@ -25,6 +25,7 @@ MEMBERSHIPS_COLLECTION_NAME: Final = "accounts_memberships"
 
 PROJECT_INDEXES: Final = (
     IndexDefinition(name="created_at", keys=(("created_at", SortDirection.ASCENDING),)),
+    IndexDefinition(name="created_by", keys=(("created_by", SortDirection.ASCENDING),)),
 )
 MEMBERSHIP_INDEXES: Final = (
     IndexDefinition(
@@ -103,6 +104,9 @@ class ProjectRepository:
             query, sort=(("created_at", SortDirection.ASCENDING),), limit=None
         )
         return [_project_from(document) for document in documents]
+
+    async def count_created_by(self, user_id: UserId) -> int:
+        return await self._collection.count({"created_by": user_id.value})
 
 
 class MembershipRepository:

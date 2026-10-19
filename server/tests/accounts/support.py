@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
@@ -23,11 +23,14 @@ from dmw.accounts import (
     ProjectRole,
     SecretToken,
     SessionTransport,
+    build_accounts_module,
 )
+from dmw.kernel.events import EventBus
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import AsyncIterator, Iterator
     from pathlib import Path
 
     from dmw.accounts import AccountsModule, Project, User
@@ -42,6 +45,12 @@ SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
 PASSWORD: Final = Password("correct horse battery staple")
 """A fictional password that meets the default policy."""
+
+PROJECT_CREATION_OFF: Final = """
+[accounts.member_permissions]
+create_projects = false
+"""
+"""Configuration in which only administrators create projects (J-1)."""
 
 FAST_HASHING_CONFIGURATION: Final = """
 [accounts.password_hashing]
@@ -103,6 +112,32 @@ def accounts_test_settings(
         public_origin = "{SERVER_ORIGIN}"
         """,
     )
+
+
+@asynccontextmanager
+async def open_test_accounts(
+    tmp_path: Path,
+    clock: ControlledClock,
+    *,
+    database_prefix: str = TEST_DATABASE_PREFIX,
+    extra_configuration: str = "",
+) -> AsyncIterator[AccountsModule]:
+    """The accounts module on a fresh test database, its storage ready, dropped afterwards.
+    `extra_configuration` is TOML inside `[accounts]` (see `accounts_test_settings`)."""
+    with disposable_test_database(database_prefix) as database_name:
+        settings = accounts_test_settings(
+            tmp_path, database_name=database_name, extra_configuration=extra_configuration
+        )
+        async with open_mongo_database_connection(settings.mongo) as connection:
+            module = build_accounts_module(
+                connection,
+                settings.accounts,
+                connector_hub=settings.threads.connector_hub,
+                clock=clock,
+                events=EventBus(),
+            )
+            await module.ensure_storage_ready()
+            yield module
 
 
 def email(local_part: str) -> EmailAddress:

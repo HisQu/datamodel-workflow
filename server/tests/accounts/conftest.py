@@ -15,6 +15,7 @@ from tests.accounts.support import (
     ControlledClock,
     accounts_test_settings,
     disposable_test_database,
+    open_test_accounts,
 )
 
 if TYPE_CHECKING:
@@ -62,15 +63,7 @@ async def connector_accounts(
     tmp_path: Path, clock: ControlledClock
 ) -> AsyncIterator[AccountsModule]:
     """The accounts module on a `test_m3a_` database, with a server origin configured."""
-    with disposable_test_database(CONNECTOR_TEST_DATABASE_PREFIX) as database_name:
-        settings = accounts_test_settings(tmp_path, database_name=database_name)
-        async with open_mongo_database_connection(settings.mongo) as connection:
-            module = build_accounts_module(
-                connection,
-                settings.accounts,
-                connector_hub=settings.threads.connector_hub,
-                clock=clock,
-                events=EventBus(),
-            )
-            await module.ensure_storage_ready()
-            yield module
+    async with open_test_accounts(
+        tmp_path, clock, database_prefix=CONNECTOR_TEST_DATABASE_PREFIX
+    ) as module:
+        yield module

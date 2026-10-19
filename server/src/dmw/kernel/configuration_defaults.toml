@@ -86,6 +86,14 @@ window_minutes = 15
 requests_per_email = 3
 requests_per_client_address = 20
 
+# What every member may do beyond their project roles (J-1). Administrators may do all of
+# it, without a limit.
+[accounts.member_permissions]
+# Create projects; the creator becomes the new project's project administrator.
+create_projects = true
+# How many projects one member may create: a number of at least 1, or "unlimited".
+project_limit = "unlimited"
+
 # Project content (module B). See docs/components/content.md.
 [content]
 # One bare Git repository per corpus, and per project's content, as <collection id>.git.

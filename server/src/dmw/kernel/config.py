@@ -176,6 +176,23 @@ class RequestThrottlingSettings(SettingsSection):
     requests_per_client_address: PositiveInt
 
 
+_UNLIMITED: Final = "unlimited"
+
+
+class MemberPermissionSettings(SettingsSection):
+    """What the installation lets every member do beyond their project roles (J-1).
+    Administrators may do all of it, without a limit."""
+
+    create_projects: bool
+    project_limit: PositiveInt | None
+    """How many projects one member may create; `"unlimited"` in TOML, None here."""
+
+    @field_validator("project_limit", mode="before")
+    @classmethod
+    def _unlimited_is_none(cls, project_limit: object) -> object:
+        return None if project_limit == _UNLIMITED else project_limit
+
+
 class AccountsSettings(SettingsSection):
     """Accounts and projects (module A)."""
 
@@ -190,6 +207,7 @@ class AccountsSettings(SettingsSection):
     password_hashing: PasswordHashingSettings
     email: EmailSettings
     request_throttling: RequestThrottlingSettings
+    member_permissions: MemberPermissionSettings
 
     @field_validator("first_administrator_setup_token", mode="after")
     @classmethod

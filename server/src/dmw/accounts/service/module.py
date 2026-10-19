@@ -12,6 +12,7 @@ from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.domain.credentials import PasswordPolicy
+from dmw.accounts.domain.permissions import MemberPermissions
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.service.access_control import AccessControl
@@ -100,7 +101,11 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
     hasher = Argon2PasswordHasher(settings.password_hashing)
     policy = PasswordPolicy.from_settings(settings)
-    access = AccessControl(storage.memberships, storage.curator_assignments)
+    access = AccessControl(
+        storage.memberships,
+        storage.curator_assignments,
+        MemberPermissions.from_settings(settings.member_permissions),
+    )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     sender = email_sender if email_sender is not None else _configured_sender(settings.email)
     outbox = EmailOutbox(
@@ -167,7 +172,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         users=UserAdministrationService(
             users=storage.users, sessions=sessions, access=access, outbox=outbox, links=links
         ),
-        projects=ProjectService(storage=storage, access=access, clock=clock, history=history),
+        projects=ProjectService(
+            storage=storage,
+            access=access,
+            clock=clock,
+            history=history,
+            member_project_limit=settings.member_permissions.project_limit,
+        ),
         members=MemberService(storage=storage, access=access, clock=clock, history=history),
         curators=CuratorService(storage=storage, access=access, clock=clock, history=history),
         permission_history=history,

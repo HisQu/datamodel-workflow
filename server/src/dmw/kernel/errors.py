@@ -132,6 +132,12 @@ class ErrorCode(Enum):
     EMAIL_LINK_INVALID = ErrorCodeSpecification(
         "email_link_invalid", HTTPStatus.BAD_REQUEST, "Email link invalid"
     )
+    PROJECT_CREATION_NOT_ALLOWED = ErrorCodeSpecification(
+        "project_creation_not_allowed", HTTPStatus.FORBIDDEN, "Project creation not allowed"
+    )
+    PROJECT_LIMIT_REACHED = ErrorCodeSpecification(
+        "project_limit_reached", HTTPStatus.CONFLICT, "Project limit reached"
+    )
     # Project content (module B).
     CONTENT_VERSION_CONFLICT = ErrorCodeSpecification(
         "content_version_conflict", HTTPStatus.CONFLICT, "Content version conflict"

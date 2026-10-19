@@ -52,6 +52,10 @@ class StartedSession:
     user: User
     token: SecretToken
 
+    @property
+    def principal(self) -> Principal:
+        return Principal(user_id=self.user.id, account_role=self.user.account_role)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AuthenticatedSession:

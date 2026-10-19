@@ -1,13 +1,15 @@
 """Who may do what: one pure permission function over typed values (FR-ACCESS-3).
 
-`can(principal, action, resource, project_access)` reads no database and no clock.
+`can(principal, action, resource, project_access, member_permissions)` reads no database
+and no clock.
 `AccessControl` in the service layer looks up `project_access` and calls it. Each action
 applies to exactly one kind of resource; asking about any other kind is a defect and
 raises, so a wrong question never quietly yields an answer.
 
 Account administrators manage every project's members and curators and read every
 project, but propose, comment and review only where their membership and curator
-assignments allow it, like everyone else.
+assignments allow it, like everyone else. Members take installation actions only where
+the installation's `MemberPermissions` grant them (J-1).
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.users import AccountRole
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.projects import CurationScope
     from dmw.accounts.domain.values import ItemKindName
+    from dmw.kernel.config import MemberPermissionSettings
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 
@@ -77,6 +80,21 @@ class Principal:
 
     user_id: UserId
     account_role: AccountRole
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemberPermissions:
+    """The installation actions every member may take (J-1), from
+    `[accounts.member_permissions]`. Administrators may take them all."""
+
+    create_projects: bool
+
+    @classmethod
+    def from_settings(cls, settings: MemberPermissionSettings) -> Self:
+        return cls(create_projects=settings.create_projects)
+
+    def installation_actions(self) -> frozenset[Action]:
+        return frozenset({Action.CREATE_PROJECT}) if self.create_projects else frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +161,7 @@ def can(
     action: Action,
     resource: Resource,
     project_access: ProjectAccess | None,
+    member_permissions: MemberPermissions,
 ) -> bool:
     """Whether `principal` may take `action` on `resource`.
 
@@ -153,7 +172,7 @@ def can(
     is_administrator = principal.account_role is AccountRole.ADMINISTRATOR
     match resource:
         case InstallationResource():
-            return is_administrator
+            return is_administrator or action in member_permissions.installation_actions()
         case ProjectResource():
             if is_administrator and action in ADMINISTRATOR_PROJECT_ACTIONS:
                 return True
@@ -170,14 +189,18 @@ def can(
 
 
 def permitted_actions(
-    principal: Principal, resource: Resource, project_access: ProjectAccess | None
+    principal: Principal,
+    resource: Resource,
+    project_access: ProjectAccess | None,
+    member_permissions: MemberPermissions,
 ) -> frozenset[Action]:
     """Every action that applies to `resource`'s kind and that `principal` may take."""
     kind = resource_kind_of(resource)
     return frozenset(
         action
         for action, action_kind in ACTION_RESOURCE_KINDS.items()
-        if action_kind is kind and can(principal, action, resource, project_access)
+        if action_kind is kind
+        and can(principal, action, resource, project_access, member_permissions)
     )
 
 

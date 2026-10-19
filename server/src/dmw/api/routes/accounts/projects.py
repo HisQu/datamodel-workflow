@@ -48,7 +48,17 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
     "",
     summary="Create a project; its creator becomes its project administrator",
     status_code=HTTPStatus.CREATED,
-    responses=AUTHENTICATED_ROUTE_RESPONSES,
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        403: problem_response_documentation(
+            "`project_creation_not_allowed`: the installation lets only administrators "
+            "create projects; or `csrf_token_invalid` for a cookie session."
+        ),
+        409: problem_response_documentation(
+            "`project_limit_reached`: the member has created as many projects as the "
+            "installation allows."
+        ),
+    },
 )
 async def create_project(
     body: ProjectCreationBody, principal: CurrentPrincipal, accounts: Accounts

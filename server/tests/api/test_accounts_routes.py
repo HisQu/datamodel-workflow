@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,6 +14,7 @@ from dmw.api.request_ids import REQUEST_ID_HEADER
 from dmw.api.routes.accounts.dependencies import CSRF_TOKEN_HEADER
 from tests.accounts.support import (
     PASSWORD,
+    PROJECT_CREATION_OFF,
     SETUP_TOKEN,
     accounts_test_settings,
     disposable_test_database,
@@ -35,16 +37,25 @@ same_site = "strict"
 """The test client speaks plain HTTP, which never carries a Secure cookie."""
 
 ADMINISTRATOR_EMAIL = "ada.admin@example.org"
+MEMBER_EMAIL = "bo@example.org"
+
+
+@contextmanager
+def _open_client(tmp_path: Path, extra_configuration: str = "") -> Iterator[TestClient]:
+    with disposable_test_database() as database_name:
+        settings = accounts_test_settings(
+            tmp_path,
+            database_name=database_name,
+            extra_configuration=PLAIN_HTTP_COOKIES + extra_configuration,
+        )
+        with TestClient(create_app(settings)) as client:
+            yield client
 
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    with disposable_test_database() as database_name:
-        settings = accounts_test_settings(
-            tmp_path, database_name=database_name, extra_configuration=PLAIN_HTTP_COOKIES
-        )
-        with TestClient(create_app(settings)) as client:
-            yield client
+    with _open_client(tmp_path) as client:
+        yield client
 
 
 def _assert_problem(response: httpx.Response, *, status: int, code: str) -> dict[str, object]:
@@ -113,24 +124,49 @@ def test_request_without_session_is_401_problem(client: TestClient) -> None:
         )
 
 
-def test_member_creating_a_project_is_403_problem(client: TestClient) -> None:
+def _log_in_new_member(client: TestClient) -> str:
     _set_up_administrator(client)
     administrator_token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
-    assert _accept(client, _invite(client, administrator_token, "bo@example.org")).is_success
-    member_token = _log_in_with_bearer(client, "bo@example.org")
+    assert _accept(client, _invite(client, administrator_token, MEMBER_EMAIL)).is_success
+    return _log_in_with_bearer(client, MEMBER_EMAIL)
 
+
+def _installation_actions(client: TestClient, token: str) -> list[str]:
+    current = client.get("/api/accounts/sessions/current", headers=_bearer(token))
+    assert current.status_code == 200
+    actions: list[str] = current.json()["permitted_actions"]
+    return actions
+
+
+def test_a_member_session_offers_project_creation_and_creates_a_project(
+    client: TestClient,
+) -> None:
+    member_token = _log_in_new_member(client)
+
+    assert _installation_actions(client, member_token) == ["create_project"]
     response = client.post(
-        "/api/projects", headers=_bearer(member_token), json={"name": "Fictional project"}
+        "/api/projects", headers=_bearer(member_token), json={"name": "Fictional notebook"}
     )
+    assert response.status_code == 201, response.text
 
-    body = _assert_problem(response, status=403, code="permission_denied")
-    assert body["details"] == {"action": "create_project", "resource_kind": "installation"}
+
+def test_member_creating_a_project_where_it_is_off_is_403_problem(tmp_path: Path) -> None:
+    with _open_client(tmp_path, PROJECT_CREATION_OFF) as client:
+        member_token = _log_in_new_member(client)
+
+        assert _installation_actions(client, member_token) == []
+        response = client.post(
+            "/api/projects", headers=_bearer(member_token), json={"name": "Fictional notebook"}
+        )
+
+    body = _assert_problem(response, status=403, code="project_creation_not_allowed")
+    assert body["details"] == {"setting": "accounts.member_permissions.create_projects"}
 
 
 def test_accepting_an_invitation_twice_is_409_problem(client: TestClient) -> None:
     _set_up_administrator(client)
     acceptance_token = _invite(
-        client, _log_in_with_bearer(client, ADMINISTRATOR_EMAIL), "bo@example.org"
+        client, _log_in_with_bearer(client, ADMINISTRATOR_EMAIL), MEMBER_EMAIL
     )
     assert _accept(client, acceptance_token).status_code == 201
 

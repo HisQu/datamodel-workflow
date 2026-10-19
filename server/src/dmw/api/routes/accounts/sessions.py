@@ -7,7 +7,13 @@ from http import HTTPStatus
 
 from fastapi import APIRouter, Response
 
-from dmw.accounts import AccountsModule, EmailAddress, SessionTransport, StartedSession
+from dmw.accounts import (
+    AccountsModule,
+    EmailAddress,
+    InstallationResource,
+    SessionTransport,
+    StartedSession,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -72,7 +78,10 @@ async def log_in(body: LoginBody, response: Response, accounts: Accounts) -> Sta
     started = await accounts.sessions.log_in_with_password(body.credentials(), body.transport)
     if started.session.transport is SessionTransport.COOKIE:
         _set_session_cookie(response, accounts, started)
-    return StartedSessionBody.of(started)
+    installation_actions = await accounts.access.permitted_actions(
+        started.principal, InstallationResource()
+    )
+    return StartedSessionBody.of(started, installation_actions)
 
 
 @sessions_router.get(
@@ -80,8 +89,14 @@ async def log_in(body: LoginBody, response: Response, accounts: Accounts) -> Sta
     summary="The current session and its user",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def report_current_session(session: CurrentSession) -> SessionBody:
-    return SessionBody.of(session.authenticated.session, session.authenticated.user, session.token)
+async def report_current_session(session: CurrentSession, accounts: Accounts) -> SessionBody:
+    authenticated = session.authenticated
+    return SessionBody.of(
+        authenticated.session,
+        authenticated.user,
+        session.token,
+        await accounts.access.permitted_actions(authenticated.principal, InstallationResource()),
+    )
 
 
 @sessions_router.delete(
