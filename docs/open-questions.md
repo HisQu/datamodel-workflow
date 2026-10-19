@@ -651,4 +651,10 @@ Format: context · options · input (evidence from v1 or practice) · status.
   page locally; Reviews as its own section; configurable display IDs such as RG's `3/57`;
   per-document model output in the Source view; a results table for vetting runs;
   project-specific names for system terms. See [UX review §7](ux-review.md).
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-28-frontend-changes-in-the-mvp-and-code-organisation-same-day-verbatim)):**
+  both (a) and (b). The existing frontend is carried into `v2/frontend`; broken parts are
+  removed, it is wired to the new backend, and the structural fixes are made while the
+  look stays. Files are kept under about 500 lines and folders organised, and code may be
+  condensed where functionality is kept.
+- **Status:** answered.

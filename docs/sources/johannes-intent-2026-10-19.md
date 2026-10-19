@@ -291,3 +291,11 @@ yes and yes to the rest, let's go
 yes go ahead, even if it is an MVP, try to properly do the thigns, the first time, don'T slack, top quality for code, and we want to already think ahead and make space for the thigns to come in the MVP it is not an MVP for how to get the fastest thing out, its an MVP for completion of making the architecture and system design properly. If you think python + fast API fits that, sure. I would say we need soemthing robust, we had so many desync problems in v1 we probably want proper handeling of status stuff and have statless where applicable to not recode or dublicate code in any way, we want to properly have differentiation of concerns and actulally care about the code to be strongly typed and explicitly named for any fucntionality. Tests for the crucial parts, not efor thigns like is 1+1 = 2
 
 THe thigns that matter the most are the most important to get  right :)
+
+## Answer to Q-28 (frontend changes in the MVP) and code organisation, same day, verbatim
+
+Quoting options (a) "Only remove broken parts and wire it to the new backend" and (b) "Also make the structural fixes the new views need: a route per item, a data layer split out of the 1,073-line App.tsx, the error model, and the EN/DE fixes. The look stays the same.":
+
+both!
+
+Also try to get the files under 500 liens where applicable and more modular. A folder with 20 parallel files is often overflowing and not organized enough. You are allowed to fix/reduce and condense code where applicable as long as the functionality still works and the code is cleaner overall!

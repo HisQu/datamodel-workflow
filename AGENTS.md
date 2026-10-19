@@ -13,6 +13,11 @@ state machines. Domain logic is stateless where possible. Concerns are separated
 nothing is duplicated. Tests cover the crucial parts, not trivia. Build only what the
 requirements' MVP rows ask for, and leave room for what comes after.
 
+Code organisation (Johannes, 2026-10-19): keep files under about 500 lines where it makes
+sense, and modular. Group files into subfolders by concern; a flat folder with around
+twenty files is a sign to split. Reducing, condensing and fixing code is welcome as long
+as the functionality still works and the result is cleaner.
+
 - **Johannes designs; agents give input.** Johannes writes plain-English notes in
   `docs/notes/`. When asked, sort them into design documents using `docs/outlines/`. Keep
   his intent, link each item back to its note, and ask instead of filling gaps. Never
