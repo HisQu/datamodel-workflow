@@ -241,3 +241,25 @@ def test_a_seed_has_a_corpus_and_a_prepared_layer_only_if_it_holds_them(tmp_path
     assert seed.corpus is None
     assert seed.name == "items-only"
     assert [layer.name for layer in seed.layers] == ["items"]
+
+
+def test_the_starter_alone_curates_what_the_demo_makes_live() -> None:
+    """The MVP 2 demo loads the starter only and creates the model live, so its user must
+    be able to merge the model's kinds too: the kinds of `prepared/` are curated even when
+    that layer is not loaded (found rehearsing a fresh setup, 2026-10-19)."""
+    starter_only = read_process_seed(ANNUAL_REPORTS_DIRECTORY)
+    both = read_process_seed(ANNUAL_REPORTS_DIRECTORY, with_prepared=True)
+
+    assert len(starter_only.layers) == 1
+    assert starter_only.curated_kinds == both.curated_kinds
+    assert {kind.value for kind in starter_only.curated_kinds} >= {
+        "ontology_module",
+        "shapes",
+        "competency_question",
+        "few_shot_example",
+        "label_list",
+        "artifact",
+        "step",
+        "workflow",
+    }
+    assert {item.kind for item in starter_only.items} < starter_only.curated_kinds

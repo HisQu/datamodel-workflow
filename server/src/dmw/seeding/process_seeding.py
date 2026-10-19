@@ -161,15 +161,16 @@ def _project(api: DmwApiClient, name: str) -> tuple[str, bool]:
 def _make_curator(
     api: DmwApiClient, project_id: str, user: SignedInUser, seed: ProcessSeed
 ) -> tuple[str, ...]:
-    """Make `user` curator of every item kind the seed has, where they are not yet: the
-    merge needs an approval of every item (reviews.md R-2). With a corpus, also of the
+    """Make `user` curator of every item kind the seed has, its `prepared/` layer included,
+    where they are not yet: the merge needs an approval of every item (reviews.md R-2), and
+    a demo on the starter merges live what `prepared/` holds. With a corpus, also of the
     project's corpora, whose proposed imports a curator merges (Q-30)."""
     curated = {
         assignment.item_kind
         for assignment in api.curator_assignments(project_id)
         if assignment.user_id == user.id and assignment.item_id is None
     }
-    seeded = {item.kind.value for item in seed.items}
+    seeded = {kind.value for kind in seed.curated_kinds}
     if seed.corpus is not None:
         seeded.add(CORPUS_CURATION_KIND)
     kinds = sorted(seeded - curated)

@@ -39,7 +39,9 @@ PROFILE: Final = "annual-reports"
 
 
 def _say(text: str) -> None:
+    # Flushed, so the lines stay in order with those of the uv commands it runs.
     sys.stdout.write(f"{text}\n")
+    sys.stdout.flush()
 
 
 def main() -> int:

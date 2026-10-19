@@ -100,6 +100,9 @@ class ProcessSeed:
     """`items/` first, then `prepared/` if asked for."""
     corpus: CorpusSeed | None
     """`None` for a seed without `corpus/`."""
+    curated_kinds: frozenset[ProjectItemKind]
+    """Every kind in `items/` and `prepared/`, loaded or not: what the seed has and what a
+    demo on it makes live, so the user can merge both."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -116,8 +119,8 @@ def read_process_seed(directory: Path, *, with_prepared: bool = False) -> Proces
         message = f"No seed folder at {directory}. Name it with --seed-directory."
         raise SeedingFailedError(message)
     layers = [_seed_layer(directory / ITEMS_DIRECTORY, ExistingItemPolicy.KEEP)]
+    prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
-        prepared = directory / PREPARED_DIRECTORY
         if not prepared.is_dir():
             message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ folder to load."
             raise SeedingFailedError(message)
@@ -127,6 +130,16 @@ def read_process_seed(directory: Path, *, with_prepared: bool = False) -> Proces
         name=directory.resolve().name,
         layers=tuple(layers),
         corpus=_corpus_seed(corpus_directory) if corpus_directory.is_dir() else None,
+        curated_kinds=_kinds_in(directory / ITEMS_DIRECTORY) | _kinds_in(prepared),
+    )
+
+
+def _kinds_in(directory: Path) -> frozenset[ProjectItemKind]:
+    """The kinds of a layer's folders that hold a file, without reading the files."""
+    return frozenset(
+        kind
+        for folder, kind in ITEM_DIRECTORY_KINDS.items()
+        if any(path.is_file() for path in (directory / folder).glob("*"))
     )
 
 
