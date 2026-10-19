@@ -210,3 +210,22 @@ well, protege is another thign to use, but hoenstly proteges main fucntionalitei
 -> the DMW is also an annotation tool if you want it to be
 
 In the end it is hard to differentiate it from any of these that you named, it conencts with all of them and somehow even integrates some of these on some level, what it is not is a tool that can do processes for everythign for every source, its specifically a workflow creator and user for creating datamodels from textual sources that are documents that have some similarities among them
+
+## From v1: keep, drop, change, same day, verbatim
+
+Asked about seven candidates from the v1 retrospective: 1 one recipe, one runner; 2 frozen preparation; 3 exact references; 4 provenance from recorded facts only; 5 TBox, shapes and CQs versioned together; 6 usage reserved and settled; 7 the UX.
+
+these stand as they were stated so yes to 
+1, 2, 
+3 i am not sure what you mean with, but the soruce can ofc be updated too. The Overall version of the document corpus is also a version. But it mostly is the same, and we will only have to rehash what is changed. They version + the ID would link the source and it can be hierachically split, like the RG for exampel has documents that are then split into head and subentries where its all one petentenvita, and head + subentry pairs are basically the summary of an actual document from the source that has ome sort of impact. And we should let the user be the decider what kind of segmenting and referencing they need, they are the ones shaping their workflow.
+4 -> yes! and we have a good ontology draft for that: The one that we have in the core brnach on the ontology-development repo (might have been revisioned/slightly fixed already with a PR)
+5 yes please, where combined7linked versions make sense, we can combine to one instead, would even argue even the few shot examples if we have any might be also versioned with the ontology, cqs shapes and tbox togehter, where we need to keep in mind, that we want to use some sort of lazy storage wehre we do git style of changes stored rather than copying everything (i would hope the whole versionign can be done through something like git)
+6 we should have metadata where possible yes
+7 We have the Frontend and don'T touch it, the problem with doign frontend right away is lockign in too early to a specific design. I would probably expect at least
+- Threads
+- Workflows
+- Ontology
+- Source
+Be views that we need, and in different combinations, and their interlinkage work too. But i am not sold yet that we can finalize that first. Especially for the intuitive way. What just needs to work is at least the frontend we have now with added threads and workflows conencted, But we can do that ocne we rebuild the whole backend without all that tech debt and with properly split concersn and properly components and performance intensive stuff being redone in compiled rust or sth better than jut plain python. But overall we might use pyo3 or sth for that. In the end it needs to be just good code quality, state of the art minimum and we don'T want to reimplement everything, where we can use good opensoruce solutions without lockign in too hard on huge dependencies we should use them, like for fronted display of the workflows we could use react flow or sth like that. But overall we want the dependency lockin always be somethign we can isolate, somethign we can component wise swap out, no ahrdcoded defaults everywhere, just configurability to the core. Thats also why we had multiple languages and the different deisgns, so we can make sure the app has centralized proper management of those systems, but that should be at least the standrd for all such systems that penetrate throughout, so we can make sure its instead properly referenced and collected, condensed centralized per concern so its easy to understand, fix or even swap out
+
+(Recorder's note: the `core` branch exists in HisQu/Ontology-Development. Open PR #68 "Fix Benefice domain reference" from branch `coreApplied` may be the fix he mentions. Not yet confirmed.)

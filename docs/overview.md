@@ -83,6 +83,52 @@ From Johannes's answer ([verbatim](sources/johannes-intent-2026-10-19.md#what-dm
   - *Querying, chat, document handling:* DMW connects to tools for these and
     integrates them where its Workflows need them.
 
+## 1c. Carried over from v1, and how DMW is built
+
+From Johannes's answer on v1 ([verbatim](sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim)). These are agreed directions for the
+requirements; the [carry-over matrix](carry-over/) records them row by row later.
+
+**Kept from v1:**
+
+1. **One recipe, one runner.** Human actions are steps, and a batch is the same Workflow
+   over many documents.
+2. **Frozen preparation.** A run's inputs are fixed before it starts, and resuming never
+   repeats paid calls.
+3. **Source versions, user-defined segments.** The corpus as a whole has versions too;
+   it mostly stays the same, and only what changed is rehashed. Version plus ID link
+   every reference to its source. Documents can be split hierarchically. In RG, for
+   example, a petitioner's entry splits into a head and subentries; a head plus a
+   subentry summarises one actual source document. The user decides which segmenting
+   and referencing they need, because they shape their own Workflow.
+4. **Provenance only from recorded facts,** expressed with the core ontology draft on
+   the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix
+   (open PR #68 is a candidate; to confirm).
+5. **Versioned together.** TBox, SHACL shapes, competency questions, and few-shot
+   examples where there are any, form one combined version where they belong together.
+   Storage is lazy and Git-style: changes are stored, not full copies
+   ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)).
+6. **Usage metadata** wherever possible.
+7. **The current frontend stays and is not touched for now.** Designing the final
+   frontend early would lock in a design too soon. The views needed are at least
+   Threads, Workflows, Ontology and Source, in different combinations and linked to
+   each other. The first goal is the current frontend with Threads and Workflows
+   connected, once the backend is rebuilt.
+
+**How DMW is built:**
+
+- **Rebuild the backend without v1's tech debt,** with concerns properly separated
+  into components.
+- **Performance-heavy code in a compiled language,** such as Rust bound into Python
+  through PyO3.
+- **Good, state-of-the-art code quality** as the minimum.
+- **Use good open-source tools rather than reimplementing,** for example React Flow
+  to display Workflows. Every dependency stays isolated, so it can be swapped out
+  component by component without deep lock-in.
+- **Configurable to the core:** no hardcoded defaults.
+- **One central place per cross-cutting concern,** such as configuration, errors,
+  providers and storage. Each such concern is collected, referenced and managed in one
+  place, so it is easy to understand, fix or swap out.
+
 ## 2. Nine ideas
 
 | Idea | What it is | From |
