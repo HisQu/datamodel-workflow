@@ -396,7 +396,23 @@ Format: context · options · input (evidence from v1 or practice) · status.
   must run from the user's PC, so that the user's own IP connects to the providers.
   The server never calls a provider. Read with this, keys belong on the PC (option
   (a)). The server store (b) would only serve server-side calls, which are ruled out.
-- **Status:** implied (a); to confirm with Johannes.
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-17-storing-api-keys-same-day-verbatim)):**
+  keys are kept locally. Optionally, a user can store them in a keychain on their
+  account, encrypted on the server. (His earlier "less fragmented overall components
+  are probably better" was general guidance, applied to the parts in the overview.)
+- **Input (Claude):** a key that must be used again cannot be hashed, because hashing
+  cannot be reversed. It has to be encrypted. Since the server never calls a provider,
+  it never needs to read a key. So the account keychain can be end-to-end encrypted,
+  as in a password manager:
+  - the connector encrypts keys with a secret only the user has, such as a passphrase
+    or a recovery key;
+  - the server stores only the encrypted blob;
+  - another of the user's PCs decrypts it after the user enters that secret;
+  - a server breach then exposes no usable keys. The price is that a forgotten
+    passphrase means re-entering the keys.
+- **Status:** answered: local by default, optional account keychain. End-to-end
+  encryption for the keychain is a proposal to confirm.
 
 ### Q-18 · Vetting before an orchestrated extraction run
 

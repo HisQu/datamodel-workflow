@@ -162,3 +162,13 @@ yes (c) with (b) as default
 ## Answer to Q-20 (what becomes a memory), same day, verbatim
 
 i was more thinking of just a bunch of threads in the history that can be searched and found and references to other models/agents by skills or mentions
+
+## General guidance, same day, verbatim
+
+Given in reply to the question confirming that API keys are stored only on the user's PC (Q-17):
+
+less fragmented overall components are probably better
+
+## Answer to Q-17 (storing API keys), same day, verbatim
+
+so yes ofc we can keep keys locally with the option of the user storingthem on their accoutn keychain hashed, encrypted on the server

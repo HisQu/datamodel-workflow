@@ -40,17 +40,15 @@ sequenceDiagram
   actor R as Researcher
   participant UI as DMW app
   participant T as Threads
-  participant G as LLM gateway
   participant C as Connector on the researcher's PC
-  participant M as DMW MCP tools
+  participant M as DMW MCP endpoint
   R->>UI: pick documents + a Workflow (e.g. "annotate, then propose classes")
   UI->>T: start Thread
   T->>T: step 1: fill prompt template ({tags} from current ontology)
-  T->>G: LLM call with allowed tools
-  G->>C: forward to the researcher's own subscription or key
-  C-->>M: LLM calls tools (read document, read ontology slice)
-  C-->>G: answer
-  G-->>T: answer, usage
+  T->>C: step queue hands the step to the host's connector
+  C->>C: run it with the host's agent subscription or API key
+  C-->>M: agent calls tools (read document, read ontology slice)
+  C-->>T: answer, usage
   T-->>UI: output appears in the chat
   R->>UI: discuss, give feedback, or fork at this output
   UI->>T: next step: propose ontology change
@@ -133,53 +131,61 @@ itself").
 **Proposal:** the orchestrator is not a new part. It is itself a Workflow whose step
 has tools to plan the run, pick models per job, and start, watch and retry child
 Threads, one per document or batch. So it reuses the step, the Thread tree and the
-gateway. Each document's result stays inspectable and can be rerun, and the
+step queue. Each document's result stays inspectable and can be rerun, and the
 orchestrator Workflow can be versioned and improved like any other.
 
 ## 4. The parts
 
-**Proposal.** Six backend parts, one thin MCP layer and one program on the user's PC.
-Each part owns its own data. The others reach that data through the part's API, never
-directly.
+**Proposal**, made less fragmented on Johannes's guidance ("less fragmented overall
+components are probably better"). There are three programs and four modules inside the
+server. Each module owns its data; the others use its functions, never its tables.
 
 ```mermaid
 flowchart LR
   subgraph PC[Researcher's PC]
-    CON[Connector<br/>own subscriptions and API keys]
+    CON[Connector<br/>agents, subscriptions, API keys, local workspace]
   end
-  subgraph Server[DMW server, no GPU needed]
-    UI[Web app]
-    ACC[1 Accounts and projects]
-    COR[2 Corpus]
-    ONT[3 Ontology]
-    THR[4 Workflows and Threads<br/>incl. the runner]
-    DAT[5 Knowledge data and exchange]
-    GW[6 LLM gateway]
-    DIS[Versions, reviews, issues, comments]
-    MCP[DMW MCP server]
+  subgraph Server[DMW server, one backend, no GPU]
+    API[Web API and MCP endpoint]
+    ACC[A Accounts and projects]
+    CNT[B Project content<br/>versions and reviews]
+    THR[C Threads<br/>runner and step queue]
+    DAT[D Knowledge data<br/>checks, export, sync]
   end
+  UI[Web app]
+  CHK[Check engine<br/>stand-in, later NRESE]
   EXT[ResearchSpace · QLever · NRESE · FactGrid]
-  UI --> ACC & COR & ONT & THR & DAT & DIS
-  THR --> GW
-  GW <--> CON
-  CON --> MCP
-  MCP --> COR & ONT & DAT
+  UI --> API
+  CON <-->|steps out, results back| THR
+  CON -->|tool calls| API
+  API --> ACC & CNT & THR & DAT
+  CNT & DAT --> CHK
   DAT <--> EXT
 ```
 
-| # | Part | What it does | Main data |
-|---|---|---|---|
-| 1 | **Accounts and projects** | Own accounts (email and password, invitations), so DMW runs locally. Optional shared login (OIDC) with sibling apps such as ResearchSpace or the CQ Manager, and scoped OAuth tokens for app-to-app data transfer (Q-9). Project members and roles. | users, projects, members |
-| 2 | **Corpus** | Imports a document stack and keeps document versions. Gives documents and their parts to the other parts. | documents, versions |
-| 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
-| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and makes all Threads searchable. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, search index |
-| 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
-| 6 | **LLM gateway** | Hands each step to the right user's connector and records what comes back in the Thread. Queues steps and keeps per-user rate limits. It never calls a provider itself: all provider traffic goes from the user's PC, from the user's IP (statement on provider traffic). | queue, call log, usage |
-| – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).) | Git repository; issues, comments, reviews |
-| – | **DMW MCP server** | Exposes parts 2, 3 and 5, and Thread search, as tools for the LLM. No logic of its own. | none |
-| – | **Connector** (on the PC) | Barebones T3 Code. Connects outward to the server, so no open ports are needed. Runs each step through the agent the user is logged into (Claude Code, Codex, and others via the Agent Client Protocol), with DMW's MCP server scoped to the Thread. Can also call providers directly with the user's API keys, stored on the PC. The route is chosen per Thread or step (Q-6). The user configures what the agent may do there, including local workspaces (Q-24). | none on the server |
+**Three programs:**
 
-(Intent §3, ¶4.)
+| Program | What it is |
+|---|---|
+| **DMW server** | One backend with the four modules below. It serves the web API and the MCP endpoint. Both are just two doors into the same functions, not separate parts. |
+| **Web app** | Workflows, Threads, Corpus and Ontology views, with a Thread overview like T3 Code's. |
+| **Connector** | Barebones T3 Code on the user's PC. It connects outward to the server and runs each step through the agent the user is logged into (Claude Code, Codex and others via the Agent Client Protocol), or directly with the user's API keys. The route is chosen per Thread or step (Q-6). All provider traffic leaves from the PC. Keys stay on the PC; optionally the user keeps them in an account keychain, stored encrypted on the server (Q-17). The user configures what the agent may do there, including local workspaces (Q-24). |
+
+**Four modules inside the server:**
+
+| # | Module | What it does | Main data |
+|---|---|---|---|
+| A | **Accounts and projects** | Own accounts (email and password, invitations), so DMW runs locally. Optional shared login (OIDC) with sibling apps, and scoped OAuth tokens for app-to-app transfer (Q-9). Members, roles and curators. | users, projects, members |
+| B | **Project content** | Everything a project versions, and its reviews: corpus documents, ontology modules and SHACL shapes, competency questions, Workflow and step definitions, prompts, label lists, few-shot examples. Built-in Git-like versioning: proposal branches, triple-level diffs, merge, send back, scrap. Issues and comments on any item ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)). Sends TBox and competency-question checks to the check engine. | project Git repository; documents; reviews, issues, comments |
+| C | **Threads** | Shared Threads with a host, live or saved, forks and hand-offs. The numbered log that prevents desyncs. The runner, which walks a Workflow's steps, and the step queue, which hands each step to the host's connector. Search over all Threads. "Save as Workflow" from a Thread's steps. | threads, entries, runs, usage, search index |
+| D | **Knowledge data** | Extracted data with provenance back to its document and Thread entry. Data checks (SHACL, competency questions) through the check engine. Export to and sync back from ResearchSpace with QLever, NRESE and FactGrid. | extracted graphs, check reports, exports, sync state |
+
+Compared with the earlier draft, the LLM gateway became the step queue inside Threads,
+because it only routes steps to connectors. Corpus, Ontology and the versioning and
+collaboration layer became one content module, because they share one versioning and
+review mechanism. The MCP server became a second door into the same backend.
+
+(Intent §3, ¶4; answers to Q-6, Q-8, Q-9, Q-17, Q-19, Q-24.)
 
 ## 5. Where data lives
 
@@ -215,7 +221,7 @@ and rerun with newer data" possible (intent ¶2).
 Intent ¶5 asks for the haiu process (about 53,000 lines today) to shrink to "a simple
 python script or two or three". **Proposal:** the core is three small pieces:
 
-1. **`step`**: fill the template using the selectors, call the LLM through the gateway
+1. **`step`**: fill the template using the selectors, hand it to the connector
    with the allowed MCP tools, and store the answer as a Thread node with the versions
    it used.
 2. **`workflow`**: walk the steps of a Workflow, pause where a human answers, and fork
@@ -258,7 +264,7 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-14** Forking: answered, see §2 (Thread).
 - **Q-15** Curating: answered, see §2 (Discussion and curation).
 - **Q-16** Which parts belong in the first build?
-- **Q-17** How are per-user API keys stored safely?
+- **Q-17** API keys: answered, on the PC, optionally in an encrypted account keychain.
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
 - **Q-19** Shared Threads: answered, host runs it; agent answers when addressed by default.
 - **Q-20** Memories: answered, past Threads are the memory, searchable and referenceable.
