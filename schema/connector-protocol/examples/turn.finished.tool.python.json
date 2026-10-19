@@ -1,0 +1,58 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000046",
+  "type": "turn.finished",
+  "sent_at": "2026-10-20T10:00:21.410Z",
+  "in_reply_to": null,
+  "payload": {
+    "turn_id": "0192f0d0-2222-7000-8000-000000000042",
+    "attempt": 1,
+    "outcome": "completed",
+    "tool_run": {
+      "runtime": {
+        "runtime": "python",
+        "runtime_version": "3.13.5",
+        "sdk_version": "dmw-tool-sdk/1",
+        "environment_digest": "sha256:0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+      },
+      "run_digest": "sha256:02fba6bc47bcc33d0ae76ce83e32f0e6c7f57e9a24d0581cff9ea9d7707d20b0",
+      "memoized": false,
+      "outputs": {
+        "corpus": {
+          "kind": "corpus_import",
+          "value": {
+            "documents": {
+              "sha256": "sha256:a524644266885e16a3bb16166ae38bdbfb36af08fc51036f4dbb91423c7cbcc1",
+              "size_bytes": 182344
+            },
+            "document_count": 7,
+            "segmentation": null
+          },
+          "digest": "sha256:a0079d5e1da186b2104a8b3b09732ed7165ab6c0b1ad44a0482ff4cb4c08aa5e"
+        }
+      },
+      "usage": {
+        "records": [],
+        "total": {
+          "input_tokens": null,
+          "output_tokens": null,
+          "cached_input_tokens": null,
+          "reasoning_tokens": null,
+          "cost": null,
+          "cache_write_input_tokens": null
+        }
+      },
+      "input_files": {
+        "report": {
+          "path": "reports/fabelwerk-2025.pdf",
+          "sha256": "sha256:dfe0b95b06cb4403b51cab052909d63ef5b1815aae5baa06a0d03ab022b93008",
+          "size_bytes": 48211
+        }
+      }
+    },
+    "provider_contact": "none",
+    "problem": null,
+    "started_at": "2026-10-20T10:00:00.080Z",
+    "finished_at": "2026-10-20T10:00:21.400Z"
+  }
+}

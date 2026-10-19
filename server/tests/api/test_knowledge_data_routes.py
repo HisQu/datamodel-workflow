@@ -29,7 +29,6 @@ from tests.content.mongo_support import (
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.support import at, each, unused_local_port
 from tests.threads.fictional_threads import finished_payload
-from tests.threads.support import MANIFEST
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -52,13 +51,11 @@ def stand_in() -> Iterator[GraphStoreStandIn]:
 
 @pytest.fixture
 def api_world(tmp_path: Path, stand_in: GraphStoreStandIn) -> Iterator[ApiWorld]:
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     settings = mongo_test_settings(
         tmp_path,
         database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=(
-            f'[threads]\nmodel_capability_manifest_file = "{manifest.as_posix()}"\n'
+            "[threads]\n"
             f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
             f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
             "[data.exports]\nrequest_timeout_seconds = 5\n"

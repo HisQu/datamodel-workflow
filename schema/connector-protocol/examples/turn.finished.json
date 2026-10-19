@@ -38,7 +38,8 @@
             "amount": 0.0213,
             "currency": "USD"
           },
-          "source": "agent_reported"
+          "source": "agent_reported",
+          "cache_write_input_tokens": null
         }
       ],
       "total": {
@@ -49,13 +50,15 @@
         "cost": {
           "amount": 0.0213,
           "currency": "USD"
-        }
+        },
+        "cache_write_input_tokens": null
       }
     },
     "agent": {
       "name": "claude-agent-acp",
       "version": "0.9.0",
-      "model_id": "fictional-model-large"
+      "model_id": "fictional-model-large",
+      "gta": null
     },
     "session_use": "isolated",
     "agent_compacted_context": false,

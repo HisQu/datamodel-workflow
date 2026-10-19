@@ -7,7 +7,7 @@ parsing is CPU work for a worker thread.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import (
@@ -39,6 +39,7 @@ from dmw.content.project.item_contents import (
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.kernel.checks import InferenceMode
+from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -46,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import DefinitionLimits
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.rdf_item_files import RdfItemCodec
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import VersionRef
 
@@ -56,6 +58,10 @@ _JSON_OBJECT_START = b"{"
 class ItemFileCodec:
     rdf: RdfItemCodec
     definition_limits: DefinitionLimits
+    capability_vocabulary: CapabilityVocabulary = field(
+        default_factory=shipped_capability_vocabulary
+    )
+    """What step requirements and capability overrides are checked against (CAP-5)."""
 
     def serialise(self, item_id: ItemId, content: AnyItemContent) -> bytes:
         """The canonical file of `content` for item `item_id`, within the limits."""

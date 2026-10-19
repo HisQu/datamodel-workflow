@@ -1,0 +1,114 @@
+"""Whether a route has what a step requires (capabilities.md CAP-3, CAP-5; threads.md T-4).
+
+Every requirement is evaluated against the resolved capabilities and keeps the value,
+source and evidence it was decided by, so the route picker can show it and the turn can
+record it. Unknown counts as missing (Q-45 as built); an override or a probe makes it
+known.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content import AtLeastRequirement, EqualsRequirement
+from dmw.threads.domain.capability_basis import RequirementBasis, RequirementOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content import CapabilityRequirement
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+    from dmw.threads.capabilities.resolution import ResolvedCapability, RouteCapabilities
+
+
+@dataclass(frozen=True, slots=True)
+class RequirementEvaluation:
+    requirement: CapabilityRequirement
+    outcome: RequirementOutcome
+    deciding: ResolvedCapability | None
+    """The resolved capability that decided: the required key, or an alternative the
+    vocabulary allows; `None` when nothing is known."""
+
+    @property
+    def capability(self) -> str:
+        return self.requirement.capability
+
+    @property
+    def met(self) -> bool:
+        return self.outcome is RequirementOutcome.MET
+
+    def basis(self) -> RequirementBasis:
+        decided = self.deciding.decided if self.deciding is not None else None
+        return RequirementBasis(
+            capability=self.requirement.capability,
+            equals=self.requirement.equals
+            if isinstance(self.requirement, EqualsRequirement)
+            else None,
+            at_least=self.requirement.at_least
+            if isinstance(self.requirement, AtLeastRequirement)
+            else None,
+            outcome=self.outcome,
+            matched_key=self.deciding.key if self.deciding is not None else None,
+            value=decided.value if decided is not None else None,
+            source=decided.source if decided is not None else None,
+            observed_at=decided.observed_at if decided is not None else None,
+            evidence=decided.evidence if decided is not None else None,
+            override=decided.override if decided is not None else None,
+        )
+
+
+def evaluate_requirements(
+    requirements: Sequence[CapabilityRequirement],
+    capabilities: RouteCapabilities,
+    vocabulary: CapabilityVocabulary,
+) -> tuple[RequirementEvaluation, ...]:
+    return tuple(_evaluate(requirement, capabilities, vocabulary) for requirement in requirements)
+
+
+def unmet(evaluations: Sequence[RequirementEvaluation]) -> list[RequirementEvaluation]:
+    return [evaluation for evaluation in evaluations if not evaluation.met]
+
+
+def _evaluate(
+    requirement: CapabilityRequirement,
+    capabilities: RouteCapabilities,
+    vocabulary: CapabilityVocabulary,
+) -> RequirementEvaluation:
+    resolved = capabilities.resolved(requirement.capability)
+    outcome = _outcome(requirement, resolved)
+    if outcome is RequirementOutcome.MET:
+        return RequirementEvaluation(requirement, outcome, resolved)
+    definition = vocabulary.definition(requirement.capability)
+    if (
+        isinstance(requirement, EqualsRequirement)
+        and requirement.equals is True
+        and definition is not None
+    ):
+        for alternative in definition.met_by_any:
+            alternative_resolved = capabilities.resolved(alternative)
+            if alternative_resolved is not None and alternative_resolved.value is True:
+                return RequirementEvaluation(
+                    requirement, RequirementOutcome.MET, alternative_resolved
+                )
+    known = resolved if resolved is not None and resolved.value is not None else None
+    return RequirementEvaluation(requirement, outcome, known)
+
+
+def _outcome(
+    requirement: CapabilityRequirement, resolved: ResolvedCapability | None
+) -> RequirementOutcome:
+    value = resolved.value if resolved is not None else None
+    if value is None:
+        return RequirementOutcome.UNKNOWN
+    if isinstance(requirement, AtLeastRequirement):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return RequirementOutcome.UNKNOWN
+        return (
+            RequirementOutcome.MET if value >= requirement.at_least else RequirementOutcome.NOT_MET
+        )
+    return (
+        RequirementOutcome.MET
+        if value == requirement.equals and type(value) is type(requirement.equals)
+        else RequirementOutcome.NOT_MET
+    )

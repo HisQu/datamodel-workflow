@@ -1,30 +1,21 @@
 """Host offers as their recipient finds them (Q-60), and which of a connector's routes can
-run a Thread's turns before it goes live (Q-63): what the manifest does not know stays
+run a Thread's turns before it goes live (Q-63): what no fact or override says stays
 unknown and counts as a gap. Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import RequiredCapabilities
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
-from dmw.threads import (
-    AgentRoute,
-    Capability,
-    CapabilityGap,
-    CapabilityReport,
-    RouteCapabilities,
-)
-from dmw.threads.preparation.capabilities import capability_gaps
+from dmw.threads import AgentRoute, CapabilityReport, CapabilitySource, RequirementOutcome
 from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
-from tests.threads.support import MANIFEST, threads_settings_toml
+from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -42,12 +33,10 @@ UNLISTED_AGENT: Final = "unlisted"
 @pytest.fixture
 def threads_settings(tmp_path: Path) -> DmwSettings:
     """The `world` fixture over a `test_gaps2_` database."""
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     return mongo_test_settings(
         tmp_path,
         database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
-        extra_configuration=threads_settings_toml(manifest.as_posix()),
+        extra_configuration=threads_settings_toml(),
     )
 
 
@@ -133,6 +122,7 @@ def _report_with_unlisted_agent() -> CapabilityReport:
         "agent_info": {"name": "unlisted-agent", "title": None, "version": None},
         "models": [],
     }
+    # Facts are the reporting route's own: the listed agent's say nothing about this one.
     return CapabilityReport.model_validate({**report, "agents": [*agents, unlisted]})
 
 
@@ -143,63 +133,40 @@ async def test_route_options_name_what_each_turn_lacks_and_keep_unknown_unknown(
     loaded = await _start(world)
     thread_id = loaded.thread.thread_id
     options = world.threads.route_options
-    assert await options.for_thread(thread_id, world.connector_id, world.host) == [], (
-        "nothing before the first report"
-    )
+    before = await options.for_thread(thread_id, world.connector_id, world.host)
+    assert before.options == (), "nothing before the first report"
     await world.threads.storage.reports.store(
         world.connector_id, world.host, _report_with_unlisted_agent(), world.clock.now()
     )
 
     by_route = {
         (option.route.agent_id, option.route.model_id): option
-        for option in await options.for_thread(thread_id, world.connector_id, world.host)
+        for option in (await options.for_thread(thread_id, world.connector_id, world.host)).options
         if isinstance(option.route, AgentRoute)
     }
     assert set(by_route) == {(AGENT_ID, None), (AGENT_ID, "fake-model-a"), (UNLISTED_AGENT, None)}
     known = by_route[(AGENT_ID, "fake-model-a")]
     assert known.runs_every_turn
     assert [fit.step_key for fit in known.fits] == [None, "annotate"], "reply turns, then steps"
+    context = known.capabilities.resolved("context_tokens")
+    assert context is not None
+    assert context.decided is not None
+    assert (context.value, context.decided.source) == (200_000, CapabilitySource.OVERRIDE_HOST)
+    tools = known.capabilities.resolved("tools")
+    assert tools is not None
+    assert tools.decided is not None
+    assert tools.decided.source is CapabilitySource.REPORTED
     unknown = by_route[(UNLISTED_AGENT, None)]
     assert unknown.capabilities.available
-    assert unknown.capabilities.tools is Capability.UNKNOWN
+    assert unknown.capabilities.resolved("tools") is None, "it reported no facts"
     assert not unknown.runs_every_turn
     annotate = next(fit for fit in unknown.fits if fit.step_key == "annotate")
-    assert set(annotate.gaps) == {
-        CapabilityGap("text", Capability.UNKNOWN),
-        CapabilityGap("tools", Capability.UNKNOWN),
-        CapabilityGap("minimum_context_tokens", Capability.UNKNOWN),
+    assert {(gap.capability, gap.outcome) for gap in annotate.gaps} == {
+        ("text", RequirementOutcome.UNKNOWN),
+        ("tools", RequirementOutcome.UNKNOWN),
+        ("context_tokens", RequirementOutcome.UNKNOWN),
     }
 
     with pytest.raises(DmwError) as foreign:
         await options.for_thread(thread_id, world.connector_id, UserId.generate())
     assert foreign.value.code is ErrorCode.RESOURCE_NOT_FOUND
-
-
-def test_capability_gaps_tell_lacking_from_unknown() -> None:
-    required = RequiredCapabilities(
-        text=True,
-        reasoning=True,
-        tools=True,
-        skills=False,
-        image_input=True,
-        minimum_context_tokens=300_000,
-    )
-    route = RouteCapabilities(
-        available=True,
-        unavailable_reason=None,
-        agent_name="fake-agent",
-        text=Capability.YES,
-        reasoning=Capability.NO,
-        tools=Capability.YES,
-        skills=Capability.NO,
-        image_input=Capability.UNKNOWN,
-        context_tokens=200_000,
-    )
-    assert capability_gaps(required, route) == [
-        CapabilityGap("reasoning", Capability.NO),
-        CapabilityGap("image_input", Capability.UNKNOWN),
-        CapabilityGap("minimum_context_tokens", Capability.NO),
-    ]
-    assert capability_gaps(required, replace(route, context_tokens=None))[-1] == CapabilityGap(
-        "minimum_context_tokens", Capability.UNKNOWN
-    )

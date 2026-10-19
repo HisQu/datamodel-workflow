@@ -7,19 +7,29 @@ and the kind of each output, and a Workflow binds a part to a slot only if the k
 
 Where each kind goes when a tool step produces it is explicit (`OUTPUT_DESTINATIONS`,
 Q-43): values stay in the Thread log, content annotations and proposed items go into
-change sets of project content, and derived data stays on the host's PC with only its
-manifest in the log. Agent steps keep their routes (W-6; extraction annotations go to
-module D through the knowledge handoff).
+change sets of project content, a corpus import goes into a change set of the Thread's
+corpus (Q-30), and derived data stays on the host's PC with only its manifest in the log.
+Agent steps keep their routes (W-6; extraction annotations go to module D through the
+knowledge handoff).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final
 
-from pydantic import Field, JsonValue, StringConstraints, TypeAdapter, ValidationError
+from pydantic import (
+    AfterValidator,
+    Field,
+    JsonValue,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+)
 
+from dmw.content.model.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -50,6 +60,11 @@ class ValueKind(StrEnum):
     """The check contract's report (checks.md)."""
     DERIVED = "derived"
     """`{kind, digest, manifest}` of derived data kept on the host's PC (ADR-0018)."""
+    WORKSPACE_FILE = "workspace_file"
+    """`{path}`: one file in the host's opted-in workspace, by relative path (Q-81). The
+    file never leaves the PC; the run records its SHA-256."""
+    CORPUS_IMPORT = "corpus_import"
+    """Documents for the Thread's corpus, as an uploaded JSON Lines file (content D-7)."""
 
 
 class OutputDestination(StrEnum):
@@ -63,6 +78,9 @@ class OutputDestination(StrEnum):
     were made from, so a tool step must `propose` such an output."""
     HOST_DERIVED_DATA = "host_derived_data"
     """Bytes on the host's PC by digest; only the manifest is in the Thread log."""
+    CORPUS_CHANGE_SET = "corpus_change_set"
+    """Proposed as an import into the Thread's corpus, in a change set of that corpus that
+    a curator merges (Q-30); the value in the log names the uploaded file by digest."""
 
 
 OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxyType(
@@ -77,6 +95,8 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.TERM_CARDS: OutputDestination.THREAD_LOG,
         ValueKind.CHECK_REPORT: OutputDestination.THREAD_LOG,
         ValueKind.DERIVED: OutputDestination.HOST_DERIVED_DATA,
+        ValueKind.WORKSPACE_FILE: OutputDestination.THREAD_LOG,
+        ValueKind.CORPUS_IMPORT: OutputDestination.CORPUS_CHANGE_SET,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -130,6 +150,69 @@ class TermCardValue(DefinitionModel):
     iri: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 
 
+MAXIMUM_WORKSPACE_PATH_LENGTH: Final = 1000
+_WINDOWS_FORBIDDEN_CHARACTERS: Final = frozenset('\\:*?"<>|')
+
+
+def _workspace_path(text: str) -> str:
+    if (
+        not text
+        or len(text) > MAXIMUM_WORKSPACE_PATH_LENGTH
+        or any(part in {"", ".", ".."} for part in text.split("/"))
+        or any(
+            ord(character) < 0x20 or character in _WINDOWS_FORBIDDEN_CHARACTERS
+            for character in text
+        )
+    ):
+        message = (
+            "a workspace path is relative, with '/' between its parts, and has no empty, '.' "
+            "or '..' part and no character Windows refuses in file names"
+        )
+        raise ValueError(message)
+    return text
+
+
+WorkspacePath = Annotated[str, AfterValidator(_workspace_path)]
+"""A path relative to a workspace, with `/` between parts. The connector still resolves it
+inside the workspace, links included."""
+
+
+class WorkspaceFileValue(DefinitionModel):
+    path: WorkspacePath
+
+
+class UploadedFile(DefinitionModel):
+    """A file the connector uploaded for an output, named by its content."""
+
+    sha256: Sha256Text
+    size_bytes: Annotated[int, Field(ge=1)]
+
+
+class CorpusImportValue(DefinitionModel):
+    """Documents a tool made for the Thread's corpus."""
+
+    documents: UploadedFile
+    """JSON Lines, one `{key, text, metadata, segments}` record per line (content D-7)."""
+    document_count: Annotated[int, Field(ge=1)]
+    segmentation: SegmentationConfiguration | None
+    """A new segmentation for the corpus with this import, or `None` to keep its own."""
+
+
+@dataclass(frozen=True, slots=True)
+class ValueUpload:
+    """A kind whose bulk is a file the connector uploads (P-7): the tool writes
+    `{"file": <path under out/>}` in `field`, and the recorded value holds the uploaded
+    file's `{sha256, size_bytes}` there instead."""
+
+    field: str
+    media_type: str
+
+
+UPLOADED_VALUE_KINDS: Final[Mapping[ValueKind, ValueUpload]] = MappingProxyType(
+    {ValueKind.CORPUS_IMPORT: ValueUpload(field="documents", media_type="application/x-ndjson")}
+)
+
+
 class CheckReportValue(DefinitionModel):
     model_config = DefinitionModel.model_config | {"extra": "allow"}
 
@@ -147,6 +230,8 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.TERM_CARDS: TypeAdapter(tuple[TermCardValue, ...]),
         ValueKind.CHECK_REPORT: TypeAdapter(CheckReportValue),
         ValueKind.DERIVED: TypeAdapter(DerivedDataReference),
+        ValueKind.WORKSPACE_FILE: TypeAdapter(WorkspaceFileValue),
+        ValueKind.CORPUS_IMPORT: TypeAdapter(CorpusImportValue),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);

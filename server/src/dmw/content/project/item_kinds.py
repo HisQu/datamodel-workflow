@@ -9,9 +9,10 @@
     label-lists/<shard>/<item id>.json                dmw-label-list/1
     steps/<shard>/<item id>.json                      dmw-step/2 (reads dmw-step/1)
     workflows/<shard>/<item id>.json                  dmw-workflow/2 (reads dmw-workflow/1)
-    tools/<shard>/<item id>.mjs                       dmw-tool/1 (processes.md P-2)
+    tools/<shard>/<item id>.mjs or .py                dmw-tool/1 (processes.md P-2)
     skills/<shard>/<item id>.md                       dmw-skill/1 (P-8)
     artifacts/<shard>/<item id>.md or .json           dmw-artifact/1 (P-7)
+    capability-overrides/<shard>/<item id>.json       dmw-capability-overrides/1 (CAP-4)
 
 Kind names are also what module A stores in curator assignments.
 """
@@ -47,6 +48,7 @@ class ProjectItemKind(StrEnum):
     TOOL = "tool"
     SKILL = "skill"
     ARTIFACT = "artifact"
+    CAPABILITY_OVERRIDES = "capability_overrides"
 
     @property
     def is_rdf_graph(self) -> bool:
@@ -54,8 +56,8 @@ class ProjectItemKind(StrEnum):
 
     @property
     def is_process_definition(self) -> bool:
-        """Prompts, label lists, steps, Workflows, tools, skills and artifacts (workflows.md
-        W-1, processes.md)."""
+        """Prompts, label lists, steps, Workflows, tools, skills, artifacts (workflows.md
+        W-1, processes.md) and capability overrides (capabilities.md CAP-4)."""
         return self in _PROCESS_DEFINITION_KINDS
 
 
@@ -69,6 +71,7 @@ _PROCESS_DEFINITION_KINDS: Final = frozenset(
         ProjectItemKind.TOOL,
         ProjectItemKind.SKILL,
         ProjectItemKind.ARTIFACT,
+        ProjectItemKind.CAPABILITY_OVERRIDES,
     }
 )
 
@@ -100,9 +103,12 @@ ITEM_KIND_LAYOUTS: Final[Mapping[ProjectItemKind, ItemKindLayout]] = MappingProx
         ProjectItemKind.LABEL_LIST: ItemKindLayout(RepositoryPath("label-lists"), (".json",)),
         ProjectItemKind.STEP: ItemKindLayout(RepositoryPath("steps"), (".json",)),
         ProjectItemKind.WORKFLOW: ItemKindLayout(RepositoryPath("workflows"), (".json",)),
-        ProjectItemKind.TOOL: ItemKindLayout(RepositoryPath("tools"), (".mjs",)),
+        ProjectItemKind.TOOL: ItemKindLayout(RepositoryPath("tools"), (".mjs", ".py")),
         ProjectItemKind.SKILL: ItemKindLayout(RepositoryPath("skills"), (".md",)),
         ProjectItemKind.ARTIFACT: ItemKindLayout(RepositoryPath("artifacts"), (".md", ".json")),
+        ProjectItemKind.CAPABILITY_OVERRIDES: ItemKindLayout(
+            RepositoryPath("capability-overrides"), (".json",)
+        ),
     }
 )
 

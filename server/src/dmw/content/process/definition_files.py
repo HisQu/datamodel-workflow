@@ -3,7 +3,8 @@ P-8).
 
 Prompts and skills are Markdown with a line header (`prompts.py`, `skills.py`); tools are
 scripts with a TOML header (`tools.py`); text artifacts are Markdown and structured ones
-canonical JSON (`artifacts.py`). Label lists, steps and Workflows are canonical JSON
+canonical JSON (`artifacts.py`). Label lists, steps, Workflows and capability overrides
+(capabilities.md CAP-4) are canonical JSON
 (content D-4): the content's fields, `format` and `item_id`. A step file holds its
 definition's fields, whose `kind` is `agent`, `human` or `tool`. Equal content always
 gives equal bytes, so an unchanged definition keeps its blob and its version.
@@ -30,6 +31,7 @@ from dmw.content.process.artifacts import (
     parse_artifact,
     serialise_artifact,
 )
+from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import (
     PROMPT_FILE_START,
@@ -57,6 +59,7 @@ type ProcessContent = (
     | ToolContent
     | SkillContent
     | ArtifactContent
+    | CapabilityOverridesContent
 )
 
 PROCESS_CONTENT_TYPES: Final = (
@@ -67,9 +70,11 @@ PROCESS_CONTENT_TYPES: Final = (
     ToolContent,
     SkillContent,
     ArtifactContent,
+    CapabilityOverridesContent,
 )
 """The classes of `ProcessContent`, for `isinstance`."""
 
+CAPABILITY_OVERRIDES_FORMAT: Final = "dmw-capability-overrides/1"
 DEFINITION_FORMATS: Final[Mapping[ProjectItemKind, str]] = MappingProxyType(
     {
         ProjectItemKind.PROMPT: "dmw-prompt/1",
@@ -79,6 +84,7 @@ DEFINITION_FORMATS: Final[Mapping[ProjectItemKind, str]] = MappingProxyType(
         ProjectItemKind.TOOL: "dmw-tool/1",
         ProjectItemKind.SKILL: "dmw-skill/1",
         ProjectItemKind.ARTIFACT: ARTIFACT_FORMAT,
+        ProjectItemKind.CAPABILITY_OVERRIDES: CAPABILITY_OVERRIDES_FORMAT,
     }
 )
 STEP_FORMAT_VERSION_1: Final = "dmw-step/1"
@@ -91,6 +97,7 @@ _KIND_OF_JSON_FORMAT: Final[Mapping[str, ProjectItemKind]] = MappingProxyType(
         WORKFLOW_FORMAT_VERSION_1: ProjectItemKind.WORKFLOW,
         "dmw-workflow/2": ProjectItemKind.WORKFLOW,
         ARTIFACT_FORMAT: ProjectItemKind.ARTIFACT,
+        CAPABILITY_OVERRIDES_FORMAT: ProjectItemKind.CAPABILITY_OVERRIDES,
     }
 )
 _STEP_DEFINITION_ADAPTER: Final = TypeAdapter[StepDefinition](StepDefinition)
@@ -207,6 +214,10 @@ def parse_definition(content: bytes) -> StoredDefinition:
         match kind:
             case ProjectItemKind.LABEL_LIST:
                 parsed = LabelListContent.model_validate({**fields, _KIND_FIELD: kind.value})
+            case ProjectItemKind.CAPABILITY_OVERRIDES:
+                parsed = CapabilityOverridesContent.model_validate(
+                    {**fields, _KIND_FIELD: kind.value}
+                )
             case ProjectItemKind.STEP:
                 if file_format == STEP_FORMAT_VERSION_1:
                     fields = step_fields_of_version_1(fields)

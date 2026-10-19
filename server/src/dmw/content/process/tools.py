@@ -9,10 +9,12 @@
     import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 
 The header is the comment lines between `/// dmw-tool` and `///`, each with the line
-comment prefix `// ` (an empty TOML line is `//`). The server parses it with `tomllib`
+comment prefix of the tool's runtime: `// ` for a Node module (`.mjs`), `# ` for a Python
+script (`.py`); an empty TOML line is the bare prefix. The server parses it with `tomllib`
 and validates it here; it never runs the code. The code after the header is stored byte
-for byte. DMW writes the header in one canonical form, so equal content gives equal
-bytes; any valid TOML header is read.
+for byte. A Python tool's code starts with its PEP 723 `script` block, the pinned
+environment it runs in (`tool_environments.py`). DMW writes the header in one canonical
+form, so equal content gives equal bytes; any valid TOML header is read.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from pydantic import (
 )
 
 from dmw.content.process.definition_values import DefinitionModel, KeyName
+from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
 from dmw.content.process.values import ValueKind, tool_value_kinds
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -47,10 +50,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 TOOL_FORMAT: Final = "dmw-tool/1"
-NODE_COMMENT_PREFIX: Final = "//"
 HEADER_START: Final = "/// dmw-tool"
 HEADER_END: Final = "///"
-TOOL_FILE_START: Final = f"{NODE_COMMENT_PREFIX} {HEADER_START}\n".encode()
 MAXIMUM_TOOL_VALUES: Final = 20
 
 ToolDescription = Annotated[
@@ -61,7 +62,24 @@ ToolDescription = Annotated[
 
 class ToolRuntime(StrEnum):
     NODE = "node"
-    """A JavaScript module run by the connector's Node (`.mjs`). Python comes later."""
+    """A JavaScript module run by the connector's Node (`.mjs`)."""
+    PYTHON = "python"
+    """A Python script run in the environment its PEP 723 block pins (`.py`)."""
+
+    @property
+    def comment_prefix(self) -> str:
+        """The line comment prefix the header lines carry."""
+        return _COMMENT_PREFIXES[self]
+
+    @property
+    def file_suffix(self) -> str:
+        return _FILE_SUFFIXES[self]
+
+
+_COMMENT_PREFIXES: Final = MappingProxyType({ToolRuntime.NODE: "//", ToolRuntime.PYTHON: "#"})
+_FILE_SUFFIXES: Final = MappingProxyType({ToolRuntime.NODE: ".mjs", ToolRuntime.PYTHON: ".py"})
+TOOL_FILE_SUFFIXES: Final = tuple(_FILE_SUFFIXES.values())
+"""Every suffix a tool file may have, one per runtime."""
 
 
 class ModelUse(StrEnum):
@@ -161,6 +179,10 @@ class ToolContent(DefinitionModel):
             if problem is not None:
                 message = f"parameter '{name}': {problem}"
                 raise ValueError(message)
+        if self.runtime is ToolRuntime.PYTHON:
+            _, problems = python_environment_problems(self.code)
+            if problems:
+                raise ValueError("; ".join(problems))
         return self
 
     @property
@@ -178,7 +200,14 @@ class ToolContent(DefinitionModel):
 
     @property
     def file_suffix(self) -> str:
-        return ".mjs"
+        return self.runtime.file_suffix
+
+    def python_environment(self) -> PythonEnvironment | None:
+        """A Python tool's declared environment; `None` for a Node tool."""
+        if self.runtime is not ToolRuntime.PYTHON:
+            return None
+        environment, _ = python_environment_problems(self.code)
+        return environment
 
 
 def parameter_value_problem(parameter: ToolParameter, value: JsonValue) -> str | None:
@@ -253,7 +282,15 @@ class StoredTool:
 
 
 def is_tool_file(content: bytes) -> bool:
-    return content.startswith(TOOL_FILE_START)
+    return _runtime_of_first_line(content) is not None
+
+
+def _runtime_of_first_line(content: bytes) -> ToolRuntime | None:
+    """The runtime whose comment prefix opens the header on the first line."""
+    for runtime in ToolRuntime:
+        if content.startswith(f"{runtime.comment_prefix} {HEADER_START}\n".encode()):
+            return runtime
+    return None
 
 
 def parse_tool(content: bytes) -> StoredTool:
@@ -262,7 +299,10 @@ def parse_tool(content: bytes) -> StoredTool:
         text = content.decode()
     except UnicodeDecodeError as error:
         raise _stored_invalid(["The file is not UTF-8."], cause=error) from error
-    header, code = _split_header(text)
+    file_runtime = _runtime_of_first_line(content)
+    if file_runtime is None:
+        raise _stored_invalid([f"The file does not start with '// {HEADER_START}' or '# …'."])
+    header, code = _split_header(text, file_runtime.comment_prefix)
     try:
         fields = tomllib.loads(header)
     except tomllib.TOMLDecodeError as error:
@@ -276,6 +316,11 @@ def parse_tool(content: bytes) -> StoredTool:
         item_id = ItemId.parse(str(item_id_text))
     except DmwError:
         problems.append("The header's item_id is not an item ID.")
+    if fields.get("runtime", file_runtime.value) != file_runtime.value:
+        problems.append(
+            f"The header is written with '{file_runtime.comment_prefix}' comments, so its "
+            f"runtime must be '{file_runtime.value}'."
+        )
     if fields.get("model_use") == "completion":
         problems.append(
             "model_use 'completion' is reserved: a tool that writes text with a model is an "
@@ -315,9 +360,8 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
         lines.extend(["", f"[{table}]"])
         lines.extend(f"{key} = {_toml_value(value)}" for key, value in values.items())
     lines.append(HEADER_END)
-    header = "".join(
-        f"{NODE_COMMENT_PREFIX} {line}\n" if line else f"{NODE_COMMENT_PREFIX}\n" for line in lines
-    )
+    prefix = tool.runtime.comment_prefix
+    header = "".join(f"{prefix} {line}\n" if line else f"{prefix}\n" for line in lines)
     return (header + tool.code).encode()
 
 
@@ -341,21 +385,20 @@ def _toml_value(value: JsonValue) -> str:
     raise TypeError(message)
 
 
-def _split_header(text: str) -> tuple[str, str]:
+def _split_header(text: str, prefix: str) -> tuple[str, str]:
+    """The header's TOML and the code after it; the first line is the opening line."""
     lines = text.split("\n")
-    if not lines or lines[0] != f"{NODE_COMMENT_PREFIX} {HEADER_START}":
-        raise _stored_invalid([f"The file does not start with '// {HEADER_START}'."])
     header: list[str] = []
     for index, line in enumerate(lines[1:], start=1):
-        if line == f"{NODE_COMMENT_PREFIX} {HEADER_END}":
+        if line == f"{prefix} {HEADER_END}":
             return "\n".join(header), "\n".join(lines[index + 1 :])
-        if line == NODE_COMMENT_PREFIX:
+        if line == prefix:
             header.append("")
-        elif line.startswith(f"{NODE_COMMENT_PREFIX} "):
-            header.append(line[len(NODE_COMMENT_PREFIX) + 1 :])
+        elif line.startswith(f"{prefix} "):
+            header.append(line[len(prefix) + 1 :])
         elif line or index < len(lines) - 1:
-            raise _stored_invalid([f"Header line {index + 1} is not a '// ' comment."])
-    raise _stored_invalid([f"The header has no closing '// {HEADER_END}' line."])
+            raise _stored_invalid([f"Header line {index + 1} is not a '{prefix} ' comment."])
+    raise _stored_invalid([f"The header has no closing '{prefix} {HEADER_END}' line."])
 
 
 def _validation_messages(error: ValidationError) -> list[str]:

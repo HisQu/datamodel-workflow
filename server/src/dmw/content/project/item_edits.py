@@ -23,6 +23,7 @@ from dmw.content.process.definition_checks import (
     require_valid_definitions,
 )
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.process.tools import ToolContent
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
@@ -151,6 +152,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             item_exists=lambda kind, item_id: _item_exists(context, plan, kind, item_id),
             catalogue=context.catalogue,
             maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
+            vocabulary=context.codec.capability_vocabulary,
         ),
     )
     return PlannedItemEdits(
@@ -258,8 +260,8 @@ def _item_exists(
 
 
 def _suffix_of(content: AnyItemContent) -> str | None:
-    """The file suffix a content needs where its kind has several (artifacts)."""
-    return content.file_suffix if isinstance(content, ArtifactContent) else None
+    """The file suffix a content needs where its kind has several (artifacts, tools)."""
+    return content.file_suffix if isinstance(content, ArtifactContent | ToolContent) else None
 
 
 def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:

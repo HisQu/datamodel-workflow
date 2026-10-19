@@ -22,11 +22,11 @@ from dmw.api.routes.threads.bodies import (
     HostOfferBody,
     HostOfferRequestBody,
     IncomingHostOfferBody,
-    RouteOptionBody,
     ThreadBody,
     WorkflowActionBody,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
+from dmw.api.routes.threads.route_option_bodies import RouteOptionsBody
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind
@@ -179,14 +179,15 @@ async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBod
 )
 async def list_route_options(
     thread_id: str, connector_id: Annotated[str, Query()], caller: Caller
-) -> list[RouteOptionBody]:
-    """For choosing the Thread's default route before it goes live (Q-63): capabilities
-    from the manifest, and per turn what is missing or unknown."""
+) -> RouteOptionsBody:
+    """For choosing the Thread's default route before it goes live (Q-63): every
+    capability with the source of its value, and per turn how each requirement was decided
+    and what is missing or unknown (capabilities.md CAP-3)."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
-    options = await caller.threads.route_options.for_thread(
+    listing = await caller.threads.route_options.for_thread(
         thread.thread_id, ConnectorId.parse(connector_id), caller.principal.user_id
     )
-    return [RouteOptionBody.of(option) for option in options]
+    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
 
 
 @hosting_router.post(

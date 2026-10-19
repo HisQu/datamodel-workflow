@@ -15,6 +15,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.content.model.corpus_imports import CorpusImportProvenance
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
@@ -94,6 +95,8 @@ class ChangeSetRecord:
     merge: ChangeSetMergeFacts | None
     history: tuple[ChangeSetHistoryEntry, ...]
     origin: ChangeSetOrigin | None = None
+    corpus_import: CorpusImportProvenance | None = None
+    """Set on a corpus change set a tool step proposed: what its documents rest on."""
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None

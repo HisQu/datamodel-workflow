@@ -36,6 +36,11 @@ from pydantic import (
 )
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
+from dmw.kernel.capability_vocabulary import (
+    CapabilityDefinition,
+    CapabilityValueType,
+    CapabilityVocabulary,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -226,6 +231,17 @@ class ConflictRuleSettings(SettingsSection):
     unused_term_changed: ConflictLevelName
 
 
+class CapabilitySetting(SettingsSection):
+    """One key of the capability vocabulary (capabilities.md CAP-5)."""
+
+    type: CapabilityValueType
+    description: str = Field(min_length=1, max_length=500)
+    met_by_any: tuple[str, ...] = ()
+
+
+CapabilityKeySetting = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
+
+
 class ContentSettings(SettingsSection):
     """Project content (module B). See docs/components/content.md and reviews.md,
     Configuration."""
@@ -257,6 +273,34 @@ class ContentSettings(SettingsSection):
     maximum_comment_characters: PositiveInt
     maximum_listed_discussion_entries: PositiveInt
     conflict_rules: ConflictRuleSettings
+    capability_vocabulary: dict[CapabilityKeySetting, CapabilitySetting]
+    """The capability keys steps may require and overrides may assert (CAP-5)."""
+
+    @model_validator(mode="after")
+    def _vocabulary_alternatives_exist(self) -> Self:
+        for key, setting in self.capability_vocabulary.items():
+            if setting.met_by_any and setting.type is not CapabilityValueType.BOOLEAN:
+                message = f"capability_vocabulary.{key}: met_by_any needs a boolean capability"
+                raise ValueError(message)
+            for alternative in setting.met_by_any:
+                known = self.capability_vocabulary.get(alternative)
+                if known is None or known.type is not CapabilityValueType.BOOLEAN:
+                    message = f"capability_vocabulary.{key}: {alternative} is no boolean capability"
+                    raise ValueError(message)
+        return self
+
+    def vocabulary(self) -> CapabilityVocabulary:
+        return CapabilityVocabulary(
+            definitions={
+                key: CapabilityDefinition(
+                    key=key,
+                    value_type=setting.type,
+                    description=setting.description,
+                    met_by_any=setting.met_by_any,
+                )
+                for key, setting in self.capability_vocabulary.items()
+            }
+        )
 
 
 class ConnectorHubSettings(SettingsSection):
@@ -317,6 +361,10 @@ class ToolRunSettings(SettingsSection):
     maximum_inline_input_bytes: PositiveInt
     maximum_inline_output_bytes: PositiveInt
     default_tool_timeout_seconds: PositiveInt
+    upload_path: str = Field(pattern=r"^/[a-z0-9/_-]*[a-z0-9]$")
+    upload_directory: str = Field(min_length=1)
+    maximum_upload_bytes: PositiveInt
+    upload_token_lifetime_seconds: PositiveInt
 
 
 class SecretPatternSetting(SettingsSection):
@@ -349,8 +397,9 @@ class ThreadsSettings(SettingsSection):
     maximum_backfill_entries: PositiveInt
     host_offer_lifetime_hours: PositiveInt
     secret_patterns: tuple[SecretPatternSetting, ...]
-    model_capability_manifest_file: str
-    """A TOML file; empty means the manifest shipped next to the defaults."""
+    capability_overrides_file: str
+    """An operator's TOML file of capability overrides for the installation (CAP-1);
+    empty: none."""
     preparation: PreparationSettings
     tools: ToolRunSettings
     connector_hub: ConnectorHubSettings
@@ -495,6 +544,32 @@ class DmwSettings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         # The merged configuration files arrive as init values; environment variables win.
         return (env_settings, init_settings)
+
+
+def shipped_capability_vocabulary() -> CapabilityVocabulary:
+    """The vocabulary `configuration_defaults.toml` ships (CAP-5), for compositions built
+    without settings, such as tests and seed checks."""
+    default_values = _parse_toml(
+        resources.files(_DEFAULTS_FILE_PACKAGE)
+        .joinpath(DEFAULTS_FILE_NAME)
+        .read_text(encoding="utf-8"),
+        source_name=DEFAULTS_FILE_NAME,
+    )
+    content = default_values.get("content")
+    entries = content.get("capability_vocabulary", {}) if isinstance(content, dict) else {}
+    return CapabilityVocabulary(
+        definitions={
+            key: CapabilityDefinition(
+                key=key,
+                value_type=setting.type,
+                description=setting.description,
+                met_by_any=setting.met_by_any,
+            )
+            for key, setting in (
+                (key, CapabilitySetting.model_validate(value)) for key, value in entries.items()
+            )
+        }
+    )
 
 
 def load_settings(*, local_configuration_file: Path | None) -> DmwSettings:

@@ -1,0 +1,146 @@
+"""Response bodies of `GET /threads/{t}/route-options` (Q-63; capabilities.md CAP-3).
+
+Each route carries every capability DMW knows of it with the source of the value, what
+later sources say where they disagree, and per turn of the default route how each
+requirement was decided. The web app shows them without deciding anything itself.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Literal, Self
+
+from pydantic import BaseModel, ConfigDict
+
+from dmw.threads import (
+    CapabilityClaim,
+    CapabilitySource,
+    RequirementBasis,
+    RequirementOutcome,
+    ResolvedCapability,
+    RouteOption,
+    RouteOptionListing,
+    TurnRoute,
+)
+
+if TYPE_CHECKING:
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class CapabilityClaimBody(_Body):
+    value: bool | int | str
+    source: CapabilitySource
+    observed_at: datetime | None
+    evidence: str
+    override: str | None
+    """The `capability_overrides` item version, for a project override."""
+
+    @classmethod
+    def of(cls, claim: CapabilityClaim) -> Self:
+        return cls(
+            value=claim.value,
+            source=claim.source,
+            observed_at=claim.observed_at,
+            evidence=claim.evidence,
+            override=claim.override,
+        )
+
+
+class ResolvedCapabilityBody(_Body):
+    key: str
+    description: str | None
+    """The vocabulary's description; `None` for a reported key outside the vocabulary,
+    which is shown but cannot be required (CAP-5)."""
+    decided: CapabilityClaimBody | None
+    """`None` when overrides of the same source disagree: the capability is then unknown."""
+    disagreeing: list[CapabilityClaimBody]
+    """Later sources whose value differs, shown next to the decision (CAP-3)."""
+
+    @classmethod
+    def of(cls, resolved: ResolvedCapability, vocabulary: CapabilityVocabulary) -> Self:
+        definition = vocabulary.definition(resolved.key)
+        return cls(
+            key=resolved.key,
+            description=definition.description if definition is not None else None,
+            decided=CapabilityClaimBody.of(resolved.decided)
+            if resolved.decided is not None
+            else None,
+            disagreeing=[CapabilityClaimBody.of(claim) for claim in resolved.disagreeing],
+        )
+
+
+class CapabilityGapBody(_Body):
+    capability: str
+    known: Literal["no", "unknown"]
+
+
+class TurnFitBody(_Body):
+    step_key: str | None
+    """`None` stands for `reply` turns."""
+    requirements: list[RequirementBasis]
+    """Every requirement of the turn, with the value, source and evidence that decided it."""
+    gaps: list[CapabilityGapBody]
+    """The requirements not met: lacking (`no`) or not known (`unknown`)."""
+
+
+class RouteOptionBody(_Body):
+    """One route a connector offers, as a Thread's default route (Q-63)."""
+
+    route: TurnRoute
+    available: bool
+    """The agent or API route is ready and offers the model."""
+    unavailable_reason: str | None
+    route_identity: str | None
+    """The agent's own name or the API's host: what overrides match."""
+    capabilities: list[ResolvedCapabilityBody]
+    fits: list[TurnFitBody]
+    runs_every_turn: bool
+
+    @classmethod
+    def of(cls, option: RouteOption, vocabulary: CapabilityVocabulary) -> Self:
+        known = option.capabilities
+        return cls(
+            route=option.route,
+            available=known.available,
+            unavailable_reason=known.unavailable_reason,
+            route_identity=known.route_identity,
+            capabilities=[
+                ResolvedCapabilityBody.of(resolved, vocabulary)
+                for _, resolved in sorted(known.capabilities.items())
+            ],
+            fits=[
+                TurnFitBody(
+                    step_key=fit.step_key,
+                    requirements=[evaluation.basis() for evaluation in fit.evaluations],
+                    gaps=[
+                        CapabilityGapBody(
+                            capability=gap.capability,
+                            known="unknown" if gap.outcome is RequirementOutcome.UNKNOWN else "no",
+                        )
+                        for gap in fit.gaps
+                    ],
+                )
+                for fit in option.fits
+            ],
+            runs_every_turn=option.runs_every_turn,
+        )
+
+
+class RouteOptionsBody(_Body):
+    report_received_at: datetime | None
+    """When the connector's capability report arrived; `None` before its first."""
+    overrides_used: list[str]
+    """The bound content's `capability_overrides` item versions the options consulted."""
+    options: list[RouteOptionBody]
+
+    @classmethod
+    def of(cls, listing: RouteOptionListing, vocabulary: CapabilityVocabulary) -> Self:
+        return cls(
+            report_received_at=listing.report_received_at,
+            overrides_used=list(listing.overrides_used),
+            options=[RouteOptionBody.of(option, vocabulary) for option in listing.options],
+        )

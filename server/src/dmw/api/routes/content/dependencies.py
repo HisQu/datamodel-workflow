@@ -25,8 +25,8 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.content import ContentModule, ItemLocation
-from dmw.kernel.ids import ProjectId
+from dmw.content import CORPUS_CURATION_KIND, ContentModule, ItemLocation
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -73,6 +73,17 @@ class ContentCaller:
         )
         return resolved.reference
 
+    async def require_corpus_curation(self, project_id: ProjectId, corpus_id: CollectionId) -> None:
+        """Return if the caller curates the corpus (Q-30); otherwise `PERMISSION_DENIED`."""
+        await self.accounts.access.require(
+            self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
+        )
+
+    async def curates_corpus(self, project_id: ProjectId, corpus_id: CollectionId) -> bool:
+        return await self.accounts.access.can(
+            self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
+        )
+
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]
     ) -> frozenset[ItemLocation]:
@@ -98,6 +109,15 @@ class ContentCaller:
             )
             grants.update(str(assignment) for assignment in assignments)
         return tuple(sorted(grants))
+
+
+def _corpus_resource(project_id: ProjectId, corpus_id: CollectionId) -> ItemResource:
+    """A corpus as module A sees it: an item of kind `corpus` with the collection's ID."""
+    return ItemResource(
+        project_id=project_id,
+        item_kind=ItemKindName(CORPUS_CURATION_KIND),
+        item_id=ItemId.parse(str(corpus_id)),
+    )
 
 
 def _item_resource(project_id: ProjectId, item: ItemLocation) -> ItemResource:

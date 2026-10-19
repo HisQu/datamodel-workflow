@@ -14,6 +14,7 @@ from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import CloseCode, ThreadState, TurnState
 from dmw.threads.connector_hub.protocol.codec import turn_input_digest
 from dmw.threads.connector_hub.protocol.turns import InputBlock
+from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOutcome
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from tests.support import at, each
@@ -87,6 +88,40 @@ async def test_a_step_runs_once_and_its_result_is_accepted_exactly_once(world: W
     assert view.step_progress["annotate"].state is StepProgressState.DONE
     assert await _turn_state(world.threads, turn_id) is TurnState.COMPLETED
     assert len(socket.of_type("turn.start")) == 1
+
+
+async def test_a_requested_turn_records_the_capability_facts_it_was_matched_on(
+    world: World,
+) -> None:
+    loaded = await _workflow_thread(world)
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+    requested = next(
+        entry.payload
+        for entry in await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+        if isinstance(entry.payload, TurnRequestedPayload)
+    )
+    basis = requested.capabilities
+    assert basis is not None
+    assert basis.overrides_used == ()
+    assert basis.installation_overrides_file is False
+    by_key = {requirement.capability: requirement for requirement in basis.requirements}
+    assert set(by_key) == {"text", "tools", "context_tokens"}
+    assert all(requirement.outcome is RequirementOutcome.MET for requirement in basis.requirements)
+    assert (by_key["tools"].source, by_key["tools"].evidence) == (
+        CapabilitySource.REPORTED,
+        "acp initialize: tools",
+    )
+    context = by_key["context_tokens"]
+    assert (context.at_least, context.value, context.source) == (
+        32000,
+        200_000,
+        CapabilitySource.OVERRIDE_HOST,
+    )
+    start = at(socket.of_type("turn.start")[0], "payload")
+    assert isinstance(start, dict)
+    assert "capabilities" not in start, "the basis is the server's record, not the connector's"
 
 
 async def test_a_result_after_a_reconnect_is_accepted_once(world: World) -> None:

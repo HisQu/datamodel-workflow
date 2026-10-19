@@ -6,17 +6,21 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import SecretToken, TokenScope, TokenScopeFilter
-from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken
+from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import ConnectorId, TurnId
+from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken, ToolUploadGrant
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
     from datetime import timedelta
 
     from dmw.accounts import AccountsModule, ScopedTokenGrant
-    from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
 """The scope kind of MCP tokens (mcp-endpoint.md, Tokens); module A stores it unread."""
+TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
+"""The scope kind of a tool turn's upload token (processes.md P-7)."""
 
 
 @final
@@ -95,6 +99,59 @@ class AccountsSessionTokens:
     async def _revoke(self, attributes: dict[str, str]) -> None:
         await self._accounts.scoped_tokens.revoke(
             TokenScopeFilter(kind=THREAD_AGENT_SESSION_SCOPE, attributes=attributes)
+        )
+
+
+@final
+class AccountsToolUploadTokens:
+    """One upload token per tool turn that has large outputs, for the connector's PUTs."""
+
+    __slots__ = ("_accounts", "_lifetime")
+
+    def __init__(self, accounts: AccountsModule, *, lifetime: timedelta) -> None:
+        self._accounts = accounts
+        self._lifetime = lifetime
+
+    async def issue(
+        self,
+        *,
+        host: UserId,
+        project_id: ProjectId,
+        thread_id: ThreadId,
+        turn_id: TurnId,
+        connector_id: ConnectorId,
+    ) -> IssuedSessionToken:
+        issued = await self._accounts.scoped_tokens.issue(
+            user_id=host,
+            project_id=project_id,
+            scope=TokenScope(
+                kind=TOOL_OUTPUT_UPLOAD_SCOPE,
+                attributes={
+                    "thread_id": str(thread_id),
+                    "turn_id": str(turn_id),
+                    "connector_id": str(connector_id),
+                },
+            ),
+            lifetime=self._lifetime,
+        )
+        return IssuedSessionToken(token=issued.token.value, expires_at=issued.record.expires_at)
+
+    async def authenticate(self, token: str) -> ToolUploadGrant | None:
+        try:
+            await self._accounts.ensure_storage_ready()
+            grant = await self._accounts.scoped_tokens.authenticate(SecretToken(token))
+            if grant.scope.kind != TOOL_OUTPUT_UPLOAD_SCOPE:
+                return None
+            return ToolUploadGrant(
+                turn_id=TurnId.parse(grant.scope.attributes["turn_id"]),
+                connector_id=ConnectorId.parse(grant.scope.attributes["connector_id"]),
+            )
+        except (DmwError, KeyError):
+            return None
+
+    async def revoke_turn(self, turn_id: TurnId) -> None:
+        await self._accounts.scoped_tokens.revoke(
+            TokenScopeFilter(kind=TOOL_OUTPUT_UPLOAD_SCOPE, attributes={"turn_id": str(turn_id)})
         )
 
 

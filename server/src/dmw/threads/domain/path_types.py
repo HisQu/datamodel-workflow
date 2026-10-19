@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content import RequiredCapabilities, StepStart, ValueKind, WorkflowRole
+    from dmw.content import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
     from dmw.threads.domain.answering import UncoveredMessage
@@ -29,7 +29,7 @@ class OutlineStep:
     role: WorkflowRole
     input_bindings: Mapping[str, tuple[str, str]]
     """Input slot → (earlier step key, output part)."""
-    required_capabilities: RequiredCapabilities | None
+    requirements: tuple[CapabilityRequirement, ...] | None
     """What an agent step requires of a model; `None` for a human or tool step."""
     runs_on_server: bool
     """A tool step with a built-in tool: it needs no connector (processes.md P-3)."""

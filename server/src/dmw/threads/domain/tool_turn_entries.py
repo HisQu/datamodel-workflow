@@ -111,10 +111,21 @@ class ToolTurnRequestedPayload(ThreadsModel):
 
 
 class ToolRuntimeUsed(ThreadsModel):
-    runtime: Literal["node", "built_in"]
+    runtime: Literal["node", "python", "built_in"]
     version: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     """The runtime's version, or DMW's server version for a built-in tool."""
     sdk_version: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None
+    environment_digest: Sha256Text | None = None
+    """A Python tool's installed environment: `sha256:` of its lock file."""
+
+
+class ToolInputFile(ThreadsModel):
+    """A file in the host's workspace that a run read for a `workspace_file` input. The
+    file stays on the host's PC; its digest is what the result rests on."""
+
+    path: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    sha256: Sha256Text
+    size_bytes: Annotated[int, Field(ge=0)]
 
 
 class ToolTurnFinishedPayload(ThreadsModel):
@@ -136,3 +147,5 @@ class ToolTurnFinishedPayload(ThreadsModel):
     started_at: str | None
     finished_at: str | None
     reported_by: Literal["connector", "server"]
+    input_files: dict[KeyName, ToolInputFile] = Field(default_factory=dict)
+    """Per `workspace_file` input, the file the connector read for it."""

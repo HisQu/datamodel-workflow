@@ -12,11 +12,9 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.threads import (
-    Capability,
     HostOfferState,
     Mention,
     OpenHostOffer,
-    RouteOption,
     SearchHit,
     StepProgressState,
     StoredHostOffer,
@@ -28,7 +26,6 @@ from dmw.threads import (
     ThreadState,
     TurnKind,
     TurnRecord,
-    TurnRoute,
     TurnState,
     WorkflowEventKind,
 )
@@ -76,6 +73,9 @@ class HumanInputBody(_Body):
     comment: str | None = None
     choice: str | None = None
     result: StructuredOutput | None = None
+    workspace_file: str | None = None
+    """For a `workspace_file` response: the file's path in the host's workspace, with `/`.
+    The server records it as the step's `result`."""
     client_request_id: ClientKey
 
 
@@ -264,70 +264,6 @@ class IncomingHostOfferBody(HostOfferBody):
             project_id=str(open_offer.thread.project_id),
             thread_title=open_offer.thread.title,
             from_display_name=from_display_name,
-        )
-
-
-class CapabilityGapBody(_Body):
-    capability: str
-    """`text`, `reasoning`, `tools`, `skills`, `image_input` or `minimum_context_tokens`."""
-    known: Literal[Capability.NO, Capability.UNKNOWN]
-
-
-class TurnFitBody(_Body):
-    step_key: str | None
-    """`None` stands for `reply` turns."""
-    gaps: list[CapabilityGapBody]
-
-
-class ModelCapabilitiesBody(_Body):
-    """What the capability manifest says about a route (connector.md CN-4)."""
-
-    text: Capability
-    reasoning: Capability
-    tools: Capability
-    skills: Capability
-    image_input: Capability
-    context_tokens: int | None
-
-
-class RouteOptionBody(_Body):
-    """One route a connector offers, as a Thread's default route (Q-63)."""
-
-    route: TurnRoute
-    available: bool
-    """The agent or API route is ready and offers the model."""
-    unavailable_reason: str | None
-    capabilities: ModelCapabilitiesBody
-    fits: list[TurnFitBody]
-    """Each turn the default route would run, with the capabilities it lacks or may lack."""
-    runs_every_turn: bool
-
-    @classmethod
-    def of(cls, option: RouteOption) -> Self:
-        known = option.capabilities
-        return cls(
-            route=option.route,
-            available=known.available,
-            unavailable_reason=known.unavailable_reason,
-            capabilities=ModelCapabilitiesBody(
-                text=known.text,
-                reasoning=known.reasoning,
-                tools=known.tools,
-                skills=known.skills,
-                image_input=known.image_input,
-                context_tokens=known.context_tokens,
-            ),
-            fits=[
-                TurnFitBody(
-                    step_key=fit.step_key,
-                    gaps=[
-                        CapabilityGapBody(capability=gap.capability, known=gap.known)
-                        for gap in fit.gaps
-                    ],
-                )
-                for fit in option.fits
-            ],
-            runs_every_turn=option.runs_every_turn,
         )
 
 

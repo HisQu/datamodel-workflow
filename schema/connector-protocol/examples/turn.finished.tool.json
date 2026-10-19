@@ -12,7 +12,8 @@
       "runtime": {
         "runtime": "node",
         "runtime_version": "24.3.0",
-        "sdk_version": "1.0.0"
+        "sdk_version": "1.0.0",
+        "environment_digest": null
       },
       "run_digest": "sha256:b3e7325842af63d50339c7b2c6340f373cf9c9837a703c6f719990b7b00462fc",
       "memoized": false,
@@ -44,9 +45,11 @@
           "output_tokens": null,
           "cached_input_tokens": null,
           "reasoning_tokens": null,
-          "cost": null
+          "cost": null,
+          "cache_write_input_tokens": null
         }
-      }
+      },
+      "input_files": {}
     },
     "provider_contact": "none",
     "problem": null,

@@ -27,7 +27,6 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.support import at, each
-from tests.threads.support import MANIFEST
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -42,14 +41,11 @@ RECIPIENT_EMAIL: Final = "bea.fictional@example.invalid"
 
 @pytest.fixture
 def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     settings = mongo_test_settings(
         tmp_path,
         database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
         extra_configuration=(
-            f'[threads]\nmodel_capability_manifest_file = "{manifest.as_posix()}"\n'
-            f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
         ),
     )
     try:

@@ -25,6 +25,7 @@ from dmw.threads.domain.values import (
 )
 
 MAXIMUM_STEP_ROUTES: Final = 100
+MAXIMUM_FALLBACK_ROUTES: Final = 8
 PREAMBLE_METHOD_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"
 
 
@@ -72,6 +73,9 @@ class ThreadSettings(ThreadsModel):
     """The default route; `None` until the host picks one, and then no turn can run."""
     step_routes: dict[StepKey, TurnRoute] = Field(max_length=MAXIMUM_STEP_ROUTES)
     """Routes for single step keys, overriding the default."""
+    fallback_routes: tuple[TurnRoute, ...] = Field(default=(), max_length=MAXIMUM_FALLBACK_ROUTES)
+    """Routes a turn may fall back to, in order, when its own route has a refused key or no
+    credit left (Q-93). Empty: a turn runs on its own route or not at all."""
     permission_profile: LocalName
     """A profile name on the host's PC (connector.md CN-8)."""
     reply_tools: TurnTools
@@ -87,3 +91,11 @@ class ThreadSettings(ThreadsModel):
         if step_key is not None and step_key in self.step_routes:
             return self.step_routes[step_key]
         return self.route
+
+    def routes_for(self, step_key: str | None) -> tuple[TurnRoute, ...]:
+        """Every route a turn of `step_key` may run on, in order: its own, then the
+        fallbacks."""
+        own = self.route_for(step_key)
+        routes = [own] if own is not None else []
+        routes.extend(route for route in self.fallback_routes if route not in routes)
+        return tuple(routes)

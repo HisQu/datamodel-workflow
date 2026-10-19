@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content import (
     ArtifactContent,
+    CapabilityOverridesContent,
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
@@ -131,7 +132,8 @@ type ProcessDefinitionBody = Annotated[
     | WorkflowContent
     | ToolContent
     | SkillContent
-    | ArtifactContent,
+    | ArtifactContent
+    | CapabilityOverridesContent,
     Field(discriminator="kind"),
 ]
 

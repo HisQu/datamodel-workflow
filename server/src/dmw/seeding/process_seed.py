@@ -1,10 +1,12 @@
 """A seed on disk (`server/seed/processes`, `server/seed/annual-reports`): item files in
 `items/`, one folder per item kind, an optional second layer in `prepared/` in the same
-layout, and an optional corpus of documents with its segmentation (seed/processes/
-README.md, "Folder layout"; build plan M2-B4).
+layout, and an optional corpus with its segmentation (seed/processes/README.md, "Folder
+layout"; build plan M2-B4).
 
-Each layer is loaded as its own change set, `items/` first. A seed without `corpus/`
-(annual reports, whose documents come from a converter) loads its items only."""
+Each layer is loaded as its own change set, `items/` first. `corpus/` holds the corpus's
+`segmentation.json`, optionally `corpus.json` with its name, and optionally
+`documents.jsonl`. A corpus without documents starts empty: the annual-reports seed's
+corpus is filled by its "Ingest a report" Workflow, one reviewed import per report."""
 
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ ITEM_DIRECTORY_KINDS: Final = {
     "tools": ProjectItemKind.TOOL,
     "skills": ProjectItemKind.SKILL,
     "artifacts": ProjectItemKind.ARTIFACT,
+    "capability-overrides": ProjectItemKind.CAPABILITY_OVERRIDES,
 }
 """The folders under `items/` and the kind of item each holds."""
 ITEMS_DIRECTORY: Final = "items"
@@ -42,6 +45,8 @@ PREPARED_DIRECTORY: Final = "prepared"
 CORPUS_DIRECTORY: Final = "corpus"
 CORPUS_DOCUMENTS_FILE: Final = "documents.jsonl"
 CORPUS_SEGMENTATION_FILE: Final = "segmentation.json"
+CORPUS_DESCRIPTION_FILE: Final = "corpus.json"
+"""`{"name": …}`; without it the corpus has the MVP 1 seed's name."""
 CORPUS_NAME: Final = "Fictional register of Valdoria"
 
 
@@ -63,7 +68,8 @@ class SeedItem:
 @dataclass(frozen=True, slots=True)
 class CorpusSeed:
     name: str
-    documents_json_lines: bytes
+    documents_json_lines: bytes | None
+    """`None`: the corpus starts empty."""
     segmentation: SegmentationConfiguration
 
 
@@ -164,12 +170,19 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
 
 def _corpus_seed(directory: Path) -> CorpusSeed:
     segmentation_path = directory / CORPUS_SEGMENTATION_FILE
+    documents_path = directory / CORPUS_DOCUMENTS_FILE
+    description_path = directory / CORPUS_DESCRIPTION_FILE
     try:
         segmentation = SegmentationConfiguration.model_validate(
             json.loads(segmentation_path.read_bytes())
         )
-        documents = (directory / CORPUS_DOCUMENTS_FILE).read_bytes()
-    except (OSError, ValueError) as error:  # a ValidationError is a ValueError
+        documents = documents_path.read_bytes() if documents_path.is_file() else None
+        name = (
+            str(json.loads(description_path.read_bytes())["name"])
+            if description_path.is_file()
+            else CORPUS_NAME
+        )
+    except (OSError, ValueError, KeyError) as error:  # a ValidationError is a ValueError
         message = f"The seed corpus in {directory} cannot be read: {error}"
         raise SeedingFailedError(message) from error
-    return CorpusSeed(name=CORPUS_NAME, documents_json_lines=documents, segmentation=segmentation)
+    return CorpusSeed(name=name, documents_json_lines=documents, segmentation=segmentation)

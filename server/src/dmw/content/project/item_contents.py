@@ -19,6 +19,7 @@ from pydantic import (
 
 from dmw.content.model.item_values import ContentModel, ItemName
 from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import SkillContent
@@ -201,6 +202,7 @@ type ProcessDefinitionContent = (
     | ToolContent
     | SkillContent
     | ArtifactContent
+    | CapabilityOverridesContent
 )
 type AnyItemContent = (
     OntologyModuleContent
@@ -214,6 +216,7 @@ type AnyItemContent = (
     | ToolContent
     | SkillContent
     | ArtifactContent
+    | CapabilityOverridesContent
 )
 type ItemContent = Annotated[AnyItemContent, Field(discriminator="kind")]
 """Any item's content, told apart by `kind`: the form API bodies accept."""

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
+from dmw.content.corpus.import_input import ImportMode
 from dmw.content.model.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -25,6 +26,7 @@ from dmw.content.model.change_sets import (
     ChangeSetState,
 )
 from dmw.content.model.collections import CollectionKind, CollectionRecord
+from dmw.content.model.corpus_imports import CorpusImportProvenance, ImportedSourceFile
 from dmw.content.records.check_runs_mongo import CHECK_RUNS_COLLECTION_NAME, MongoCheckRunRecords
 from dmw.content.records.conflict_checks_mongo import (
     CONFLICT_CHECKS_COLLECTION_NAME,
@@ -86,6 +88,22 @@ class _MergeDocument(StoredDocument):
     merge_commit: str
 
 
+class _ImportedSourceFileDocument(StoredDocument):
+    input: str
+    path: str
+    sha256: str
+    size_bytes: int
+
+
+class _CorpusImportDocument(StoredDocument):
+    tool: str
+    runtime: str
+    environment_digest: str | None
+    source_files: tuple[_ImportedSourceFileDocument, ...]
+    import_sha256: str
+    mode: ImportMode
+
+
 class _ChangeSetDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     collection_id: uuid.UUID
@@ -100,6 +118,8 @@ class _ChangeSetDocument(StoredDocument):
     history: tuple[_HistoryEntryDocument, ...]
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
+    corpus_import: _CorpusImportDocument | None = None
+    """Only on corpus change sets a tool step proposed."""
 
 
 @final
@@ -331,6 +351,53 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
             if record.origin is None
             else tuple(str(entry) for entry in record.origin.thread_entries)
         ),
+        corpus_import=_corpus_import_document(record.corpus_import),
+    )
+
+
+def _corpus_import_document(
+    provenance: CorpusImportProvenance | None,
+) -> _CorpusImportDocument | None:
+    if provenance is None:
+        return None
+    return _CorpusImportDocument(
+        tool=provenance.tool,
+        runtime=provenance.runtime,
+        environment_digest=provenance.environment_digest,
+        source_files=tuple(
+            _ImportedSourceFileDocument(
+                input=source.input,
+                path=source.path,
+                sha256=source.sha256,
+                size_bytes=source.size_bytes,
+            )
+            for source in provenance.source_files
+        ),
+        import_sha256=provenance.import_sha256,
+        mode=provenance.mode,
+    )
+
+
+def _corpus_import_provenance(
+    stored: _CorpusImportDocument | None,
+) -> CorpusImportProvenance | None:
+    if stored is None:
+        return None
+    return CorpusImportProvenance(
+        tool=stored.tool,
+        runtime=stored.runtime,
+        environment_digest=stored.environment_digest,
+        source_files=tuple(
+            ImportedSourceFile(
+                input=source.input,
+                path=source.path,
+                sha256=source.sha256,
+                size_bytes=source.size_bytes,
+            )
+            for source in stored.source_files
+        ),
+        import_sha256=stored.import_sha256,
+        mode=stored.mode,
     )
 
 
@@ -369,4 +436,5 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
                 )
             )
         ),
+        corpus_import=_corpus_import_provenance(stored.corpus_import),
     )

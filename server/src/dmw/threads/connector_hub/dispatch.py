@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, final
 
+from dmw.content import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import VersionRef
@@ -24,6 +25,8 @@ from dmw.threads.connector_hub.protocol.tool_turns import (
     TOOL_RUNS_FEATURE,
     ToolFile,
     ToolOutputDeclaration,
+    ToolOutputUpload,
+    ToolOutputUploadDeclaration,
     ToolRunRequest,
     ToolRuntimeRoute,
     ToolTurnStart,
@@ -46,13 +49,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from dmw.content import ValueKind
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import SessionTokens
+    from dmw.threads.ports import SessionTokens, ToolUploadTokens
     from dmw.threads.service.turn_results import TurnResults
 
 
@@ -67,12 +71,15 @@ class TurnSender:
     __slots__ = (
         "_events",
         "_hub",
+        "_maximum_upload_bytes",
         "_not_before",
         "_now",
         "_results",
         "_storage",
         "_tokens",
         "_tool_files",
+        "_upload_tokens",
+        "_upload_url",
     )
 
     def __init__(  # noqa: PLR0913 - collaborators, then the rest by keyword
@@ -83,6 +90,9 @@ class TurnSender:
         events: EventBus,
         *,
         tool_files: ToolFiles,
+        upload_tokens: ToolUploadTokens,
+        upload_url: str,
+        maximum_upload_bytes: int,
         results: TurnResults,
         now: Callable[[], datetime],
     ) -> None:
@@ -91,6 +101,9 @@ class TurnSender:
         self._tokens = tokens
         self._events = events
         self._tool_files = tool_files
+        self._upload_tokens = upload_tokens
+        self._upload_url = upload_url
+        self._maximum_upload_bytes = maximum_upload_bytes
         self._results = results
         self._now = now
         self._not_before: dict[TurnId, datetime] = {}
@@ -190,19 +203,23 @@ class TurnSender:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "An item tool turn names no limits or profile."
             )
+        runtime = request.route.runtime
         tool = ToolRunRequest(
             tool=ToolFile(
                 ref=run.tool,
                 blob_id=str(reference.version),
                 name=run.tool_name,
-                file_name=f"{run.tool_name}.mjs",
+                file_name=f"{run.tool_name}{ToolRuntime(runtime.value).file_suffix}",
                 text=text,
             ),
-            runtime=request.route.runtime,
+            runtime=runtime,
             model_use=run.model_use,
             parameters=dict(run.parameters),
             inputs=dict(run.inputs),
-            outputs={name: ToolOutputDeclaration(kind=kind) for name, kind in run.outputs.items()},
+            outputs={
+                name: ToolOutputDeclaration(kind=kind, upload=self._upload_of(kind))
+                for name, kind in run.outputs.items()
+            },
             limits=run.limits,
             run_digest=run.run_digest,
         )
@@ -230,9 +247,38 @@ class TurnSender:
             permission_profile=request.permission_profile,
             tool=tool,
             input_digest=tool_input_digest(tool),
+            output_upload=(
+                await self._output_upload(turn, connection)
+                if any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
+                else None
+            ),
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+
+    def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
+        upload = UPLOADED_VALUE_KINDS.get(kind)
+        if upload is None:
+            return None
+        return ToolOutputUploadDeclaration(
+            field=upload.field,
+            media_type=upload.media_type,
+            maximum_bytes=self._maximum_upload_bytes,
+        )
+
+    async def _output_upload(
+        self, turn: TurnRecord, connection: ConnectorConnection
+    ) -> ToolOutputUpload:
+        """A fresh upload token for this attempt; an earlier one is revoked first."""
+        await self._upload_tokens.revoke_turn(turn.turn_id)
+        issued = await self._upload_tokens.issue(
+            host=turn.host,
+            project_id=turn.project_id,
+            thread_id=turn.thread_id,
+            turn_id=turn.turn_id,
+            connector_id=connection.connector_id,
+        )
+        return ToolOutputUpload(url=f"{self._upload_url}/{turn.turn_id}", token=issued.token)
 
     async def _session_access(
         self, connection: ConnectorConnection, turn: TurnRecord, request: TurnRequestedPayload

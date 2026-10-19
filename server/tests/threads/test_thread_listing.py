@@ -18,7 +18,7 @@ from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
-from tests.threads.support import MANIFEST, threads_settings_toml
+from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,12 +35,10 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 @pytest.fixture
 def threads_settings(tmp_path: Path) -> DmwSettings:
     """The `world` fixture over a `test_gaps2_` database."""
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     return mongo_test_settings(
         tmp_path,
         database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
-        extra_configuration=threads_settings_toml(manifest.as_posix()),
+        extra_configuration=threads_settings_toml(),
     )
 
 

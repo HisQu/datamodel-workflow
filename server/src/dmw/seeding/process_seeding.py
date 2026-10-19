@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content import CORPUS_CURATION_KIND
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import ExistingItemPolicy
 
@@ -161,13 +162,17 @@ def _make_curator(
     api: DmwApiClient, project_id: str, user: SignedInUser, seed: ProcessSeed
 ) -> tuple[str, ...]:
     """Make `user` curator of every item kind the seed has, where they are not yet: the
-    merge needs an approval of every item (reviews.md R-2)."""
+    merge needs an approval of every item (reviews.md R-2). With a corpus, also of the
+    project's corpora, whose proposed imports a curator merges (Q-30)."""
     curated = {
         assignment.item_kind
         for assignment in api.curator_assignments(project_id)
         if assignment.user_id == user.id and assignment.item_id is None
     }
-    kinds = sorted({item.kind.value for item in seed.items} - curated)
+    seeded = {item.kind.value for item in seed.items}
+    if seed.corpus is not None:
+        seeded.add(CORPUS_CURATION_KIND)
+    kinds = sorted(seeded - curated)
     for kind in kinds:
         api.assign_curator(project_id, user.id, kind)
     return tuple(kinds)
@@ -178,6 +183,12 @@ def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> Co
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
     )
+    if corpus.documents_json_lines is None:
+        return CorpusSeedReport(
+            corpus_id=summary.corpus_id,
+            corpus_version=summary.latest_version,
+            corpus_changed=not existing,
+        )
     imported = api.import_json_lines(summary.corpus_id, corpus.documents_json_lines)
     return CorpusSeedReport(
         corpus_id=summary.corpus_id,

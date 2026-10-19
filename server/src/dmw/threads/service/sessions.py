@@ -1,11 +1,13 @@
-"""Agent sessions and capabilities at preparation (threads.md T-5, T-4; connector.md CN-4).
+"""Agent sessions and capabilities at preparation (threads.md T-5, T-4; capabilities.md
+CAP-3).
 
 A request continues the attached connector's active session for this Thread when route,
 permission profile and skill servers are the same and its MCP token outlives the turn;
 otherwise it is `fresh`. Isolated steps always get a new session. Before a turn is
-requested, the attached connector's latest report must show that the route is ready, the
-profile exists and allows the skill servers, and the model has every capability the step
-requires (`capability_mismatch` names what is missing).
+requested, the attached connector's latest report must show that the route is ready and
+the profile exists and allows the skill servers, and the resolved capabilities must meet
+every requirement (`capability_mismatch` names what is missing and what is unknown). The
+turn records what it was matched on.
 """
 
 from __future__ import annotations
@@ -16,20 +18,23 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
+from dmw.threads.capabilities.matching import unmet
 from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, AgentSessionRequest
-from dmw.threads.preparation.capabilities import missing_capabilities, route_capabilities
+from dmw.threads.domain.capability_basis import RequirementOutcome
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from pydantic import JsonValue
 
-    from dmw.content import RequiredCapabilities
+    from dmw.content import CapabilityRequirement
+    from dmw.threads.capabilities.route_check import CapabilityChecker
+    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.domain.capability_basis import TurnCapabilityBasis
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.preparation.capabilities import CapabilityManifest
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,24 +80,25 @@ def _new(mode: AgentSessionMode) -> AgentSessionRequest:
 
 
 async def ensure_capable(
-    storage: ThreadsStorage,
+    stored: StoredReport | None,
     view: PathView,
     request: TurnRequestedPayload,
-    required: RequiredCapabilities,
-    manifest: CapabilityManifest,
-) -> None:
+    requirements: tuple[CapabilityRequirement, ...],
+    checker: CapabilityChecker,
+) -> TurnCapabilityBasis:
+    """`stored`: the attached connector's latest report (`stored_report`)."""
     if view.attached_connector is None:
         raise _mismatch(
             ["attached_connector"], "The host has attached no connector to this Thread yet."
         )
-    stored = await storage.reports.find(ConnectorId.parse(view.attached_connector))
     if stored is None:
         raise _mismatch(["report"], "The host's connector has not reported its agents yet.")
-    report = stored.capability_report()
-    capabilities = route_capabilities(request.route, report, manifest)
-    if not capabilities.available:
+    report = stored.report
+    overrides = await checker.overrides_for(view.bindings.content_version)
+    check = checker.check(request.route, report, overrides, requirements)
+    if not check.capabilities.available:
         raise _mismatch(
-            [capabilities.unavailable_reason or "route"],
+            [check.capabilities.unavailable_reason or "route"],
             "The host's connector cannot run this route now.",
         )
     profile = next(
@@ -106,13 +112,38 @@ async def ensure_capable(
             [f"skill_server:{name}" for name in not_allowed],
             "The permission profile does not allow every skill server the turn needs.",
         )
-    missing = missing_capabilities(required, capabilities)
+    missing = unmet(check.evaluations)
     if missing:
         raise _mismatch(
-            missing, "The chosen model lacks a capability the step requires, or it is unknown."
+            [evaluation.capability for evaluation in missing],
+            "The chosen model lacks a capability the step requires, or it is unknown.",
+            unknown=[
+                evaluation.capability
+                for evaluation in missing
+                if evaluation.outcome is RequirementOutcome.UNKNOWN
+            ],
         )
+    return check.basis(stored.received_at)
 
 
-def _mismatch(missing: list[str], message: str) -> DmwError:
+@dataclass(frozen=True, slots=True)
+class StoredReport:
+    report: CapabilityReport
+    received_at: datetime
+
+
+async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport | None:
+    """The latest report of the Thread's attached connector, if any, read once per turn."""
+    if view.attached_connector is None:
+        return None
+    stored = await storage.reports.find(ConnectorId.parse(view.attached_connector))
+    if stored is None:
+        return None
+    return StoredReport(report=stored.capability_report(), received_at=stored.received_at)
+
+
+def _mismatch(missing: list[str], message: str, *, unknown: list[str] | None = None) -> DmwError:
     details: dict[str, JsonValue] = {"missing": list(missing)}
+    if unknown is not None:
+        details["unknown"] = list(unknown)
     return DmwError(ErrorCode.CAPABILITY_MISMATCH, message, details=details)

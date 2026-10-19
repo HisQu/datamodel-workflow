@@ -25,6 +25,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.content.process.capability_overrides import (
+    CapabilityOverridesContent,
+    override_problems,
+)
 from dmw.content.process.definition_context import (
     DefinitionContext,
     DefinitionProblem,
@@ -134,6 +138,11 @@ def definition_problems(
             return _workflow_problems(content, path, context)
         case SkillContent():
             return _skill_problems(content, path, context)
+        case CapabilityOverridesContent():
+            return [
+                DefinitionProblem(f"{path}.entries[{index}]", message)
+                for index, message in override_problems(content, context.vocabulary)
+            ]
         case _:
             return []
 
@@ -164,7 +173,7 @@ def _agent_step_problems(
     for index, tool in enumerate(step.tools.item_tools):
         pinned(tool, f"{path}.tools.item_tools.{index}", ProjectItemKind.TOOL, context, problems)
     problems.extend(_dmw_tool_problems(step, path, context.catalogue))
-    problems.extend(requirement_path_problems(step.requirements, f"{path}.requirements"))
+    problems.extend(requirement_path_problems(step.requirements, f"{path}.requirements", context))
     compaction = step.context_compaction
     compaction_problems = context.catalogue.compaction_parameter_problems(
         compaction.method, compaction.version, compaction.parameters, frozenset(step.placeholders)

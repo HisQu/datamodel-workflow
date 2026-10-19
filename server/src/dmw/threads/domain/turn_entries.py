@@ -29,6 +29,7 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnTools,
     TurnUsage,
 )
+from dmw.threads.domain.capability_basis import TurnCapabilityBasis
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
     ConnectorIdText,
@@ -45,6 +46,7 @@ from dmw.threads.domain.values import (
 
 if TYPE_CHECKING:
     from dmw.kernel.errors import DmwError
+    from dmw.threads.connector_hub.protocol.values import Problem
 
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
 MAXIMUM_QUOTE: Final = 2000
@@ -59,6 +61,17 @@ class RecordedProblem(ThreadsModel):
     status: int
     detail: str
     details: dict[str, JsonValue]
+
+    @classmethod
+    def of_reported(cls, problem: Problem) -> RecordedProblem:
+        """A problem a connector reported."""
+        return cls(
+            code=problem.code,
+            title=problem.title,
+            status=problem.status,
+            detail=problem.detail,
+            details=dict(problem.details),
+        )
 
     @classmethod
     def of(cls, error: DmwError) -> RecordedProblem:
@@ -169,6 +182,10 @@ class TurnRequestedPayload(ThreadsModel):
     """The participant who asked for it, or `None` for the runner."""
     skills: tuple[TurnSkill, ...] = ()
     """The step's skills, pinned; empty for replies and turns before skills existed."""
+    next_route: TurnRoute | None = None
+    """The allowed route after this one, named if this one's credit runs out (Q-93)."""
+    capabilities: TurnCapabilityBasis | None = None
+    """What the route was matched on (CAP-3); `None` in turns before capability facts."""
 
 
 class ToolCallPayload(ThreadsModel):
@@ -211,6 +228,9 @@ class ChangeSetResult(ThreadsModel):
     output_kind: Literal["change_set"]
     change_set_id: str
     head: str
+    collection: Literal["project_content", "corpus"] = "project_content"
+    """Whose change set: the project's content, or the Thread's corpus (a tool step's
+    corpus import, Q-30), which is reviewed on its own page."""
 
 
 class ToolValueOutput(ThreadsModel):

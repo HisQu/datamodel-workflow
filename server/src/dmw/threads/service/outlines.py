@@ -89,10 +89,8 @@ def _outline_step(step: FlatStep) -> OutlineStep:
         kind=kind,
         role=step.role,
         input_bindings=MappingProxyType(dict(step.input_bindings)),
-        required_capabilities=(
-            definition.required_capabilities
-            if isinstance(definition, AgentStepDefinition)
-            else None
+        requirements=(
+            tuple(definition.requirements) if isinstance(definition, AgentStepDefinition) else None
         ),
         runs_on_server=isinstance(definition, ToolStepDefinition)
         and isinstance(definition.tool_reference, BuiltinToolRef),

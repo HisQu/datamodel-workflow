@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
-    from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 
 
 class ParticipantDirectory(Protocol):
@@ -70,3 +70,32 @@ class SessionTokens(Protocol):
     async def revoke_thread(self, thread_id: ThreadId) -> None: ...
 
     async def revoke_connector(self, connector_id: ConnectorId) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ToolUploadGrant:
+    """What a presented upload token is good for: one tool turn on one connector."""
+
+    turn_id: TurnId
+    connector_id: ConnectorId
+
+
+class ToolUploadTokens(Protocol):
+    """Module A's scoped tokens for uploading a tool turn's large outputs (processes.md
+    P-7): one per turn, sent in `turn.start`, revoked once the turn's result is recorded."""
+
+    async def issue(
+        self,
+        *,
+        host: UserId,
+        project_id: ProjectId,
+        thread_id: ThreadId,
+        turn_id: TurnId,
+        connector_id: ConnectorId,
+    ) -> IssuedSessionToken: ...
+
+    async def authenticate(self, token: str) -> ToolUploadGrant | None:
+        """The grant of a valid, unrevoked upload token; `None` for anything else."""
+        ...
+
+    async def revoke_turn(self, turn_id: TurnId) -> None: ...

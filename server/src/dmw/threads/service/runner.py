@@ -50,7 +50,12 @@ from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.service.locks import KeyedLocks
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.outlines import current_workflow
-from dmw.threads.service.sessions import SessionPolicy, choose_session, ensure_capable
+from dmw.threads.service.sessions import (
+    SessionPolicy,
+    choose_session,
+    ensure_capable,
+    stored_report,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -59,6 +64,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.events import EventBus
     from dmw.kernel.refs import VersionRef
+    from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.connector_hub.protocol.turns import TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
@@ -67,7 +73,6 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory
-    from dmw.threads.preparation.capabilities import CapabilityManifest
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.service.log import ThreadLog
@@ -112,7 +117,7 @@ class RunnerParts:
     builder: TurnBuilder
     tool_builder: ToolTurnBuilder
     content: ContentModule
-    manifest: CapabilityManifest
+    capabilities: CapabilityChecker
     participants: ParticipantDirectory
     session_policy: SessionPolicy
     events: EventBus
@@ -299,21 +304,27 @@ class Runner:
         if tool_draft is not None:
             return tool_draft
         names = await self._names(loaded)
+        stored = await stored_report(self._parts.storage, loaded.view)
         prepared = await self._parts.builder.build(
-            loaded.view, loaded.outline, loaded.path, plan, names
+            loaded.view,
+            loaded.outline,
+            loaded.path,
+            plan,
+            names,
+            report=stored.report if stored is not None else None,
         )
-        await ensure_capable(
-            self._parts.storage,
+        basis = await ensure_capable(
+            stored,
             loaded.view,
             prepared.payload,
-            prepared.required_capabilities,
-            self._parts.manifest,
+            prepared.requirements,
+            self._parts.capabilities,
         )
         return EntryDraft(
             author=(
                 user_author(plan.requested_by) if plan.requested_by is not None else SYSTEM_AUTHOR
             ),
-            payload=prepared.payload,
+            payload=prepared.payload.model_copy(update={"capabilities": basis}),
             turn_id=TurnId.parse(plan.turn_id),
         )
 

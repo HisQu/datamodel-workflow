@@ -168,10 +168,11 @@ def test_a_file_in_the_wrong_folder_names_itself(tmp_path: Path) -> None:
 
 
 @pytest.mark.mongo_integration
-def test_a_seed_without_corpus_loads_its_prepared_layer_as_a_second_change_set(
+def test_a_seed_with_an_empty_corpus_loads_its_prepared_layer_as_a_second_change_set(
     client: TestClient,
 ) -> None:
-    """Build plan M2-B4: the annual-reports seed has no corpus; `prepared/` comes after
+    """Build plan M2-B4: the annual-reports seed creates its corpus empty (its documents
+    come through "Ingest a report") and makes the user its curator; `prepared/` comes after
     `items/` and gives the starter's placeholders their prepared versions."""
     seed = read_process_seed(ANNUAL_REPORTS_DIRECTORY, with_prepared=True)
     starter, prepared = seed.layers
@@ -181,7 +182,14 @@ def test_a_seed_without_corpus_loads_its_prepared_layer_as_a_second_change_set(
     first = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
     second = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
 
-    assert first.corpus is None
+    assert first.corpus is not None
+    assert first.corpus.corpus_changed
+    assert "corpus" in first.curated_kinds_added
+    assert second.corpus is not None
+    assert (second.corpus.corpus_id, second.corpus.corpus_changed) == (
+        first.corpus.corpus_id,
+        False,
+    )
     items, prepared_report = first.layers
     assert (items.items_added, items.items_replaced) == (len(starter.items), 0)
     assert prepared_report.items_replaced == len(REPLACED_BY_PREPARED)

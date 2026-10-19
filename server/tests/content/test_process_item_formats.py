@@ -16,7 +16,6 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.requirements import (
     AtLeastRequirement,
     EqualsRequirement,
-    required_capabilities,
     requirement_problems,
 )
 from dmw.content.process.skill_rendering import (
@@ -29,6 +28,7 @@ from dmw.content.process.steps import AgentStepDefinition, AnnotationsOutput, St
 from dmw.content.process.tools import ToolContent, parse_tool, serialise_tool
 from dmw.content.process.values import ValueKind, value_problems
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
+from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -278,7 +278,6 @@ def test_a_version_1_step_is_read_as_version_2_with_the_same_capabilities() -> N
         EqualsRequirement(capability="tools", equals=True),
         AtLeastRequirement(capability="context_tokens", at_least=32000),
     )
-    assert step.required_capabilities.minimum_context_tokens == 32000
     assert step.limits is not None
     assert step.limits.maximum_tool_runs == 0
 
@@ -353,18 +352,25 @@ def test_a_value_is_checked_against_its_kind(
     assert (value_problems(kind, value) == ()) is valid
 
 
-def test_requirements_name_known_capabilities_once_and_map_to_the_matching_input() -> None:
+def test_requirements_name_vocabulary_keys_once_with_values_of_their_type() -> None:
+    vocabulary = shipped_capability_vocabulary()
     requirements = (
         EqualsRequirement(capability="tools", equals=True),
         AtLeastRequirement(capability="context_tokens", at_least=8000),
     )
 
-    assert requirement_problems(requirements) == ()
-    assert required_capabilities(requirements).tools
-    assert required_capabilities(requirements).minimum_context_tokens == 8000
-    assert requirement_problems((EqualsRequirement(capability="telepathy", equals=True),))
-    assert requirement_problems((AtLeastRequirement(capability="tools", at_least=1),))
-    assert requirement_problems(requirements + requirements)
+    assert requirement_problems(requirements, vocabulary) == ()
+    assert requirement_problems(
+        (EqualsRequirement(capability="telepathy", equals=True),), vocabulary
+    )
+    assert requirement_problems((AtLeastRequirement(capability="tools", at_least=1),), vocabulary)
+    assert requirement_problems((EqualsRequirement(capability="tools", equals=3),), vocabulary)
+    assert requirement_problems(requirements + requirements, vocabulary)
+    # A key added to the vocabulary is usable at once, with no code change (CAP-5).
+    assert (
+        requirement_problems((EqualsRequirement(capability="pdf_input", equals=True),), vocabulary)
+        == ()
+    )
 
 
 # ------------------------------------------------------------------ skill rendering

@@ -79,6 +79,32 @@ def capability_report() -> dict[str, JsonValue]:
         ],
         "skill_servers": [],
         "maximum_concurrent_turns": 1,
+        "facts": [
+            *(
+                _agent_fact(key, value, "reported", f"acp initialize: {key}")
+                for key, value in (
+                    ("text", True),
+                    ("tools", True),
+                    ("image_input", False),
+                    ("embedded_context", True),
+                    ("mcp_http", True),
+                    ("session_load", False),
+                )
+            ),
+            # The host knows the fictional model's context; ACP does not report it.
+            _agent_fact("context_tokens", 200_000, "override_host", "connector.toml: fictional"),
+        ],
+    }
+
+
+def _agent_fact(key: str, value: bool | int, source: str, evidence: str) -> JsonValue:  # noqa: FBT001
+    return {
+        "subject": {"route_kind": "agent", "route_id": AGENT_ID, "model_id": None},
+        "key": key,
+        "value": value,
+        "source": source,
+        "observed_at": "2026-10-19T11:00:00.000Z",
+        "evidence": evidence,
     }
 
 

@@ -6,8 +6,14 @@ journal and at-most-once rule. Only its payloads differ:
 
 - `turn.start` carries a `ToolTurnStart`: the pinned tool file, its parameters, its input
   values (inline in the MVP; references to blobs come with the PC cache) and its limits.
+  An input of kind `workspace_file` names a file in the profile's workspace by path; the
+  connector reads it there, and only if the PC owner opted in (Q-81).
 - `turn.finished` carries a `ToolTurnFinished`: each output's value, the runtime that
-  ran it, whether the result came from the memo, and usage of any model calls.
+  ran it, whether the result came from the memo, usage of any model calls, and the
+  SHA-256 of every workspace file the run read.
+- An output too large for a frame (a corpus import) is declared with an `upload`: the
+  connector PUTs its file to `output_upload.url` with the turn's upload token before it
+  reports the turn, and the output's value names the file by digest.
 
 The server sends a `ToolTurnStart` only to a connector that listed `tool_runs/1` in its
 `auth.response` and got it back in `connection.welcome`. Each payload is told apart from
@@ -75,6 +81,8 @@ GitBlobId = Annotated[str, StringConstraints(pattern=r"^([0-9a-f]{40}|[0-9a-f]{6
 class ToolRuntimeKind(StrEnum):
     NODE = "node"
     """The connector's own Node with its permission model (P-6)."""
+    PYTHON = "python"
+    """A Python interpreter in the tool's locked environment, installed with uv."""
 
 
 class ToolModelUse(StrEnum):
@@ -96,8 +104,9 @@ class ToolFile(ProtocolModel):
     blob_id: GitBlobId
     """The Git blob ID of `text`'s UTF-8 bytes; the connector checks it before running."""
     name: ToolValueName
-    file_name: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}\.mjs$")]
-    """The name the file gets in the run folder: `<tool name>.mjs`."""
+    file_name: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}\.(mjs|py)$")]
+    """The name the file gets in the run folder: `<tool name>` and its runtime's suffix
+    (`.mjs`, `.py`)."""
     text: str
 
 
@@ -110,8 +119,31 @@ class ToolValue(ProtocolModel):
     """`sha256:` of the RFC 8785 (JCS) form of `value`."""
 
 
+class ToolOutputUploadDeclaration(ProtocolModel):
+    """An output whose bulk is a file the connector uploads, not an inline value."""
+
+    field: ToolValueName
+    """The value's field that names the file: the tool writes `{"file": <path under
+    out/>}` there, and the connector replaces it with `{sha256, size_bytes}` once the
+    server has the bytes."""
+    media_type: Annotated[str, StringConstraints(pattern=r"^[a-z]+/[a-z0-9.+-]+$")]
+    maximum_bytes: Annotated[int, Field(ge=1)]
+
+
 class ToolOutputDeclaration(ProtocolModel):
     kind: ValueKind
+    upload: ToolOutputUploadDeclaration | None = None
+    """Set for kinds whose bulk travels by upload (`corpus_import`)."""
+
+
+class ToolOutputUpload(ProtocolModel):
+    """Where the connector puts uploaded outputs of this turn, and its credential."""
+
+    url: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    """`PUT <url>/<output name>` with the file as the body."""
+    token: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    """A bearer token for this turn's uploads only; revoked when the turn is recorded.
+    Never logged."""
 
 
 class ToolRunLimits(ProtocolModel):
@@ -158,14 +190,30 @@ class ToolTurnStart(ProtocolModel):
     tool: ToolRunRequest
     input_digest: Sha256Digest
     """`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use."""
+    output_upload: ToolOutputUpload | None = None
+    """Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's
+    digest does not change with each attempt's token."""
 
 
 class ToolRuntimeIdentity(ProtocolModel):
     runtime: ToolRuntimeKind
     runtime_version: ShortText
-    """For Node, `process.version` without the `v`: `24.3.0`."""
+    """For Node, `process.version` without the `v`: `24.3.0`; for Python, the
+    interpreter's version: `3.13.5`."""
     sdk_version: ShortText
-    """The version of `dmw-tool-sdk.mjs` the run folder held."""
+    """The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`)."""
+    environment_digest: Sha256Digest | None = None
+    """A Python tool's installed environment: `sha256:` of its lock file (every package
+    with its version and hashes). `None` for Node, which installs nothing."""
+
+
+class ToolInputFileReport(ProtocolModel):
+    """A workspace file a run read: what the run's result rests on."""
+
+    path: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    """Relative to the profile's workspace, with `/`."""
+    sha256: Sha256Digest
+    size_bytes: Annotated[int, Field(ge=0)]
 
 
 class ToolRunReport(ProtocolModel):
@@ -178,6 +226,8 @@ class ToolRunReport(ProtocolModel):
     """Every declared output when `completed`; empty otherwise."""
     usage: TurnUsage
     """Model calls through the loopback endpoint; no records for `model_use = "none"`."""
+    input_files: dict[ToolValueName, ToolInputFileReport] = Field(default_factory=dict)
+    """Per `workspace_file` input, the file the connector read for it."""
 
 
 _PROBLEM_REQUIRED_WHEN_FAILED: Final[JsonDict] = {

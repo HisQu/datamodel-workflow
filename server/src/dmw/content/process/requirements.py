@@ -3,9 +3,9 @@ CAP-5).
 
 `dmw-step/2` replaces `/1`'s fixed `required_capabilities` object with `requirements`,
 each `{capability, equals}` or `{capability, at_least}`. A `/1` object maps to it one to
-one. Until capability facts are discovered (wave 2), the runner matches the keys today's
-matching knows; `required_capabilities` turns a list into that matching input, and a
-requirement on any other key is a definition problem.
+one. A requirement names a key of the configured capability vocabulary; one on any other
+key, or with a value of the wrong type, is a definition problem (W-12). Module C matches
+requirements against discovered facts and reviewed overrides.
 """
 
 from __future__ import annotations
@@ -20,9 +20,12 @@ from dmw.content.process.definition_values import DefinitionModel, KeyName
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+
 
 class CapabilityKey(StrEnum):
-    """The keys today's route matching knows (threads T-4)."""
+    """The keys content's own rules name: `dmw-step/1`'s flags and context size, and the
+    `tools` W-10 asks of steps with tools or structured output."""
 
     TEXT = "text"
     REASONING = "reasoning"
@@ -48,7 +51,7 @@ configuration (CAP-5)."""
 
 
 class RequiredCapabilities(DefinitionModel):
-    """The matching input of today's route check, and `dmw-step/1`'s stored object."""
+    """`dmw-step/1`'s stored object; read only to turn it into requirements."""
 
     text: bool
     reasoning: bool
@@ -87,8 +90,10 @@ def requirements_of_version_1(
     return tuple(requirements)
 
 
-def requirement_problems(requirements: Sequence[CapabilityRequirement]) -> tuple[str, ...]:
-    """Requirements today's matching cannot check, and keys named twice."""
+def requirement_problems(
+    requirements: Sequence[CapabilityRequirement], vocabulary: CapabilityVocabulary
+) -> tuple[str, ...]:
+    """Requirements the vocabulary cannot check, and keys named twice."""
     problems: list[str] = []
     seen: set[str] = set()
     for requirement in requirements:
@@ -96,13 +101,13 @@ def requirement_problems(requirements: Sequence[CapabilityRequirement]) -> tuple
         if key in seen:
             problems.append(f"Capability '{key}' is required twice.")
         seen.add(key)
-        if key not in CapabilityKey.__members__.values():
-            problems.append(f"No capability '{key}' is known.")
-        elif key == CapabilityKey.CONTEXT_TOKENS:
-            if not isinstance(requirement, AtLeastRequirement):
-                problems.append("'context_tokens' is required with at_least.")
-        elif not (isinstance(requirement, EqualsRequirement) and requirement.equals is True):
-            problems.append(f"'{key}' is required with equals: true.")
+        problem = (
+            vocabulary.requirement_problem(key, at_least=True, value=requirement.at_least)
+            if isinstance(requirement, AtLeastRequirement)
+            else vocabulary.requirement_problem(key, at_least=False, value=requirement.equals)
+        )
+        if problem is not None:
+            problems.append(problem)
     return tuple(problems)
 
 
@@ -112,27 +117,4 @@ def requires(requirements: Sequence[CapabilityRequirement], key: CapabilityKey) 
         and isinstance(requirement, EqualsRequirement)
         and requirement.equals is True
         for requirement in requirements
-    )
-
-
-def required_capabilities(
-    requirements: Sequence[CapabilityRequirement],
-) -> RequiredCapabilities:
-    """The matching input for the keys today's matching knows."""
-    minimum_context = next(
-        (
-            requirement.at_least
-            for requirement in requirements
-            if isinstance(requirement, AtLeastRequirement)
-            and requirement.capability == CapabilityKey.CONTEXT_TOKENS.value
-        ),
-        None,
-    )
-    return RequiredCapabilities(
-        text=requires(requirements, CapabilityKey.TEXT),
-        reasoning=requires(requirements, CapabilityKey.REASONING),
-        tools=requires(requirements, CapabilityKey.TOOLS),
-        skills=requires(requirements, CapabilityKey.SKILLS),
-        image_input=requires(requirements, CapabilityKey.IMAGE_INPUT),
-        minimum_context_tokens=minimum_context or None,
     )

@@ -109,6 +109,7 @@ class BuiltinToolRunner:
                 provider_contact=ProviderContact.NONE,
                 problem=None,
                 connector_id=None,
+                input_files={},
                 started_at=format_timestamp(started),
                 finished_at=format_timestamp(self._now()),
                 reported_by="server",

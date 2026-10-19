@@ -46,8 +46,9 @@ SCHEMA_ROOT: Final = Path(__file__).resolve().parents[3] / "schema"
 PROTOCOL_DIRECTORY: Final = SCHEMA_ROOT / CONNECTOR_PROTOCOL_DIRECTORY_NAME
 EXAMPLES_DIRECTORY: Final = PROTOCOL_DIRECTORY / "examples"
 EXAMPLE_FILES: Final = sorted(EXAMPLES_DIRECTORY.glob("*.json"))
-VARIANT_SUFFIXES: Final = (".tool",)
-"""`<type>.tool.json` shows the tool-turn payload of a type (feature `tool_runs/1`)."""
+VARIANT_SUFFIXES: Final = (".tool.python", ".tool")
+"""`<type>.tool.json` shows the tool-turn payload of a type (feature `tool_runs/1`);
+`<type>.tool.python.json` a Python tool's, with a workspace file and an uploaded output."""
 
 
 def _message_type(path: Path) -> str:
@@ -99,10 +100,13 @@ def test_turn_start_example_carries_the_digest_of_its_input() -> None:
     assert message.payload.input_digest == turn_input_digest(message.payload.input)
 
 
-def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests() -> None:
-    start = TurnStartMessage.model_validate(_example(EXAMPLES_DIRECTORY / "turn.start.tool.json"))
+@pytest.mark.parametrize("variant", ["tool", "tool.python"])
+def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests(variant: str) -> None:
+    start = TurnStartMessage.model_validate(
+        _example(EXAMPLES_DIRECTORY / f"turn.start.{variant}.json")
+    )
     finished = TurnFinishedMessage.model_validate(
-        _example(EXAMPLES_DIRECTORY / "turn.finished.tool.json")
+        _example(EXAMPLES_DIRECTORY / f"turn.finished.{variant}.json")
     )
 
     assert isinstance(start.payload, ToolTurnStart)

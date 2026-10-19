@@ -20,6 +20,7 @@ from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
 from dmw.content.model.project_items import ProcessItemVersion, RdfItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.flattening import flatten_workflow
@@ -75,6 +76,12 @@ class WorkflowListing:
 
     version: CollectionVersionRef
     workflows: tuple[WorkflowListingEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class StoredCapabilityOverrides:
+    reference: VersionRef
+    content: CapabilityOverridesContent
 
 
 @final
@@ -392,6 +399,28 @@ class ProcessItemService:
             return WorkflowListing(version=version, workflows=tuple(entries))
 
         return await in_worker_thread(read_listing)
+
+    async def capability_overrides(
+        self, version: CollectionVersionRef
+    ) -> tuple[StoredCapabilityOverrides, ...]:
+        """Every `capability_overrides` item of a model version (capabilities.md CAP-4)."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+
+        def read_overrides() -> tuple[StoredCapabilityOverrides, ...]:
+            store = self._context.open_store(version.collection_id)
+            stored: list[StoredCapabilityOverrides] = []
+            for item_file in list_item_files(store, version.commit):
+                if item_file.location.kind is not ProjectItemKind.CAPABILITY_OVERRIDES:
+                    continue
+                content = parse_definition(required_blob(store, item_file.file.blob)).content
+                if isinstance(content, CapabilityOverridesContent):
+                    reference = VersionRef(
+                        item_id=item_file.location.item_id, version=item_file.file.blob
+                    )
+                    stored.append(StoredCapabilityOverrides(reference=reference, content=content))
+            return tuple(stored)
+
+        return await in_worker_thread(read_overrides)
 
     async def _open(self, reference: VersionRef, kind: ProjectItemKind) -> ProcessContent:
         item_version = await self._project_content.open_item(reference)

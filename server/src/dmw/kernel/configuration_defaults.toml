@@ -152,6 +152,69 @@ term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
 
+# The capability vocabulary (capabilities.md CAP-5): the keys steps may require and
+# capability overrides may assert. Facts come from agents, provider listings, probes, turns
+# and reviewed overrides, never from DMW's code. A new capability is one more entry here;
+# a key a provider reports that is not listed is shown but cannot be required.
+[content.capability_vocabulary.text]
+type = "boolean"
+description = "Takes text and answers in text."
+[content.capability_vocabulary.reasoning]
+type = "boolean"
+description = "Reasons before answering (thinking)."
+[content.capability_vocabulary.reasoning_effort]
+type = "boolean"
+description = "Lets the caller choose how much it reasons."
+[content.capability_vocabulary.tools]
+type = "boolean"
+description = "Calls tools it is given, such as DMW's MCP tools."
+[content.capability_vocabulary.native_tool_calls]
+type = "boolean"
+description = "Calls tools natively; without it GTA emulates tool calls for API-key routes (ADR-0020)."
+[content.capability_vocabulary.native_skills]
+type = "boolean"
+description = "Loads agent skills itself (processes.md P-10)."
+[content.capability_vocabulary.skills]
+type = "boolean"
+description = "Can use DMW skills: natively, or through DMW's MCP tools."
+met_by_any = ["native_skills", "tools"]
+[content.capability_vocabulary.image_input]
+type = "boolean"
+description = "Takes images in its input."
+[content.capability_vocabulary.pdf_input]
+type = "boolean"
+description = "Takes PDF documents in its input."
+[content.capability_vocabulary.audio_input]
+type = "boolean"
+description = "Takes audio in its input."
+[content.capability_vocabulary.embedded_context]
+type = "boolean"
+description = "Takes embedded resources in its prompts (ACP)."
+[content.capability_vocabulary.structured_outputs]
+type = "boolean"
+description = "Keeps to a given JSON schema when asked."
+[content.capability_vocabulary.context_tokens]
+type = "integer"
+description = "The most input tokens one request may have."
+[content.capability_vocabulary.output_tokens]
+type = "integer"
+description = "The most output tokens one request may have."
+[content.capability_vocabulary.embedding]
+type = "boolean"
+description = "Computes embeddings."
+[content.capability_vocabulary.embedding_dimensions]
+type = "integer"
+description = "The length of its embedding vectors."
+[content.capability_vocabulary.mcp_http]
+type = "boolean"
+description = "Reaches MCP servers over HTTP (ACP)."
+[content.capability_vocabulary.session_load]
+type = "boolean"
+description = "Loads an earlier session (ACP)."
+[content.capability_vocabulary.usage_reported]
+type = "boolean"
+description = "Reports token usage with its answers."
+
 # Threads (module C). See docs/components/threads.md.
 [threads]
 # When the agent answers in a new Thread: "addressed_or_step_due" (a message mentions the
@@ -179,9 +242,10 @@ maximum_entries_per_page = 200
 # Entries a browser gets on subscribing; more must be paged over HTTP.
 maximum_backfill_entries = 1000
 host_offer_lifetime_hours = 24
-# Capabilities of models by route, agent and model ID. Empty: model-capabilities.toml
-# next to this file.
-model_capability_manifest_file = ""
+# An operator's file of capability overrides for every Thread of this installation, in the
+# shape of a capability_overrides item's entries ([[overrides]] with route_kind,
+# route_match, model_match, key, value, note). Empty: none (capabilities.md CAP-1).
+capability_overrides_file = ""
 
 # Text matching any of these RE2 patterns never enters a Thread's log (threads.md T-16).
 [[threads.secret_patterns]]
@@ -215,6 +279,14 @@ maximum_inline_input_bytes = 262144
 maximum_inline_output_bytes = 262144
 # Wall time of a tool run where neither the tool nor the step sets one.
 default_tool_timeout_seconds = 300
+# Outputs too large for a frame (a corpus import) are uploaded by the connector with a
+# per-turn token: PUT <public origin><upload_path>/<turn id>/<output>. They are kept in
+# upload_directory until the turn's result is recorded. 67108864 = 64 MiB, the size of
+# the largest corpus import (content.maximum_import_bytes).
+upload_path = "/api/connector/tool-uploads"
+upload_directory = "data/tool-uploads"
+maximum_upload_bytes = 67108864
+upload_token_lifetime_seconds = 86400
 
 # The browser socket GET /threads/live (threads.md T-15).
 [threads.live_updates]

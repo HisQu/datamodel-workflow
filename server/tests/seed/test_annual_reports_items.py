@@ -208,7 +208,8 @@ def test_every_workflow_flattens_as_the_demo_script_expects() -> None:
     def keys(name: str) -> list[str]:
         return [step.key for step in flat[name].steps]
 
-    assert keys("Ingest a report") == ["confirm_import", "map_report", "review_map"]
+    assert keys("Ingest a report") == ["choose_report", "convert_report", "check_findings"]
+    assert keys("Map a report") == ["map_report", "review_map"]
     assert keys("Link disclosures across parts and years") == [
         "gather",
         "decide",

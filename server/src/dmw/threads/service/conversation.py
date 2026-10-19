@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnKind, TurnOutcome
 from dmw.threads.domain.answering import addresses_agent, pending_messages
 from dmw.threads.domain.entries import (
@@ -24,6 +26,7 @@ from dmw.threads.domain.entries import (
     user_author,
 )
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.service.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -33,6 +36,8 @@ from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.kernel.ids import ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
@@ -222,6 +227,7 @@ class Conversation:
         result: StructuredOutput | None,
         client_key: str,
         actor: UserId,
+        workspace_file: str | None = None,
     ) -> ThreadEntry:
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
@@ -242,6 +248,14 @@ class Conversation:
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 "This entry is no human step waiting for an answer.",
                 details={"entry_number": answers_entry},
+            )
+        if request.payload.response.get("kind") == WORKSPACE_FILE_RESPONSE:
+            result = _workspace_file_result(request.payload, workspace_file, result)
+        elif workspace_file is not None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "Only a step that asks for a workspace file takes one.",
+                details={"field": "workspace_file"},
             )
         _check_response(request.payload, comment=comment, choice=choice, result=result)
         for text in (comment, choice):
@@ -289,6 +303,44 @@ def _human_step_key(
         return None
     outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
     return step_key if outline_step is not None and outline_step.kind == "human" else None
+
+
+WORKSPACE_FILE_RESPONSE: Final = "workspace_file"
+
+
+def _workspace_file_result(
+    request: HumanStepRequestedPayload, path: str | None, result: StructuredOutput | None
+) -> ToolValueOutput:
+    """The `workspace_file` value of an answer: the path, checked against the step's
+    suffixes; the file itself is read on the host's PC by the tool step that uses it."""
+    suffixes = request.response.get("suffixes")
+    allowed = (
+        tuple(suffix for suffix in suffixes if isinstance(suffix, str))
+        if isinstance(suffixes, list)
+        else ()
+    )
+    value: JsonValue = {"path": path}
+    problems: list[JsonValue] = []
+    if result is not None:
+        problems.append("A workspace file is named by its path, not by a result.")
+    if path is None:
+        problems.append("Name the file by its path in your workspace.")
+    else:
+        problems.extend(value_problems(ValueKind.WORKSPACE_FILE, value))
+        if allowed and not path.lower().endswith(allowed):
+            problems.append(f"The file must end with {' or '.join(allowed)}.")
+    if problems:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            " ".join(str(problem) for problem in problems),
+            details={"problems": problems},
+        )
+    return ToolValueOutput(
+        output_kind="value",
+        value_kind=ValueKind.WORKSPACE_FILE,
+        value=value,
+        digest=jcs_digest(value),
+    )
 
 
 def _check_response(

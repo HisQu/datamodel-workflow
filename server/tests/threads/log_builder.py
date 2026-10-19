@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import OutputPartName, RequiredCapabilities, StepStart, WorkflowRole
+from dmw.content import EqualsRequirement, OutputPartName, StepStart, WorkflowRole
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
@@ -84,14 +84,10 @@ def _step(key: str, start: StepStart, kind: str) -> OutlineStep:
         input_bindings=MappingProxyType(
             {"annotations": ("annotate", OutputPartName.RESULT)} if key == "review" else {}
         ),
-        required_capabilities=(
-            RequiredCapabilities(
-                text=True,
-                reasoning=False,
-                tools=True,
-                skills=False,
-                image_input=False,
-                minimum_context_tokens=None,
+        requirements=(
+            (
+                EqualsRequirement(capability="text", equals=True),
+                EqualsRequirement(capability="tools", equals=True),
             )
             if kind == "agent"
             else None

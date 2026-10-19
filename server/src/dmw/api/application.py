@@ -24,6 +24,7 @@ from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
@@ -32,6 +33,7 @@ from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
     AccountsParticipantDirectory,
     AccountsSessionTokens,
+    AccountsToolUploadTokens,
 )
 from dmw.content import build_content_module
 from dmw.data import KnowledgeIris, open_data_module
@@ -130,6 +132,12 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 events=events,
                 identity=AccountsConnectorIdentity(accounts),
                 tokens=session_tokens,
+                upload_tokens=AccountsToolUploadTokens(
+                    accounts,
+                    lifetime=timedelta(
+                        seconds=settings.threads.tools.upload_token_lifetime_seconds
+                    ),
+                ),
                 participants=AccountsParticipantDirectory(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
@@ -186,4 +194,6 @@ def create_app(settings: DmwSettings) -> FastAPI:
     # Its path is configured in full (default `/api/mcp`), because module C hands the URL
     # to agents.
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
+    # Configured in full too: module C hands the upload URL to connectors (P-7).
+    application.include_router(tool_upload_router(settings.threads.tools.upload_path))
     return application

@@ -82,6 +82,19 @@ ModelIdentifier = Annotated[str, StringConstraints(min_length=1, max_length=200)
 
 ShortText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
+
+class GtaComponent(ProtocolModel):
+    """The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
+    Git commit and the digest of its locked environment, so a turn names what ran it."""
+
+    version: ShortText | None
+    revision: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")] | None
+    """The Git commit GTA was installed from; `null` when its metadata names none."""
+    contract_version: Annotated[str, StringConstraints(pattern=r"^\d+\.\d+\.\d+$")]
+    environment_digest: Sha256Digest
+    """`sha256:` of the lock file: every package, its version and its hashes."""
+
+
 ServerOrigin = Annotated[
     str,
     StringConstraints(pattern=r"^(https|http)://[a-z0-9.-]+(:[0-9]{1,5})?$"),

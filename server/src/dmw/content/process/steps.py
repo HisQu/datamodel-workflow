@@ -19,7 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import Field, JsonValue, StringConstraints, model_validator
 
 from dmw.content.process.definition_values import (
     DefinitionModel,
@@ -32,8 +32,6 @@ from dmw.content.process.definition_values import (
 from dmw.content.process.requirements import (
     CapabilityKey,
     CapabilityRequirement,
-    RequiredCapabilities,
-    required_capabilities,
     requires,
 )
 from dmw.content.process.selectors import LabelListSelector
@@ -204,11 +202,6 @@ class AgentStepDefinition(DefinitionModel):
             raise ValueError(message)
         return self
 
-    @property
-    def required_capabilities(self) -> RequiredCapabilities:
-        """The matching input of today's route check (capabilities.md CAP-5)."""
-        return required_capabilities(self.requirements)
-
     def slots(self) -> Mapping[str, InputSlot]:
         return MappingProxyType(self.inputs)
 
@@ -256,8 +249,23 @@ class ReviewOutputResponse(DefinitionModel):
     comment: CommentRule
 
 
+FileSuffix = Annotated[str, StringConstraints(pattern=r"^\.[a-z0-9]{1,10}$")]
+"""A lowercase file name suffix with its dot, such as `.pdf`."""
+
+
+class WorkspaceFileResponse(DefinitionModel):
+    """The participant names one file in the host's workspace by its relative path (Q-81).
+    The part `result` is a `workspace_file` value; the file itself stays on the host's PC,
+    where a tool step reads it."""
+
+    kind: Literal["workspace_file"]
+    suffixes: tuple[FileSuffix, ...] = Field(min_length=1, max_length=10)
+    """The file name must end with one of these, compared without case."""
+
+
 type HumanResponse = Annotated[
-    TextResponse | ChoiceResponse | ReviewOutputResponse, Field(discriminator="kind")
+    TextResponse | ChoiceResponse | ReviewOutputResponse | WorkspaceFileResponse,
+    Field(discriminator="kind"),
 ]
 
 
@@ -289,6 +297,8 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         elif isinstance(self.response, ReviewOutputResponse):
             parts[OutputPartName.RESULT.value] = frozenset(self.inputs[self.response.input].accepts)
+        elif isinstance(self.response, WorkspaceFileResponse):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
         return MappingProxyType(parts)
 
 

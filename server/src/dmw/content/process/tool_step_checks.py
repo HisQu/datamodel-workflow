@@ -6,8 +6,9 @@
   kind it accepts is one the input accepts.
 - Its parameters are declared by the tool and fit their declarations; a parameter
   without a default has a value.
-- What it proposes is an output of kind `item` or `annotations`; content annotations are
-  always proposed, into a change set (`OUTPUT_DESTINATIONS`), as an artifact.
+- What it proposes is an output of kind `item`, `annotations` or `corpus_import`; content
+  annotations are always proposed, into a change set (`OUTPUT_DESTINATIONS`), as an
+  artifact; a corpus import always into the Thread's corpus, and nothing else is.
 - Its limits stay below the tool's own; its requirements name known capabilities.
 
 Whether the tool is reviewed is not a definition rule: a change set may propose a tool and
@@ -16,7 +17,7 @@ the step that runs it together. The runner refuses an unreviewed tool (P-5).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_context import (
     DefinitionContext,
@@ -27,7 +28,11 @@ from dmw.content.process.definition_context import (
 from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.selectors import SelectorKind
 from dmw.content.process.step_inputs import InputSource, SelectorSource
-from dmw.content.process.tool_steps import PROPOSED_CHANGE_SET_PART, BuiltinToolRef
+from dmw.content.process.tool_steps import (
+    PROPOSED_CHANGE_SET_PART,
+    BuiltinToolRef,
+    CorpusProposalTarget,
+)
 from dmw.content.process.tools import ToolContent, parameter_value_problem
 from dmw.content.process.values import OUTPUT_DESTINATIONS, OutputDestination, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -41,7 +46,15 @@ if TYPE_CHECKING:
 
 type SelectorChecker = Callable[[Selector, str], list[DefinitionProblem]]
 
-_PROPOSABLE_OUTPUT_KINDS = frozenset({ValueKind.ITEM, ValueKind.ANNOTATIONS})
+_PROPOSABLE_OUTPUT_KINDS = frozenset(
+    {ValueKind.ITEM, ValueKind.ANNOTATIONS, ValueKind.CORPUS_IMPORT}
+)
+_MUST_BE_PROPOSED: Final = {
+    OutputDestination.CONTENT_CHANGE_SET: "holds content annotations, which go into a change "
+    "set (Q-43)",
+    OutputDestination.CORPUS_CHANGE_SET: "holds a corpus import, which goes into a change set "
+    "of the Thread's corpus (Q-30)",
+}
 
 
 def tool_step_problems(
@@ -50,7 +63,7 @@ def tool_step_problems(
     context: DefinitionContext,
     selector_problems: SelectorChecker,
 ) -> list[DefinitionProblem]:
-    problems = requirement_path_problems(step.requirements, f"{path}.requirements")
+    problems = requirement_path_problems(step.requirements, f"{path}.requirements", context)
     interface = _interface(step, path, context, problems)
     for name, source in step.inputs.items():
         if isinstance(source, SelectorSource):
@@ -167,13 +180,10 @@ def _output_problems(
             )
         )
     for name, kind in sorted(interface.outputs.items()):
-        if OUTPUT_DESTINATIONS[kind] is OutputDestination.CONTENT_CHANGE_SET and name != proposed:
+        reason = _MUST_BE_PROPOSED.get(OUTPUT_DESTINATIONS[kind])
+        if reason is not None and name != proposed:
             problems.append(
-                DefinitionProblem(
-                    f"{path}.propose",
-                    f"Output '{name}' holds content annotations, which go into a change set "
-                    "(Q-43): propose it.",
-                )
+                DefinitionProblem(f"{path}.propose", f"Output '{name}' {reason}: propose it.")
             )
     if step.propose is None:
         return problems
@@ -186,7 +196,15 @@ def _output_problems(
         problems.append(
             DefinitionProblem(
                 f"{propose_path}.output",
-                f"A '{output_kind}' output cannot be proposed; an 'item' or 'annotations' can.",
+                f"A '{output_kind}' output cannot be proposed; an 'item', 'annotations' or "
+                "'corpus_import' can.",
+            )
+        )
+    elif (output_kind is ValueKind.CORPUS_IMPORT) != isinstance(target, CorpusProposalTarget):
+        problems.append(
+            DefinitionProblem(
+                f"{propose_path}.as.kind",
+                "A corpus import is proposed into the bound corpus, and only a corpus import is.",
             )
         )
     elif output_kind is ValueKind.ANNOTATIONS and target.kind is not ProjectItemKind.ARTIFACT:
@@ -195,6 +213,8 @@ def _output_problems(
                 f"{propose_path}.as.kind", "Content annotations are proposed as an artifact."
             )
         )
+    if isinstance(target, CorpusProposalTarget):
+        return problems
     if isinstance(target.item, PinnedItemSelector):
         pinned(
             target.item.version, f"{propose_path}.as.item.version", target.kind, context, problems

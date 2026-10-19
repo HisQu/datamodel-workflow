@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.threads.capabilities.route_status import route_label
 from dmw.threads.connector_hub.protocol.turns import (
     ProviderContact,
     TurnOutcome,
@@ -33,7 +34,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ConnectorId
-    from dmw.threads.connector_hub.protocol.turns import TurnFinished
+    from dmw.threads.connector_hub.protocol.turns import TurnFinished, TurnRoute
+    from dmw.threads.connector_hub.protocol.values import Problem
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.screening import SecretScreening
@@ -109,6 +111,7 @@ class TurnResults:
             messages.append(screened.text)
             redacted.update(screened.pattern_names)
         problem = result.problem
+        request = await self._request(turn)
         payload = TurnFinishedPayload(
             kind="turn_finished",
             turn_id=str(turn.turn_id),
@@ -123,19 +126,9 @@ class TurnResults:
             session_use=result.session_use,
             agent_compacted_context=result.agent_compacted_context,
             provider_contact=result.provider_contact,
-            problem=(
-                RecordedProblem(
-                    code=problem.code,
-                    title=problem.title,
-                    status=problem.status,
-                    detail=problem.detail,
-                    details=problem.details,
-                )
-                if problem is not None
-                else None
-            ),
+            problem=recorded_problem(problem, request.next_route) if problem is not None else None,
             connector_id=str(connector_id),
-            permission_profile=await self._permission_profile(turn),
+            permission_profile=request.permission_profile,
             started_at=result.started_at,
             finished_at=result.finished_at,
             redacted_patterns=tuple(sorted(redacted)),
@@ -175,7 +168,7 @@ class TurnResults:
             provider_contact=provider_contact,
             problem=RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None,
             connector_id=str(turn.connector_id) if turn.connector_id is not None else None,
-            permission_profile=await self._permission_profile(turn),
+            permission_profile=(await self._request(turn)).permission_profile,
             started_at=None,
             finished_at=None,
             redacted_patterns=(),
@@ -228,14 +221,41 @@ class TurnResults:
         last = await self._storage.entries.last_of_turn(turn.turn_id, STEP_OUTPUT_KIND)
         return last.number if last is not None else None
 
-    async def _permission_profile(self, turn: TurnRecord) -> str:
+    async def _request(self, turn: TurnRecord) -> TurnRequestedPayload:
         request = await self._storage.entries.find(turn.thread_id, turn.request_entry)
         if request is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         payload = request.entry().payload
         if not isinstance(payload, TurnRequestedPayload):
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn names no request entry.")
-        return payload.permission_profile
+        return payload
+
+
+ROUTE_BLOCKING_PROBLEMS: Final = frozenset(
+    {
+        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
+        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
+    }
+)
+"""Problems after which the route's status blocks it (`ProviderRouteState.blocks_turns`)."""
+
+
+def recorded_problem(problem: Problem, next_route: TurnRoute | None) -> RecordedProblem:
+    """The connector's problem as the log keeps it. A route out of credit, or whose key was
+    refused, names the next route the Thread allows, which the next turn runs on (Q-93)."""
+    recorded = RecordedProblem.of_reported(problem)
+    if problem.code not in ROUTE_BLOCKING_PROBLEMS:
+        return recorded
+    detail = recorded.detail + (
+        f" The next route this Thread allows is {route_label(next_route)}."
+        if next_route is not None
+        else " This Thread allows no other route; the host can add a fallback route."
+    )
+    details = {
+        **recorded.details,
+        "next_route": next_route.model_dump(mode="json") if next_route else None,
+    }
+    return recorded.model_copy(update={"detail": detail, "details": details})
 
 
 def _events_to_finish(  # noqa: PLR0911 - one path per state

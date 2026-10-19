@@ -5420,6 +5420,491 @@
         }
       }
     },
+    "/api/projects/{project_id}/corpus-change-sets": {
+      "get": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "Proposed imports into the project's corpora, newest first",
+        "operationId": "list_corpus_change_sets_api_projects__project_id__corpus_change_sets_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChangeSetState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeSetBody"
+                  },
+                  "title": "Response List Corpus Change Sets Api Projects  Project Id  Corpus Change Sets Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}": {
+      "get": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "A proposed corpus import: its documents, where they came from, and its state",
+        "operationId": "read_corpus_change_set_api_content_corpus_change_sets__change_set_id__get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusChangeSetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/merge": {
+      "post": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "Merge the reviewed import: a new corpus version (curators of the corpus only)",
+        "operationId": "merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpusMergeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusChangeSetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/scrap": {
+      "post": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "Scrap the proposed import (curators of the corpus only)",
+        "operationId": "scrap_corpus_change_set_api_content_corpus_change_sets__change_set_id__scrap_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusChangeSetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/content/change-sets/{change_set_id}/review": {
       "get": {
         "tags": [
@@ -7815,6 +8300,104 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StepCatalogueBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/content/capability-vocabulary": {
+      "get": {
+        "tags": [
+          "process authoring"
+        ],
+        "summary": "The capability keys steps may require and capability overrides may assert",
+        "description": "The installation's configured vocabulary (capabilities.md CAP-5).",
+        "operationId": "read_capability_vocabulary_api_projects__project_id__content_capability_vocabulary_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityVocabularyBody"
                 }
               }
             }
@@ -10661,7 +11244,7 @@
           "threads"
         ],
         "summary": "The routes your connector offers, and which turns of this Thread each can run",
-        "description": "For choosing the Thread's default route before it goes live (Q-63): capabilities\nfrom the manifest, and per turn what is missing or unknown.",
+        "description": "For choosing the Thread's default route before it goes live (Q-63): every\ncapability with the source of its value, and per turn how each requirement was decided\nand what is missing or unknown (capabilities.md CAP-3).",
         "operationId": "list_route_options_api_threads__thread_id__route_options_get",
         "parameters": [
           {
@@ -10689,11 +11272,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RouteOptionBody"
-                  },
-                  "title": "Response List Route Options Api Threads  Thread Id  Route Options Get"
+                  "$ref": "#/components/schemas/RouteOptionsBody"
                 }
               }
             }
@@ -13717,6 +14296,17 @@
               }
             ],
             "title": "Model Id"
+          },
+          "gta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GtaComponent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API-key turns: the GTA that called the provider (ADR-0020)."
           }
         },
         "type": "object",
@@ -13825,6 +14415,10 @@
           },
           "profile_kind": {
             "$ref": "#/components/schemas/AgentProfileKind"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/AgentRuntime",
+            "default": "acp"
           }
         },
         "type": "object",
@@ -13879,6 +14473,14 @@
         ],
         "title": "AgentRoute",
         "description": "Run through an agent the user is logged into (ACP)."
+      },
+      "AgentRuntime": {
+        "type": "string",
+        "enum": [
+          "acp"
+        ],
+        "title": "AgentRuntime",
+        "description": "How the connector runs the agent (ADR-0019's agent-runtime port)."
       },
       "AgentSessionMode": {
         "type": "string",
@@ -14143,6 +14745,16 @@
         "title": "AnsweringPolicy",
         "description": "When the agent answers (T-6)."
       },
+      "AnyProposalTarget": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ProposalTarget"
+          },
+          {
+            "$ref": "#/components/schemas/CorpusProposalTarget"
+          }
+        ]
+      },
       "ApiKeyRoute": {
         "properties": {
           "kind": {
@@ -14170,6 +14782,17 @@
         ],
         "title": "ApiKeyRoute",
         "description": "Run through an OpenAI-compatible API with a key kept on the PC."
+      },
+      "ApiKind": {
+        "type": "string",
+        "enum": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "openai_compatible"
+        ],
+        "title": "ApiKind",
+        "description": "The provider of an API-key route; GTA calls its newest native API (ADR-0020)."
       },
       "ApiRouteReport": {
         "properties": {
@@ -14225,6 +14848,28 @@
               }
             ],
             "title": "Models Observed At"
+          },
+          "api": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` from connectors that predate it."
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderRouteStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` until a call, discovery or probe has shown the route's state."
           }
         },
         "type": "object",
@@ -14536,14 +15181,137 @@
         ],
         "title": "CannotRunReason"
       },
-      "Capability": {
-        "type": "string",
-        "enum": [
-          "yes",
-          "no",
-          "unknown"
+      "CapabilityClaimBody": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CapabilitySource"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "observed_at",
+          "evidence",
+          "override"
         ],
-        "title": "Capability"
+        "title": "CapabilityClaimBody"
+      },
+      "CapabilityDefinitionBody": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CapabilityValueType"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "met_by_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Met By Any"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "type",
+          "description",
+          "met_by_any"
+        ],
+        "title": "CapabilityDefinitionBody"
+      },
+      "CapabilityFact": {
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/FactSubject"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Key"
+          },
+          "value": {
+            "$ref": "#/components/schemas/FactValue"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FactSource"
+          },
+          "observed_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+            "title": "Observed At",
+            "examples": [
+              "2026-10-19T12:00:00.000Z"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Evidence",
+            "description": "Which response field, probe or turn said so, such as\n`anthropic_models: capabilities.image_input.supported`. Never a key or a path."
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "key",
+          "value",
+          "source",
+          "observed_at",
+          "evidence"
+        ],
+        "title": "CapabilityFact"
       },
       "CapabilityGapBody": {
         "properties": {
@@ -14567,6 +15335,99 @@
           "known"
         ],
         "title": "CapabilityGapBody"
+      },
+      "CapabilityOverrideEntry": {
+        "properties": {
+          "route_kind": {
+            "$ref": "#/components/schemas/OverrideRouteKind"
+          },
+          "route_match": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Route Match"
+          },
+          "model_match": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Model Match"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              }
+            ],
+            "title": "Value"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "route_kind",
+          "route_match",
+          "model_match",
+          "key",
+          "value",
+          "note"
+        ],
+        "title": "CapabilityOverrideEntry"
+      },
+      "CapabilityOverridesContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "capability_overrides",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityOverrideEntry"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "entries"
+        ],
+        "title": "CapabilityOverridesContent"
       },
       "CapabilityReport": {
         "properties": {
@@ -14612,6 +15473,26 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Maximum Concurrent Turns"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityFact"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Facts",
+            "description": "Empty from connectors that predate capability facts."
+          },
+          "gta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GtaComponent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The GTA sidecar of the API-key routes; `null` before it first started."
           }
         },
         "type": "object",
@@ -14635,6 +15516,45 @@
             "$ref": "#/components/schemas/AtLeastRequirement"
           }
         ]
+      },
+      "CapabilitySource": {
+        "type": "string",
+        "enum": [
+          "override_project",
+          "override_installation",
+          "override_host",
+          "reported",
+          "probed",
+          "observed"
+        ],
+        "title": "CapabilitySource",
+        "description": "Where a resolved capability came from, in resolution order (CAP-3)."
+      },
+      "CapabilityValueType": {
+        "type": "string",
+        "enum": [
+          "boolean",
+          "integer",
+          "string"
+        ],
+        "title": "CapabilityValueType"
+      },
+      "CapabilityVocabularyBody": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityDefinitionBody"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capabilities"
+        ],
+        "title": "CapabilityVocabularyBody"
       },
       "ChangeSetBody": {
         "properties": {
@@ -14816,6 +15736,16 @@
           "head": {
             "type": "string",
             "title": "Head"
+          },
+          "collection": {
+            "type": "string",
+            "enum": [
+              "project_content",
+              "corpus"
+            ],
+            "title": "Collection",
+            "description": "Whose change set: the project's content, or the Thread's corpus (a tool step's\ncorpus import, Q-30), which is reviewed on its own page.",
+            "default": "project_content"
           }
         },
         "additionalProperties": false,
@@ -16016,6 +16946,71 @@
         ],
         "title": "CorpusBody"
       },
+      "CorpusChangeSetBody": {
+        "properties": {
+          "change_set": {
+            "$ref": "#/components/schemas/ChangeSetBody"
+          },
+          "corpus_id": {
+            "type": "string",
+            "title": "Corpus Id"
+          },
+          "corpus_name": {
+            "type": "string",
+            "title": "Corpus Name"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head",
+            "description": "The head a review and a merge name."
+          },
+          "corpus_moved": {
+            "type": "boolean",
+            "title": "Corpus Moved",
+            "description": "The corpus has a newer version than the import was planned on; it cannot be merged and must be proposed again."
+          },
+          "segmentation_changed": {
+            "type": "boolean",
+            "title": "Segmentation Changed"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorpusImportProvenanceBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/CorpusDocumentChangeBody"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "may_review": {
+            "type": "boolean",
+            "title": "May Review",
+            "description": "The caller curates this corpus: may merge or scrap."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_set",
+          "corpus_id",
+          "corpus_name",
+          "head",
+          "corpus_moved",
+          "segmentation_changed",
+          "provenance",
+          "documents",
+          "may_review"
+        ],
+        "title": "CorpusChangeSetBody"
+      },
       "CorpusCreationBody": {
         "properties": {
           "name": {
@@ -16035,6 +17030,47 @@
           "segmentation"
         ],
         "title": "CorpusCreationBody"
+      },
+      "CorpusDocumentChangeBody": {
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/DocumentChangeKind"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "segments": {
+            "type": "integer",
+            "title": "Segments"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change",
+          "item_id",
+          "key",
+          "characters",
+          "segments",
+          "metadata"
+        ],
+        "title": "CorpusDocumentChangeBody"
       },
       "CorpusImportBody": {
         "properties": {
@@ -16081,6 +17117,55 @@
           "documents"
         ],
         "title": "CorpusImportBody"
+      },
+      "CorpusImportProvenanceBody": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool",
+            "description": "The tool's VersionRef."
+          },
+          "runtime": {
+            "type": "string",
+            "title": "Runtime"
+          },
+          "environment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Digest"
+          },
+          "source_files": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedSourceFileBody"
+            },
+            "type": "array",
+            "title": "Source Files"
+          },
+          "import_sha256": {
+            "type": "string",
+            "title": "Import Sha256"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ImportMode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "runtime",
+          "environment_digest",
+          "source_files",
+          "import_sha256",
+          "mode"
+        ],
+        "title": "CorpusImportProvenanceBody"
       },
       "CorpusImportRecord": {
         "properties": {
@@ -16179,6 +17264,54 @@
           "segmentation_changed"
         ],
         "title": "CorpusImportResultBody"
+      },
+      "CorpusMergeBody": {
+        "properties": {
+          "reviewed_head": {
+            "type": "string",
+            "title": "Reviewed Head",
+            "description": "The head the curator reviewed."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewed_head",
+          "reason"
+        ],
+        "title": "CorpusMergeBody"
+      },
+      "CorpusProposalTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "corpus",
+            "title": "Kind"
+          },
+          "corpus": {
+            "type": "string",
+            "const": "bound",
+            "title": "Corpus"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ImportMode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "corpus",
+          "mode"
+        ],
+        "title": "CorpusProposalTarget",
+        "description": "The corpus the Thread is bound to: the output's documents are imported in a change\nset of that corpus, which a curator merges (Q-30)."
       },
       "CorpusSearchHitBody": {
         "properties": {
@@ -17293,6 +18426,15 @@
         ],
         "title": "DocumentBody"
       },
+      "DocumentChangeKind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "modified",
+          "removed"
+        ],
+        "title": "DocumentChangeKind"
+      },
       "DocumentListingBody": {
         "properties": {
           "corpus_version": {
@@ -18112,6 +19254,66 @@
         ],
         "title": "ExtractionSummaryBody"
       },
+      "FactSource": {
+        "type": "string",
+        "enum": [
+          "reported",
+          "probed",
+          "observed",
+          "override_host"
+        ],
+        "title": "FactSource",
+        "description": "Where a fact the connector reports comes from (capabilities.md CAP-1). The server\nadds the project's and the installation's overrides."
+      },
+      "FactSubject": {
+        "properties": {
+          "route_kind": {
+            "$ref": "#/components/schemas/RouteKind"
+          },
+          "route_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Route Id"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id",
+            "description": "`null`: the route as a whole, so every model of it and the agent's default model."
+          }
+        },
+        "type": "object",
+        "required": [
+          "route_kind",
+          "route_id",
+          "model_id"
+        ],
+        "title": "FactSubject",
+        "description": "What a fact is about: one configured route and, optionally, one model of it."
+      },
+      "FactValue": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          }
+        ]
+      },
       "FewShotExampleContent": {
         "properties": {
           "kind": {
@@ -18542,6 +19744,56 @@
         "title": "GraphReceipt",
         "description": "What the target received of one graph, so the backward direction can tell later\nwhich graphs changed there (K-8)."
       },
+      "GtaComponent": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision",
+            "description": "The Git commit GTA was installed from; `null` when its metadata names none."
+          },
+          "contract_version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Contract Version"
+          },
+          "environment_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Environment Digest",
+            "description": "`sha256:` of the lock file: every package, its version and its hashes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "revision",
+          "contract_version",
+          "environment_digest"
+        ],
+        "title": "GtaComponent",
+        "description": "The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,\nGit commit and the digest of its locked environment, so a turn names what ran it."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -18884,6 +20136,17 @@
               }
             ]
           },
+          "workspace_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace File"
+          },
           "client_request_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
@@ -18966,6 +20229,9 @@
           },
           {
             "$ref": "#/components/schemas/ReviewOutputResponse"
+          },
+          {
+            "$ref": "#/components/schemas/WorkspaceFileResponse"
           }
         ],
         "discriminator": {
@@ -18973,7 +20239,8 @@
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
-            "text": "#/components/schemas/TextResponse"
+            "text": "#/components/schemas/TextResponse",
+            "workspace_file": "#/components/schemas/WorkspaceFileResponse"
           }
         }
       },
@@ -19138,6 +20405,36 @@
           "upsert"
         ],
         "title": "ImportMode"
+      },
+      "ImportedSourceFileBody": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Relative to the host's workspace; the file stays there."
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input",
+          "path",
+          "sha256",
+          "size_bytes"
+        ],
+        "title": "ImportedSourceFileBody"
       },
       "IncomingHostOfferBody": {
         "properties": {
@@ -19897,12 +21194,16 @@
           },
           {
             "$ref": "#/components/schemas/ArtifactContent"
+          },
+          {
+            "$ref": "#/components/schemas/CapabilityOverridesContent"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "artifact": "#/components/schemas/ArtifactContent",
+            "capability_overrides": "#/components/schemas/CapabilityOverridesContent",
             "competency_question": "#/components/schemas/CompetencyQuestionContent",
             "few_shot_example": "#/components/schemas/FewShotExampleContent",
             "label_list": "#/components/schemas/LabelListContent",
@@ -20851,48 +22152,6 @@
         ],
         "title": "MessagePayload"
       },
-      "ModelCapabilitiesBody": {
-        "properties": {
-          "text": {
-            "$ref": "#/components/schemas/Capability"
-          },
-          "reasoning": {
-            "$ref": "#/components/schemas/Capability"
-          },
-          "tools": {
-            "$ref": "#/components/schemas/Capability"
-          },
-          "skills": {
-            "$ref": "#/components/schemas/Capability"
-          },
-          "image_input": {
-            "$ref": "#/components/schemas/Capability"
-          },
-          "context_tokens": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Context Tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "text",
-          "reasoning",
-          "tools",
-          "skills",
-          "image_input",
-          "context_tokens"
-        ],
-        "title": "ModelCapabilitiesBody",
-        "description": "What the capability manifest says about a route (connector.md CN-4)."
-      },
       "ModelListSource": {
         "type": "string",
         "enum": [
@@ -21312,6 +22571,14 @@
           "change_set"
         ],
         "title": "OutputKind"
+      },
+      "OverrideRouteKind": {
+        "type": "string",
+        "enum": [
+          "agent",
+          "api_key"
+        ],
+        "title": "OverrideRouteKind"
       },
       "PackageFormat": {
         "type": "string",
@@ -21792,6 +23059,7 @@
               "permission_answer_impossible",
               "provider_authentication_failed",
               "provider_rate_limited",
+              "provider_insufficient_credits",
               "provider_request_failed",
               "tool_not_reviewed",
               "tool_runtime_unavailable",
@@ -21799,6 +23067,10 @@
               "tool_failed",
               "tool_output_too_large",
               "item_tools_denied",
+              "workspace_access_denied",
+              "tool_input_unavailable",
+              "tool_environment_failed",
+              "tool_output_upload_failed",
               "no_active_turn",
               "tool_not_allowed",
               "tool_call_limit_exceeded",
@@ -21993,12 +23265,16 @@
           },
           {
             "$ref": "#/components/schemas/ArtifactContent"
+          },
+          {
+            "$ref": "#/components/schemas/CapabilityOverridesContent"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "artifact": "#/components/schemas/ArtifactContent",
+            "capability_overrides": "#/components/schemas/CapabilityOverridesContent",
             "label_list": "#/components/schemas/LabelListContent",
             "prompt": "#/components/schemas/PromptContent",
             "skill": "#/components/schemas/SkillContent",
@@ -22163,7 +23439,8 @@
           "workflow",
           "tool",
           "skill",
-          "artifact"
+          "artifact",
+          "capability_overrides"
         ],
         "title": "ProjectItemKind"
       },
@@ -22363,7 +23640,8 @@
           "item",
           "name"
         ],
-        "title": "ProposalTarget"
+        "title": "ProposalTarget",
+        "description": "An item of project content: a new one, or a new version of a named one."
       },
       "ProposeOutput": {
         "properties": {
@@ -22373,7 +23651,7 @@
             "title": "Output"
           },
           "as": {
-            "$ref": "#/components/schemas/ProposalTarget"
+            "$ref": "#/components/schemas/AnyProposalTarget"
           },
           "title": {
             "$ref": "#/components/schemas/ItemName"
@@ -22387,7 +23665,7 @@
           "title"
         ],
         "title": "ProposeOutput",
-        "description": "Propose output `output` as an item edit in a change set when the run completes."
+        "description": "Propose output `output` in a change set when the run completes."
       },
       "ProvenanceMapping": {
         "properties": {
@@ -22421,6 +23699,53 @@
         ],
         "title": "ProviderContact",
         "description": "Whether a provider may have been reached, and so may have charged (T-11)."
+      },
+      "ProviderRouteState": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "invalid_key",
+          "insufficient_credits",
+          "rate_limited",
+          "unavailable"
+        ],
+        "title": "ProviderRouteState",
+        "description": "What GTA last saw of a route's key and account (`routes.status`, ADR-0020)."
+      },
+      "ProviderRouteStatus": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ProviderRouteState"
+          },
+          "observed_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+            "title": "Observed At",
+            "examples": [
+              "2026-10-19T12:00:00.000Z"
+            ]
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Seconds",
+            "description": "The provider's wait, for `rate_limited` and some `insufficient_credits`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "observed_at",
+          "retry_after_seconds"
+        ],
+        "title": "ProviderRouteStatus"
       },
       "QuestionText": {
         "type": "string",
@@ -22831,6 +24156,192 @@
         ],
         "title": "RequestTurnBody"
       },
+      "RequirementBasis": {
+        "properties": {
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Capability"
+          },
+          "equals": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equals"
+          },
+          "at_least": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Least"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/RequirementOutcome"
+          },
+          "matched_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Key",
+            "description": "The key whose value decided: the capability itself, or an alternative the\nvocabulary names (`skills` met by `tools`)."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapabilitySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override",
+            "description": "The `capability_overrides` item version that decided, if a project override did."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capability",
+          "equals",
+          "at_least",
+          "outcome",
+          "matched_key",
+          "value",
+          "source",
+          "observed_at",
+          "evidence",
+          "override"
+        ],
+        "title": "RequirementBasis"
+      },
+      "RequirementOutcome": {
+        "type": "string",
+        "enum": [
+          "met",
+          "not_met",
+          "unknown"
+        ],
+        "title": "RequirementOutcome"
+      },
+      "ResolvedCapabilityBody": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "decided": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapabilityClaimBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disagreeing": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityClaimBody"
+            },
+            "type": "array",
+            "title": "Disagreeing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "description",
+          "decided",
+          "disagreeing"
+        ],
+        "title": "ResolvedCapabilityBody"
+      },
       "RestrictionAxiom": {
         "type": "string",
         "enum": [
@@ -23100,8 +24611,23 @@
             ],
             "title": "Unavailable Reason"
           },
+          "route_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Identity"
+          },
           "capabilities": {
-            "$ref": "#/components/schemas/ModelCapabilitiesBody"
+            "items": {
+              "$ref": "#/components/schemas/ResolvedCapabilityBody"
+            },
+            "type": "array",
+            "title": "Capabilities"
           },
           "fits": {
             "items": {
@@ -23121,12 +24647,51 @@
           "route",
           "available",
           "unavailable_reason",
+          "route_identity",
           "capabilities",
           "fits",
           "runs_every_turn"
         ],
         "title": "RouteOptionBody",
         "description": "One route a connector offers, as a Thread's default route (Q-63)."
+      },
+      "RouteOptionsBody": {
+        "properties": {
+          "report_received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Received At"
+          },
+          "overrides_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Overrides Used"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOptionBody"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report_received_at",
+          "overrides_used",
+          "options"
+        ],
+        "title": "RouteOptionsBody"
       },
       "SavedStepBody": {
         "properties": {
@@ -25241,6 +26806,30 @@
             "title": "Step Routes",
             "description": "Routes for single step keys, overriding the default."
           },
+          "fallback_routes": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AgentRoute"
+                },
+                {
+                  "$ref": "#/components/schemas/ApiKeyRoute"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "agent": "#/components/schemas/AgentRoute",
+                  "api_key": "#/components/schemas/ApiKeyRoute"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Fallback Routes",
+            "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.",
+            "default": []
+          },
           "permission_profile": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
@@ -25548,6 +27137,35 @@
           "required"
         ],
         "title": "ToolInput"
+      },
+      "ToolInputFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Path"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Size Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "size_bytes"
+        ],
+        "title": "ToolInputFile",
+        "description": "A file in the host's workspace that a run read for a `workspace_file` input. The\nfile stays on the host's PC; its digest is what the result rests on."
       },
       "ToolInputUse": {
         "properties": {
@@ -25915,14 +27533,16 @@
       "ToolRuntime": {
         "type": "string",
         "enum": [
-          "node"
+          "node",
+          "python"
         ],
         "title": "ToolRuntime"
       },
       "ToolRuntimeKind": {
         "type": "string",
         "enum": [
-          "node"
+          "node",
+          "python"
         ],
         "title": "ToolRuntimeKind"
       },
@@ -25951,6 +27571,7 @@
             "type": "string",
             "enum": [
               "node",
+              "python",
               "built_in"
             ],
             "title": "Runtime"
@@ -25974,6 +27595,19 @@
               }
             ],
             "title": "Sdk Version"
+          },
+          "environment_digest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Digest",
+            "description": "A Python tool's installed environment: `sha256:` of its lock file."
           }
         },
         "additionalProperties": false,
@@ -26233,6 +27867,16 @@
               "server"
             ],
             "title": "Reported By"
+          },
+          "input_files": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ToolInputFile"
+              }
+            },
+            "type": "object",
+            "title": "Input Files",
+            "description": "Per `workspace_file` input, the file the connector read for it."
           }
         },
         "additionalProperties": false,
@@ -26599,6 +28243,45 @@
         ],
         "title": "TurnBody"
       },
+      "TurnCapabilityBasis": {
+        "properties": {
+          "report_received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Received At",
+            "description": "The connector's capability report the facts came from."
+          },
+          "overrides_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Overrides Used",
+            "description": "Every override item version of the bound content that was consulted."
+          },
+          "installation_overrides_file": {
+            "type": "boolean",
+            "title": "Installation Overrides File",
+            "description": "Whether the installation's override file was consulted."
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementBasis"
+            },
+            "type": "array",
+            "title": "Requirements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report_received_at",
+          "overrides_used",
+          "installation_overrides_file",
+          "requirements"
+        ],
+        "title": "TurnCapabilityBasis"
+      },
       "TurnFinishedPayload": {
         "properties": {
           "kind": {
@@ -26793,6 +28476,13 @@
             ],
             "title": "Step Key"
           },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementBasis"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
           "gaps": {
             "items": {
               "$ref": "#/components/schemas/CapabilityGapBody"
@@ -26805,6 +28495,7 @@
         "type": "object",
         "required": [
           "step_key",
+          "requirements",
           "gaps"
         ],
         "title": "TurnFitBody"
@@ -26967,6 +28658,43 @@
             "title": "Skills",
             "description": "The step's skills, pinned; empty for replies and turns before skills existed.",
             "default": []
+          },
+          "next_route": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentRoute"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApiKeyRoute"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "agent": "#/components/schemas/AgentRoute",
+                    "api_key": "#/components/schemas/ApiKeyRoute"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Route",
+            "description": "The allowed route after this one, named if this one's credit runs out (Q-93)."
+          },
+          "capabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnCapabilityBasis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the route was matched on (CAP-3); `None` in turns before capability facts."
           }
         },
         "additionalProperties": false,
@@ -27236,6 +28964,19 @@
           },
           "source": {
             "$ref": "#/components/schemas/UsageSource"
+          },
+          "cache_write_input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Input Tokens",
+            "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors."
           }
         },
         "type": "object",
@@ -27322,6 +29063,18 @@
                 "type": "null"
               }
             ]
+          },
+          "cache_write_input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Input Tokens"
           }
         },
         "type": "object",
@@ -27464,7 +29217,9 @@
           "item_refs",
           "term_cards",
           "check_report",
-          "derived"
+          "derived",
+          "workspace_file",
+          "corpus_import"
         ],
         "title": "ValueKind"
       },
@@ -27941,6 +29696,33 @@
             "$ref": "#/components/schemas/SubWorkflowUse"
           }
         ]
+      },
+      "WorkspaceFileResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "workspace_file",
+            "title": "Kind"
+          },
+          "suffixes": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\.[a-z0-9]{1,10}$"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Suffixes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "suffixes"
+        ],
+        "title": "WorkspaceFileResponse",
+        "description": "The participant names one file in the host's workspace by its relative path (Q-81).\nThe part `result` is a `workspace_file` value; the file itself stays on the host's PC,\nwhere a tool step reads it."
       }
     }
   }

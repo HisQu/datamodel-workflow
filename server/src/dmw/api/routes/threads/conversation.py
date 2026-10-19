@@ -210,6 +210,7 @@ async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller
         comment=body.comment,
         choice=body.choice,
         result=body.result,
+        workspace_file=body.workspace_file,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
     )

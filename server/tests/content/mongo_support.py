@@ -64,6 +64,7 @@ def mongo_test_settings(
         raise RuntimeError(message)
     repositories = (tmp_path / "repositories").as_posix()
     search_indexes = (tmp_path / "search-indexes").as_posix()
+    tool_uploads = (tmp_path / "tool-uploads").as_posix()
     return settings_with_local_configuration(
         tmp_path,
         f"""
@@ -78,6 +79,9 @@ def mongo_test_settings(
         repositories_root_directory = "{repositories}"
         search_index_directory = "{search_indexes}"
         synchronise_writes_to_disk = false
+
+        [threads.tools]
+        upload_directory = "{tool_uploads}"
         {extra_configuration}
         """,
     )

@@ -14,7 +14,7 @@ from tests.content.mongo_support import (
     drop_test_database,
     mongo_test_settings,
 )
-from tests.threads.support import MANIFEST, World, build_world, threads_settings_toml
+from tests.threads.support import World, build_world, threads_settings_toml
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -25,12 +25,10 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def threads_settings(tmp_path: Path) -> DmwSettings:
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     return mongo_test_settings(
         tmp_path,
         database_prefix=THREADS_TEST_DATABASE_PREFIX,
-        extra_configuration=threads_settings_toml(manifest.as_posix()),
+        extra_configuration=threads_settings_toml(),
     )
 
 
@@ -50,12 +48,10 @@ async def world(threads_settings: DmwSettings) -> AsyncIterator[World]:
 @pytest_asyncio.fixture
 async def processes_world(tmp_path: Path) -> AsyncIterator[World]:
     """A fictional world over a disposable `test_proc_*` database (processes as data)."""
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     settings = mongo_test_settings(
         tmp_path,
         database_prefix=PROCESSES_TEST_DATABASE_PREFIX,
-        extra_configuration=threads_settings_toml(manifest.as_posix()),
+        extra_configuration=threads_settings_toml(),
     )
     try:
         async with open_mongo_database_connection(settings.mongo) as connection:

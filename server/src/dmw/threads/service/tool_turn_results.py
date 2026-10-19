@@ -5,7 +5,10 @@ values, digests, inline size); a run whose result breaks it is recorded as faile
 `tool_failed`. Each output becomes a `step_output` entry under the key
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
 set, recorded as part `result`. The `tool_turn_finished` entry is the commit point, under
-the same key as an agent turn's result, so a result delivered twice is recorded once.
+the same key as an agent turn's result, so a result delivered twice is recorded once. It
+also records the runtime that ran the tool (with a Python tool's environment) and the
+workspace files the run read. Once it is recorded, the turn's uploaded files are deleted
+and its upload token is revoked.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from dmw.threads.connector_hub.protocol.tool_turns import tool_value_digest
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
+    ToolInputFile,
     ToolRuntimeUsed,
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
@@ -33,6 +37,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
 )
 from dmw.threads.service.log import EntryDraft
+from dmw.threads.service.tool_proposals import ProposedRun
 from dmw.threads.service.turn_results import EMPTY_USAGE, turn_finished_key
 
 if TYPE_CHECKING:
@@ -47,8 +52,10 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.service.log import ThreadLog
     from dmw.threads.service.tool_proposals import ToolProposals
+    from dmw.threads.service.tool_uploads import ToolUploads
     from dmw.threads.service.turn_results import TurnResults
 
 TOOL_OUTPUT_KEY_PREFIX: Final = "tool-output:"
@@ -69,11 +76,21 @@ class ToolRunOutcome:
     started_at: str | None
     finished_at: str | None
     reported_by: Literal["connector", "server"]
+    input_files: Mapping[str, ToolInputFile]
 
 
 @final
 class ToolTurnResults:
-    __slots__ = ("_content", "_log", "_maximum_output_bytes", "_proposals", "_results", "_storage")
+    __slots__ = (
+        "_content",
+        "_log",
+        "_maximum_output_bytes",
+        "_proposals",
+        "_results",
+        "_storage",
+        "_upload_tokens",
+        "_uploads",
+    )
 
     def __init__(  # noqa: PLR0913 - every collaborator by keyword
         self,
@@ -83,6 +100,8 @@ class ToolTurnResults:
         content: ContentModule,
         results: TurnResults,
         proposals: ToolProposals,
+        uploads: ToolUploads,
+        upload_tokens: ToolUploadTokens,
         maximum_output_bytes: int,
     ) -> None:
         self._storage = storage
@@ -90,6 +109,8 @@ class ToolTurnResults:
         self._content = content
         self._results = results
         self._proposals = proposals
+        self._uploads = uploads
+        self._upload_tokens = upload_tokens
         self._maximum_output_bytes = maximum_output_bytes
 
     async def accept(self, result: ToolTurnFinished, connector_id: ConnectorId) -> int:
@@ -101,21 +122,16 @@ class ToolTurnResults:
                 outcome=result.outcome,
                 outputs=report.outputs,
                 runtime=ToolRuntimeUsed(
-                    runtime="node",
+                    runtime=report.runtime.runtime.value,
                     version=report.runtime.runtime_version,
                     sdk_version=report.runtime.sdk_version,
+                    environment_digest=report.runtime.environment_digest,
                 ),
                 memoized=report.memoized,
                 usage=report.usage,
                 provider_contact=result.provider_contact,
                 problem=(
-                    RecordedProblem(
-                        code=result.problem.code,
-                        title=result.problem.title,
-                        status=result.problem.status,
-                        detail=result.problem.detail,
-                        details=result.problem.details,
-                    )
+                    RecordedProblem.of_reported(result.problem)
                     if result.problem is not None
                     else None
                 ),
@@ -123,6 +139,12 @@ class ToolTurnResults:
                 started_at=result.started_at,
                 finished_at=result.finished_at,
                 reported_by="connector",
+                input_files={
+                    name: ToolInputFile(
+                        path=file.path, sha256=file.sha256, size_bytes=file.size_bytes
+                    )
+                    for name, file in report.input_files.items()
+                },
             ),
         )
 
@@ -139,7 +161,7 @@ class ToolTurnResults:
                 outcome, problem = TurnOutcome.FAILED, RecordedProblem.of(invalid)
         if outcome is TurnOutcome.COMPLETED:
             try:
-                output_entries = await self._record_outputs(thread, turn, request, run.outputs)
+                output_entries = await self._record_outputs(thread, turn, request, run)
             except DmwError as error:
                 if error.code in {ErrorCode.INTERNAL_ERROR, ErrorCode.DEPENDENCY_UNAVAILABLE}:
                     raise
@@ -159,6 +181,7 @@ class ToolTurnResults:
             started_at=run.started_at,
             finished_at=run.finished_at,
             reported_by=run.reported_by,
+            input_files=dict(run.input_files),
         )
         appended = await self._log.append(
             thread,
@@ -175,6 +198,8 @@ class ToolTurnResults:
             recorded.outcome if isinstance(recorded, ToolTurnFinishedPayload) else outcome
         )
         await self._results.finish_record(turn, final_outcome, appended.entry.number)
+        await self._upload_tokens.revoke_turn(turn.turn_id)
+        await self._uploads.discard(turn.turn_id)
         return appended.entry.number
 
     async def fail(
@@ -200,6 +225,7 @@ class ToolTurnResults:
                 started_at=None,
                 finished_at=None,
                 reported_by="server",
+                input_files={},
             ),
         )
 
@@ -247,8 +273,9 @@ class ToolTurnResults:
         thread: ThreadRecord,
         turn: TurnRecord,
         request: ToolTurnRequestedPayload,
-        outputs: Mapping[str, ToolValue],
+        run: ToolRunOutcome,
     ) -> list[int]:
+        outputs = run.outputs
         numbers: dict[str, int] = {}
         for name in sorted(outputs):
             value = outputs[name]
@@ -272,25 +299,22 @@ class ToolTurnResults:
             return entries
         proposed = outputs[request.proposes]
         opened = await self._proposals.propose(
-            project_id=turn.project_id,
-            host=turn.host,
-            request=request,
+            ProposedRun(
+                project_id=turn.project_id,
+                host=turn.host,
+                turn_id=turn.turn_id,
+                request=request,
+                runtime=run.runtime,
+                input_files=run.input_files,
+            ),
             propose=definition.propose,
             kind=proposed.kind,
             value=proposed.value,
             origin=ThreadEntryRef(thread_id=turn.thread_id, entry_number=numbers[request.proposes]),
         )
         if opened is not None:
-            change_set_id, head = opened
             entries.append(
-                await self._append_output(
-                    thread,
-                    turn,
-                    PROPOSED_CHANGE_SET_PART,
-                    ChangeSetResult(
-                        output_kind="change_set", change_set_id=change_set_id, head=head
-                    ),
-                )
+                await self._append_output(thread, turn, PROPOSED_CHANGE_SET_PART, opened)
             )
         return entries
 

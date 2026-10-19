@@ -18,13 +18,14 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content import (
     AgentStepDefinition,
+    EqualsRequirement,
     InputSource,
-    RequiredCapabilities,
     SelectorSource,
     SessionMode,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
+from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.connector_hub.protocol.codec import turn_input_digest
 from dmw.threads.connector_hub.protocol.turns import (
     AgentSessionMode,
@@ -57,7 +58,8 @@ from dmw.threads.preparation.turn_inputs import (
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping, Sequence
 
-    from dmw.content import ContentModule
+    from dmw.content import CapabilityRequirement, ContentModule
+    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.connector_hub.protocol.turns import TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
@@ -65,19 +67,14 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import CompactionReport
     from dmw.threads.preparation.selector_reads import SelectorReader, Subject
 
-REPLY_CAPABILITIES: Final = RequiredCapabilities(
-    text=True,
-    reasoning=False,
-    tools=False,
-    skills=False,
-    image_input=False,
-    minimum_context_tokens=None,
-)
+REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
 
 
-def reply_capabilities(tools: TurnTools) -> RequiredCapabilities:
+def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
     """What a `reply` turn requires: text, and tools when it may call DMW's."""
-    return REPLY_CAPABILITIES.model_copy(update={"tools": bool(tools.dmw)})
+    if not tools.dmw:
+        return REPLY_REQUIREMENTS
+    return (*REPLY_REQUIREMENTS, EqualsRequirement(capability="tools", equals=True))
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +109,7 @@ class TurnPlan:
 @dataclass(frozen=True, slots=True)
 class PreparedTurn:
     payload: TurnRequestedPayload
-    required_capabilities: RequiredCapabilities
+    requirements: tuple[CapabilityRequirement, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +134,7 @@ class _TurnBody:
     skills: tuple[TurnSkill, ...]
     expected: ExpectedOutput
     limits: TurnLimits
-    required: RequiredCapabilities
+    requirements: tuple[CapabilityRequirement, ...]
     isolated: bool
 
 
@@ -152,22 +149,20 @@ class TurnBuilder:
         self._selectors = selectors
         self._policy = policy
 
-    async def build(
+    async def build(  # noqa: PLR0913 - the turn's whole context, the report by keyword
         self,
         view: PathView,
         outline: WorkflowOutline | None,
         path: Sequence[ThreadEntry],
         plan: TurnPlan,
         names: Mapping[str, str],
+        *,
+        report: CapabilityReport | None,
     ) -> PreparedTurn:
+        """`report`: the host connector's latest, whose route statuses decide the route."""
         settings = view.settings
-        route = settings.route_for(plan.step_key)
-        if route is None:
-            raise DmwError(
-                ErrorCode.CAPABILITY_MISMATCH,
-                "The host has not chosen a route for this Thread yet.",
-                details={"missing": ["route"]},
-            )
+        choice = choose_route(settings.routes_for(plan.step_key), report)
+        route = choice.route
         body = (
             await self._step_body(view, outline, path, plan)
             if plan.turn_kind is TurnKind.STEP
@@ -223,8 +218,9 @@ class TurnBuilder:
             expected_output=body.expected,
             requested_by=plan.requested_by,
             skills=body.skills,
+            next_route=choice.next_route,
         )
-        return PreparedTurn(payload=payload, required_capabilities=body.required)
+        return PreparedTurn(payload=payload, requirements=body.requirements)
 
     # ------------------------------------------------------------ parts
 
@@ -279,7 +275,7 @@ class TurnBuilder:
                     else self._policy.default_maximum_tool_rounds
                 ),
             ),
-            required=step.required_capabilities,
+            requirements=tuple(step.requirements),
             isolated=step.session.mode is SessionMode.ISOLATED,
         )
 
@@ -305,7 +301,7 @@ class TurnBuilder:
                 timeout_seconds=self._policy.default_timeout_seconds,
                 maximum_tool_rounds=self._policy.default_maximum_tool_rounds,
             ),
-            required=reply_capabilities(tools),
+            requirements=reply_requirements(tools),
             isolated=False,
         )
 

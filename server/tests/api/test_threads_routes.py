@@ -27,7 +27,6 @@ from tests.content.mongo_support import (
 )
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
-from tests.threads.support import MANIFEST
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -43,14 +42,11 @@ MCP_HEADERS: Final = {"Accept": "application/json, text/event-stream"}
 
 @pytest.fixture
 def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
-    manifest = tmp_path / "model-capabilities.toml"
-    manifest.write_text(MANIFEST, encoding="utf-8")
     settings = mongo_test_settings(
         tmp_path,
         database_prefix=THREADS_TEST_DATABASE_PREFIX,
         extra_configuration=(
-            f'[threads]\nmodel_capability_manifest_file = "{manifest.as_posix()}"\n'
-            f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
         ),
     )
     try:

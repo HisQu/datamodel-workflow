@@ -4,7 +4,9 @@
 The tool is an item tool (`VersionRef`, run on the host's connector) or a built-in tool
 (`builtin:<name>@<version>`, run on the server). Each tool input is filled from a selector
 rendered as a value, or from an input slot the Workflow wires. A step may `propose` one
-output as an item edit; the server opens a change set when the run completes.
+output: as an item edit in a change set of project content, or, for a `corpus_import`, as
+an import into the Thread's corpus in a change set of that corpus (Q-30). The server opens
+the change set when the run completes.
 
 A tool step's output parts are its tool's outputs, by name, plus `result` (the change set)
 when it proposes. They need the pinned tool, so they are computed in
@@ -18,8 +20,17 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self, override
 
-from pydantic import ConfigDict, Field, JsonValue, StringConstraints, model_validator
+from pydantic import (
+    ConfigDict,
+    Discriminator,
+    Field,
+    JsonValue,
+    StringConstraints,
+    Tag,
+    model_validator,
+)
 
+from dmw.content.corpus.import_input import ImportMode
 from dmw.content.process.definition_values import (
     DefinitionModel,
     DefinitionText,
@@ -78,19 +89,46 @@ def parse_tool_reference(text: str) -> ToolReference:
 
 
 class ProposalTarget(DefinitionModel):
+    """An item of project content: a new one, or a new version of a named one."""
+
     kind: ProjectItemKind
     item: ItemSelector | Literal["new"]
     """A new item, or one named like any item (W-4)."""
     name: ItemName
 
 
+CORPUS_TARGET_KIND: Final = "corpus"
+
+
+class CorpusProposalTarget(DefinitionModel):
+    """The corpus the Thread is bound to: the output's documents are imported in a change
+    set of that corpus, which a curator merges (Q-30)."""
+
+    kind: Literal["corpus"]
+    corpus: Literal["bound"]
+    """The Thread's corpus binding; a Thread without one cannot run the step."""
+    mode: ImportMode
+    """`upsert` keeps documents the import does not name; `replace_all` removes them."""
+
+
+def _target_variant(target: object) -> str:
+    kind = target.get("kind") if isinstance(target, dict) else getattr(target, "kind", None)
+    return CORPUS_TARGET_KIND if kind == CORPUS_TARGET_KIND else "item"
+
+
+type AnyProposalTarget = Annotated[
+    Annotated[ProposalTarget, Tag("item")] | Annotated[CorpusProposalTarget, Tag("corpus")],
+    Discriminator(_target_variant),
+]
+
+
 class ProposeOutput(DefinitionModel):
-    """Propose output `output` as an item edit in a change set when the run completes."""
+    """Propose output `output` in a change set when the run completes."""
 
     model_config = ConfigDict(populate_by_name=True)
 
     output: KeyName
-    target: ProposalTarget = Field(alias="as")
+    target: AnyProposalTarget = Field(alias="as")
     title: ItemName
     """The change set's title."""
 

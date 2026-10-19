@@ -36,6 +36,7 @@ from dmw.kernel.ids import (
     ConnectorId,
     ProjectId,
     ThreadId,
+    TurnId,
     UserId,
     generate_uuid7,
 )
@@ -53,6 +54,7 @@ from dmw.threads import (
     ThreadBindings,
     ThreadSettings,
     ThreadsStepCatalogue,
+    ToolUploadGrant,
     TurnTools,
     build_threads_module,
 )
@@ -81,18 +83,6 @@ if TYPE_CHECKING:
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 VALID_SIGNATURE: Final = "valid-fictional-signature"
-MANIFEST: Final = """
-[[models]]
-route_kind = "agent"
-agent = "fake-agent"
-model = "*"
-text = "yes"
-reasoning = "no"
-tools = "yes"
-skills = "no"
-image_input = "no"
-context_tokens = 200000
-"""
 
 
 class FakeClock:
@@ -166,6 +156,37 @@ class FakeTokens:
 
     async def revoke_connector(self, connector_id: ConnectorId) -> None:
         self.revoked_connectors.add(connector_id)
+
+
+@dataclass
+class FakeUploadTokens:
+    """Module A's upload tokens: fictional strings, matched exactly; revocations noted."""
+
+    issued: dict[str, ToolUploadGrant] = field(default_factory=dict)
+    revoked: set[str] = field(default_factory=set)
+    """Tokens revoked: a revocation ends the turn's tokens issued so far, as module A's."""
+
+    async def issue(
+        self,
+        *,
+        host: UserId,
+        project_id: ProjectId,
+        thread_id: ThreadId,
+        turn_id: TurnId,
+        connector_id: ConnectorId,
+    ) -> IssuedSessionToken:
+        del host, project_id, thread_id
+        token = f"dmwu_fictional{len(self.issued)}"
+        self.issued[token] = ToolUploadGrant(turn_id=turn_id, connector_id=connector_id)
+        return IssuedSessionToken(token=token, expires_at=datetime(2026, 10, 20, 0, 0, tzinfo=UTC))
+
+    async def authenticate(self, token: str) -> ToolUploadGrant | None:
+        return None if token in self.revoked else self.issued.get(token)
+
+    async def revoke_turn(self, turn_id: TurnId) -> None:
+        self.revoked.update(
+            token for token, grant in self.issued.items() if grant.turn_id == turn_id
+        )
 
 
 class FakeParticipants:
@@ -274,6 +295,7 @@ class World:
     clock: FakeClock
     identity: FakeIdentity
     tokens: FakeTokens
+    upload_tokens: FakeUploadTokens
     knowledge: FakeKnowledgeIntake
     project_id: ProjectId
     host: UserId
@@ -294,6 +316,7 @@ class World:
             events=EventBus(),
             identity=self.identity,
             tokens=self.tokens,
+            upload_tokens=self.upload_tokens,
             participants=FakeParticipants(),
             knowledge=self.knowledge,
             now=self.clock.now,
@@ -379,6 +402,7 @@ async def build_world(
     clock = FakeClock()
     identity = FakeIdentity()
     tokens = FakeTokens()
+    upload_tokens = FakeUploadTokens()
     knowledge = FakeKnowledgeIntake()
     connector_id = ConnectorId.generate()
     identity.connectors[connector_id] = host
@@ -389,6 +413,7 @@ async def build_world(
         events=events,
         identity=identity,
         tokens=tokens,
+        upload_tokens=upload_tokens,
         participants=FakeParticipants(),
         knowledge=knowledge,
         now=clock.now,
@@ -402,6 +427,7 @@ async def build_world(
         clock=clock,
         identity=identity,
         tokens=tokens,
+        upload_tokens=upload_tokens,
         knowledge=knowledge,
         project_id=project_id,
         host=host,
@@ -419,10 +445,9 @@ async def build_world(
     )
 
 
-def threads_settings_toml(manifest_file: str) -> str:
+def threads_settings_toml() -> str:
     return f"""
         [threads]
-        model_capability_manifest_file = "{manifest_file}"
         host_offline_grace_seconds = 60
         turn_orphan_timeout_seconds = 600
 

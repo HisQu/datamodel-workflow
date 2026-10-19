@@ -59,6 +59,11 @@ from dmw.content.model.collections import (
     CollectionVersion,
     CorpusImportResult,
 )
+from dmw.content.model.corpus_imports import (
+    CORPUS_CURATION_KIND,
+    CorpusImportProvenance,
+    ImportedSourceFile,
+)
 from dmw.content.model.documents import (
     CorpusDocument,
     CorpusSearchHit,
@@ -101,6 +106,11 @@ from dmw.content.ontology.term_details import (
     TermStatement,
 )
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.capability_overrides import (
+    CapabilityOverrideEntry,
+    CapabilityOverridesContent,
+    OverrideRouteKind,
+)
 from dmw.content.process.catalogue import (
     CatalogueBuiltinTool,
     CatalogueCompactionMethod,
@@ -130,7 +140,6 @@ from dmw.content.process.requirements import (
     CapabilityRequirement,
     EqualsRequirement,
     RequiredCapabilities,
-    required_capabilities,
 )
 from dmw.content.process.selectors import (
     SELECTOR_MODELS,
@@ -175,6 +184,8 @@ from dmw.content.process.steps import (
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
     BuiltinToolRef,
+    CorpusProposalTarget,
+    ProposalTarget,
     ProposeOutput,
     ToolReference,
     ToolStepDefinition,
@@ -192,11 +203,15 @@ from dmw.content.process.tools import (
 )
 from dmw.content.process.values import (
     OUTPUT_DESTINATIONS,
+    UPLOADED_VALUE_KINDS,
+    CorpusImportValue,
     ItemValue,
     OutputDestination,
     RankedReference,
     TextUnit,
     ValueKind,
+    ValueUpload,
+    WorkspaceFileValue,
     value_problems,
 )
 from dmw.content.process.workflows import (
@@ -243,6 +258,12 @@ from dmw.content.reviews.model import (
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
 from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
+from dmw.content.services.corpus_change_sets import (
+    CorpusChangeSetService,
+    CorpusChangeSetView,
+    CorpusDocumentChange,
+    DocumentChangeKind,
+)
 from dmw.content.services.discussions import DiscussionService, review_subjects
 from dmw.content.services.item_usage import ItemUsageReport, ItemUsageService, ItemVersionOrigin
 from dmw.content.services.item_usage_reads import ItemRead, ItemReader, ItemReadKind
@@ -261,6 +282,7 @@ from dmw.content.services.ontology import (
 )
 from dmw.content.services.process_items import (
     ProcessItemService,
+    StoredCapabilityOverrides,
     WorkflowListing,
     WorkflowListingEntry,
 )
@@ -277,12 +299,14 @@ from dmw.content.versioning.ports import (
 
 __all__ = [
     "CHANGE_SET_STATE_MACHINE",
+    "CORPUS_CURATION_KIND",
     "KEY_SEPARATOR",
     "OUTPUT_DESTINATIONS",
     "PROPOSED_CHANGE_SET_PART",
     "SEGMENTATION_FORMAT",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
+    "UPLOADED_VALUE_KINDS",
     "AcknowledgementRequest",
     "AgentStepDefinition",
     "AnnotationDestination",
@@ -295,6 +319,8 @@ __all__ = [
     "BuiltinToolRef",
     "BundledArtifact",
     "BundledTool",
+    "CapabilityOverrideEntry",
+    "CapabilityOverridesContent",
     "CapabilityRequirement",
     "CatalogueBuiltinTool",
     "CatalogueCompactionMethod",
@@ -329,11 +355,17 @@ __all__ = [
     "ConflictFinding",
     "ConflictLevel",
     "ContentModule",
+    "CorpusChangeSetService",
+    "CorpusChangeSetView",
     "CorpusDocument",
+    "CorpusDocumentChange",
+    "CorpusImportProvenance",
     "CorpusImportRecord",
     "CorpusImportRequest",
     "CorpusImportResult",
+    "CorpusImportValue",
     "CorpusOverview",
+    "CorpusProposalTarget",
     "CorpusSearchHit",
     "CorpusSearchResult",
     "CorpusService",
@@ -343,6 +375,7 @@ __all__ = [
     "Discussion",
     "DiscussionService",
     "DiscussionSubject",
+    "DocumentChangeKind",
     "DocumentListing",
     "DocumentListingEntry",
     "DocumentVersion",
@@ -359,6 +392,7 @@ __all__ = [
     "FloatingItemSelector",
     "HumanStepDefinition",
     "ImportMode",
+    "ImportedSourceFile",
     "InputBinding",
     "InputSegment",
     "InputSlot",
@@ -406,6 +440,7 @@ __all__ = [
     "OpenFindings",
     "OutputDestination",
     "OutputPartName",
+    "OverrideRouteKind",
     "PatchRdfItem",
     "PinnedItemSelector",
     "Placeholder",
@@ -420,6 +455,7 @@ __all__ = [
     "ProjectItemVersion",
     "PromptContent",
     "PromptTemplate",
+    "ProposalTarget",
     "ProposeOutput",
     "RankedReference",
     "RdfItemVersion",
@@ -464,6 +500,7 @@ __all__ = [
     "StepLimits",
     "StepStart",
     "StepUse",
+    "StoredCapabilityOverrides",
     "SubWorkflowUse",
     "SubjectKind",
     "SubjectRendering",
@@ -489,18 +526,19 @@ __all__ = [
     "ToolStepDefinition",
     "ToolStepLimits",
     "ValueKind",
+    "ValueUpload",
     "WorkflowContent",
     "WorkflowListing",
     "WorkflowListingEntry",
     "WorkflowRole",
     "WorkflowStep",
+    "WorkspaceFileValue",
     "WriteFile",
     "build_content_module",
     "build_content_module_from_parts",
     "parameter_value_problem",
     "parse_tool_reference",
     "read_item_file",
-    "required_capabilities",
     "review_subjects",
     "value_problems",
 ]

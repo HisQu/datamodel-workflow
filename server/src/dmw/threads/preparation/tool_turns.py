@@ -1,7 +1,8 @@
 """Preparing a tool turn's frozen input (processes.md P-5, P-6).
 
 For a tool step: open the pinned step and its tool, refuse a tool version that was never
-merged into `main` (`tool_not_reviewed`), render each selector input as a value, bind each
+merged into `main` (`tool_not_reviewed`) and a corpus import in a Thread bound to no
+corpus, render each selector input as a value, bind each
 slot input to the latest output of its step on the path (or the entry a participant
 picked), fill the parameters with their declared defaults, take the lower of the tool's
 and the step's limits, and record every input's digest, the run digest and every version
@@ -18,9 +19,11 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content import (
     BuiltinToolRef,
+    CorpusProposalTarget,
     InputSource,
     ModelUse,
     ProjectItemKind,
+    ProposeOutput,
     SelectorSource,
     ToolStepDefinition,
     ValueKind,
@@ -108,6 +111,17 @@ class ToolTurnBuilder:
                 details={"field": "step_key"},
             )
         interface, tool_text, tool_name, route = await self._tool(step)
+        if (
+            isinstance(step.propose, ProposeOutput)
+            and isinstance(step.propose.target, CorpusProposalTarget)
+            and view.bindings.corpus_version is None
+        ):
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "This step imports documents into the Thread's corpus, but the Thread is bound "
+                "to no corpus. Start it on a corpus.",
+                details={"step_key": plan.step_key},
+            )
         if interface.model_use is not ModelUse.NONE:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
@@ -123,7 +137,7 @@ class ToolTurnBuilder:
             for name, declared in sorted(interface.parameters.items())
         }
         input_values = {name: entry.value for name, entry in inputs.items()}
-        runtime = ToolRuntimeKind.NODE if isinstance(route, ToolRuntimeRoute) else "built_in"
+        runtime = route.runtime if isinstance(route, ToolRuntimeRoute) else "built_in"
         return ToolTurnRequestedPayload(
             kind="tool_turn_requested",
             turn_id=plan.turn_id,

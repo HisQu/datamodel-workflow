@@ -267,6 +267,9 @@ class ErrorCode(Enum):
     PROVIDER_RATE_LIMITED = ErrorCodeSpecification(
         "provider_rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Provider rate limited"
     )
+    PROVIDER_INSUFFICIENT_CREDITS = ErrorCodeSpecification(
+        "provider_insufficient_credits", HTTPStatus.PAYMENT_REQUIRED, "Provider credit exhausted"
+    )
     PROVIDER_REQUEST_FAILED = ErrorCodeSpecification(
         "provider_request_failed", HTTPStatus.BAD_GATEWAY, "Provider request failed"
     )
@@ -286,6 +289,18 @@ class ErrorCode(Enum):
     )
     ITEM_TOOLS_DENIED = ErrorCodeSpecification(
         "item_tools_denied", HTTPStatus.FORBIDDEN, "Item tools denied"
+    )
+    WORKSPACE_ACCESS_DENIED = ErrorCodeSpecification(
+        "workspace_access_denied", HTTPStatus.FORBIDDEN, "Workspace access denied"
+    )
+    TOOL_INPUT_UNAVAILABLE = ErrorCodeSpecification(
+        "tool_input_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool input unavailable"
+    )
+    TOOL_ENVIRONMENT_FAILED = ErrorCodeSpecification(
+        "tool_environment_failed", HTTPStatus.BAD_GATEWAY, "Tool environment failed"
+    )
+    TOOL_OUTPUT_UPLOAD_FAILED = ErrorCodeSpecification(
+        "tool_output_upload_failed", HTTPStatus.BAD_GATEWAY, "Tool output upload failed"
     )
     # MCP endpoint (docs/components/mcp-endpoint.md, Errors).
     NO_ACTIVE_TURN = ErrorCodeSpecification("no_active_turn", HTTPStatus.CONFLICT, "No active turn")

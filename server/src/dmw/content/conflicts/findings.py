@@ -41,6 +41,7 @@ _ITEM_KIND_ORDER: Final = (
     ProjectItemKind.STEP,
     ProjectItemKind.WORKFLOW,
     ProjectItemKind.ARTIFACT,
+    ProjectItemKind.CAPABILITY_OVERRIDES,
 )
 """Requirements FR-VERSION-5: few-shot examples first. Every item kind has a place."""
 

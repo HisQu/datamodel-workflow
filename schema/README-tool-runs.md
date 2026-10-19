@@ -31,11 +31,29 @@ from these files. Design: [processes.md](../docs/components/processes.md), plan:
 - Examples: `connector-protocol/examples/turn.start.tool.json` and
   `turn.finished.tool.json` (true digests). Every example validates with Ajv 2020 strict.
 
+## Python tools, workspace files and uploads (2026-10-19)
+
+- Runtime `python` (`ToolRuntimeKind`), `ToolFile.file_name` `<name>.py`. The runtime
+  identity adds `environment_digest` (`sha256:` of the tool environment's lock file;
+  `null` for Node). Examples: `turn.start.tool.python.json`, `turn.finished.tool.python.json`.
+- Value kind `workspace_file`, `{path}` relative to the host's workspace. The connector
+  reads the file only with the profile's `item_tools_workspace` (else `turn.rejected`
+  `workspace_access_denied`), copies and hashes it, and reports `tool_run.input_files:
+  {input: {path, sha256, size_bytes}}`. A missing file: `tool_input_unavailable`.
+- Value kind `corpus_import`, `{documents: {sha256, size_bytes}, document_count,
+  segmentation}`. Its `ToolOutputDeclaration.upload` is `{field: "documents", media_type,
+  maximum_bytes}`; `ToolTurnStart.output_upload` is `{url, token}` (outside `tool`, so the
+  input digest stays stable across attempts). The tool writes `{"file": <path under out/>}`
+  in the field; the connector PUTs the file to `<url>/<output>` with `Authorization: Bearer
+  <token>`, gets `{sha256, size_bytes}`, and puts that into the value. Failure:
+  `tool_output_upload_failed`. An environment that cannot be installed:
+  `tool_environment_failed`.
+
 ## Item formats (module B, `server/src/dmw/content/process/`)
 
 | Kind | Path | Format | Parser |
 |---|---|---|---|
-| tool | `tools/<shard>/<id>.mjs` | `dmw-tool/1`: `// /// dmw-tool` … `// ///` TOML header, then code | `tools.parse_tool` |
+| tool | `tools/<shard>/<id>.mjs` or `.py` | `dmw-tool/1`: `// /// dmw-tool` … `// ///` (Python: `# `) TOML header, then code; a Python tool's code starts with its pinned PEP 723 `# /// script` block | `tools.parse_tool` |
 | skill | `skills/<shard>/<id>.md` | `dmw-skill/1`: line header, `file:` lines, empty line, body | `skills.parse_skill` |
 | artifact | `artifacts/<shard>/<id>.md` or `.json` | `dmw-artifact/1`; Markdown with `media_type`, `schema`, `derived_from` lines, or canonical JSON | `artifacts.parse_artifact` |
 | step | `steps/<shard>/<id>.json` | `dmw-step/2` (`/1` still read) | `definition_files.parse_definition` |

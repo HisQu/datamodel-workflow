@@ -20,6 +20,7 @@ from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationResultBody,
     StepCatalogueBody,
 )
+from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
 from dmw.kernel.ids import ItemId, ProjectId
 
 VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -65,3 +66,14 @@ async def read_step_catalogue(project_id: str, caller: Caller) -> StepCatalogueB
     return StepCatalogueBody.of(
         caller.content.process_items.step_catalogue(), _DMW_TOOL_DESCRIPTIONS
     )
+
+
+@process_authoring_router.get(
+    "/projects/{project_id}/content/capability-vocabulary",
+    summary="The capability keys steps may require and capability overrides may assert",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_capability_vocabulary(project_id: str, caller: Caller) -> CapabilityVocabularyBody:
+    """The installation's configured vocabulary (capabilities.md CAP-5)."""
+    await caller.require(Action.READ_PROJECT, ProjectId.parse(project_id))
+    return CapabilityVocabularyBody.of(caller.content.capability_vocabulary)

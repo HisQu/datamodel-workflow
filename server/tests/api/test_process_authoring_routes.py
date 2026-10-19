@@ -95,6 +95,19 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     ]
 
 
+def test_the_capability_vocabulary_is_the_configured_one(client: TestClient) -> None:
+    project_id, headers = _project(client)
+
+    response = client.get(
+        f"/api/projects/{project_id}/content/capability-vocabulary", headers=headers
+    )
+
+    assert response.status_code == 200, response.text
+    by_key = {entry["key"]: entry for entry in response.json()["capabilities"]}
+    assert by_key["context_tokens"]["type"] == "integer"
+    assert by_key["skills"]["met_by_any"] == ["native_skills", "tools"]
+
+
 def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
     project_id, headers = _project(client)
     validate = f"/api/projects/{project_id}/content/definitions/validate"

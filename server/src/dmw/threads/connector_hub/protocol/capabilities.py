@@ -1,17 +1,20 @@
 """The capability report a connector sends in `connector.hello` and `capabilities.changed`
-(connector-protocol.md, Capability report; connector.md CN-4).
+(connector-protocol.md, Capability report; connector.md CN-4; capabilities.md CAP-1, CAP-2).
 
-No paths, no keys, no workspace names beyond the profile's own name.
+No paths, no keys, no workspace names beyond the profile's own name. Capability facts are
+what the connector discovered, probed, observed or its owner asserted, each with its source
+and time; the server resolves them (CAP-3).
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Final
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StrictBool, StrictInt, StringConstraints
 
 from dmw.threads.connector_hub.protocol.values import (
+    GtaComponent,
     LocalName,
     ModelIdentifier,
     Problem,
@@ -33,11 +36,69 @@ class ApiRouteStatus(StrEnum):
     FAILED = "failed"
 
 
+class AgentRuntime(StrEnum):
+    """How the connector runs the agent (ADR-0019's agent-runtime port)."""
+
+    ACP = "acp"
+
+
+class ApiKind(StrEnum):
+    """The provider of an API-key route; GTA calls its newest native API (ADR-0020)."""
+
+    OPENAI = "openai"
+    ANTHROPIC = "anthropic"
+    GEMINI = "gemini"
+    OPENAI_COMPATIBLE = "openai_compatible"
+    """An OpenAI-compatible server such as KISSKI, through chat completions."""
+
+
+class ProviderRouteState(StrEnum):
+    """What GTA last saw of a route's key and account (`routes.status`, ADR-0020)."""
+
+    OK = "ok"
+    INVALID_KEY = "invalid_key"
+    INSUFFICIENT_CREDITS = "insufficient_credits"
+    RATE_LIMITED = "rate_limited"
+    UNAVAILABLE = "unavailable"
+
+    @property
+    def blocks_turns(self) -> bool:
+        """A refused key or exhausted credit fails every turn; route matching skips the
+        route (Q-93). A rate limit or an outage passes."""
+        return self in {ProviderRouteState.INVALID_KEY, ProviderRouteState.INSUFFICIENT_CREDITS}
+
+
+class RouteKind(StrEnum):
+    AGENT = "agent"
+    API_KEY = "api_key"
+
+
+class FactSource(StrEnum):
+    """Where a fact the connector reports comes from (capabilities.md CAP-1). The server
+    adds the project's and the installation's overrides."""
+
+    REPORTED = "reported"
+    """The agent's ACP `initialize` or session, or the provider's model listing."""
+    PROBED = "probed"
+    """An explicit test the user started."""
+    OBSERVED = "observed"
+    """Finished turns on this connector."""
+    OVERRIDE_HOST = "override_host"
+    """The PC owner's assertion in `connector.toml`."""
+
+
 class AgentProfileKind(StrEnum):
     """Whether the agent runs with a profile of its own (CN-3) or the user's normal one."""
 
     DEDICATED = "dedicated"
     USER = "user"
+
+
+class ProviderRouteStatus(ProtocolModel):
+    state: ProviderRouteState
+    observed_at: Timestamp
+    retry_after_seconds: Annotated[float, Field(ge=0)] | None
+    """The provider's wait, for `rate_limited` and some `insufficient_credits`."""
 
 
 class ModelListSource(StrEnum):
@@ -104,6 +165,7 @@ class AgentReport(ProtocolModel):
     models_observed_at: Timestamp | None
     """When the model list was seen, in the most recent session; `null` before any."""
     profile_kind: AgentProfileKind
+    runtime: AgentRuntime = AgentRuntime.ACP
 
 
 class ApiRouteReport(ProtocolModel):
@@ -117,6 +179,38 @@ class ApiRouteReport(ProtocolModel):
     models: list[OfferedModel]
     models_source: ModelListSource
     models_observed_at: Timestamp | None
+    api: ApiKind | None = None
+    """`null` from connectors that predate it."""
+    provider_status: ProviderRouteStatus | None = None
+    """`null` until a call, discovery or probe has shown the route's state."""
+
+
+MAXIMUM_REPORTED_FACTS: Final = 20000
+
+CapabilityKeyName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+"""A key of the open capability vocabulary (CAP-5), such as `tools` or `context_tokens`."""
+
+type FactValue = StrictBool | StrictInt | ShortText
+
+
+class FactSubject(ProtocolModel):
+    """What a fact is about: one configured route and, optionally, one model of it."""
+
+    route_kind: RouteKind
+    route_id: LocalName
+    model_id: ModelIdentifier | None
+    """`null`: the route as a whole, so every model of it and the agent's default model."""
+
+
+class CapabilityFact(ProtocolModel):
+    subject: FactSubject
+    key: CapabilityKeyName
+    value: FactValue
+    source: FactSource
+    observed_at: Timestamp
+    evidence: ShortText
+    """Which response field, probe or turn said so, such as
+    `anthropic_models: capabilities.image_input.supported`. Never a key or a path."""
 
 
 class ProfileReport(ProtocolModel):
@@ -139,3 +233,10 @@ class CapabilityReport(ProtocolModel):
     permission_profiles: list[ProfileReport]
     skill_servers: list[LocalName]
     maximum_concurrent_turns: Annotated[int, Field(ge=1)]
+    facts: list[CapabilityFact] = Field(default_factory=list, max_length=MAXIMUM_REPORTED_FACTS)
+    """Empty from connectors that predate capability facts."""
+    gta: GtaComponent | None = None
+    """The GTA sidecar of the API-key routes; `null` before it first started."""
+
+    def api_route(self, route_id: str) -> ApiRouteReport | None:
+        return next((route for route in self.api_routes if route.route_id == route_id), None)

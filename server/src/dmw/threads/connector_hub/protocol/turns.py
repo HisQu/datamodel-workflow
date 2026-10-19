@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from dmw.threads.connector_hub.protocol.values import (
+    GtaComponent,
     LocalName,
     ModelIdentifier,
     Problem,
@@ -272,6 +273,9 @@ class UsageRecord(ProtocolModel):
     reasoning_tokens: TokenCount | None
     cost: UsageCost | None
     source: UsageSource
+    cache_write_input_tokens: TokenCount | None = None
+    """Input tokens written to the provider's prompt cache; optional, added after the first
+    connectors."""
 
 
 class UsageTotals(ProtocolModel):
@@ -280,6 +284,7 @@ class UsageTotals(ProtocolModel):
     cached_input_tokens: TokenCount | None
     reasoning_tokens: TokenCount | None
     cost: UsageCost | None
+    cache_write_input_tokens: TokenCount | None = None
 
 
 class TurnUsage(ProtocolModel):
@@ -293,6 +298,8 @@ class AgentRan(ProtocolModel):
     name: ShortText
     version: ShortText | None
     model_id: ModelIdentifier | None
+    gta: GtaComponent | None = None
+    """API-key turns: the GTA that called the provider (ADR-0020)."""
 
 
 _PROBLEM_REQUIRED_WHEN_FAILED: Final[JsonDict] = {

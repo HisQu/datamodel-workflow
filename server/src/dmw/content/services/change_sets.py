@@ -45,6 +45,7 @@ from dmw.kernel.ids import ChangeSetId
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.model.corpus_imports import CorpusImportProvenance
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange, VersionStore
     from dmw.kernel.ids import CollectionId, UserId
@@ -65,6 +66,7 @@ class ChangeSetService:
         title: str,
         actor: UserId,
         origin: ChangeSetOrigin | None = None,
+        corpus_import: CorpusImportProvenance | None = None,
     ) -> ChangeSetRecord:
         """Start a change set on the collection's main branch, at its current head."""
         await self._context.collection(collection_id)
@@ -89,6 +91,7 @@ class ChangeSetService:
             merge=None,
             history=(),
             origin=origin,
+            corpus_import=corpus_import,
         )
         await self._context.records.change_sets.insert(record)
         return record

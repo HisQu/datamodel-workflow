@@ -20,6 +20,7 @@ from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService
 from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
+from dmw.content.services.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.discussions import DiscussionService
 from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.content.records.ports import ContentRecords
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import VersionStoreProvider
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ConflictRuleSettings, ContentSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -51,6 +53,7 @@ class ContentModule:
     corpora: CorpusService
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
+    corpus_change_sets: CorpusChangeSetService
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
@@ -58,6 +61,8 @@ class ContentModule:
     ontology: OntologyService
     reviews: ReviewService
     discussions: DiscussionService
+    capability_vocabulary: CapabilityVocabulary
+    """The capability keys steps may require and overrides may assert (CAP-5)."""
 
 
 def build_content_module(
@@ -131,6 +136,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
                     settings.maximum_skill_description_characters
                 ),
             ),
+            capability_vocabulary=settings.vocabulary(),
         ),
         check_engine=check_engine,
         step_catalogue=step_catalogue,
@@ -159,6 +165,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         corpora=CorpusService(context),
         collection_versions=CollectionVersionService(context),
         change_sets=change_sets,
+        corpus_change_sets=CorpusChangeSetService(context, change_sets),
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
@@ -168,6 +175,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),
         discussions=DiscussionService(context),
+        capability_vocabulary=context.item_files.capability_vocabulary,
     )
 
 

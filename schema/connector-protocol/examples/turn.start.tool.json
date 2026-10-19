@@ -69,7 +69,8 @@
       },
       "outputs": {
         "expanded": {
-          "kind": "text_units"
+          "kind": "text_units",
+          "upload": null
         }
       },
       "limits": {
@@ -79,6 +80,7 @@
       },
       "run_digest": "sha256:b3e7325842af63d50339c7b2c6340f373cf9c9837a703c6f719990b7b00462fc"
     },
-    "input_digest": "sha256:35e0458a652a4ca56443c7815a7153bc56efed14b2c268d6ba8f690a719b98dc"
+    "input_digest": "sha256:88f4a0a4d807d42bc23e456673fa5fff47cc3231402e09ff09d6e382e7223cab",
+    "output_upload": null
   }
 }

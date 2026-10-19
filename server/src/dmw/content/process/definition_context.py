@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from dmw.content.process.requirements import requirement_problems
+from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ItemId
 
 
@@ -42,12 +44,14 @@ type ItemLookup = Callable[[ProjectItemKind, ItemId], bool]
 
 @dataclass(frozen=True, slots=True)
 class DefinitionContext:
-    """What the checks read: pinned versions, current items, the catalogue, limits."""
+    """What the checks read: pinned versions, current items, the catalogue, limits and the
+    capability vocabulary."""
 
     resolve: ItemResolver
     item_exists: ItemLookup
     catalogue: StepCatalogue
     maximum_workflow_depth: int
+    vocabulary: CapabilityVocabulary = field(default_factory=shipped_capability_vocabulary)
 
     def read(self, reference: VersionRef) -> ProcessContent | None:
         resolved = self.resolve(reference)
@@ -79,6 +83,9 @@ def pinned(
 
 
 def requirement_path_problems(
-    requirements: Sequence[CapabilityRequirement], path: str
+    requirements: Sequence[CapabilityRequirement], path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
-    return [DefinitionProblem(path, message) for message in requirement_problems(requirements)]
+    return [
+        DefinitionProblem(path, message)
+        for message in requirement_problems(requirements, context.vocabulary)
+    ]

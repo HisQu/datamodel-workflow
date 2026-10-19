@@ -1,0 +1,110 @@
+"""Route status and fallback (Q-93, ADR-0020): a turn skips a route whose key was refused
+or whose credit is used up, and runs on the next route the Thread allows; a turn whose
+credit runs out mid-way names that next route. Pure functions over fictional reports."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport
+from dmw.threads.capabilities.route_status import blocking_state, choose_route
+from dmw.threads.connector_hub.protocol.values import Problem
+from dmw.threads.service.turn_results import recorded_problem
+from tests.threads.fictional_threads import AGENT_ID, capability_report
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+OPENAI: Final = ApiKeyRoute(kind="api_key", route_id="openai", model_id="fictional-chat-a")
+KISSKI: Final = ApiKeyRoute(kind="api_key", route_id="kisski", model_id="fictional-open-70b")
+AGENT: Final = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None)
+
+
+def _report(**states: str | None) -> CapabilityReport:
+    def api_route(route_id: str, state: str | None) -> JsonValue:
+        return {
+            "route_id": route_id,
+            "status": "ready",
+            "problem": None,
+            "base_url_host": f"{route_id}.example.invalid",
+            "key_present": True,
+            "models": [],
+            "models_source": "provider_list",
+            "models_observed_at": None,
+            "api": "openai",
+            "provider_status": (
+                None
+                if state is None
+                else {
+                    "state": state,
+                    "observed_at": "2026-10-20T09:00:00.000Z",
+                    "retry_after_seconds": None,
+                }
+            ),
+        }
+
+    routes = [api_route(route_id, state) for route_id, state in states.items()]
+    return CapabilityReport.model_validate({**capability_report(), "api_routes": routes})
+
+
+def test_a_route_out_of_credit_or_with_a_refused_key_is_skipped_for_the_next() -> None:
+    report = _report(openai="insufficient_credits", kisski="ok")
+    choice = choose_route((OPENAI, KISSKI, AGENT), report)
+    assert choice.route == KISSKI
+    assert choice.next_route == AGENT
+    assert blocking_state(OPENAI, _report(openai="invalid_key")) is not None
+
+
+def test_a_rate_limit_an_outage_or_no_status_yet_does_not_block() -> None:
+    for state in ("rate_limited", "unavailable", None):
+        assert choose_route((OPENAI, KISSKI), _report(openai=state)).route == OPENAI
+    assert choose_route((OPENAI,), None).route == OPENAI
+
+
+def test_every_allowed_route_blocked_or_none_chosen_is_a_capability_mismatch() -> None:
+    report = _report(openai="insufficient_credits", kisski="invalid_key")
+    with pytest.raises(DmwError) as raised:
+        choose_route((OPENAI, KISSKI), report)
+    assert raised.value.code is ErrorCode.CAPABILITY_MISMATCH
+    assert raised.value.details["blocked"] == [
+        "API route openai (fictional-chat-a): insufficient_credits",
+        "API route kisski (fictional-open-70b): invalid_key",
+    ]
+    with pytest.raises(DmwError):
+        choose_route((), report)
+
+
+def _credits_problem() -> Problem:
+    return Problem.model_validate(
+        {
+            "type": "urn:dmw:error:provider_insufficient_credits",
+            "title": "Provider credit exhausted",
+            "status": 402,
+            "detail": "The provider reports that the route's credit or quota is used up.",
+            "instance": "urn:dmw:connector-message:0192f0d0-0000-7000-8000-000000000001",
+            "code": "provider_insufficient_credits",
+            "request_id": "0192f0d0-0000-7000-8000-000000000001",
+            "details": {"retry_after_seconds": None},
+        }
+    )
+
+
+def test_a_turn_out_of_credit_names_the_next_allowed_route() -> None:
+    recorded = recorded_problem(_credits_problem(), KISSKI)
+    assert recorded.code == "provider_insufficient_credits"
+    assert recorded.details["next_route"] == KISSKI.model_dump(mode="json")
+    assert recorded.detail.endswith("is API route kisski (fictional-open-70b).")
+
+    alone = recorded_problem(_credits_problem(), None)
+    assert alone.details["next_route"] is None
+    assert "no other route" in alone.detail
+
+
+def test_a_refused_key_also_names_the_next_route_and_other_problems_do_not() -> None:
+    refused = _credits_problem().model_copy(update={"code": "provider_authentication_failed"})
+    assert recorded_problem(refused, KISSKI).details["next_route"] == KISSKI.model_dump(mode="json")
+    other = _credits_problem().model_copy(update={"code": "provider_request_failed"})
+    assert "next_route" not in recorded_problem(other, KISSKI).details

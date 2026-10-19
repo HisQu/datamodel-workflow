@@ -1,16 +1,23 @@
-"""Proposing a tool step's output as a change set (processes.md P-7, Q-43).
+"""Proposing a tool step's output as a change set (processes.md P-7, Q-43, Q-30).
 
-When a proposing tool run completes, the server opens a change set in project content with
-one create or replace edit: author the host, origin the `step_output` entry of the
-proposed value (reviews.md R-8). The proposal goes where its kind says
-(`OUTPUT_DESTINATIONS`): an `item` value is proposed as the item it holds; content
-annotations are proposed as an artifact (`dmw-annotation-set/1`). A proposed artifact's
-`derived_from` is set to the versions the run read, so it is bound to the content version
-it was made from. A rerun whose item equals what `main` already holds proposes nothing.
+When a proposing tool run completes, the server opens a change set: author the host,
+origin the `step_output` entry of the proposed value (reviews.md R-8). The proposal goes
+where its kind says (`OUTPUT_DESTINATIONS`):
+
+- an `item` value is proposed as the item it holds, and content annotations as an
+  artifact (`dmw-annotation-set/1`), in a change set of project content with one create
+  or replace edit. A proposed artifact's `derived_from` is set to the versions the run
+  read, so it is bound to the content version it was made from. A rerun whose item equals
+  what `main` already holds proposes nothing.
+- a `corpus_import` is proposed as an import into the Thread's corpus, in a change set of
+  that corpus that a curator merges. The documents come from the file the connector
+  uploaded; the change set records the workspace files the run read, the tool version and
+  its environment. An import that changes nothing proposes nothing.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from pydantic import TypeAdapter, ValidationError
@@ -19,8 +26,13 @@ from dmw.content import (
     ArtifactContent,
     ArtifactMediaType,
     ChangeSetOrigin,
+    CorpusImportProvenance,
+    CorpusImportRequest,
+    CorpusImportValue,
+    CorpusProposalTarget,
     CreateItem,
     FloatingItemSelector,
+    ImportedSourceFile,
     ItemContent,
     ItemValue,
     ProjectItemKind,
@@ -29,55 +41,145 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, ItemEdit, ProposeOutput
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.content import ContentModule, ItemEdit, ProposalTarget, ProposeOutput
+    from dmw.kernel.ids import ItemId, ProjectId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
-    from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+    from dmw.threads.domain.tool_turn_entries import (
+        ToolInputFile,
+        ToolRuntimeUsed,
+        ToolTurnRequestedPayload,
+    )
+    from dmw.threads.service.tool_uploads import ToolUploads
 
 ANNOTATION_SET_SCHEMA: Final = "dmw-annotation-set/1"
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProposedRun:
+    """The completed run whose output is proposed."""
+
+    project_id: ProjectId
+    host: UserId
+    turn_id: TurnId
+    request: ToolTurnRequestedPayload
+    runtime: ToolRuntimeUsed | None
+    input_files: Mapping[str, ToolInputFile]
+
+
 @final
 class ToolProposals:
-    __slots__ = ("_content",)
+    __slots__ = ("_content", "_uploads")
 
-    def __init__(self, content: ContentModule) -> None:
+    def __init__(self, content: ContentModule, uploads: ToolUploads) -> None:
         self._content = content
+        self._uploads = uploads
 
-    async def propose(  # noqa: PLR0913 - keyword-only facts of one proposal
+    async def propose(
         self,
+        run: ProposedRun,
         *,
-        project_id: ProjectId,
-        host: UserId,
-        request: ToolTurnRequestedPayload,
         propose: ProposeOutput,
         kind: ValueKind,
         value: JsonValue,
         origin: ThreadEntryRef,
-    ) -> tuple[str, str] | None:
-        """Open the change set; its (ID, head), or `None` if `main` holds it already."""
-        content = _proposed_content(propose, kind, value, _derivation_sources(request))
+    ) -> ChangeSetResult | None:
+        """Open the change set, or `None` if it would change nothing."""
         target = propose.target
+        if isinstance(target, CorpusProposalTarget):
+            return await self._propose_corpus_import(run, propose, target, value, origin)
+        return await self._propose_item(
+            run, propose=propose, target=target, kind=kind, value=value, origin=origin
+        )
+
+    async def _propose_item(  # noqa: PLR0913 - the facts of one proposal
+        self,
+        run: ProposedRun,
+        *,
+        propose: ProposeOutput,
+        target: ProposalTarget,
+        kind: ValueKind,
+        value: JsonValue,
+        origin: ThreadEntryRef,
+    ) -> ChangeSetResult | None:
+        content = _proposed_content(propose, target, kind, value, _derivation_sources(run.request))
         if target.item == "new":
             edit: ItemEdit = CreateItem(content=content, item_id=None)
         else:
             item_id = target.item.item_id
-            if await self._unchanged(project_id, item_id, target.kind, content):
+            if await self._unchanged(run.project_id, item_id, target.kind, content):
                 return None
             edit = ReplaceItem(item_id=item_id, content=content, based_on=None)
         view = await self._content.project_change_sets.propose_change_set(
-            project_id=project_id,
+            project_id=run.project_id,
             title=propose.title,
             edits=(edit,),
-            actor=host,
+            actor=run.host,
             origin=ChangeSetOrigin(thread_entries=(origin,)),
         )
-        return str(view.record.change_set_id), str(view.diff.head)
+        return ChangeSetResult(
+            output_kind="change_set",
+            change_set_id=str(view.record.change_set_id),
+            head=str(view.diff.head),
+        )
+
+    async def _propose_corpus_import(
+        self,
+        run: ProposedRun,
+        propose: ProposeOutput,
+        target: CorpusProposalTarget,
+        value: JsonValue,
+        origin: ThreadEntryRef,
+    ) -> ChangeSetResult | None:
+        corpus_version = run.request.versions_used.corpus_version
+        if corpus_version is None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The Thread is bound to no corpus, so its import has nowhere to go.",
+                details={"output": propose.output},
+            )
+        try:
+            imported = CorpusImportValue.model_validate(value)
+        except ValidationError as error:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The proposed output is not a corpus import.",
+                details={"output": propose.output, "problems": str(error.error_count())},
+                cause=error,
+            ) from error
+        content = await self._uploads.read(run.turn_id, propose.output, imported.documents.sha256)
+        records = self._content.corpora.parse_json_lines_import(content)
+        if len(records) != imported.document_count:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The uploaded documents are not as many as the result says.",
+                details={"output": propose.output, "document_count": imported.document_count},
+            )
+        view = await self._content.corpus_change_sets.propose_import(
+            corpus_id=CollectionVersionRef.parse(corpus_version).collection_id,
+            request=CorpusImportRequest(
+                records=records, mode=target.mode, segmentation=imported.segmentation
+            ),
+            title=propose.title,
+            actor=run.host,
+            origin=ChangeSetOrigin(thread_entries=(origin,)),
+            provenance=_import_provenance(run, imported, target),
+        )
+        if view is None:
+            return None
+        return ChangeSetResult(
+            output_kind="change_set",
+            change_set_id=str(view.record.change_set_id),
+            head=str(view.head),
+            collection="corpus",
+        )
 
     async def _unchanged(
         self, project_id: ProjectId, item_id: ItemId, kind: ProjectItemKind, content: ItemContent
@@ -96,10 +198,32 @@ class ToolProposals:
         return current == proposed
 
 
+def _import_provenance(
+    run: ProposedRun, imported: CorpusImportValue, target: CorpusProposalTarget
+) -> CorpusImportProvenance:
+    runtime = run.runtime
+    return CorpusImportProvenance(
+        tool=run.request.run.tool,
+        runtime="unknown" if runtime is None else f"{runtime.runtime} {runtime.version}",
+        environment_digest=None if runtime is None else runtime.environment_digest,
+        source_files=tuple(
+            ImportedSourceFile(
+                input=name, path=file.path, sha256=file.sha256, size_bytes=file.size_bytes
+            )
+            for name, file in sorted(run.input_files.items())
+        ),
+        import_sha256=imported.documents.sha256,
+        mode=target.mode,
+    )
+
+
 def _proposed_content(
-    propose: ProposeOutput, kind: ValueKind, value: JsonValue, sources: tuple[str, ...]
+    propose: ProposeOutput,
+    target: ProposalTarget,
+    kind: ValueKind,
+    value: JsonValue,
+    sources: tuple[str, ...],
 ) -> ItemContent:
-    target = propose.target
     try:
         if kind is ValueKind.ANNOTATIONS:
             return ArtifactContent(

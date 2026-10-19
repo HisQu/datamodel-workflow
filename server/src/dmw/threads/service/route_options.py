@@ -1,10 +1,11 @@
-"""Which routes of a connector can run a Thread's turns, before it goes live (Q-63).
+"""Which routes of a connector can run a Thread's turns, before it goes live (Q-63;
+capabilities.md CAP-3).
 
-The same rule as preparation (T-4): each route the connector's latest report offers is
-resolved against the capability manifest, then compared with what each turn the Thread's
-default route would run requires: `reply` turns, and every agent step of its Workflow
-without a route of its own. A capability the manifest does not know stays `unknown` and
-counts as a gap (Q-45 option (a) as built), so the web app can name it.
+The same check as preparation (T-4): each route the connector's latest report offers is
+resolved from its facts and the overrides of the Thread's bound content, then matched with
+what each turn the Thread's default route would run requires: `reply` turns, and every
+agent step of its Workflow without a route of its own. Every capability keeps its source,
+so the web app can show where each fact came from; unknown counts as a gap (Q-45 as built).
 """
 
 from __future__ import annotations
@@ -13,22 +14,19 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.preparation.capabilities import (
-    capability_gaps,
-    offered_routes,
-    route_capabilities,
-)
-from dmw.threads.preparation.turn_builder import reply_capabilities
+from dmw.threads.capabilities.resolution import offered_routes
+from dmw.threads.preparation.turn_builder import reply_requirements
 
 if TYPE_CHECKING:
-    from dmw.content import RequiredCapabilities
+    from datetime import datetime
+
+    from dmw.content import CapabilityRequirement
+    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.threads.capabilities.matching import RequirementEvaluation
+    from dmw.threads.capabilities.resolution import RouteCapabilities
+    from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.connector_hub.protocol.turns import TurnRoute
-    from dmw.threads.preparation.capabilities import (
-        CapabilityGap,
-        CapabilityManifest,
-        RouteCapabilities,
-    )
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.runner import LoadedThread
 
@@ -38,7 +36,11 @@ class TurnFit:
     """How one kind of turn fits a route: `step_key` `None` stands for `reply` turns."""
 
     step_key: str | None
-    gaps: tuple[CapabilityGap, ...]
+    evaluations: tuple[RequirementEvaluation, ...]
+
+    @property
+    def gaps(self) -> tuple[RequirementEvaluation, ...]:
+        return tuple(evaluation for evaluation in self.evaluations if not evaluation.met)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,17 +54,29 @@ class RouteOption:
         return self.capabilities.available and all(not fit.gaps for fit in self.fits)
 
 
+@dataclass(frozen=True, slots=True)
+class RouteOptionListing:
+    options: tuple[RouteOption, ...]
+    report_received_at: datetime | None
+    overrides_used: tuple[str, ...]
+    """The override item versions of the bound content that the options consulted."""
+
+
 @final
 class RouteOptions:
-    __slots__ = ("_context", "_manifest")
+    __slots__ = ("_checker", "_context")
 
-    def __init__(self, context: ServiceContext, manifest: CapabilityManifest) -> None:
+    def __init__(self, context: ServiceContext, checker: CapabilityChecker) -> None:
         self._context = context
-        self._manifest = manifest
+        self._checker = checker
+
+    @property
+    def vocabulary(self) -> CapabilityVocabulary:
+        return self._checker.vocabulary
 
     async def for_thread(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
-    ) -> list[RouteOption]:
+    ) -> RouteOptionListing:
         """The routes `actor`'s connector offers, as the Thread's default route. Empty
         before the connector's first report."""
         stored = await self._context.storage.reports.find(connector_id)
@@ -72,37 +86,46 @@ class RouteOptions:
                 "No connector of yours has this ID.",
                 details={"resource_kind": "connector", "connector_id": str(connector_id)},
             )
+        loaded = await self._context.runner.load(thread_id)
+        overrides = await self._checker.overrides_for(loaded.view.bindings.content_version)
         if stored is None:
-            return []
+            return RouteOptionListing(
+                options=(), report_received_at=None, overrides_used=overrides.project_items
+            )
         report = stored.capability_report()
-        requirements = _default_route_requirements(await self._context.runner.load(thread_id))
+        requirements = _default_route_requirements(loaded)
         options: list[RouteOption] = []
         for route in offered_routes(report):
-            capabilities = route_capabilities(route, report, self._manifest)
+            checks = [
+                (step_key, self._checker.check(route, report, overrides, required))
+                for step_key, required in requirements
+            ]
+            capabilities = checks[0][1].capabilities
             options.append(
                 RouteOption(
                     route=route,
                     capabilities=capabilities,
-                    fits=tuple(
-                        TurnFit(step_key, tuple(capability_gaps(required, capabilities)))
-                        for step_key, required in requirements
-                    ),
+                    fits=tuple(TurnFit(step_key, check.evaluations) for step_key, check in checks),
                 )
             )
-        return options
+        return RouteOptionListing(
+            options=tuple(options),
+            report_received_at=stored.received_at,
+            overrides_used=overrides.project_items,
+        )
 
 
 def _default_route_requirements(
     loaded: LoadedThread,
-) -> list[tuple[str | None, RequiredCapabilities]]:
+) -> list[tuple[str | None, tuple[CapabilityRequirement, ...]]]:
     settings = loaded.view.settings
-    requirements: list[tuple[str | None, RequiredCapabilities]] = [
-        (None, reply_capabilities(settings.reply_tools))
+    requirements: list[tuple[str | None, tuple[CapabilityRequirement, ...]]] = [
+        (None, reply_requirements(settings.reply_tools))
     ]
     if loaded.outline is not None:
         requirements.extend(
-            (step.key, step.required_capabilities)
+            (step.key, step.requirements)
             for step in loaded.outline.steps
-            if step.required_capabilities is not None and step.key not in settings.step_routes
+            if step.requirements is not None and step.key not in settings.step_routes
         )
     return requirements

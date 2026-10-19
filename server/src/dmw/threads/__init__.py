@@ -11,6 +11,12 @@ API use only what this package exports; module A reaches it through the ports in
 `ports.py`, filled in by the composition root.
 """
 
+from dmw.threads.capabilities.matching import RequirementEvaluation
+from dmw.threads.capabilities.resolution import (
+    CapabilityClaim,
+    ResolvedCapability,
+    RouteCapabilities,
+)
 from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
 from dmw.threads.connector_hub.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.connector_hub.protocol.turns import (
@@ -28,6 +34,12 @@ from dmw.threads.connector_hub.transport import (
     ReceivedFrame,
     SocketClosed,
     TextFrame,
+)
+from dmw.threads.domain.capability_basis import (
+    CapabilitySource,
+    RequirementBasis,
+    RequirementOutcome,
+    TurnCapabilityBasis,
 )
 from dmw.threads.domain.entries import (
     AgentMention,
@@ -74,8 +86,9 @@ from dmw.threads.ports import (
     IssuedSessionToken,
     ParticipantDirectory,
     SessionTokens,
+    ToolUploadGrant,
+    ToolUploadTokens,
 )
-from dmw.threads.preparation.capabilities import Capability, CapabilityGap, RouteCapabilities
 from dmw.threads.preparation.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.service.offers import OpenHostOffer
 from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
@@ -85,9 +98,10 @@ from dmw.threads.service.reads import (
     ThreadOverview,
     TurnProvenance,
 )
-from dmw.threads.service.route_options import RouteOption, TurnFit
+from dmw.threads.service.route_options import RouteOption, RouteOptionListing, TurnFit
 from dmw.threads.service.runner import LoadedThread
 from dmw.threads.service.tool_support import ActiveTurn, AnnotationDraft, ToolCallRecord
+from dmw.threads.service.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
@@ -105,9 +119,9 @@ __all__ = [
     "BinaryFrame",
     "BrowserSocket",
     "BrowserToServerMessage",
-    "Capability",
-    "CapabilityGap",
+    "CapabilityClaim",
     "CapabilityReport",
+    "CapabilitySource",
     "ChangeSetResult",
     "CloseCode",
     "ConnectorIdentity",
@@ -127,8 +141,13 @@ __all__ = [
     "OpenHostOffer",
     "ParticipantDirectory",
     "ReceivedFrame",
+    "RequirementBasis",
+    "RequirementEvaluation",
+    "RequirementOutcome",
+    "ResolvedCapability",
     "RouteCapabilities",
     "RouteOption",
+    "RouteOptionListing",
     "SavedStep",
     "SavedWorkflow",
     "SearchHit",
@@ -137,6 +156,7 @@ __all__ = [
     "SocketClosed",
     "StepProgressState",
     "StoredHostOffer",
+    "StoredUpload",
     "StructuredOutput",
     "Subscribe",
     "SubscribeProject",
@@ -151,7 +171,11 @@ __all__ = [
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolCallRecord",
+    "ToolUploadGrant",
+    "ToolUploadTokens",
+    "ToolUploads",
     "ToolValueOutput",
+    "TurnCapabilityBasis",
     "TurnFit",
     "TurnKind",
     "TurnProvenance",

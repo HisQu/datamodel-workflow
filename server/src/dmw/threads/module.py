@@ -9,9 +9,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.events import ConnectorRevoked
+from dmw.threads.capabilities.overrides import load_installation_rules
+from dmw.threads.capabilities.route_check import CapabilityChecker
 from dmw.threads.connector_hub.dispatch import TurnSender
 from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
@@ -29,7 +32,6 @@ from dmw.threads.events import (
 from dmw.threads.knowledge_handoff.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.persistence.storage import ThreadsStorage
-from dmw.threads.preparation.capabilities import load_capability_manifest
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
@@ -53,6 +55,7 @@ from dmw.threads.service.thread_starts import ThreadStarts
 from dmw.threads.service.tool_proposals import ToolProposals
 from dmw.threads.service.tool_support import ToolSupport
 from dmw.threads.service.tool_turn_results import ToolTurnResults
+from dmw.threads.service.tool_uploads import ToolUploads
 from dmw.threads.service.turn_results import TurnResults, turn_finished_key
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
@@ -65,7 +68,12 @@ if TYPE_CHECKING:
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake
-    from dmw.threads.ports import ConnectorIdentity, ParticipantDirectory, SessionTokens
+    from dmw.threads.ports import (
+        ConnectorIdentity,
+        ParticipantDirectory,
+        SessionTokens,
+        ToolUploadTokens,
+    )
 
 TURN_MARGIN: Final = timedelta(minutes=5)
 """A continued session's token must outlive the turn's timeout by this much (T-5)."""
@@ -98,6 +106,9 @@ class ThreadsModule:
     maintenance: HubMaintenance
     runner: Runner
     results: TurnResults
+    tool_uploads: ToolUploads
+    """Large tool outputs a connector uploads (processes.md P-7)."""
+    tool_upload_tokens: ToolUploadTokens
     workflow_saving: WorkflowSaving
     knowledge_handoff: KnowledgeHandoff
     """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
@@ -131,6 +142,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events: EventBus,
     identity: ConnectorIdentity,
     tokens: SessionTokens,
+    upload_tokens: ToolUploadTokens,
     participants: ParticipantDirectory,
     knowledge: KnowledgeDataIntake,
     now: Callable[[], datetime],
@@ -142,7 +154,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     storage = ThreadsStorage(connection)
     log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
-    manifest = load_capability_manifest(settings.model_capability_manifest_file)
+    capabilities = CapabilityChecker(
+        content,
+        content.capability_vocabulary,
+        load_installation_rules(settings.capability_overrides_file, content.capability_vocabulary),
+    )
     outlines = OutlineReader(content)
     selectors = SelectorReader(content)
     runner = Runner(
@@ -172,7 +188,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
                 ),
             ),
             content=content,
-            manifest=manifest,
+            capabilities=capabilities,
             participants=participants,
             session_policy=SessionPolicy(
                 token_lifetime=timedelta(minutes=mcp.token_lifetime_minutes),
@@ -183,12 +199,19 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         )
     )
     results = TurnResults(storage, log, screening, now=now)
+    tool_uploads = ToolUploads(
+        storage,
+        directory=Path(settings.tools.upload_directory),
+        maximum_bytes=settings.tools.maximum_upload_bytes,
+    )
     tool_results = ToolTurnResults(
         storage=storage,
         log=log,
         content=content,
         results=results,
-        proposals=ToolProposals(content),
+        proposals=ToolProposals(content, tool_uploads),
+        uploads=tool_uploads,
+        upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_failures(tool_results)
@@ -244,7 +267,16 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     sender = TurnSender(
-        hub, storage, tokens, events, tool_files=content.process_items, results=results, now=now
+        hub,
+        storage,
+        tokens,
+        events,
+        tool_files=content.process_items,
+        upload_tokens=upload_tokens,
+        upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
+        maximum_upload_bytes=settings.tools.maximum_upload_bytes,
+        results=results,
+        now=now,
     )
     hub.connect(
         MessageHandlers(
@@ -292,7 +324,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
-        route_options=RouteOptions(context, manifest),
+        route_options=RouteOptions(context, capabilities),
         tool_support=ToolSupport(
             context,
             maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,
@@ -315,6 +347,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ),
         runner=runner,
         results=results,
+        tool_uploads=tool_uploads,
+        tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         knowledge_handoff=knowledge_handoff,
     )

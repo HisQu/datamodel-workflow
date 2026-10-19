@@ -132,5 +132,6 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         item_exists=lambda kind, existing: item_exists(store, main_head, kind, existing),
         catalogue=catalogue,
         maximum_workflow_depth=codec.definition_limits.maximum_workflow_depth,
+        vocabulary=codec.capability_vocabulary,
     )
     return definition_problems(content, "content", context)
