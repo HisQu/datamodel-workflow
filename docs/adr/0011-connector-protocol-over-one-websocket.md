@@ -1,6 +1,6 @@
 # ADR-0011: One outward WebSocket with acknowledged, idempotent messages, typed from the server's models
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-CONN-1 to 3, FR-WF-6, FR-THREAD-5, NFR-5. Builds on

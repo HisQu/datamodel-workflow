@@ -1,6 +1,6 @@
 # ADR-0010: The optional account keychain is end-to-end encrypted in the age format and opened only in the connector
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-CONN-4, NFR-6. Source:

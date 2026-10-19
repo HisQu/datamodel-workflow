@@ -632,7 +632,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Rough sizes: largest corpus, number of concurrent users, and the memory available
     on the server.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
-- **Status:** open
+- **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-28 · How much of the existing frontend may change in the MVP
 
@@ -684,14 +684,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
   Workflow-specific scope is needed. This is what module A builds now. Changing the rule
   later touches only the pure permission function, but stored assignments would need
   review.
-- **Status:** open
+- **Status:** decided 2026-10-20: curator scopes add up; administrators are curators only when assigned. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-30 · Corpus re-imports through review
 
 - **Context:** Today a corpus import or re-import commits straight to `main` of the corpus repository ([content spec](components/content.md), open point P-1). Should a re-import of an existing corpus become a change set that goes through review, like other versioned items (FR-VERSION-3)?
 - **Options:** (a) imports commit directly, as now; (b) the first import commits directly, re-imports become change sets; (c) every import is a change set.
 - **Proposal:** (b): a first import has nothing to review against, but a changed corpus can affect annotations, examples and extracted data.
-- **Status:** open
+- **Status:** decided 2026-10-20: re-imports go through review, or can be done directly only by a curator. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-31 · Pre-split input documents
 
@@ -726,14 +726,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** The server serves its routes at the root (`/health`, `/accounts`, `/projects`, `/content`). The web app calls the API under `/api`, which the Vite dev server forwards with the prefix stripped (`frontend/vite.config.ts`). v1's `nginx.conf` was not carried over, and `compose.yaml` has no web app yet. Architecture §6 allows "static files served by the server or a small web server". Without a prefix, app routes such as `/projects` or `/sources` and API routes share one namespace.
 - **Options:** (a) the server mounts its API under `/api` and serves the built app from `frontend/dist`: one process, one origin, no CORS; (b) a small web server serves `dist` and forwards `/api` to the server with the prefix stripped; (c) API and app both at the root, kept apart by path names.
 - **Proposal:** (a), the fewest moving parts (NFR-15). The frontend needs no change for (a) or (b); only its dev proxy would stop stripping the prefix under (a).
-- **Status:** open
+- **Status:** Johannes 2026-10-20: follow v1's setup unless it doesn't fit v2. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-36 · Self-registration, password reset and email verification screens
 
 - **Context:** The carried sign-in screens offer "create an account", "forgot password" with a reset link, and email verification by link (v1 `legacy/dmw/datamodel-workflow/frontend/src/auth/`). The v2 accounts API being built has first-administrator setup, invitations whose acceptance creates the account, and cookie sessions, but no self-registration, reset or verification. FR-ACCESS-1 asks for "email, password and invitations". A local install may have no mail server.
 - **Options:** (a) replace "create an account" with "accept an invitation" (the token link), and drop reset and verification; (b) as (a), and add password reset and email verification to accounts when mail sending exists; (c) keep self-registration.
 - **Proposal:** (b). Until it is decided, the screens stay, wired to typed seams that show "coming in milestone M1".
-- **Status:** open
+- **Status:** decided 2026-10-20: reuse v1's sign-up, with email through Resend as in v1. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-37 · The project in the address
 
@@ -764,7 +764,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) never block; the reviewer decides; (b) block on any `fail`, allow `cannot_run`; (c) block on `fail` and `cannot_run`, with an override reason recorded by the reviewer; (d) per item kind or per project, by configuration.
 - **Proposal:** (c) from M5, when review decisions carry reasons: nothing broken is merged silently, and a reviewer can still accept a known gap.
 - **Input (M5):** built as the least committal option that still merges nothing silently ([reviews.md R-3](components/reviews.md#r-3--failing-checks-and-open-conflicts-need-an-acknowledgement-not-a-block-q-40)): a merge with failing, not-runnable or missing checks, a missing conflict check, or `conflict`-level findings needs an acknowledgement naming the exact runs and a note, which is recorded with the merge; nothing blocks. Switching to (b) or (c) changes only `open_findings` and the acknowledgement check.
-- **Status:** open
+- **Status:** decided 2026-10-20: logical inconsistency blocks a merge; other failing checks and conflicts need the explicit acknowledgement as built. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-41 · Merging two changes to one RDF item
 
@@ -780,7 +780,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) map onto existing actions: writing messages and human inputs needs `comment`; starting, hosting, forking and accepting a hand-off need `propose_change`; the agent acts with the host's rights; (b) new actions such as `write_in_thread` and `host_thread`; (c) a participant list per Thread, chosen by the host.
 - **Input:** (a) changes nothing in A. A reader could then ask the host's agent for a change set they could not propose themselves; it still needs review, and each turn records whose messages it covered. Participants' messages, with their display names, go to the host's provider; the web app should say so in every shared Thread.
 - **Proposal:** (a) for M4. While a Thread is saved only the host writes (threads T-8, from the Q-19 answer). A per-Thread "invited participants only" setting later, if teams need it.
-- **Status:** open
+- **Status:** decided 2026-10-20: as built (writing needs comment rights; starting, forking and hosting need propose rights; the agent acts with the host's rights). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-43 · Where accepted annotations live
 
@@ -788,7 +788,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a new item kind `annotation_set` (one per document and label list) in project content, accepted through a change set like any item; (b) RDF graphs in module D (Web Annotation), accepted by a review record; (c) both: curated as items in B, exported to D as RDF.
 - **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
 - **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
-- **Status:** open
+- **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the datamodel and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-44 · What a DMW skill is
 
@@ -796,28 +796,28 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) agent-local skills by name, installed in the host's agent profile, plus skill servers (MCP servers configured on the connector); (b) also DMW skills as versioned items (instructions and a tool list), served to agents as MCP prompts or resources; (c) DMW skills only.
 - **Input:** (a) works now, but a Workflow then depends on what each host installed, and the connector cannot enforce which agent-local skill an agent uses. (b) makes skills FAIR and shareable like prompts, at the cost of one more item kind.
 - **Proposal:** (a) for M3 ([workflows spec W-3](components/workflows.md#w-3--one-generic-step-agent-and-human-are-its-two-kinds)); (b) once a team has a skill worth sharing.
-- **Status:** open
+- **Status:** decided 2026-10-20: a skill is a small Markdown file of instructions with a description of one sentence at most, as in MCP, plus scripts or tools the skill calls, as modern LLM harnesses do. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-45 · Models whose capabilities are unknown
 
 - **Context:** ACP reports no model capabilities. DMW knows them from what the connector observes or from its manifest, otherwise they are `unknown` ([connector spec CN-4](components/connector.md#cn-4--capability-discovery-and-reporting)). The Q-25 proposal shows unknown as unknown, not as suitable.
 - **Options:** (a) never selectable for a step that needs the unknown capability; (b) selectable by the host with an explicit override, recorded in the turn; (c) selectable without notice.
 - **Proposal:** (b): hosts often know their model, and the override stays visible in the Thread and in provenance. Until decided, the build does (a).
-- **Status:** open
+- **Status:** superseded 2026-10-20: model capabilities are not hardcoded; they are discovered from providers and grow with them, building on GTA. Redesign pending. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-46 · Default isolation of agents on the PC
 
 - **Context:** Q-24 is answered (configurable by the user); its safe default is still a proposal. The connector narrows an agent with an empty working folder, a dedicated agent profile and its answers to permission requests, but that is not an operating-system sandbox ([connector spec CN-8](components/connector.md#cn-8--permissions-and-isolation-on-the-pc)).
 - **Open:** (1) is `dmw_tools_only` the default profile? (2) dedicated agent profiles by default, which costs one extra login per agent, or the user's normal profile with its own MCP servers, hooks and skills? (3) an `ask` setting that shows permission requests to the host in the web app? (4) a stronger boundary (a container or a separate OS user) for shared Threads?
 - **Proposal:** (1) yes; (2) dedicated by default; (3) after the MVP; (4) documented as an option, not built.
-- **Status:** open
+- **Status:** decided 2026-10-20: as built (DMW tools only, in an empty folder, until the PC owner allows more). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-47 · Removing content from an append-only Thread log
 
 - **Context:** Thread entries never change ([threads spec T-1](components/threads.md#t-1--one-append-only-gap-free-log-per-thread)). A participant may still paste personal data, or a secret the screening misses (T-16).
 - **Options:** (a) never; (b) the host or a project administrator replaces an entry's content with a tombstone that keeps its number, kind, author, time and digest, recorded as a new entry with a reason; (c) delete whole Threads only.
 - **Proposal:** (b). Provenance that relied on the entry keeps the digest.
-- **Status:** open
+- **Status:** decided 2026-10-20: a redact action hides content but keeps a fingerprint and who redacted it and why. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-48 · PCs without an operating-system keychain
 
@@ -969,7 +969,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) coverage is fixed at decision time (as built); (b) the merge asks module A again for every approver and drops approvals of people who no longer curate the item.
 - **Input:** (a) keeps decisions immutable and explainable ("Bo approved the question as its curator on that day"). (b) needs a principal for each approver and changes old outcomes after the fact.
 - **Proposal:** (a).
-- **Status:** open
+- **Status:** decided 2026-10-20: earlier approvals keep counting after a curator role is removed ("what's done is done"). DMW keeps a history of which permissions existed when, so it can later enter the datamodel. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-68 · Conflict rules per project
 
@@ -991,4 +991,33 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** anyone who may comment can open, resolve and reopen issues ([reviews.md R-7](components/reviews.md#r-7--comments-and-issues-on-any-item-fr-version-6)). GitHub lets authors and maintainers close; review tools often let only the author or a curator resolve.
 - **Options:** (a) anyone with `comment` (as built); (b) the issue's author and the curators of its subject; (c) a new action `resolve_issue`.
 - **Proposal:** (a) for the MVP: every change is recorded with actor and reason, and reopening is one click.
+- **Status:** open
+
+### Q-71 · Which property a new definition uses
+
+- **Context:** the ontology browser proposes "add definition" for a term without one ([content.md D-15](components/content.md#d-15--ontology-reads-m3) reads `skos:definition`, IAO's definition and `rdfs:comment`). A new definition needs one property; as built it is `skos:definition`. Editing an existing definition keeps the property it has.
+- **Options:** (a) always `skos:definition` (as built); (b) the property most terms of the version already use; (c) a project setting.
+- **Proposal:** (a) for the MVP; (c) if a project follows OBO conventions (IAO_0000115).
+- **Status:** open
+
+### Q-72 · Types of individuals in the term card
+
+- **Context:** the term card ([content.md D-15](components/content.md#d-15--ontology-reads-m3)) has parents (`rdfs:subClassOf`, `rdfs:subPropertyOf`), domains and ranges, but not the classes an individual is typed with. The browser therefore lists individuals flat and shows their types only in the term's Turtle.
+- **Options:** (a) add `types` (named classes from `rdf:type`) to the card, so individuals hang below their classes and the card says "Gerold Erdacht is a Monk"; (b) leave cards as they are.
+- **Input:** agents reading term cards (MCP `search_ontology_terms`) would see types too; the card grows by one list.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-73 · Proposing changes while looking at an older version
+
+- **Context:** the browser offers its simple edits (add or rename a label, edit a definition, add a subclass) only on the latest model version. A new change set branches from `main`, and each patch names the module version it was made on (D-17), so a patch made on an older version would fail with `content_version_conflict` whenever the module changed since.
+- **Options:** (a) latest version only (as built; older versions say "switch to the latest version"); (b) allow it and let the server refuse a stale patch; (c) rebase the patch onto the latest version when its triples still apply.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-74 · Large ontologies in the browser
+
+- **Context:** `GET /projects/{project}/content/ontology/terms` returns every term card of a model version in one response, and the browser builds its trees from it. That suits project ontologies of hundreds to a few thousand terms. A large standard module added as an item (FR-MODEL-8) could hold tens of thousands.
+- **Options:** (a) one response (as built); (b) page the listing and load subtrees on demand (children of a term); (c) a size limit with a message, choosing a module first.
+- **Proposal:** (a) for the MVP; (b) when a project adds a large standard module.
 - **Status:** open
