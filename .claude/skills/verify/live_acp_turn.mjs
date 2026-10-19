@@ -1,0 +1,122 @@
+// Live check (fictional data): one real turn per agent through the connector's ACP route,
+// against a local fictional MCP server with one tool. Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex>
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const [connectorDirectory, agentId] = process.argv.slice(2);
+const dist = (relative) => pathToFileURL(path.join(connectorDirectory, "dist", relative)).href;
+const require = createRequire(path.join(connectorDirectory, "package.json"));
+const { McpServer } = await import(pathToFileURL(require.resolve("@modelcontextprotocol/sdk/server/mcp.js")).href);
+const { StreamableHTTPServerTransport } = await import(pathToFileURL(require.resolve("@modelcontextprotocol/sdk/server/streamableHttp.js")).href);
+const { z } = await import(pathToFileURL(require.resolve("zod")).href);
+
+const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
+const { AcpSessionRegistry } = await import(dist("routes/acp/acpSessionRegistry.js"));
+const { AcpTurnRoute } = await import(dist("routes/acp/acpTurnRoute.js"));
+const { TurnResultBuilder } = await import(dist("turns/turnResultBuilder.js"));
+const { turnInputDigest } = await import(dist("protocol/canonicalJson.js"));
+const { silentLogger } = await import(dist("logging/logger.js"));
+const { newMessageId } = await import(dist("protocol/identifiers.js"));
+const { OsKeychainSecretStore } = await import(dist("secrets/osKeychainSecretStore.js"));
+
+const token = "dmwm_fictional-live-check-token";
+const toolCalls = [];
+const httpServer = http.createServer(async (request, response) => {
+  if (request.headers.authorization !== `Bearer ${token}`) {
+    response.writeHead(401).end();
+    return;
+  }
+  const server = new McpServer({ name: "dmw", version: "0.0.0-fictional" });
+  server.registerTool(
+    "read_source_text",
+    { description: "Read a document of the fictional corpus.", inputSchema: { reference: z.string() } },
+    async ({ reference }) => {
+      toolCalls.push(reference);
+      return { content: [{ type: "text", text: "doc-1: Gerold Erdacht, a fictional monk, lived in Sonstwo in 1302." }] };
+    },
+  );
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+  response.on("close", () => { void transport.close(); void server.close(); });
+  await server.connect(transport);
+  let body = "";
+  request.on("data", (chunk) => { body += chunk; });
+  request.on("end", () => { void transport.handleRequest(request, response, body === "" ? undefined : JSON.parse(body)); });
+});
+await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
+
+const configuration = parseConfiguration(
+  `
+[agents.claude-code]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+restrictive_mode = "default"
+
+[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+restrictive_mode = "read-only"
+`,
+  "live.toml",
+);
+const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
+const route = new AcpTurnRoute({
+  configuration,
+  dataDirectory,
+  connectorVersion: "0.0.0-live",
+  mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
+  skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
+  registry: new AcpSessionRegistry(() => undefined),
+  agentObservations: { observeSession: () => undefined, observeStatus: () => undefined },
+  logger: silentLogger,
+});
+const input = [
+  { purpose: "step_prompt", text: "Call the tool read_source_text once with reference \"doc-1\". Then answer in one short sentence: where did the person in doc-1 live?" },
+];
+const payload = {
+  turn_id: "0192f0d0-2222-7000-8000-00000000live",
+  attempt: 1,
+  thread_id: "0192f0d0-3333-7000-8000-000000000003",
+  project_id: "0192f0d0-4444-7000-8000-000000000004",
+  request_entry_number: 2,
+  based_on_entry_number: 1,
+  kind: "step",
+  step_key: "annotate",
+  route: { kind: "agent", agent_id: agentId, model_id: null },
+  permission_profile: "dmw_tools_only",
+  agent_session: { mode: "isolated", key: "0192f0d0-5555-7000-8000-00000000live" },
+  input,
+  input_digest: turnInputDigest(input),
+  tools: { dmw: ["read_source_text"], skill_servers: [], agent_skills: [] },
+  limits: { timeout_seconds: 240, maximum_tool_rounds: 5 },
+  mcp: { url: mcpUrl, token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
+};
+const result = new TurnResultBuilder(payload);
+const stop = new AbortController();
+const timer = setTimeout(() => stop.abort("timeout"), 240_000);
+await route.run({
+  turn: payload,
+  startMessageId: newMessageId(),
+  result,
+  stopSignal: stop.signal,
+  events: { progress: () => undefined, beforeProviderContact: () => Promise.resolve(), providerOutputArrived: () => result.raiseProviderContact("confirmed") },
+});
+clearTimeout(timer);
+const finished = result.build();
+console.log(JSON.stringify({
+  agent: agentId,
+  outcome: finished.outcome,
+  stop_reason: finished.stop_reason,
+  problem: finished.problem?.code ?? null,
+  agent_ran: finished.agent,
+  answer: finished.agent_messages.at(-1) ?? null,
+  mcp_tool_calls: toolCalls,
+  usage_records: finished.usage.records.length,
+}, null, 1));
+httpServer.close();
+fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 3 });
+process.exit(0);

@@ -7,3 +7,5 @@ Adapted copies from pstack, pinned and reviewed (see [NOTICE.md](NOTICE.md)):
 - **`/correct`:** when the same mistake has been corrected twice. Makes it impossible by types, lint, import-linter or a test.
 
 Built-ins we rely on instead of more skills: `/simplify` and `/code-review` for code quality, `/verify` to see a change work.
+
+Project recipe: **`/verify`** ([verify/SKILL.md](verify/SKILL.md)) records how DMW v2 is verified: `just check`, GTA against a local fake provider, and one live Claude Code and Codex turn.

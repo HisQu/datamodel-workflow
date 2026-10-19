@@ -1,0 +1,54 @@
+---
+name: verify
+description: "DMW v2's verify recipe: the package checks against a disposable test MongoDB, the connector's API-key turns through the real pinned GTA, and one live Claude Code and one live Codex turn through the connector's ACP route with fictional data. Use for /verify before a commit, or to confirm a change works end to end."
+---
+
+# Verify (DMW v2)
+
+Fictional data only. No real API key, no personal data, no server database (AGENTS.md).
+
+## 1. Package checks
+
+A disposable MongoDB answers on `127.0.0.1:27018`; start your own on a free port if it
+does not, and remove it afterwards.
+
+```sh
+export DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018
+just check
+```
+
+`just check` runs the server (ruff, format, mypy, import contracts, pytest), the web app
+(`api:generate` output must be current; typecheck, lint, tests, size, build), the
+connector (`npm run check`) and the converters. Every one must pass.
+
+The connector's checks include:
+
+- `test/gta/gtaContract.test.ts`: `schema/gta/` equals what the pinned GTA exports
+  (`npm run gta:generate` after changing `[gta] requirement`);
+- `test/gta/gtaSidecar.test.ts` and `test/routes/apiTurnRoute.test.ts`: the real
+  `gta serve --stdio` against a local fake OpenAI-compatible provider: start, crash and
+  restart, a streamed turn with a tool call and cached tokens, an exhausted daily quota
+  (`provider_insufficient_credits`), an output limit, a refused key;
+- `scripts/check-provider-boundary.mjs`: no provider SDK or provider wire format outside
+  `src/gta/` (ADR-0020).
+
+GTA is installed once into `connector/node_modules/.cache/dmw-gta-test` (needs uv and SSH
+access to `HisQu/GTA`; `git ls-remote git@github.com:HisQu/GTA.git`).
+
+## 2. Live ACP turns (the agents logged in on this PC)
+
+```sh
+npm --prefix connector run build
+node .claude/skills/verify/live_acp_turn.mjs connector claude-code
+node .claude/skills/verify/live_acp_turn.mjs connector codex
+```
+
+Each runs one turn through `AcpTurnRoute` with the user's own login (`profile = "user"`),
+against a local fictional MCP server with one tool. Pass: `outcome` `completed`,
+`mcp_tool_calls` `["doc-1"]`, an answer naming Sonstwo. The script removes its data
+folder; the agent processes end with their isolated session.
+
+## 3. With your own API key (optional, may be billed)
+
+README.md, "Check an API key route with your key": two turns in one Thread, then the
+second turn's cached-input figure.
