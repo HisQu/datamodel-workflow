@@ -1174,3 +1174,35 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (b) would have added about 300 unwanted labels to the main list. (a) costs one decision per new term, made in the same review as the ontology change, which is when the team knows why the term was added. (c) is already possible: the setting `new_candidates` is part of each rule set.
 - **Proposal:** (a) as the default of the seed rule sets.
 - **Status:** open
+
+### Q-89 · Annual reports in the MVP 2 demo
+
+- **Context:** MVP 2 demonstrates DMW on annual reports for a researcher who studies intangible disclosures ([docs/mvp2/scope.md](mvp2/scope.md), [Johannes, 2026-10-20](sources/johannes-intent-2026-10-20.md#mvp-2-a-second-demo-with-annual-reports-same-day)). The reports are public but protected by copyright, and they name persons. The design keeps PDFs and converted text local (git-ignored `.local/`, a disposable local project), drops chapters about named persons (remuneration report, board members and mandates), and uses fictional content in docs, mockups and tests ([ingestion.md IN-7 to IN-9](mvp2/ingestion.md#in-8--privacy-and-copyright)).
+- **Options:** (a) Bayer AG, Mercedes-Benz Group AG and SAP SE, fiscal years 2024 and 2025, German editions, local only; (b) the companies and years the researcher actually studies, if Johannes can name them; (c) English editions; (d) fictional reports only, as MVP 1's seed.
+- **Input:** (a) gives three intangible profiles (acquired rights and goodwill impairment; capitalised development costs; human capital) and a ready cross-part link (Bayer 2025's management report section "Immaterielle Ressourcen" and its note 14). Text and data mining for research is allowed (§ 60d UrhG), short quotations too (§ 51 UrhG). (b) makes the demo more convincing for the researcher and changes only `reports.toml`. (d) is safe but does not show the scale problem the researcher has.
+- **Proposal:** (a), switching to (b) if the researcher names companies before the build.
+- **Status:** open
+
+### Q-90 · IFRS taxonomy for research use
+
+- **Context:** the IFRS Accounting Taxonomy (XBRL) is the standard vocabulary for recognised intangible assets. It is not published as RDF or OWL. Its terms of use allow free non-commercial use such as preparing and viewing reports; other uses, for example analysis, data services and products, need a licence from the IFRS Foundation. The EU-endorsed standards texts (Regulation (EU) 2023/1803) may be reproduced within the EEA ([datamodel.md DM-2](mvp2/datamodel.md#dm-2--standards-to-build-on-and-their-licences)).
+- **Options:** (a) cite taxonomy concept names only, as identifiers in an annotation property (`ia:xbrlConcept "ifrs-full:Goodwill"`), and quote the EU-endorsed texts; (b) ask the IFRS Foundation whether research use allows importing the intangible-asset part of the taxonomy as an ontology module; (c) take concepts later from companies' ESEF filings, which use them as tags.
+- **Input:** (a) is enough for the demo and for alignment later. (b) helps only if the researcher needs the taxonomy's full hierarchy and labels inside DMW.
+- **Proposal:** (a) for MVP 2; (b) only if the researcher asks for the full taxonomy.
+- **Status:** open
+
+### Q-91 · Figures as structured data in extraction mode
+
+- **Context:** extraction mode records classified annotations (span, label, note) as knowledge data ([knowledge-data.md K-1, K-3](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). For a figure, the amount, unit, scale and date are only in the note text. Structured values (typed literals, checked by shapes) appear only in the ABox examples of modelling mode ([datamodel.md DM-7](mvp2/datamodel.md#dm-7--one-abox-example-to-show-filling-the-model)). The researcher's questions are partly quantitative.
+- **Options:** (a) keep this for MVP 2; (b) add an extraction output contract that writes ABox statements with evidence to knowledge data, checked by the shapes before acceptance (about one more day across module D, the MCP tools and prompts); (c) a tool step that turns annotated table rows into values (number formats, scale from the caption), without an LLM.
+- **Input:** (b) is what "filling the model with LLMs" means for figures, and MVP 1 deferred it (v1-workflow-as-processes E2). (c) is cheaper but covers tables only.
+- **Proposal:** (a) for the demo; (b) as the next step after MVP 2, with (c) as a helper tool inside it.
+- **Status:** open
+
+### Q-92 · Page and position attributes on segments
+
+- **Context:** annual-report segments must lead back to the PDF page. MVP 2 keeps a page map in document metadata (`pages`: PDF page, printed label, start offset), so any span maps to its page without a format change ([ingestion.md IN-6](mvp2/ingestion.md#in-6--metadata-and-pages)). Segments themselves carry only type, ordinal and span (content D-4).
+- **Options:** (a) keep pages in metadata; (b) a new document format version with optional attributes per segment (page, bounding box), which a PDF view could use to highlight evidence.
+- **Input:** (a) works today and for any corpus with pages. (b) is needed only for highlighting on the PDF page itself; it changes stored documents and the import format.
+- **Proposal:** (a) now; (b) when a PDF view with highlighting is wanted.
+- **Status:** open

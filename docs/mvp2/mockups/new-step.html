@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMW mockup · New step</title>
+<!-- Mockup for docs/mvp2/authoring-ui.md AU-3, AU-4. Fictional content only. Self-contained. -->
+<style>
+  :root {
+    --nav: #2f4a6b; --nav-pill: #49658a; --bg: #f3f4f6; --surface: #fff; --muted: #f6f8fb;
+    --text: #1f2937; --text-muted: #4b5563; --text-faint: #6b7280; --border: #d8dee8;
+    --border-strong: #b9c2d1; --accent: #3f5f8a; --accent-soft: #e8eef6;
+    --ok: #2f6b52; --ok-soft: #e6f2eb; --warn: #8c6a24; --warn-soft: #f8f1dc; --bad: #9f3a3a; --bad-soft: #fae8e8;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+  a { color: var(--accent); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--nav); color: #fff; }
+  header b { font-size: 20px; margin-right: 8px; }
+  header .pill { padding: 5px 10px; border-radius: 8px; color: #fff; text-decoration: none; }
+  header .pill.on { background: var(--nav-pill); }
+  header .proj { background: var(--nav-pill); border-radius: 8px; padding: 5px 12px; }
+  header .grow { flex: 1; }
+  .shell { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 50px); }
+  aside.side { background: var(--surface); border-right: 1px solid var(--border); padding: 14px 10px; }
+  aside.side h2 { font-size: 15px; margin: 0 4px 10px; }
+  .tabs-v a { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  .tabs-v a.on { background: var(--accent-soft); font-weight: 600; }
+  .tabs-v small { color: var(--text-faint); }
+  main { padding: 16px 22px 40px; }
+  .crumbs { font-size: 13px; color: var(--text-faint); }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .lead { color: var(--text-muted); margin: 0 0 12px; max-width: 760px; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: none; padding: 7px 16px; font: inherit; cursor: pointer; color: var(--text-muted); }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; margin-top: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h3 { font-size: 14px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+  .card h3 .why { font-weight: 400; color: var(--text-faint); font-size: 12px; }
+  label.f { display: block; font-size: 12px; color: var(--text-muted); margin: 8px 0 3px; }
+  input.t, select, textarea { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 8px; font: inherit; background: #fff; }
+  textarea { font-family: var(--mono); font-size: 12.5px; min-height: 150px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 13px; }
+  th { font-size: 12px; color: var(--text-faint); font-weight: 600; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+  .chip { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; background: var(--muted); color: var(--text-muted); }
+  .chip.ok { background: var(--ok-soft); border-color: #c4dfd0; color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); border-color: #eadbb0; color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); border-color: #e9c3c3; color: var(--bad); }
+  .src { display: flex; gap: 6px; flex-wrap: wrap; }
+  .src select { width: auto; max-width: 100%; }
+  .radio > span { flex: 1; }
+  .hint { font-size: 12px; color: var(--text-faint); }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
+  pre.def { background: #0f1b2d; color: #dbe7f7; border-radius: 10px; padding: 12px; font: 12px/1.45 var(--mono); overflow: auto; max-height: 360px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre.def .add { color: #9fe0b8; }
+  .checks li { margin: 4px 0; list-style: none; }
+  .checks { padding: 0; margin: 0; }
+  .radio { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+  .kind { display: none; }
+  .kind.on { display: block; }
+  .tool-pick { display: flex; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; }
+  .note { font-size: 12.5px; background: var(--muted); border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 4px; margin-top: 8px; }
+  .ph { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <b>DMW</b><span class="proj">Intangibles (demo) ▾</span>
+  <a class="pill" href="#">Threads</a><a class="pill on" href="#">Workflows</a><a class="pill" href="#">Sources</a>
+  <a class="pill" href="#">Ontology</a><a class="pill" href="#">Reviews</a><a class="pill" href="#">Data</a>
+  <span class="grow"></span><span>● Server connected</span><span class="pill">Profile</span>
+</header>
+<div class="shell">
+  <aside class="side" aria-label="Library">
+    <h2>Library</h2>
+    <nav class="tabs-v">
+      <a href="#">Workflows <small>9</small></a>
+      <a href="#" class="on">Steps <small>17</small></a>
+      <a href="#">Prompts <small>11</small></a>
+      <a href="#">Tools <small>3</small></a>
+      <a href="#">Skills <small>4</small></a>
+      <a href="new-artifact.html">Artifacts <small>4</small></a>
+    </nav>
+  </aside>
+  <main>
+    <div class="crumbs">Library › Steps › New step</div>
+    <h1>New step</h1>
+    <p class="lead">A step is a versioned definition. Nothing is saved until you add it to a change set; curators review it like any other change.
+      <button class="btn link" type="button">Write it with the agent instead</button></p>
+    <div class="row">
+      <div class="seg" role="tablist" aria-label="Kind of step">
+        <button type="button" role="tab" data-kind="agent">Agent</button>
+        <button type="button" role="tab" data-kind="human">Human</button>
+        <button type="button" role="tab" data-kind="tool" class="on">Tool</button>
+      </div>
+      <span class="hint" id="kindHint">Runs one reviewed tool on frozen inputs. No agent, no prompt.</span>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3>About</h3>
+          <label class="f" for="nm">Name</label><input class="t" id="nm" value="Find candidate passages">
+          <label class="f" for="ds">Description (one sentence)</label>
+          <input class="t" id="ds" value="Keep the passages of the chapter that mention glossary terms, in reading order.">
+        </div>
+
+        <!-- TOOL -->
+        <section class="kind on" data-for="tool">
+          <div class="card">
+            <h3>Tool <span class="why">reviewed tools and built-ins</span></h3>
+            <div class="tool-pick">
+              <div><b>find_candidate_passages</b> <span class="mono">@ 7c41e0</span> <span class="chip ok">reviewed</span><br>
+                <span class="hint">Keep the passages of a chapter that mention glossary terms, in reading order. Node · no model use · 60 s · 256 MB</span></div>
+              <button class="btn" type="button">Change…</button>
+            </div>
+            <div class="note">Also in your open change set: <b>count_table_rows</b> <span class="chip warn">runs after review</span></div>
+          </div>
+          <div class="card">
+            <h3>Inputs <span class="why">exactly what the tool declares</span></h3>
+            <table>
+              <thead><tr><th style="width:110px">Input</th><th style="width:110px">Accepts</th><th>Comes from</th></tr></thead>
+              <tbody>
+                <tr><td><code>paragraphs</code><br><span class="chip">required</span></td><td><code>text_units</code></td>
+                  <td><div class="src"><select><option>Selector</option><option>Input slot</option></select>
+                    <select><option>Subject text @1</option></select><select><option>each segment of type: paragraph</option></select></div>
+                    <span class="hint">Each paragraph of the Thread's chapter, at its exact version.</span></td></tr>
+                <tr><td><code>rows</code><br><span class="chip">optional</span></td><td><code>text_units</code></td>
+                  <td><div class="src"><select><option>Selector</option></select>
+                    <select><option>Subject text @1</option></select><select><option>each segment of type: row</option></select></div></td></tr>
+                <tr><td><code>glossary</code><br><span class="chip">required</span></td><td><code>item</code></td>
+                  <td><div class="src"><select><option>Selector</option></select><select><option>Item @1</option></select>
+                    <select><option>Intangibles glossary · floating (Thread's content version)</option><option>Intangibles glossary · pinned v2</option></select></div>
+                    <span class="hint">Floating: the Thread decides the version; the turn records it.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3>Parameters <span class="why">defaults are part of the tool version</span></h3>
+            <div class="ph"><label for="p1"><code>minimum_hits</code></label><div><input class="t" id="p1" value="1" style="width:90px"> <span class="hint">integer 1–10 · default 1</span></div></div>
+            <div class="ph"><label for="p2"><code>maximum_units</code></label><div><input class="t" id="p2" value="80" style="width:90px"> <span class="hint">integer 1–500 · default 80</span></div></div>
+          </div>
+          <div class="card">
+            <h3>Propose an output <span class="why">optional</span></h3>
+            <label class="radio"><input type="radio" name="pr" checked> <span>No. The output <code>candidates</code> stays a value in the Thread.</span></label>
+            <label class="radio"><input type="radio" name="pr" disabled> <span class="hint">Propose an <code>item</code> output as an artifact (this tool has none).</span></label>
+          </div>
+        </section>
+
+        <!-- AGENT -->
+        <section class="kind" data-for="agent">
+          <div class="card">
+            <h3>Prompt</h3>
+            <div class="row"><select style="width:auto"><option>New prompt</option><option>Annotate the chapter @ 3e09d1</option></select>
+              <span class="hint">A new prompt is saved with the step, in the same change set.</span></div>
+            <label class="f" for="pt">Prompt text (Markdown; <code>{name}</code> is a placeholder)</label>
+<textarea id="pt">You mark what one chapter of an annual report says about intangible resources.
+
+Labels and their guidelines:
+{labels}
+
+The annotation guideline:
+{guideline}
+
+Passages that mention glossary terms, each with its segment path:
+{candidates}
+
+Read around a passage with read_source_text when you need context.
+Submit every annotation with submit_annotations.</textarea>
+            <h3 style="margin-top:12px">Placeholders <span class="why">found in the text; one source each</span></h3>
+            <div class="ph"><code>{labels}</code><div class="src"><select><option>Selector</option></select><select><option>Label list @1 · Intangibles labels · examples matching the subject</option></select></div></div>
+            <div class="ph"><code>{guideline}</code><div class="src"><select><option>Selector</option></select><select><option>Item @1 · Annotation guideline · floating</option></select></div></div>
+            <div class="ph"><code>{candidates}</code><div class="src"><select><option>Input slot</option></select><select><option>candidates · accepts text_units · required</option></select></div></div>
+          </div>
+          <div class="card">
+            <h3>Tools and skills</h3>
+            <div class="row"><label><input type="checkbox" checked> read_source_text</label><label><input type="checkbox" checked> search_ontology_terms</label>
+              <label><input type="checkbox" checked> submit_annotations</label><label><input type="checkbox"> search_corpus</label><label><input type="checkbox"> propose_change_set</label></div>
+            <table style="margin-top:8px"><thead><tr><th>Skill</th><th>Use</th></tr></thead>
+              <tbody><tr><td>disclosure-checklist <span class="mono">@ 51aa02</span></td><td><select style="width:auto"><option>offered</option><option>requested</option></select></td></tr></tbody></table>
+          </div>
+          <div class="card">
+            <h3>Output, session, model</h3>
+            <div class="row"><select style="width:auto"><option>Annotations</option><option>Text</option><option>Change set</option></select>
+              <select style="width:auto"><option>label list in {labels}</option></select>
+              <select style="width:auto"><option>to a content change set (modelling)</option><option>to knowledge data (extraction)</option></select></div>
+            <div class="row" style="margin-top:8px"><select style="width:auto"><option>Isolated session</option><option>Thread session</option></select>
+              <span class="chip">text</span><span class="chip">tools</span><span class="chip">context ≥ 32k</span><button class="btn link" type="button">Edit requirements</button></div>
+          </div>
+        </section>
+
+        <!-- HUMAN -->
+        <section class="kind" data-for="human">
+          <div class="card">
+            <h3>Instructions <span class="why">Markdown, shown to the participant</span></h3>
+<textarea>Check each annotation against the chapter. Correct spans that are too long, remove marks that are not about an intangible resource, and add what the agent missed. Say in a comment which disclosure requirements are still missing.</textarea>
+          </div>
+          <div class="card">
+            <h3>Response</h3>
+            <label class="radio"><input type="radio" name="rs"> <span>Free text</span></label>
+            <label class="radio"><input type="radio" name="rs"> <span>One choice of: <span class="hint">options…</span></span></label>
+            <label class="radio"><input type="radio" name="rs" checked> <span>Review an input: <select style="width:auto"><option>annotations</option></select> · comment <select style="width:auto"><option>optional</option><option>required</option></select></span></label>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>Definition <span class="why">the stored file, live</span></h3>
+<pre class="def" id="defTool"><span class="add">{
+  "description": "Keep the passages of the chapter that mention glossary terms, in reading order.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "glossary": {"source": "selector", "selector": {"kind": "item", "version": 1,
+      "item": {"item": "01b2…c9"}}},
+    "paragraphs": {"source": "selector", "selector": {"kind": "subject_text",
+      "version": 1, "render": "plain", "scope": {"segment_type": "paragraph"}}},
+    "rows": {"source": "selector", "selector": {"kind": "subject_text",
+      "version": 1, "render": "plain", "scope": {"segment_type": "row"}}}
+  },
+  "item_id": "(given on save)",
+  "kind": "tool",
+  "name": "Find candidate passages",
+  "parameters": {"maximum_units": 80, "minimum_hits": 1},
+  "propose": null,
+  "tool": "01b2…7a@7c41e0…"
+}</span></pre>
+        </div>
+        <div class="card">
+          <h3>Checks <span class="why">by the server, as on commit</span></h3>
+          <ul class="checks">
+            <li><span class="chip ok">ok</span> Inputs match the tool's interface</li>
+            <li><span class="chip ok">ok</span> Value kinds fit (<code>text_units</code>, <code>item</code>)</li>
+            <li><span class="chip ok">ok</span> Parameters within their ranges</li>
+            <li><span class="chip warn">note</span> The corpus "Annual reports" has segment types <code>paragraph</code> and <code>row</code>. Good.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Add to change set</h3>
+          <label class="radio"><input type="radio" name="cs" checked> <span>New change set<br><input class="t" value="Add step: Find candidate passages"></span></label>
+          <label class="radio"><input type="radio" name="cs"> <span>My open change set<br><select><option>Glossary and candidate passages (2 items)</option></select></span></label>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button">Add to change set</button><button class="btn" type="button">Cancel</button></div>
+          <p class="hint">A step alone does not run. Place it in a Workflow (graph Edit mode) to use it; that Workflow change can go into the same change set.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const hints = {
+    tool: "Runs one reviewed tool on frozen inputs. No agent, no prompt.",
+    agent: "An LLM turn on the host's connector, with a prompt, tools and skills.",
+    human: "A participant's answer: text, a choice, or a reviewed input."
+  };
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".kind").forEach((s) => s.classList.toggle("on", s.dataset.for === b.dataset.kind));
+    document.getElementById("kindHint").textContent = hints[b.dataset.kind];
+    document.getElementById("nm").value = { tool: "Find candidate passages", agent: "Annotate the chapter for modelling", human: "Review the annotations" }[b.dataset.kind];
+    const def = document.getElementById("defTool");
+    if (!def.dataset.tool) def.dataset.tool = def.textContent;
+    def.textContent = b.dataset.kind === "tool" ? def.dataset.tool : definitions[b.dataset.kind];
+  }));
+  const definitions = {
+    agent: JSON.stringify({
+      format: "dmw-step/2", kind: "agent", name: "Annotate the chapter for modelling",
+      prompt: "(new prompt, saved in the same change set)",
+      placeholders: {
+        candidates: { source: "input", input: "candidates" },
+        guideline: { source: "selector", selector: { kind: "item", version: 1, item: { item: "01b2…41" } } },
+        labels: { source: "selector", selector: { kind: "label_list", version: 1, label_list: { item: "01b2…e0" }, include_guidelines: true, include_examples: "matching_subject" } }
+      },
+      inputs: { candidates: { accepts: ["text_units"], required: true } },
+      tools: { dmw: ["read_source_text", "search_ontology_terms", "submit_annotations"], item_tools: [], skill_servers: [] },
+      skills: [{ skill: "01b2…5f@51aa02…", use: "offered" }],
+      output: { kind: "annotations", label_list_placeholder: "labels", destination: "content_change_set", required: true },
+      session: { mode: "isolated" },
+      requirements: [{ capability: "text", equals: true }, { capability: "tools", equals: true }, { capability: "context_tokens", at_least: 32000 }]
+    }, null, 2),
+    human: JSON.stringify({
+      format: "dmw-step/2", kind: "human", name: "Review the annotations",
+      instructions: "Check each annotation against the chapter. …",
+      inputs: { annotations: { accepts: ["annotations"], required: true } },
+      response: { kind: "review_output", input: "annotations", comment: "optional" }
+    }, null, 2)
+  };
+</script>
+</body>
+</html>

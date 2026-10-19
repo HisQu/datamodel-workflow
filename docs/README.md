@@ -23,6 +23,7 @@ flowchart LR
 | [requirements.md](requirements.md) | Requirements, agreed 2026-10-19, with the MVP target. |
 | [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
 | [ux-review.md](ux-review.md) | UX review of the existing frontend (M0), with findings and carry-over candidates. |
+| [mvp2/](mvp2/scope.md) | MVP 2, proposed 2026-10-20: a second demo on annual reports (intangible disclosures): scope, ingestion, datamodel start, authoring UI with mockups, demo Workflows, build plan. |
 | [outlines/](outlines/README.md) | The structures Claude sorts notes into (requirements, architecture, component). Not filled in directly. |
 | [carry-over/](carry-over/README.md) | v1 inventory, retrospective, digest of v1 requirements; later, the carry-over matrix |
 | [adr/](adr/README.md) | Decisions that are hard to reverse |
