@@ -239,8 +239,9 @@ status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-th
 
 | Report | Fields |
 |---|---|
-| `AgentReport` | `agent_id`, `status` (`ready`, `not_installed`, `not_logged_in`, `failed`), `problem`, `agent_info {name, title, version}`, `adapter {package, version}`, `acp_protocol_version`, `prompt_capabilities {image, audio, embedded_context}`, `mcp_transports {http, sse, stdio}`, `models: [{model_id, display_name}]`, `models_observed_at`, `profile_kind` (`dedicated`, `user`) |
-| `ApiRouteReport` | `route_id`, `status`, `problem`, `base_url_host`, `key_present`, `models: [{model_id, display_name}]`, `models_source` (`configured`, `provider_list`), `models_observed_at` |
+| `AgentReport` | `agent_id`, `status` (`ready`, `not_installed`, `not_logged_in`, `failed`), `problem`, `agent_info {name, title, version}`, `adapter {package, version}`, `acp_protocol_version`, `prompt_capabilities {image, audio, embedded_context}`, `mcp_transports {http, sse, stdio}`, `models: [{model_id, display_name}]`, `models_observed_at`, `profile_kind` (`dedicated`, `user`), `runtime` (`acp`; optional, ADR-0019) |
+| `ApiRouteReport` | `route_id`, `status`, `problem`, `base_url_host`, `key_present`, `models: [{model_id, display_name}]`, `models_source` (`configured`, `provider_list`), `models_observed_at`, `api` (`openai_chat_completions`, `anthropic_messages`; optional) |
+| `CapabilityFact` | in `CapabilityReport.facts` (optional, empty from older connectors): `subject {route_kind, route_id, model_id}` (`model_id` `null`: the whole route), `key`, `value` (boolean, integer or text), `source` (`reported`, `probed`, `observed`, `override_host`), `observed_at`, `evidence` ([capabilities.md](capabilities.md#as-built)) |
 | `ProfileReport` | `name`, `has_workspace`, `read`, `write`, `execute`, `fetch` (`allow`, `deny`), `skill_servers: [name]` |
 
 No paths, no keys, no workspace names beyond the profile's own name.

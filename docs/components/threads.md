@@ -490,7 +490,7 @@ in [connector-protocol.md](connector-protocol.md#configuration) and
 | `maximum_entries_per_page`, `maximum_backfill_entries` | 200, 1000 | ≥ 1 |
 | `host_offer_lifetime_hours` | 24 | ≥ 1 |
 | `secret_patterns` | API key, DMW token and private-key patterns (RE2) | list |
-| `model_capability_manifest_file` | `model-capabilities.toml` next to the defaults | a readable TOML file |
+| `capability_overrides_file` | empty (none) | an operator's TOML file of `[[overrides]]` in the shape of `capability_overrides` entries (capabilities.md) |
 | `[threads.preparation] estimated_characters_per_token` | 4 | ≥ 1 |
 
 ## Quality
@@ -648,10 +648,10 @@ open, or differs, it is listed here.
   ends `failed` along the finishing path of the turn machine.
 - **Defaults of a new Thread** without settings: no route (the host must pick one), the
   profile `dmw_tools_only`, no DMW tools in reply turns, the configured preamble method.
-- **The capability manifest** has entries of `route_kind`, `agent` and `model` globs with
-  `yes`, `no` or `unknown` per capability and `context_tokens`; the first match wins, and
-  `model = "*"` also matches the agent's default model. An operator's file replaces the
-  shipped one (`kernel/model-capabilities.toml`, which knows Claude agents only).
+- **Capabilities** are resolved from the connector's reported facts and reviewed overrides,
+  with their sources ([capabilities.md, As built](capabilities.md#as-built)); the shipped
+  manifest of M3 is removed. Each `turn_requested` records in `capabilities` what its route
+  was matched on.
 - **Search** uses MongoDB text indexes with `default_language: none` (no stemming, any
   language) over entry text and Thread titles.
 - **Events.** The kernel's in-process `EventBus` carries `ConnectorRevoked` from module A
@@ -685,7 +685,8 @@ open, or differs, it is listed here.
   offer: T-2 has no host-offer kind, so that part of Q-60 waits for Johannes.
 - **Route options (Q-63).** `GET /threads/{t}/route-options?connector_id=` takes each
   route the caller's connector reported (each agent with its default model and each listed
-  model; each API route's models), resolves it against the capability manifest, and names
+  model; each API route's models), resolves it from the connector's facts and the project's overrides (each capability with
+  its source), and names
   per turn of the default route (replies, and each agent step without its own route) the
   capabilities it lacks (`no`) or may lack (`unknown`). It is the same rule as T-4's
   check; unknown counts as missing (Q-45 option (a)).

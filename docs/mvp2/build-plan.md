@@ -105,9 +105,15 @@ agent path for all authoring. The demo then shows forms and graph editing as moc
 
 ## Demo script (about 35 minutes)
 
-Before: a fresh local stack, the six reports converted and uploaded, the starter seed
-loaded, a connector paired, two browser profiles (author and curator). `prepared/` is
-ready to load if a live step fails.
+Before: a fresh local stack; the starter seed loaded, which creates the empty corpus "Annual
+reports" (segments from the input) and makes the author curator of it; a connector paired
+whose permission profile opens a workspace folder to tools (`item_tools_workspace =
+"read"`) and whose `[tool_runtimes.python] find_links` names the folder with the
+converter's wheel (`uv build --wheel` in `tools/annual-reports`); the six PDFs in that
+workspace (`annual-reports/<report id>.pdf`); five of them already ingested with the
+Workflow below, Bayer 2025 left for the demo; two browser profiles (author and curator).
+`prepared/` is ready to load if a live step fails. Fallback if ingestion fails live: the
+converter's command line and the JSON Lines import (ingestion IN-7).
 
 **0 · The question (2 min).** The researcher's problem: many companies and years,
 500-page reports, intangibles spread over the management report, notes and sustainability
@@ -116,11 +122,21 @@ MVP 1's machinery unchanged; only data is new.
 
 **1 · Set up DMW with a new source (8 min)**
 
-1. Terminal: the converter's manifest (six reports, pages, chapters, tables, findings).
-   One finding line, read aloud: nothing is fixed silently.
-2. Sources: the corpus "Annual reports". Open Bayer 2025 "Grundlagen des Konzerns", the
-   subsection "Immaterielle Ressourcen"; a table row shows "S. 32"; the link opens the
-   public PDF at that page.
+1. **Ingest a report, as a process** (Johannes,
+   [2026-10-20](../sources/johannes-intent-2026-10-20.md#on-the-mvp-2-sources-and-ingestion-as-a-process-same-day-verbatim)).
+   Start "Ingest a report" on the corpus "Annual reports". *Choose the report*: type
+   `annual-reports/bayer-2025-de.pdf`; the PDF stays on the PC. *Convert the report*: the
+   reviewed converter tool (Python, its environment pinned and locked) runs on the
+   connector, about a minute for 430 pages; the Thread shows the runtime, its environment
+   digest and the PDF's SHA-256. *Check the findings*: read them aloud: the chapters left
+   out because they are about persons (letters, boards, the remuneration report, Bayer's
+   note 34), tables split across pages, no page that needs OCR. Nothing is fixed silently.
+   Choose *ready*.
+2. Reviews → *Corpus imports*: the curator opens the proposal: 35 documents with their
+   pages and segments, the source file by SHA-256, the tool version; merge: the new corpus
+   version. Sources: open Bayer 2025 "Grundlagen des Konzerns", the subsection
+   "Immaterielle Ressourcen"; a table row shows "S. 32"; the link opens the public PDF at
+   that page.
 3. Library: what came from MVP 1 unchanged (guideline tool and Workflow, assistant,
    "Improve this process", `ontology-lookup`), and what is new (one tool, two skills).
 4. Thread "Draft competency questions": paste the researcher's questions; the agent
@@ -129,8 +145,8 @@ MVP 1's machinery unchanged; only data is new.
    merge; the checks pass and CQ-1 now runs.
 5. Run "Build the annotation guideline": the same tool version as MVP 1 renders the
    intangibles guideline; merge.
-6. Run "Ingest a report" on Bayer 2025's outline document: accept the import, the agent
-   marks where intangibles are discussed, review: the reading plan.
+6. Run "Map a report" on Bayer 2025's outline document: the agent marks where intangibles
+   are discussed; review: the reading plan.
 
 **2 · Versioned artifacts (6 min)**
 

@@ -1,6 +1,6 @@
 # C-C2 · Model capabilities, discovered
 
-Status: proposed, 2026-10-20 · Owners: the connector (discovery), module C (resolution and
+Status: proposed, 2026-10-20; built, see [As built](#as-built) · Owners: the connector (discovery), module C (resolution and
 matching), module B (overrides as items) · Replaces the static manifest of
 [connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting) and the
 `model-capabilities.toml` of [threads.md](threads.md#as-built-in-m3-server)
@@ -160,6 +160,12 @@ None. GTA and T3 Code are evidence for the source ladder and the discovery rules
 
 ## Reuse from GTA (checked 2026-10-20)
 
+> **Superseded by ADR-0020 (2026-10-20):** GTA itself becomes DMW's single LLM-API
+> component, pinned and run by the connector as a local sidecar for API-key routes, so its
+> capability code is used rather than ported. The TypeScript API clients and the ported
+> API discovery were removed; [carry-over CO-2](../carry-over/carry-over-matrix.md) records
+> the replacement. The section stays as the record.
+
 Johannes pointed to existing work in GTA
 ([statement](../sources/johannes-intent-2026-10-20.md#on-gtas-capability-work-same-day-verbatim)).
 The branch `refactor/completion-contract` of GTA (commit `c7667e1`, 2026-10-02; the same
@@ -176,3 +182,104 @@ ideas this spec needs. Evidence, all read-only in `legacy/deps/GTA-refactor`:
 The code is Python, while discovery in DMW runs in the TypeScript connector (C-3), so it
 is ported, not imported. It enters v2 through a carry-over row when the capability work
 package is built.
+
+## As built
+
+Built for MVP 2 ("no KISSKI or OpenAI stuff commented out for connection",
+[Johannes](../sources/johannes-intent-2026-10-20.md)) with the providers of
+[ADR-0019's scope](../adr/0019-agent-runtime-port.md#acceptance-and-provider-scope-2026-10-20).
+ADR-0017 is still proposed; this is what the build does, and where it settles or differs
+from the decisions above.
+
+**Connector** (`connector/src/capabilities/`):
+
+- **API-key routes: GTA** ([ADR-0020](../adr/0020-llm-api-access-through-gta.md)). The
+  connector asks the GTA sidecar's `capabilities.discover` per route and maps GTA's facts
+  with GTA's own source (`reported`, `probed`, `observed`; `unknown` is left out):
+  `context_window_tokens` → `context_tokens`, `max_output_tokens` → `output_tokens`,
+  `native_tool_calls` → `native_tool_calls`, `thinking` → `reasoning`. GTA's listings: OpenAI
+  and KISSKI report IDs only, Anthropic and Gemini limits and thinking. Every model of an
+  API route also gets `tools = true` (`reported`, evidence "gta: tool calls run natively
+  where probed, otherwise emulated"), as every ACP agent does: DMW's tools reach the model
+  natively or through GTA's emulation (Q-96). An empty listing clears the models; a route
+  with configured `models` and no readable listing still offers them. GTA keeps its facts
+  in its own cache, so a report reads them again without provider requests.
+- **Route status** (Q-93): GTA's `routes.status` per route (`ok`, `invalid_key`,
+  `insufficient_credits`, `rate_limited`, `unavailable`) is reported as
+  `ApiRouteReport.provider_status`; the report is sent again after every API turn that
+  changed it.
+- **ACP agents**: `initialize` gives `text` and `tools` (every ACP agent takes text prompts
+  and stdio MCP servers, which is how DMW's tools reach it), `image_input`, `audio_input`,
+  `embedded_context`, `mcp_http` and `session_load`. ACP defines an omitted capability as
+  unsupported, so an omitted flag is a reported `false` (LIT-109). A session's
+  `thought_level` option gives `reasoning` for the model selected then. Facts about the
+  whole route have `model_id` `null`.
+- **Probed, automatically** (Q-93): before a model's first turn with tools the connector
+  calls GTA's `capabilities.probe`. GTA sends one request with a dummy tool and caches the
+  answer per route, model and adapter version; a later turn reads the cache. A native call
+  gives `native_tool_calls = true`; the turn then sends tools natively, otherwise emulated.
+  `just connector-probe <route> [model]` is the manual refresh (the listing, or a forced
+  probe); `probe <agent>` opens one session without a prompt. There is no probe button.
+- An agent's probed facts persist in `capability-facts.json` in the connector's data
+  folder; the running connector notices another process's probe within two seconds and
+  sends `capabilities.changed`. Host overrides are `capability_overrides` lists under
+  `[agents.*]` and `[api_routes.*]` in `connector.toml` (source `override_host`).
+- **Report**: `CapabilityReport.facts` (`{subject {route_kind, route_id, model_id}, key,
+  value, source, observed_at, evidence}`), `CapabilityReport.gta` (version, commit,
+  contract, environment digest), `AgentReport.runtime` (`acp`), `ApiRouteReport.api` (the
+  API kind) and `ApiRouteReport.provider_status`. They are optional fields, as ADR-0011
+  adds fields, so no feature is negotiated.
+
+**Server** (`server/src/dmw/threads/capabilities/`, module B for the vocabulary and items):
+
+- **Vocabulary** in `[content.capability_vocabulary.<key>]` (`type`, `description`,
+  `met_by_any`), not `[capabilities.vocabulary.*]`: module B checks step requirements and
+  override items against it and module C resolves with it, so it is content configuration
+  read by both. `skills` has `met_by_any = ["native_skills", "tools"]` (W-10). A
+  requirement or override on a key outside it, or with a value of another type, is a
+  definition problem (W-12); a reported key outside it is shown and cannot be required.
+  `available` is not a key: a model's presence in the report's model list says it.
+- **Scope** (research IMP-002): a fact applies only to the route of the connector that
+  reported it, never to another route serving the same model ID, even on the same host.
+  This is narrower than CAP-3's "same route kind and host".
+- **Resolution order**: `override_project`, `override_installation` (the operator's
+  `[threads] capability_overrides_file`, `[[overrides]]` in the items' entry shape),
+  `override_host`, `reported`, `probed`, `observed`; within one source a model's fact comes
+  before the route's. The most specific matching override decides (literal characters in
+  `route_match` and `model_match`); overrides that are equally specific and disagree leave
+  the key unknown, shown as a conflict. Within one item a second value for the same claim
+  is a validation error; across items it is caught here, not at review.
+- **Overrides** match agents by their own name from `initialize` and APIs by their base URL
+  host, so a project's assertion holds on every host's PC; `model_match = "*"` also
+  matches an agent's default model.
+- `route_capabilities` and `evaluate_requirements`, through one `CapabilityChecker`, serve
+  the runner (T-4) and the route options (Q-63). Unknown counts as missing.
+- **Per turn**: `turn_requested.capabilities` (`TurnCapabilityBasis`) records the report's
+  time, the override item versions of the bound content, whether the installation file was
+  consulted, and per requirement the value, source, evidence, override and outcome
+  (IMP-008). There is no `threads_capability_facts` collection: the connector keeps its
+  probed and observed facts and reports them, the server stores the latest report, and each
+  turn keeps what it used.
+- Removed: `kernel/model-capabilities.toml` and `threads.model_capability_manifest_file`.
+
+**API and web app**: `GET /threads/{t}/route-options` returns `{report_received_at,
+overrides_used, options}`; each option lists every resolved capability with its deciding
+claim and the claims that disagree, and per turn every requirement with its outcome.
+`GET /projects/{p}/content/capability-vocabulary` lists the vocabulary. **Go live…** shows
+the chosen model's facts with their sources and, for each unknown requirement, a link to
+the capability overrides form with that entry filled in, plus the probe command for API
+routes. The form saves a `capability_overrides` item into a change set; the library has a
+**Capabilities** tab for them.
+
+**Route status and fallback** (Q-93): a Thread's settings have `fallback_routes`, in
+order, after its own route (empty by default). Turn preparation takes the first of them
+whose `provider_status` is not `invalid_key` or `insufficient_credits`
+(`threads/capabilities/route_status.py`), and records the one after it as the turn's
+`next_route`. A turn that fails with `provider_insufficient_credits` names that route in
+its problem. When every allowed route is blocked, the turn is not prepared
+(`capability_mismatch`, `blocked` lists them). **Profile → Connectors** shows each agent
+and API route with its status, provider status, models and how many facts came from each
+source, and the GTA version, as T3 Code lists its providers. Choosing fallback routes in
+**Go live…** is not built yet (Q-96).
+
+**Turns on API routes** go through GTA ([connector.md, As built](connector.md#as-built-providers-and-capability-facts)).

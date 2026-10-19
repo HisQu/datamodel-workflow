@@ -35,10 +35,11 @@ flowchart LR
     subgraph CON[Connector]
       HUB[Hub client<br/>auth, heartbeat, outbox] --> TR[Turn runner<br/>state per turn]
       TR --> ACP[ACP route<br/>agent processes, sessions,<br/>permission answers]
-      TR --> API[API-key route<br/>chat completions, tool loop]
+      TR --> API[API-key route<br/>session history, tool loop]
       API --> MCPC[MCP client]
+      API -->|stdio, JSON-RPC| GTA[GTA sidecar<br/>gta serve --stdio]
       TR --> J[(Journal)]
-      SEC[Secret store<br/>OS keychain, account keychain] --> API
+      SEC[Secret store<br/>OS keychain, account keychain] --> GTA
       CFG[(connector.toml)] --> TR
     end
     ACP -->|stdio, ACP v1| AG[Agent adapters:<br/>claude-agent-acp, codex-acp]
@@ -47,7 +48,7 @@ flowchart LR
   AG -->|MCP, Streamable HTTP| M[DMW MCP endpoint]
   MCPC --> M
   AG --> PR[Providers]
-  API --> PR
+  GTA --> PR
 ```
 
 | Folder (`connector/src/`) | Concern |
@@ -59,15 +60,16 @@ flowchart LR
 | `journal/` | durable local state of turns and results |
 | `turns/` | the turn state machine and dispatch to a route |
 | `routes/acp/` | agent process manager, ACP client, permission answers, progress mapping |
-| `routes/api/` | OpenAI-compatible client and tool loop |
+| `routes/api/` | the API-key route: session history and tool loop |
+| `gta/` | the GTA sidecar (ADR-0020): installation, lifecycle, JSON-RPC, routes and keys |
 | `mcp/` | MCP client for the API-key route; the stdio bridge |
 | `secrets/` | `SecretStore` port (OS keychain), account keychain |
 | `capabilities/` | discovery and the report |
 | `logging/` | local structured log with redaction |
 
 Every external library sits behind a port in its folder (NFR-12): `@agentclientprotocol/sdk`
-(Apache-2.0), `@modelcontextprotocol/sdk` (MIT), `openai` (Apache-2.0, used with a base
-URL), `@napi-rs/keyring` (MIT), `age-encryption` (BSD-3-Clause), `ajv` (MIT),
+(Apache-2.0), `@modelcontextprotocol/sdk` (MIT), GTA (MIT, Python, the pinned sidecar of
+ADR-0020), `@napi-rs/keyring` (MIT), `age-encryption` (BSD-3-Clause), `ajv` (MIT),
 `smol-toml` (BSD-3-Clause). WebSocket, Ed25519 and hashing come from Node itself.
 
 ## Decisions
@@ -126,10 +128,18 @@ adapter = "@agentclientprotocol/codex-acp"
 profile = "dedicated"
 profile_environment_variable = "CODEX_HOME"
 
+[gta]                                       # the pinned provider layer (ADR-0020)
+requirement = "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@<commit>"
+
+[api_routes.openai]
+api = "openai"                              # openai, anthropic, gemini or openai_compatible
+key = "openai"                              # name of a key in the secret store
+
 [api_routes.kisski]
-base_url = "https://chat-ai.example.invalid/v1"
-key = "kisski"                              # name of a key in the secret store
-models = []                                 # empty: ask the provider's /models
+api = "openai_compatible"
+base_url = "https://chat-ai.example.invalid/v1"   # openai_compatible only
+key = "kisski"
+models = []                                 # empty: every model the provider lists
 
 [workspaces.rg-notes]
 path = "D:/Research/rg-notes"
@@ -189,14 +199,10 @@ cancel_grace_seconds = 10
 - **Status:** `ready`, `not_installed`, `not_logged_in` (when the adapter reports it) or
   `failed` with a problem. "Cached model lists do not establish current access" (T3
   Code): an old list is marked by its `observed_at`.
-- **Matching happens on the server** (module C), so there is one place for it (NFR-14):
-  observed facts first (an agent without image prompts cannot take image input), then
-  the server's capability manifest (`model-capabilities.toml`, entries matched by route
-  kind, agent and model ID pattern, with `text`, `reasoning`, `tools`, `skills`,
-  `image_input` as `yes`, `no` or `unknown`, and `context_tokens`), else `unknown`. A
-  step can only use a model whose every required capability is `yes`; `unknown` is shown
-  as unknown, not as suitable (Q-25, Q-45). Operators extend the manifest in their local
-  configuration.
+- **Matching happens on the server** (module C), so there is one place for it (NFR-14).
+  The shipped manifest this point first named is replaced by discovered facts with sources
+  and reviewed overrides ([capabilities.md](capabilities.md#as-built); ADR-0017); unknown
+  still counts as missing.
 
 ### CN-5 · Running a turn through ACP (the subscription route)
 
@@ -240,25 +246,39 @@ continued, fresh or isolated. Isolated sessions are closed after the turn.
 
 ### CN-6 · Running a turn with an API key
 
-- `POST {base_url}/chat/completions` through an OpenAI-compatible client, streaming,
-  with usage requested (`stream_options.include_usage`). Most providers accept this
-  format (OpenAI, KISSKI, Ollama, Gemini's and Anthropic's compatibility endpoints; Q-6).
+GTA calls the provider ([ADR-0020](../adr/0020-llm-api-access-through-gta.md)); the
+connector keeps the session and DMW's tools.
+
+- **One API kind per provider:** `openai`, `anthropic`, `gemini` or `openai_compatible`
+  (KISSKI and other OpenAI-compatible servers, with a `base_url`). GTA picks the newest
+  native API: OpenAI Responses (`store: false`), Anthropic Messages, Gemini
+  `generateContent`, chat completions.
 - **Messages:** a `fresh` session starts with the `agent_instructions` block as the system
   message; the other blocks form one user message. A `continue` session appends to the
-  history kept in memory for that session key. History is never written to disk.
-- **Tools:** the DMW tools of the turn, listed through the MCP client (CN-7), become
-  function tools (name, description, input schema). Each tool call goes to the MCP
-  endpoint; its result goes back as a tool message. The loop ends when the model calls no
-  tool, or at the turn's `maximum_tool_rounds` (stop reason `max_turn_requests`). Skill
-  servers on this route come later.
-- **Stop reasons:** `stop` → `end_turn`, `length` → `max_tokens`, `content_filter` →
-  `refusal`.
-- **Usage:** one record per request from the provider's `usage` (prompt, completion and
-  cached tokens); cost stays `null`, because this API does not report it.
-- **Errors:** 401/403 → `provider_authentication_failed`; 429 → retried within the turn's
-  time budget after `Retry-After`, at most `maximum_rate_limit_retries` times, because
-  the provider refused the request; any other error → `provider_request_failed` with
-  the provider's status and error type, never its body. Nothing else is retried.
+  history kept in memory for that session key, as GTA messages with their opaque provider
+  state (encrypted reasoning, thinking blocks, thought signatures), which go back unchanged.
+  History is never written to disk.
+- **Caching:** every request of a Thread carries the same `prompt_cache_key` (a hash of the
+  Thread ID), and the tools are sorted by name, so the prompt prefix stays the same.
+- **Tools:** the DMW tools of the turn, listed through the MCP client (CN-7), become GTA tool
+  definitions. Before a model's first turn with tools the connector asks GTA for its probe
+  (Q-93): GTA probes once and caches the answer. Native tool calls where the probe saw one,
+  GTA's emulated tool calls otherwise. Each call goes to the MCP endpoint; its result goes
+  back as a tool message. The loop ends when the model calls no tool, or at the turn's
+  `maximum_tool_rounds` (stop reason `max_turn_requests`).
+- **Streaming:** GTA's `completion.event` text deltas become `message_delta` progress; the
+  first event confirms provider contact.
+- **Usage:** one record per request from GTA's usage (input, output, cached input, cache
+  writes, reasoning); unknown stays `null`; cost stays `null`. The turn's `agent` names the
+  GTA that ran it: version, Git commit, contract and environment digest.
+- **Errors:** GTA retries transient failures itself; the connector does not retry. A
+  response cut off at its output limit ends the turn as `max_tokens` with its partial text,
+  never sent again. GTA's `gta_code` maps to the problem: `authentication` →
+  `provider_authentication_failed`, `insufficient_credits` →
+  `provider_insufficient_credits` (the server adds the next allowed route),
+  `rate_limited` → `provider_rate_limited`, `context_too_long` → `context_limit_exceeded`,
+  anything else → `provider_request_failed` with the code, never a provider's text. GTA not
+  starting → `agent_unavailable`.
 
 ### CN-7 · DMW's tools for the agent, scoped to one Thread
 
@@ -443,7 +463,9 @@ Offline: protocol messages validate against the exported schema and the shared e
 the hub client against a scripted fake server (auth, heartbeat loss, reconnect, re-sent
 `turn.start`, unacknowledged results); the ACP route against a scripted fake agent built
 with the ACP SDK (updates, permission requests per profile, cancel, crash); the API-key
-route against a local fake OpenAI-compatible server (tool loop, 429, errors); journal
+route through the real pinned GTA against a local fake OpenAI-compatible server (probe,
+tool loop, cached tokens, exhausted quota, output limit, refused key); GTA's contract
+against the pinned GTA's export; journal
 recovery after a kill; keychain round trip, rewrap and rotation with fixed test vectors;
 redaction. Manual, before each release: a real Claude Code and Codex session against a
 local server with fictional data (architecture §10: recorded sessions keep the agent
@@ -451,9 +473,9 @@ layer honest).
 
 ## Open points
 
-Q-45 (unknown capabilities), Q-46 (agent isolation defaults, `ask`, sandbox), Q-48 (no OS
-keychain). Proposed 2026-10-20: CN-4's manifest is replaced by discovered facts
-([capabilities.md](capabilities.md)); the connector gains a tool runtime, skill delivery,
+Q-46 (agent isolation defaults, `ask`, sandbox), Q-48 (no OS keychain), Q-93 to Q-95 (from
+the provider work below). CN-4's manifest is replaced by discovered facts
+([capabilities.md](capabilities.md#as-built)); the connector gains a tool runtime, skill delivery,
 caches and session resume ([processes.md P-4 to P-6, P-10, P-15](processes.md#p-4--where-tools-run)). Signed installers and running as a background service come after the MVP.
 
 ## Carry-over
@@ -461,3 +483,107 @@ caches and session resume ([processes.md P-4 to P-6, P-10, P-15](processes.md#p-
 None. v1 Connect (`legacy/dmw/datamodel-workflow-refactor/connect/`) is evidence for
 pairing with a short-lived code, failing closed without a keychain, dedicated agent
 profiles and never replaying a call; it is Python and is not carried.
+
+## As built: providers and capability facts
+
+Every provider of [ADR-0019's scope](../adr/0019-agent-runtime-port.md#acceptance-and-provider-scope-2026-10-20)
+is configured by `just configure-local` (`scripts/templates/connector.local.toml`); none is
+commented out. Capability discovery is in [capabilities.md, As built](capabilities.md#as-built).
+
+| Provider or agent | Route | Discovery | Verified |
+|---|---|---|---|
+| Claude Code | ACP, `@agentclientprotocol/claude-agent-acp` | `initialize`; session options (`thought_level`) | live: one turn with a fictional MCP tool, called and answered |
+| Codex | ACP, `@agentclientprotocol/codex-acp` | `initialize`; session options; `capabilities probe codex` lists its models | live: one turn in `read-only` mode, its MCP tool approval answered |
+| Gemini CLI | ACP, `gemini --experimental-acp` | `initialize`; session options | not installed on the build PC; `status` says `not installed` with the next step |
+| OpenAI | API key through GTA, Responses API | GTA's listing (IDs only), GTA's probe | GTA's own offline tests |
+| Anthropic | API key through GTA, Messages API | GTA's listing (limits, thinking), GTA's probe | GTA's own offline tests |
+| Gemini | API key through GTA, `generateContent` | GTA's listing (limits, thinking), GTA's probe | GTA's own offline tests |
+| KISSKI (GWDG) | API key through GTA, chat completions | GTA's listing (IDs only), GTA's probe | the real pinned GTA against a local fake: a streamed turn with a tool call and cached tokens, an exhausted daily quota, an output limit, a refused key |
+
+**The GTA sidecar** (`src/gta/`, ADR-0020). `[gta] requirement` pins GTA by Git commit with
+the extras the four providers need; it is the one place the commit is named
+(`scripts/local_setup.py` reads it from the configuration schema's default). The connector
+installs it with the Python tool runtime's `PythonEnvironments`: a locked environment under
+`gta-environments/`, every distribution hash-checked and GTA identified by its commit, so
+the environment digest names exactly what ran. `GtaSidecar` is an explicit state machine
+(`stopped → starting → ready → restarting | failed → stopping → stopped`): it starts on
+the first use of an API route (about 3 s, plus the install the first time), passes the
+routes with their keys from the keychain in `initialize` (again when a key changes; never
+logged), keeps GTA's capability cache in `gta-cache/`, restarts after a crash with the
+hub's back-off, and stops with the connector (`shutdown`, then a kill after 5 s). The
+contract types in `src/gta/generated/` are generated from `schema/gta/`, which
+`npm run gta:generate` exports from the pinned GTA; a test fails when they differ.
+
+**The boundary is checked.** `connector/scripts/check-provider-boundary.mjs`, part of `npm run check` and so of `just check`, fails when a provider SDK (`openai`, `@anthropic-ai/sdk`, `@google/genai`, …) is a direct dependency, or when a file in `src/` outside `src/gta/` and the generated folders names a provider host or a provider's request field (`cache_control`, `prompt_cache_key`, `thought_signature`, `generationConfig`). The lists are in `scripts/provider-boundary.mjs`; ACP adapters are allowed. The request with its prompt cache key is built in `src/gta/gtaRequests.ts` for that reason.
+
+**OpenAI Responses and strict tool schemas.** GTA sends function tools without `strict`.
+The Responses API then normalizes a schema into strict mode when it can, which makes every
+optional property required, and falls back to non-strict otherwise
+([function calling](https://developers.openai.com/api/docs/guides/function-calling)).
+16 of DMW's 18 MCP tools have optional properties, so on OpenAI the model would have to
+fill them. GTA's `ToolDefinition` has no `strict` field (`extra="forbid"`), so the
+connector cannot ask for `strict: false`; a GTA change is proposed (Q-96). Nothing is
+dropped meanwhile. KISSKI, Anthropic and Gemini are not affected.
+
+**Codex and MCP tool approval (Q-54).** codex-acp 2.2.2 does not use elicitation for an MCP
+tool call: it sends `session/request_permission` with the call's ID only, `kind: "execute"`
+and `_meta.is_mcp_tool_approval: true` (options `allow_once`, `allow_session`,
+`allow_always`, `cancel`); the call itself was titled `mcp.<server>.<tool>`. The profile's
+rule for `execute` would have denied DMW's tools. The connector now decides a request the
+adapter marks as an MCP tool approval by its server, from the earlier title or the
+request's `rawInput.server`/`serverName`: allowed for `dmw` and the turn's skill servers,
+denied otherwise, always with `allow_once`. Without the adapter's mark, an `execute` stays
+a shell command. Observed live with fictional data on 2026-10-19 (Codex 0.160.1 in the
+adapter, `read-only` mode).
+
+**Agent commands** are found on `PATH`; on Windows an npm `.cmd` program is started through
+`cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
+refused. `install_hint` and `login_hint` are what `status` says next.
+
+**`status`** shows each agent (ACP `initialize` only) and API route (GTA's model listing
+and route status, no model request) as ready, not installed, not logged in, missing key or
+key refused, with the next step, and the GTA version that runs. **`keys set`** checks a
+key on every route that uses it through GTA's listing and route status, both free, and
+stores it only if the provider accepts it (`ok`, `rate_limited` or `insufficient_credits`).
+
+## As built: the Python tool runtime, workspace files and uploads
+
+The second tool runtime (processes.md P-6) plugs into the same `ToolRuntime` interface as
+Node. A runtime now has a `prepare` step before the tool's time starts; Node's does nothing.
+
+| | Node | Python |
+|---|---|---|
+| Program | the connector's Node, `--permission` | the tool's environment, `python -I -B -X utf8 dmw_tool_launcher.py <tool>` |
+| Environment of the process | empty except `DMW_RUN_FOLDER` | the same, plus the run's memory limit and granted paths (no secrets) |
+| Reads | run folder, opted-in workspace | the same, plus Python's own folders; by audit hook |
+| Writes | `out/`, a `read_write` workspace | the same; by audit hook |
+| Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process) |
+| Network | not governed (review is the boundary) | sockets refused by the audit hook |
+| Memory | `--max-old-space-size` | Windows job object (committed memory); `RLIMIT_AS` elsewhere |
+| Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
+
+**Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is a
+guard for reviewed code, not a sandbox: native code and `ctypes` can go around it, and
+links are not resolved. Review stays the boundary (ADR-0015). `RLIMIT_AS` is not enforced
+on macOS.
+
+**Environments.** `PythonEnvironments` keys an environment by the script block and the
+installer settings (platform, `python_preference`, the wheels in `find_links`), under
+`<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
+--generate-hashes --exclude-newer`, `uv pip sync --require-hashes --compile-bytecode`, and
+writes `ready.json` last, so a half install is never used. uv gets the connector's paths and
+proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
+`python_preference`, `find_links` (folders of first-party wheels such as the annual-report
+converter), `install_timeout_seconds`, `uv_cache_directory`. Without uv the PC offers no
+Python, and its turns are refused with `tool_runtime_unavailable`.
+
+**Workspace files.** A `workspace_file` input needs the profile's `item_tools_workspace`
+(else `workspace_access_denied`). The file is resolved inside the workspace (links
+included), copied into `inputs/<name>/` and hashed while copied, so the tool reads exactly
+the bytes whose SHA-256 `turn.finished` reports in `input_files`. Limit:
+`limits.maximum_workspace_input_megabytes` (1024).
+
+**Uploads.** An output declared with `upload` names a file under `out/`; before reporting
+the turn the connector PUTs it to `output_upload.url/<output>` with the turn's token,
+checks that the server stored the same SHA-256, and puts `{sha256, size_bytes}` into the
+value. A failure fails the turn with `tool_output_upload_failed`.

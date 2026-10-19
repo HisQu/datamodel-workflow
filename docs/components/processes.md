@@ -630,3 +630,40 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   `tool_runtime_unavailable` until W2-1.
 - **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
   other open findings still need the acknowledgement.
+
+## As built: Python tools, workspace files and corpus imports (MVP 2, 2026-10-19)
+
+Johannes asked for ingestion to be a DMW process
+([2026-10-20](../sources/johannes-intent-2026-10-20.md#on-the-mvp-2-sources-and-ingestion-as-a-process-same-day-verbatim)).
+Three generic parts make that possible; the annual-reports seed uses them
+([seed README](../../server/seed/annual-reports/README.md)).
+
+- **Python tools (P-2, P-6).** `runtime = "python"`, file `tools/<shard>/<id>.py`, header
+  lines with `# `. After the header the code starts with its PEP 723 `# /// script` block:
+  `requires-python`, every dependency pinned as `name==version`, and `[tool.uv]
+  exclude-newer`, so the same block resolves to the same packages on every PC. The server
+  refuses a Python tool without such a block (`tool_environments.py`). The connector
+  installs the block with uv into a cached environment, locked with hashes; the lock's
+  digest is `environment_digest` in the runtime identity of every run
+  ([connector.md, As built](connector.md#as-built-the-python-tool-runtime-workspace-files-and-uploads)).
+  The SDK is `dmw_tool_sdk` (`read_request`, `write_result`, `input_folder`, `input_file`,
+  `output_folder`, `file_reference`), the names `upcoming/` already uses.
+- **Workspace files (P-6, Q-81).** Value kind `workspace_file`, `{path}` relative to the
+  host's workspace. A human step asks for one with the response `{kind: "workspace_file",
+  suffixes}`; its part `result` binds to a tool input that accepts the kind. The file never
+  leaves the PC: the connector copies it into the run folder, hashes it, and reports
+  `input_files` (path, SHA-256, size) in `turn.finished`; the server records them in
+  `tool_turn_finished`. A profile without `item_tools_workspace` refuses the turn
+  (`workspace_access_denied`); a missing file fails it (`tool_input_unavailable`).
+- **Corpus imports (P-7, Q-30).** Value kind `corpus_import`: `{documents: {sha256,
+  size_bytes}, document_count, segmentation}`. It must be proposed, into the Thread's
+  bound corpus: `propose.as = {kind: "corpus", corpus: "bound", mode}`. Its documents are
+  too large for a frame, so the output declares an `upload`: the tool writes a JSON Lines
+  file and names it as `{"file": …}`, the connector PUTs it with the turn's upload token,
+  and the value names it by digest. When the turn is recorded, the server opens a change
+  set **of the corpus** ([content.md, As built](content.md#as-built-corpus-change-sets-q-30))
+  and records where the documents came from. A Thread bound to no corpus gets a `problem`
+  instead of a turn.
+
+Not built: the connector's memo (P-6) for Python tools; trial runs of unreviewed tools;
+choosing the workspace file from a list (the participant types its path).

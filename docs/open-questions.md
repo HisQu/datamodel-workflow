@@ -193,7 +193,15 @@ Format: context · options · input (evidence from v1 or practice) · status.
     parent and fork point. Continuing a fork starts a fresh agent session with the
     entries up to the fork point as context, which works for any provider. There is
     no provider-native fork and no hand-off machinery.
-- **Status:** answered.
+- **Status:** answered for the connector, the local runner and the routes.
+- **Correction (2026-10-20):** the recorded answer never covered the first question, "keep
+  GTA as an external dependency with a contract?". GTA was not mentioned, and the API-key
+  route was then built as TypeScript clients in the connector without that trade-off being
+  put to Johannes. Settled by ADR-0020 on his delegation
+  ([verbatim](sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim)):
+  GTA is DMW's single LLM-API component, a pinned separate repository run by the
+  connector as a local sidecar for API-key routes and imported by DMW's Python tools
+  ([carry-over CO-2](carry-over/carry-over-matrix.md); NFR-17, draft).
 
 ### Q-7 · Workflow execution engine
 
@@ -896,7 +904,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the Codex ACP adapter (`@agentclientprotocol/codex-acp` 2.2) routes approvals of MCP tool calls through ACP elicitation, not `session/request_permission`. The connector offers no elicitation (CN-1: no approvals UI), so Codex may decline its own calls of DMW's tools unless its approval policy trusts the `dmw` server. Not yet tried with a real Codex login.
 - **Options:** (a) offer elicitation and answer approval requests for `dmw` and allowed skill servers by the profile, as permission requests are; (b) configure the dedicated Codex profile to trust the `dmw` MCP server; (c) leave Codex without DMW tools.
 - **Proposal:** check with a recorded real session first (architecture §10); then (b) if the profile setting exists, else (a).
-- **Status:** open
+- **Status:** answered by evidence 2026-10-19: codex-acp 2.2.2 asks through `session/request_permission` (kind `execute`, `_meta.is_mcp_tool_approval`), not elicitation. The connector answers it by the tool's server, as option (a) proposed for elicitation: `allow_once` for `dmw` and allowed skill servers, deny otherwise. Checked with a real Codex turn on fictional data ([connector.md, As built](components/connector.md#as-built-providers-and-capability-facts)).
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-55 · A turn result larger than the frame limit
@@ -1113,7 +1121,26 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the v1 development workflow ships as the MVP's working example, condensed to what is useful (Johannes, 2026-10-20). [v1-workflow-as-processes.md](components/v1-workflow-as-processes.md) marks each of 36 v1 steps keep, condense or drop. These calls are Johannes's; each is a yes or no.
 - **Questions:** (a) seed the abbreviation table from v1's built `eindeutigeAbk.json` (a carry-over row)? (b) drop the WebProtégé export and IRI rewriting and import existing modules once as Turtle? (c) seed the label list from v1's `annotation_label_classes.md` (a carry-over row)? (d) keep the trigger-coverage check in the MVP example? (e) drop retrieval evaluation (test pairs, `embed_eval`) until the retrieval research? (f) use a local Ollama embedding model for the demo? (g) drop the INCEpTION round trip, with DMW's span editor as the review? (h) one optional plan step before proposing, with STRICT and SUGGEST as two prompt versions? (i) put the regest's ABox into the change set as a few-shot example rather than extracted data? (j) run the equivalence check before proposing, in place of v1's merge-review matching? (k) keep the AI review step as optional? (l) run the demo on a small sample of real RG regests instead of fictional ones?
 - **Proposal:** yes to all but (l); fictional data until (l) is answered (AGENTS.md).
-- **Status:** open
+- **Answers (Johannes, 2026-10-20,
+  [verbatim](sources/johannes-intent-2026-10-20.md#answers-to-q-80-condensing-the-v1-workflow-and-q-81-same-day-verbatim)),
+  status per item:**
+
+  | Item | Status | Answer |
+  |---|---|---|
+  | (a) | decided | Reuse v1's embedding flow: "just use the embedding flow from before, we already have the embedding no need to redo it all, just make sure the transition is smooth". The table and expansion come through the `embedding` package ([vector-search.md V-3](components/vector-search.md#v-3--abbreviation-expansion-is-a-preceding-tool-step), revised; CO-3). |
+  | (b) | open | He is not sure v1 had a WebProtégé export; needs the evidence put to him. |
+  | (c) | decided in direction | The label list must follow the core ontology, with a contract to generate label lists and ways to adjust them as the ontology changes; the seed itself is not decided ([label-lists.md](components/label-lists.md), Q-88). |
+  | (d) | open | He asked what "triggers" means; needs explaining. |
+  | (e) | open, proposal rejected | Not "drop retrieval evaluation": he wants a robust setup that errors out less, lets the LLM correct, and checks that annotated text exists. He asked what was meant. |
+  | (f) | decided: no | Not a local Ollama model: "why we don't reuse what we have?". Same model and package as v1 (vector-search V-4, revised; CO-3). |
+  | (g) | decided: yes | Drop the INCEpTION round trip; reuse what the workflows already rebuilt. |
+  | (h) | decided, differently | Not one plan step with STRICT and SUGGEST: two Workflows, modelling mode and extraction mode, both instantiated in the MVP example. |
+  | (i) | decided: yes | With the ABox view following Daniel's issue (#115). |
+  | (j) | decided in direction | Keep the functionality, condense the merge dialog; a new design for curation, merge and candidate proposals ([curation-ui.md](components/curation-ui.md)). |
+  | (k) | decided, differently | An example assistant step that can refer to Workflows, artifacts, steps and Threads, in place of v1's AI review. |
+  | (l) | decided: yes | Set up the whole RG store locally; later also on the server in place of v1, but do not replace v1 yet (CO-5). |
+- **Status:** partly decided: (a), (f), (g), (h), (i), (k), (l) decided; (c), (j) decided in
+  direction; (b), (d), (e) open.
 
 ### Q-81 · Reviewed tools on users' PCs by default
 
@@ -1206,3 +1233,64 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) works today and for any corpus with pages. (b) is needed only for highlighting on the PDF page itself; it changes stored documents and the import format.
 - **Proposal:** (a) now; (b) when a PDF view with highlighting is wanted.
 - **Status:** open
+
+### Q-93 · Probing a model from the web app
+
+- **Context:** a model whose provider does not report a capability (OpenAI and KISSKI report model IDs only; no provider reports client tool use) cannot run a step that needs it until it is probed, observed in a turn or asserted ([capabilities.md, As built](components/capabilities.md#as-built)). Probing is a connector command today (`just connector-probe <route> <model>`), and it may cost one small paid request.
+- **Options:** (a) keep probing on the PC only; (b) a **Probe** button in **Go live…** that asks the host's connector to probe (a `capabilities.probe` server message, the host confirming the cost); (c) probe automatically before a first turn.
+- **Input:** (c) spends the user's money without asking. (b) is one protocol message and one connector handler; the facts arrive as now, with the source `probed`. Project overrides already cover teams that know their models.
+- **Proposal:** (b), after MVP 2.
+- **Status:** decided by Johannes 2026-10-20, none of the options as written: "i don't see
+  the benefit for a manual process we can show the status somewhere where we have those
+  connector information set up in the settings or sth similiar to what T3 code does"
+  ([verbatim](sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim)).
+  - No manual **Probe** button. Probing is automatic, and its results are cached and saved,
+    so a capability that does not change is not probed again (ADR-0017's acceptance).
+  - When a route runs out of credit or quota, its status is updated and the turn falls
+    back to the next allowed route.
+  - Route and capability status is shown on a connector settings and status page, as T3
+    Code does.
+
+### Q-94 · Gemini's OpenAI-compatible endpoint and Responses-only OpenAI models
+
+- **Context:** Gemini API turns use Google's OpenAI-compatible endpoint, which Google calls beta; Gemini 3 tool calls need their thought signatures sent back, which the connector does by keeping unknown tool-call fields. Some OpenAI models are served only by the Responses API, which the chat-completions client does not speak ([connector.md, As built](components/connector.md#as-built-providers-and-capability-facts)).
+- **Options:** (a) keep the compatible endpoint and chat completions, and add a native client when one falls short; (b) add a native Gemini `generateContent` client and an OpenAI Responses client now.
+- **Input:** each native client is one more client behind the same interface, no change to the server. None of the fakes shows a gap; no real key was available to check.
+- **Proposal:** (a), and check each with a real key before the MVP 2 sign-off.
+- **Status:** superseded 2026-10-20 by ADR-0020: API-key routes go through the GTA
+  component, which uses each provider's newest native API with full caching. The
+  connector's own TypeScript API clients are removed.
+
+### Q-95 · Carry-over of GTA's capability ideas
+
+- **Context:** [capabilities.md](components/capabilities.md#reuse-from-gta-checked-2026-10-20) says GTA's capability work enters v2 through a carry-over row when the work package is built. It is built: source labels, "no evidence is unknown", connection facts and bounded probes were ported as ideas into the TypeScript connector; no GTA code and none of its static model tables were taken.
+- **Options:** (a) add row CO-2 (`legacy/deps/GTA-refactor`, branch `refactor/completion-contract`, ideas only, no code); (b) no row, because no code or data entered.
+- **Proposal:** (a), so the source of the rules stays traceable.
+- **Status:** superseded 2026-10-20 by ADR-0020. GTA becomes a pinned dependency, so its
+  pinned version is the provenance of its capability rules. The ideas that were ported
+  before that are recorded as [CO-2](carry-over/carry-over-matrix.md), to be replaced by
+  the component.
+
+### Q-96 · Choices made while moving API-key routes to GTA
+
+- **Context:** building ADR-0020 ([connector.md, As built](components/connector.md#as-built-providers-and-capability-facts)) needed three choices the ADR and Q-93 leave open.
+- **Choices made, for review:**
+  1. **`tools` on API routes.** GTA runs tool calls natively where its probe saw one and
+     emulates them otherwise, so every API model can use DMW's tools. The connector reports
+     `tools = true` for the whole route (`reported`, like every ACP agent), and the probe
+     before the first turn with tools only chooses native or emulated. The server's
+     "unknown counts as missing" therefore never blocks an API route on `tools`. The
+     alternative, `tools` unknown until probed, needs the server to let a turn through to be
+     probed first.
+  2. **Fallback routes are a Thread setting.** "The next route the Thread allows" needs an
+     order the host chose, since another route can bill another account. `fallback_routes`
+     is an ordered list in the Thread's settings, empty by default; the API takes it, the
+     **Go live…** form does not offer it yet.
+  3. **OpenAI strict tool schemas.** 16 of DMW's 18 MCP tool schemas have optional
+     properties and so fail OpenAI's strict rules; the Responses API makes them required
+     when it can normalize them. GTA's `ToolDefinition` has no `strict` field. Proposed GTA
+     change: an optional `strict: bool | None` on `ToolDefinition` that the OpenAI Responses
+     adapter sends as given, and `strict: false` when it is `None`, as the Vercel AI SDK and
+     Open WebUI now do. DMW would then send its tools unchanged.
+- **Proposal:** keep 1 and 2; open the GTA pull request for 3 and repin.
+- **Status:** open.

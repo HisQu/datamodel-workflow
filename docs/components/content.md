@@ -684,3 +684,30 @@ decided (D-6).
 ## Carry-over
 
 None. v1 is cited as evidence only; no carry-over row is needed.
+
+## As built: corpus change sets (Q-30)
+
+Q-30 is decided: re-imports go through review, or only a curator imports directly. As built
+for imports a Workflow proposes (processes.md P-7); the direct import routes are unchanged.
+
+- A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
+  planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,
+  and merged by a curator of the corpus: a curator assignment of kind `corpus`, for every
+  corpus of the project or for one (`CORPUS_CURATION_KIND`). The merge is the new corpus
+  version; nothing is imported before.
+- It merges only onto the version it was planned on (`content_version_conflict`
+  otherwise): documents match by key, so an import planned on an older version could add a
+  key a newer version already has. Proposing again is simpler and safer than re-planning
+  at merge time.
+- **Provenance.** The record keeps `corpus_import`: the source files the tool read (input,
+  workspace path, SHA-256, size; the files stay on the host's PC), the tool's `VersionRef`,
+  the runtime and its environment digest, the uploaded file's digest and the mode. The
+  import commit's message carries the same lines; the origin is the Thread entry of the
+  run (R-8); the merge entry names who approved it.
+- Routes: `GET /projects/{p}/corpus-change-sets`, `GET /content/corpus-change-sets/{id}`
+  (documents added, changed or removed with their characters, segments and metadata;
+  provenance; `corpus_moved`; `may_review`), `POST …/merge {reviewed_head, reason}` and
+  `POST …/scrap {reason}` (curators of the corpus). The web app shows them on
+  `/import-proposals/<id>` and lists them under Reviews.
+- Code: `content/services/corpus_change_sets.py`, `content/model/corpus_imports.py`,
+  `api/routes/content/corpus_change_sets.py`.
