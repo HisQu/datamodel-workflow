@@ -1,5 +1,5 @@
-import { requestJson } from "./httpClient";
-import { readLiteral, readObject } from "./jsonDecoding";
+import { requestJson } from "./http/httpClient";
+import { readLiteral, readObject } from "./http/jsonDecoding";
 
 /** `GET /health/ready` answered 200: the server and its database are reachable. */
 export interface ReadinessReport {

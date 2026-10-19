@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readServerReadiness } from "../api/healthApi";
-import { isAbortError } from "../api/httpClient";
+import { isAbortError } from "../api/http/httpClient";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { connectionAfterFailedReadinessCheck, type ServerConnection } from "./serverConnection";
 

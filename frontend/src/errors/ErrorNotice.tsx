@@ -36,6 +36,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       <div className={className ?? "px-2 py-3 text-xs"} role="alert">
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
+        {description.technicalDetail ? <p className="app-text-muted break-words font-mono">{description.technicalDetail}</p> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {t("errors.retry")}
@@ -49,6 +50,9 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
     <div role="alert" className={className}>
       <StatusMessage tone={description.tone} title={title}>
         <p>{message}</p>
+        {description.technicalDetail ? (
+          <p className="mt-2 break-words font-mono text-xs">{t("errors.technicalDetail", { detail: description.technicalDetail })}</p>
+        ) : null}
         {description.requestId ? (
           <p className="mt-2 text-xs">{t("errors.requestReference", { requestId: description.requestId })}</p>
         ) : null}

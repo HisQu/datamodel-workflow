@@ -1,8 +1,9 @@
-import { Bars3Icon } from "@heroicons/react/24/outline";
+import { Bars3Icon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { appPaths } from "../app/appPaths";
 import ConnectionIndicator from "../connection/ConnectionIndicator";
+import ProjectPicker from "../projects/ProjectPicker";
 import TopbarControl from "../ui/buttons/TopbarControl";
 import LanguageThemeControls from "../ui/controls/LanguageThemeControls";
 import { classNames } from "../ui/styles/classNames";
@@ -35,6 +36,10 @@ export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
         </button>
       )}
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
+      <ProjectPicker className="ml-4" />
+      <TopbarControl as="link" to={appPaths.projects()} className="ml-1 px-2" aria-label={t("projects.manage")} title={t("projects.manage")}>
+        <Squares2X2Icon className="h-4 w-4" aria-hidden="true" />
+      </TopbarControl>
 
       <nav className="ml-auto mr-4 flex items-center" aria-label={t("shell.sectionsNavigation")}>
         <div className="app-topbar-view-switch">

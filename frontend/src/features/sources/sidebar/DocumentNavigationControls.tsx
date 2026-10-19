@@ -12,17 +12,17 @@ interface DocumentNavigationControlsProps {
 
 export default function DocumentNavigationControls({ navigation, enabled }: DocumentNavigationControlsProps) {
   const { t } = useTranslation();
-  const { previousDocumentId, nextDocumentId, randomBusy, openDocument, openRandomDocument } = navigation;
+  const { previousDocument, nextDocument, randomBusy, openDocument, openRandomDocument } = navigation;
 
   return (
     <div className="flex items-center gap-1">
       <IconButton
         onClick={() => {
-          if (previousDocumentId !== null) {
-            openDocument(previousDocumentId);
+          if (previousDocument !== null) {
+            openDocument(previousDocument);
           }
         }}
-        disabled={!enabled || previousDocumentId === null}
+        disabled={!enabled || previousDocument === null}
         label={t("sources.navigation.previous")}
         title={t("sources.navigation.previous")}
         className="h-8 w-8 shrink-0"
@@ -41,11 +41,11 @@ export default function DocumentNavigationControls({ navigation, enabled }: Docu
       </AppButton>
       <IconButton
         onClick={() => {
-          if (nextDocumentId !== null) {
-            openDocument(nextDocumentId);
+          if (nextDocument !== null) {
+            openDocument(nextDocument);
           }
         }}
-        disabled={!enabled || nextDocumentId === null}
+        disabled={!enabled || nextDocument === null}
         label={t("sources.navigation.next")}
         title={t("sources.navigation.next")}
         className="h-8 w-8 shrink-0"

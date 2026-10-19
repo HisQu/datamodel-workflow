@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Keeps source files small and modular (AGENTS.md, "Code organisation"): warns above
 // FILE_WARN_LINES and fails above FILE_FAIL_LINES lines. Both can be set in the environment.
+// Generated code (src/api/generated, from the server's OpenAPI document) is not checked.
 const fs = require("node:fs");
 const path = require("node:path");
 
 const PROJECT_DIR = path.resolve(__dirname, "..");
 const SOURCE_DIR = path.join(PROJECT_DIR, "src");
+const GENERATED_DIR = path.join(SOURCE_DIR, "api", "generated");
 const warnLines = Number(process.env.FILE_WARN_LINES || 400);
 const failLines = Number(process.env.FILE_FAIL_LINES || 500);
 
@@ -13,7 +15,7 @@ function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      return walk(fullPath);
+      return fullPath === GENERATED_DIR ? [] : walk(fullPath);
     }
     return /\.(ts|tsx|css)$/.test(entry.name) ? [fullPath] : [];
   });

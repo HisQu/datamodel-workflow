@@ -3,13 +3,15 @@ import {
   listSourceDocuments,
   type SourceDocumentListPage,
   type SourceDocumentSummary,
-} from "../../../api/sourcesApi";
+} from "../../../api/content/sourcesApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
 
 export interface DocumentListHandle {
   readonly firstPage: LoadState<SourceDocumentListPage>;
   readonly documents: readonly SourceDocumentSummary[];
+  readonly totalDocumentCount: number;
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
   readonly loadMoreError: UiError | null;
@@ -17,38 +19,38 @@ export interface DocumentListHandle {
   readonly reload: () => void;
 }
 
-interface FurtherPages {
-  readonly documents: readonly SourceDocumentSummary[];
-  readonly nextPageCursor: string | null;
-}
+const PAGE_SIZE = 100;
 
-/** The project's documents, a page at a time ("Load more"). */
-export function useDocumentList(): DocumentListHandle {
+/** The documents of one corpus version, a page at a time ("Load more"), in creation order. */
+export function useDocumentList(corpusVersion: CollectionVersionRef): DocumentListHandle {
+  const { collectionId, commit } = corpusVersion;
   const loadFirstPage = useCallback(
-    (signal: AbortSignal) => listSourceDocuments({ cursor: null }, signal),
-    [],
+    (signal: AbortSignal) =>
+      listSourceDocuments({ corpusVersion: { collectionId, commit }, offset: 0, limit: PAGE_SIZE }, signal),
+    [collectionId, commit],
   );
   const { state: firstPage, reload: reloadFirstPage } = useLoad(loadFirstPage);
-  const [furtherPages, setFurtherPages] = useState<FurtherPages | null>(null);
+  const [furtherPages, setFurtherPages] = useState<{ readonly commit: string; readonly documents: readonly SourceDocumentSummary[] } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<UiError | null>(null);
 
-  const firstDocuments = firstPage.status === "loaded" ? firstPage.value.documents : [];
-  const nextPageCursor =
-    furtherPages?.nextPageCursor ??
-    (furtherPages === null && firstPage.status === "loaded" ? firstPage.value.nextPageCursor : null);
+  // Pages loaded for an older version of the corpus do not belong to this list.
+  const laterDocuments = furtherPages?.commit === commit ? furtherPages.documents : [];
+  const documents = firstPage.status === "loaded" ? [...firstPage.value.documents, ...laterDocuments] : [];
+  const totalDocumentCount = firstPage.status === "loaded" ? firstPage.value.totalDocumentCount : 0;
+  const hasMore = documents.length < totalDocumentCount;
 
   const loadMore = useCallback(() => {
-    if (nextPageCursor === null || loadingMore) {
+    if (!hasMore || loadingMore) {
       return;
     }
     setLoadingMore(true);
     setLoadMoreError(null);
-    listSourceDocuments({ cursor: nextPageCursor }).then(
+    listSourceDocuments({ corpusVersion: { collectionId, commit }, offset: documents.length, limit: PAGE_SIZE }).then(
       (page) => {
         setFurtherPages((previous) => ({
-          documents: [...(previous?.documents ?? []), ...page.documents],
-          nextPageCursor: page.nextPageCursor,
+          commit,
+          documents: [...(previous?.commit === commit ? previous.documents : []), ...page.documents],
         }));
         setLoadingMore(false);
       },
@@ -59,7 +61,7 @@ export function useDocumentList(): DocumentListHandle {
         setLoadingMore(false);
       },
     );
-  }, [loadingMore, nextPageCursor]);
+  }, [collectionId, commit, documents.length, hasMore, loadingMore]);
 
   const reload = useCallback(() => {
     setFurtherPages(null);
@@ -67,13 +69,5 @@ export function useDocumentList(): DocumentListHandle {
     reloadFirstPage();
   }, [reloadFirstPage]);
 
-  return {
-    firstPage,
-    documents: [...firstDocuments, ...(furtherPages?.documents ?? [])],
-    hasMore: nextPageCursor !== null,
-    loadingMore,
-    loadMoreError,
-    loadMore,
-    reload,
-  };
+  return { firstPage, documents, totalDocumentCount, hasMore, loadingMore, loadMoreError, loadMore, reload };
 }

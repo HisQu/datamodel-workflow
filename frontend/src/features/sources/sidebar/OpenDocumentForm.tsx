@@ -2,11 +2,13 @@ import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { appPaths, parseDocumentAddress } from "../../../app/appPaths";
+import { appPaths } from "../../../app/appPaths";
+import { parseContentAddress } from "../../../shared/references/contentReferences";
 import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS } from "../../../ui/styles/formStyles";
 
 /**
- * Open a document by its reference, `ID` or `ID@version`. Full-text search across
+ * Open a document by its reference, `ID` or `ID@version`, or a segment by its reference
+ * `ID@version#segment path`. Full-text search across
  * documents, terms and Threads comes later (UX-4, milestone M4).
  */
 export default function OpenDocumentForm() {
@@ -17,14 +19,14 @@ export default function OpenDocumentForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const address = parseDocumentAddress(reference);
+    const address = parseContentAddress(reference);
     if (address === null) {
       setInvalid(true);
       return;
     }
     setInvalid(false);
     setReference("");
-    void navigate(appPaths.sourceDocument(address));
+    void navigate(appPaths.sourceDocument(address.document, address.segmentPath));
   };
 
   return (

@@ -1,14 +1,18 @@
 import type { RouteObject } from "react-router";
 import AuthCubeShell from "../features/auth/AuthCubeShell";
+import FirstAdministratorSetupPage from "../features/auth/FirstAdministratorSetupPage";
 import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
+import InvitationAcceptancePage from "../features/auth/InvitationAcceptancePage";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
+import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
 import AppShell from "../layout/AppShell";
 import PlannedSectionPage from "../milestones/PlannedSectionPage";
+import ProjectsPage from "../projects/ProjectsPage";
 import { ROUTE_PATTERNS } from "./appPaths";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
@@ -25,6 +29,8 @@ export const APP_ROUTES: RouteObject[] = [
     children: [
       { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
       { path: ROUTE_PATTERNS.login, element: <AuthCubeShell /> },
+      { path: ROUTE_PATTERNS.firstAdministratorSetup, element: <FirstAdministratorSetupPage /> },
+      { path: ROUTE_PATTERNS.invitationAcceptance, element: <InvitationAcceptancePage /> },
       { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
       { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
       { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
@@ -34,7 +40,9 @@ export const APP_ROUTES: RouteObject[] = [
           {
             element: <AppShell />,
             children: [
+              { path: ROUTE_PATTERNS.projects, element: <ProjectsPage /> },
               { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage /> },
+              { path: ROUTE_PATTERNS.sourcesImport, element: <CorpusImportPage /> },
               { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage /> },
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },

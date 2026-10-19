@@ -1,5 +1,5 @@
-import type { ProblemDetails } from "../api/problemDetails";
-import { milestoneOf, type Milestone, type PlannedFeature } from "../milestones/plannedFeatures";
+import type { ProblemDetails } from "../api/http/problemDetails";
+import { scheduleOf, type FeatureSchedule, type PlannedFeature } from "../milestones/plannedFeatures";
 
 /**
  * The one error type of the web app (NFR-5). Every failure the user can see is one of these
@@ -16,11 +16,11 @@ export type UiError =
       readonly status: number;
       readonly reason: UnexpectedResponseReason;
     }
-  /** The v2 server does not serve this feature yet; it arrives in `milestone`. */
+  /** The v2 server does not serve this feature yet; `schedule` says when it arrives. */
   | {
       readonly kind: "featureUnavailable";
       readonly feature: PlannedFeature;
-      readonly milestone: Milestone;
+      readonly schedule: FeatureSchedule;
     }
   /** A link in the address bar that does not name anything the app can open. */
   | { readonly kind: "invalidAddress"; readonly address: string }
@@ -41,12 +41,13 @@ export class UiErrorException extends Error {
 }
 
 export function featureUnavailableError(feature: PlannedFeature): UiError {
-  return { kind: "featureUnavailable", feature, milestone: milestoneOf(feature) };
+  return { kind: "featureUnavailable", feature, schedule: scheduleOf(feature) };
 }
 
 /**
  * The typed seam for an operation whose v2 endpoint does not exist yet: it rejects with
- * `featureUnavailable`, which every page shows as "coming in milestone Mx". Never fails
+ * `featureUnavailable`, which every page shows as "coming in milestone Mx" (or "not
+ * scheduled yet"). Never fails
  * silently, never returns made-up data.
  */
 export function rejectUntilAvailable<T>(feature: PlannedFeature): Promise<T> {
@@ -59,6 +60,11 @@ export function toUiError(caught: unknown): UiError {
     return caught.uiError;
   }
   return { kind: "unexpected", cause: caught };
+}
+
+/** Whether the server answered with problem details of this code. */
+export function isProblemWithCode(error: UiError, code: string): boolean {
+  return error.kind === "problem" && error.problem.code === code;
 }
 
 export function isFeatureUnavailable(

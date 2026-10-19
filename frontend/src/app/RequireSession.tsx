@@ -11,7 +11,7 @@ export interface ReturnAfterSignIn {
   readonly returnTo: string;
 }
 
-/** Opens the working app only with a session, or while accounts are not served yet. */
+/** Opens the working app only with a session; otherwise sends the user to sign in, and back here after. */
 export default function RequireSession() {
   const { t } = useTranslation();
   const location = useLocation();

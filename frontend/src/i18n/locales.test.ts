@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { AccountRole } from "../api/accountsApi";
+import type { ImportMode } from "../api/content/corporaApi";
 import type { ServerConnectionStatus } from "../connection/serverConnection";
 import { DESCRIBED_PROBLEM_CODES, describeUiError } from "../errors/errorDescriptions";
 import type { UiError } from "../errors/uiError";
+import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport";
 import { APP_SECTIONS } from "../layout/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
 import de from "./locales/de/common.json";
@@ -45,10 +48,13 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
   },
   serverUnreachable: { kind: "serverUnreachable" },
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
-  featureUnavailable: { kind: "featureUnavailable", feature: "threads", milestone: "M3" },
+  featureUnavailable: { kind: "featureUnavailable", feature: "passwordReset", schedule: "unscheduled" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
   unexpected: { kind: "unexpected", cause: new Error("fictional") },
 };
+
+const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
+const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 
 const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   checking: true,
@@ -74,6 +80,9 @@ function keysBuiltAtRunTime(): string[] {
       `connection.explanation.${status}`,
     ]),
     ...APP_SECTIONS.map((section) => section.labelKey),
+    ...ACCOUNT_ROLES.map((role) => `profile.accountRoles.${role}`),
+    ...IMPORT_MODES.map((mode) => `sources.import.modes.${mode}`),
+    ...Object.keys(SEGMENTATION_TEMPLATES).map((name) => `sources.import.templates.${name}`),
   ];
 }
 

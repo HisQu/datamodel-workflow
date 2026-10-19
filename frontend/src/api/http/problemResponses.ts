@@ -1,4 +1,4 @@
-import type { UiError } from "../errors/uiError";
+import type { UiError } from "../../errors/uiError";
 import { parseProblemDetails, PROBLEM_JSON_MEDIA_TYPE, type ProblemDetails } from "./problemDetails";
 
 /**

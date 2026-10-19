@@ -1,5 +1,5 @@
 import { rejectUntilAvailable } from "../errors/uiError";
-import type { DocumentVersionRef } from "./sourcesApi";
+import type { DocumentVersionRef } from "../shared/references/contentReferences";
 
 /**
  * Annotations of a document version: outputs of annotation steps (FR-MODEL-7).

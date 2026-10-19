@@ -17,9 +17,37 @@ export const DESCRIBED_PROBLEM_CODES = [
   "malformed_request",
   "route_not_found",
   "method_not_allowed",
+  "resource_not_found",
+  "resource_already_exists",
+  "invalid_value",
+  "authentication_required",
+  "invalid_credentials",
+  "account_disabled",
+  "permission_denied",
+  "csrf_token_invalid",
+  "last_project_administrator",
+  "first_administrator_setup_closed",
+  "content_version_conflict",
+  "corpus_import_invalid",
+  "segmentation_configuration_invalid",
+  "content_limit_exceeded",
+  "stored_content_invalid",
+  "content_store_failed",
 ] as const;
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
+
+/**
+ * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
+ * an import or the rule a password breaks. It is shown as technical detail under the text.
+ */
+const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
+  "invalid_value",
+  "request_validation_failed",
+  "corpus_import_invalid",
+  "segmentation_configuration_invalid",
+  "content_limit_exceeded",
+]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */
 const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
@@ -36,6 +64,8 @@ export interface UiErrorDescription {
   readonly retryable: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
+  /** The server's own explanation, in English, where it helps the user fix the input. */
+  readonly technicalDetail: string | null;
 }
 
 /** What the user is told about an error, as i18n keys. `featureUnavailable` is shown by
@@ -43,7 +73,7 @@ export interface UiErrorDescription {
 export function describeUiError(error: UiError): UiErrorDescription {
   switch (error.kind) {
     case "problem": {
-      const { code, requestId, status } = error.problem;
+      const { code, requestId, status, detail } = error.problem;
       const described = isDescribedProblemCode(code);
       return {
         titleKey: described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
@@ -52,6 +82,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         requestId: requestId === "" ? null : requestId,
+        technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
       };
     }
     case "serverUnreachable":
@@ -62,10 +93,15 @@ export function describeUiError(error: UiError): UiErrorDescription {
         messageValues: { status: error.status },
       };
     case "featureUnavailable":
-      return {
-        ...simpleDescription("featureUnavailable", "warning", false),
-        messageValues: { milestone: error.milestone },
-      };
+      return error.schedule === "unscheduled"
+        ? {
+            ...simpleDescription("featureUnavailable", "warning", false),
+            messageKey: "errors.featureUnavailable.unscheduledMessage",
+          }
+        : {
+            ...simpleDescription("featureUnavailable", "warning", false),
+            messageValues: { milestone: error.schedule },
+          };
     case "invalidAddress":
       return {
         ...simpleDescription("invalidAddress", "warning", false),
@@ -88,6 +124,7 @@ function simpleDescription(
     tone,
     retryable,
     requestId: null,
+    technicalDetail: null,
   };
 }
 

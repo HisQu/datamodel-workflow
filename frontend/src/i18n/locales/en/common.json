@@ -55,14 +55,6 @@
   "milestones": {
     "comingIn": "Coming in milestone {{milestone}}",
     "features": {
-      "accounts": {
-        "summary": "Sign-in is not available yet. Until then the app opens without an account.",
-        "details": "DMW's own accounts work with email, password and invitations, and need no outside login service."
-      },
-      "sourceDocuments": {
-        "summary": "The documents of your corpus will be listed and opened here.",
-        "details": "Each document opens at an exact version, so every link and every result names the text it came from."
-      },
       "ontology": {
         "summary": "The project ontology will be browsed here, at any of its versions.",
         "details": "The viewer shows classes, properties and relations, structured or as Turtle. Imported or changed ontologies become proposals that go through review."
@@ -86,8 +78,17 @@
       "reviews": {
         "summary": "Reviews of proposed changes will be here.",
         "details": "Curators see each proposed change with its differences, check results and conflicts, comment on it, and then merge it, send it back or discard it."
+      },
+      "passwordReset": {
+        "summary": "Password reset is not available on this server yet.",
+        "details": "Whether and how a forgotten password can be reset is still open (Q-36). Until then, ask the person who runs this DMW installation."
+      },
+      "emailVerification": {
+        "summary": "Email confirmation is not available on this server yet.",
+        "details": "DMW sends no email yet. Accounts come from invitations, so whoever invited you knows the address."
       }
-    }
+    },
+    "notScheduled": "Not scheduled yet"
   },
   "errors": {
     "retry": "Try again",
@@ -102,7 +103,8 @@
     },
     "featureUnavailable": {
       "title": "Not available yet",
-      "message": "This arrives with milestone {{milestone}}."
+      "message": "This arrives with milestone {{milestone}}.",
+      "unscheduledMessage": "No milestone is set for this yet."
     },
     "invalidAddress": {
       "title": "Nothing to open at this address",
@@ -156,19 +158,89 @@
       "method_not_allowed": {
         "title": "The server does not allow this action",
         "message": "The app and the server may be out of step. Reload the page and try again."
+      },
+      "resource_not_found": {
+        "title": "Not found",
+        "message": "What you asked for does not exist, or not in this version. Check the link or the reference."
+      },
+      "resource_already_exists": {
+        "title": "It exists already",
+        "message": "Something with this name or address exists already. Choose another one, or use the existing one."
+      },
+      "invalid_value": {
+        "title": "A value was not accepted",
+        "message": "One of the values does not meet the server's rules. Correct it and try again."
+      },
+      "authentication_required": {
+        "title": "Please sign in",
+        "message": "Your session has ended or you are not signed in. Sign in and try again."
+      },
+      "invalid_credentials": {
+        "title": "Sign-in failed",
+        "message": "The email address, the password or the token is not correct."
+      },
+      "account_disabled": {
+        "title": "This account is disabled",
+        "message": "An administrator has disabled this account. Ask them if you need access again."
+      },
+      "permission_denied": {
+        "title": "Not allowed",
+        "message": "Your role does not allow this in this project. Ask a project administrator if you need it."
+      },
+      "csrf_token_invalid": {
+        "title": "The request was not accepted",
+        "message": "Your session may have changed in another tab. Reload the page and try again."
+      },
+      "last_project_administrator": {
+        "title": "The last project administrator must stay",
+        "message": "Every project needs at least one project administrator. Make someone else one first."
+      },
+      "first_administrator_setup_closed": {
+        "title": "Setup is closed",
+        "message": "This installation has its first administrator already, or no setup token is configured. Sign in instead."
+      },
+      "content_version_conflict": {
+        "title": "Someone changed this in the meantime",
+        "message": "A newer version exists than the one you started from. Reload, check the latest version and try again."
+      },
+      "corpus_import_invalid": {
+        "title": "The import file was not accepted",
+        "message": "Each line must be one JSON object with a key and a text, and keys must be unique. The explanation below names the line."
+      },
+      "segmentation_configuration_invalid": {
+        "title": "The segmentation was not accepted",
+        "message": "The segmentation configuration has an error. The explanation below says which rule or pattern."
+      },
+      "content_limit_exceeded": {
+        "title": "Too large",
+        "message": "This is larger than the server allows. Split it into smaller parts, or ask the person who runs DMW to raise the limit."
+      },
+      "stored_content_invalid": {
+        "title": "Stored content cannot be read",
+        "message": "The server found stored content it cannot read. Please report this with the reference below."
+      },
+      "content_store_failed": {
+        "title": "The content could not be saved",
+        "message": "The server could not write to its content store. Nothing was changed. Try again; if it keeps happening, please report it."
       }
-    }
+    },
+    "technicalDetail": "Server explanation: {{detail}}"
   },
   "sources": {
     "index": {
-      "intro": "Pick a document from the list on the left, or open one by its ID."
+      "intro": "Pick a document from the list on the left, or open one by its reference.",
+      "noProjectTitle": "Choose a project first",
+      "noProjectAction": "Go to projects",
+      "noCorpusTitle": "This project has no corpus yet",
+      "noCorpusAction": "Import documents",
+      "noCorpusAskSomeone": "Ask a contributor of this project to import documents."
     },
     "list": {
       "title": "Documents",
-      "empty": "This project has no documents yet.",
-      "loadMore": "Load more",
-      "versionCount_one": "{{count}} version",
-      "versionCount_other": "{{count}} versions"
+      "titleWithCount_one": "{{count}} document",
+      "titleWithCount_other": "{{count}} documents",
+      "empty": "This corpus version has no documents.",
+      "loadMore": "Load more"
     },
     "navigation": {
       "previous": "Previous document",
@@ -177,12 +249,12 @@
       "randomTitle": "Open a random document"
     },
     "open": {
-      "label": "Open a document by its ID",
-      "placeholder": "Document ID or ID@version",
-      "invalid": "Enter one document ID, optionally followed by @ and a version."
+      "label": "Open a document or segment by its reference",
+      "placeholder": "ID, ID@version or ID@version#segment",
+      "invalid": "Enter one document ID, optionally followed by @ and a version, and # and a segment."
     },
     "document": {
-      "title": "Document {{documentId}}",
+      "title": "{{documentKey}}",
       "version": "Version {{version}}",
       "loading": "Loading document…",
       "fullText": "Full text",
@@ -194,33 +266,79 @@
       "startThreadLater": "Threads arrive with milestone {{milestone}}. Then a Thread can start right here, with this document already chosen.",
       "openOntologyBeside": "Open ontology beside",
       "closeOntologyBeside": "Close ontology",
-      "resizeBeside": "Resize document and ontology"
+      "resizeBeside": "Resize document and ontology",
+      "metadata": "Metadata",
+      "noSegments": "This document is not split into segments.",
+      "latestNeedsProject": "Choose a project to find the latest version of this document.",
+      "findingLatest": "Finding the latest version…"
+    },
+    "corpus": {
+      "label": "Corpus",
+      "latestVersion": "Latest version {{version}}"
+    },
+    "sidebar": {
+      "chooseProject": "Choose a project to see its documents.",
+      "noCorpus": "This project has no corpus yet.",
+      "import": "Import documents"
+    },
+    "segment": {
+      "title": "Segment {{segmentPath}}",
+      "close": "Close segment",
+      "reference": "Reference: {{reference}}"
+    },
+    "import": {
+      "title": "Import documents",
+      "intro": "Import a JSON Lines file into a corpus of this project. Each import makes one new corpus version; documents that did not change keep their versions.",
+      "notPermitted": "Choose a project in which you may propose changes to import documents.",
+      "corpus": "Corpus",
+      "newCorpus": "New corpus…",
+      "newCorpusName": "Name of the new corpus",
+      "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
+      "segmentation": "Segmentation",
+      "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
+      "segmentationInvalid": "This is not a JSON object. Check brackets, quotes and commas.",
+      "templates": {
+        "flat": "One segment per document",
+        "headAndNumberedParts": "Head and numbered parts"
+      },
+      "file": "JSON Lines file",
+      "fileHint": "One document per line: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Keys must be unique; metadata is optional.",
+      "mode": "Import mode",
+      "modes": {
+        "upsert": "Add and update: other documents stay",
+        "replace_all": "Replace all: documents missing from the file are removed"
+      },
+      "submit": "Import",
+      "importing": "Importing…",
+      "result": {
+        "title": "Import done",
+        "segmentationVersion": "The new segmentation is version {{version}}.",
+        "documentsVersion": "The corpus is now at version {{version}}.",
+        "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
+        "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
+        "open": "Open the documents"
+      }
     }
   },
   "login": {
     "title": "Sign in",
-    "registerTitle": "Create an account",
-    "emailOrUsername": "Email or user name",
-    "username": "User name",
     "email": "Email",
     "password": "Password",
-    "passwordRequirement": "Use at least {{count}} characters.",
     "forgotPassword": "Forgot your password?",
     "submit": "Sign in",
-    "registerSubmit": "Create account",
     "pleaseWait": "Please wait…",
-    "noAccount": "No account yet?",
-    "registerNow": "Create one",
-    "hasAccount": "Already have an account?",
-    "backToLogin": "Sign in",
-    "continueWithoutAccount": "Continue without an account"
+    "sessionEnded": "Your session has ended. Please sign in again.",
+    "setupOpenTitle": "This installation has no administrator yet",
+    "setupOpenMessage": "Whoever installed DMW sets up the first administrator with the setup token from the server's configuration.",
+    "setupOpenAction": "Set up the first administrator",
+    "haveInvitation": "Have an invitation?",
+    "acceptInvitation": "Accept it"
   },
   "forgot": {
     "title": "Reset your password",
     "email": "Email address",
     "requestLink": "Send reset link",
-    "sent": "If an account uses this address, we have sent it a link.",
-    "back": "Back to sign-in"
+    "sent": "If an account uses this address, we have sent it a link."
   },
   "reset": {
     "title": "Choose a new password",
@@ -231,9 +349,7 @@
     "loginNow": "Sign in now",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
-    "passwordRequirement": "Use at least {{count}} characters.",
-    "submit": "Set password",
-    "backToLogin": "Back to sign-in"
+    "submit": "Set password"
   },
   "verify": {
     "title": "Confirm your email address",
@@ -244,15 +360,13 @@
   },
   "profile": {
     "title": "Profile",
-    "username": "User name",
+    "displayName": "Name",
     "email": "Email",
-    "status": "Email status",
-    "verified": "confirmed",
-    "unverified": "not confirmed",
-    "resendAction": "Send confirmation email again",
-    "resendSending": "Sending…",
-    "resendDone": "Email sent",
-    "resendSent": "We have sent a confirmation email. Please check your inbox.",
+    "accountRole": "Account role",
+    "accountRoles": {
+      "administrator": "Administrator",
+      "member": "Member"
+    },
     "logout": "Sign out",
     "reportIssue": "Report a problem",
     "issueReportTitle": "Report a problem",
@@ -377,6 +491,44 @@
       "dataProperties": "Values of things (data properties)",
       "annotationProperties": "Notes and labels (annotation properties)",
       "relations": "Relation map"
+    }
+  },
+  "newAccount": {
+    "email": "Email",
+    "displayName": "Your name",
+    "password": "Password",
+    "passwordHint": "The server sets the minimum length and tells you if the password is too short.",
+    "confirmPassword": "Repeat the password",
+    "passwordMismatch": "The passwords do not match.",
+    "backToLogin": "Back to sign-in"
+  },
+  "setup": {
+    "title": "Set up the first administrator",
+    "intro": "This creates the first administrator of this installation. It works once.",
+    "token": "Setup token",
+    "tokenHint": "The value of accounts.first_administrator_setup_token in the server's configuration.",
+    "submit": "Create administrator"
+  },
+  "invitation": {
+    "title": "Accept an invitation",
+    "intro": "Enter the invitation token you were given, then choose your name and password. This creates your account.",
+    "token": "Invitation token",
+    "submit": "Create account"
+  },
+  "projects": {
+    "title": "Projects",
+    "manage": "Manage projects",
+    "chosen": "chosen",
+    "emptyForAdministrator": "There are no projects yet. Create the first one below.",
+    "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
+    "picker": {
+      "label": "Project",
+      "choose": "Choose a project…"
+    },
+    "create": {
+      "title": "New project",
+      "name": "Name",
+      "submit": "Create project"
     }
   }
 }

@@ -1,14 +1,14 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { requestPasswordReset } from "../../api/accountsApi";
-import { appPaths } from "../../app/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
+import ComingInMilestone from "../../milestones/ComingInMilestone";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
+import BackToSignInLink from "./BackToSignInLink";
 
 export default function ForgotPasswordPage() {
   const { t } = useTranslation();
@@ -22,6 +22,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCardPage title={t("forgot.title")}>
+      <ComingInMilestone feature="passwordReset" className="mb-4" />
       <form onSubmit={handleSubmit}>
         <label htmlFor="forgot-email" className={FORM_LABEL_CLASS}>{t("forgot.email")}</label>
         <input
@@ -42,9 +43,7 @@ export default function ForgotPasswordPage() {
           <StatusMessage tone="success" className="mt-3">{t("forgot.sent")}</StatusMessage>
         ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mt-3" /> : null}
-        <Link to={appPaths.login()} className="app-link mt-4 inline-block text-sm underline">
-          {t("forgot.back")}
-        </Link>
+        <BackToSignInLink />
       </form>
     </AuthCardPage>
   );

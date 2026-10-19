@@ -1,7 +1,7 @@
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { confirmPasswordReset } from "../../api/accountsApi";
 import { appPaths } from "../../app/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -10,7 +10,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./passwordRules";
+import BackToSignInLink from "./BackToSignInLink";
 
 const RETURN_TO_SIGN_IN_AFTER_MILLISECONDS = 3000;
 
@@ -78,11 +78,9 @@ export default function ResetPasswordPage() {
               setPassword(event.target.value);
             }}
             autoComplete="new-password"
-            minLength={PASSWORD_MIN_LENGTH}
-            maxLength={PASSWORD_MAX_LENGTH}
             required
           />
-          <p className="app-text-muted mb-3 text-xs">{t("reset.passwordRequirement", { count: PASSWORD_MIN_LENGTH })}</p>
+          <p className="app-text-muted mb-3 text-xs">{t("newAccount.passwordHint")}</p>
           <input
             type="password"
             aria-label={t("reset.confirmPassword")}
@@ -93,8 +91,6 @@ export default function ResetPasswordPage() {
               setConfirmation(event.target.value);
             }}
             autoComplete="new-password"
-            minLength={PASSWORD_MIN_LENGTH}
-            maxLength={PASSWORD_MAX_LENGTH}
             required
           />
           <AppButton type="submit" className="w-full" variant="primary">
@@ -103,9 +99,7 @@ export default function ResetPasswordPage() {
         </fieldset>
         {mismatch ? <StatusMessage tone="error" className="mt-3">{t("reset.passwordMismatch")}</StatusMessage> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mt-3" /> : null}
-        <Link to={appPaths.login()} className="app-link mt-4 inline-block text-sm underline">
-          {t("reset.backToLogin")}
-        </Link>
+        <BackToSignInLink />
       </form>
     </AuthCardPage>
   );

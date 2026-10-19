@@ -19,6 +19,7 @@ npm run check      # type-check, lint, tests, size checks and build, as CI does
 | `lint` | ESLint (typescript-eslint strict, type-checked; React hooks), no warnings allowed |
 | `test` | Vitest, for logic only: problem responses, error texts, state machines, routes, locales |
 | `check:maintainability` | Files above 500 lines fail; repeated class strings are listed |
+| `api:generate` | Export the server's OpenAPI document to `../schema/openapi.json` (needs `uv`) and generate `src/api/generated/openapiSchema.ts` from it; CI fails when either is stale |
 
 ## Configuration
 
@@ -33,14 +34,16 @@ Copy `.env.example` to `.env.local` to change it.
 ```
 src/
   app/          router, route patterns and path builders (appPaths), session guard, error pages
-  api/          the API client: HTTP client, problem-details parsing, one module per resource
+  api/          one module per resource (accounts, projects, content/), typed from the generated
+                OpenAPI schema; http/ holds the client, CSRF header, problem-details parsing
   errors/       the one error type (UiError), its texts, and ErrorNotice, the one error display
   milestones/   which feature arrives in which milestone, and the "coming in Mx" views
-  session/      session state machine and provider (the seam for sign-in)
+  session/      cookie session: state machine (signed in, signed out, expired) and provider
+  projects/     the chosen project (kept in the browser), the project picker and projects page
   connection/   server readiness check and the top bar indicator
   layout/       app shell: top bar with sections, sidebar
   features/     auth, profile, sources, ontology, annotation: one folder per feature
-  shared/       state machines, loading, storage helpers, version sorting
+  shared/       state machines, loading, storage helpers, content references, version sorting
   ui/           shared primitives, by kind (buttons, feedback, overlays, layout, content, controls)
   theme/        theme tokens, semantic app-* classes, light, dark, retro and neon
   i18n/         i18next set-up and the English and German texts
@@ -51,14 +54,19 @@ src/
 - **Routes.** Every item kind has its own route, built only through `app/appPaths.ts`.
   Versioned items use the server's form `<id>@<version>` in one path segment. Query
   parameters hold view state only (`beside=ontology`, `display=raw`).
-- **Data.** Pages call typed functions in `src/api/`. A response is checked against the
+- **Data.** Pages call typed functions in `src/api/`. Wire types come from the generated
+  OpenAPI schema (`ApiSchema<"…">`), never written by hand. A response is checked against the
   contract before it is used. Each pane loads on its own (`useLoad`) and fails on its own.
+- **Session.** The browser uses a cookie session. The HTTP client adds `X-CSRF-Token` on
+  every unsafe method, and reports `authentication_required` to the session, which then
+  asks the user to sign in again.
 - **Errors.** Every failure is a `UiError` and is shown by `ErrorNotice`. Server errors are
   read from RFC 9457 problem details in one place (`api/problemResponses.ts`) and texts
   are chosen by problem code, never by matching message text. Unexpected errors are logged.
 - **Not yet served.** An operation whose v2 endpoint does not exist yet rejects with
-  `featureUnavailable`; the page then says "coming in milestone Mx". The milestone of each
-  feature is set once, in `milestones/plannedFeatures.ts`. No placeholder data.
+  `featureUnavailable`; the page then says "coming in milestone Mx", or "not scheduled yet"
+  while an open question decides it (password reset, email verification: Q-36). The schedule
+  of each feature is set once, in `milestones/plannedFeatures.ts`. No placeholder data.
 - **State.** Status changes are explicit state machines (`shared/state/stateMachine.ts`):
   an event that is not allowed in a state throws.
 - **Texts.** All user-facing text is in both locales with the same keys; English is the

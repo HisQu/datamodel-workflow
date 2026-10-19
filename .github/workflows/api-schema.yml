@@ -1,0 +1,57 @@
+name: api-schema
+
+# The web app's API types are generated from the server's OpenAPI document (architecture
+# §3 row 7, ADR-0006). Fails when schema/openapi.json or the generated types are out of
+# date: run `npm run api:generate` in frontend/ and commit the result.
+
+on:
+  push:
+    branches: [v2]
+    paths:
+      - "server/**"
+      - "schema/**"
+      - "frontend/src/api/generated/**"
+      - "frontend/package*.json"
+      - ".github/workflows/api-schema.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - "schema/**"
+      - "frontend/src/api/generated/**"
+      - "frontend/package*.json"
+      - ".github/workflows/api-schema.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-schema-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  up-to-date:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.9.17"
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install server
+        working-directory: server
+        run: uv sync --locked
+      - name: Install web app
+        working-directory: frontend
+        run: npm ci
+      - name: Export the OpenAPI document and generate the types
+        working-directory: frontend
+        run: npm run api:generate
+      - name: Fail if they differ from the committed files
+        run: git diff --exit-code -- schema/openapi.json frontend/src/api/generated

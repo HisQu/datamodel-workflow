@@ -1,39 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { appPaths, parseDocumentAddress } from "./appPaths";
+import { parseDocumentAddress } from "../shared/references/contentReferences";
+import { appPaths, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
 const BLOB_ID = "3b18e512dba79e4c8300dd08aeb37f8e728b8dad";
 
-describe("document addresses", () => {
-  it("reads an ID with a version", () => {
-    expect(parseDocumentAddress(`${DOCUMENT_ID}@${BLOB_ID}`)).toEqual({
-      documentId: DOCUMENT_ID,
-      version: BLOB_ID,
-    });
-  });
-
-  it("reads an ID without a version as the latest version", () => {
-    expect(parseDocumentAddress(DOCUMENT_ID)).toEqual({ documentId: DOCUMENT_ID, version: null });
-  });
-
-  it.each([
-    ["missing", undefined],
-    ["empty", ""],
-    ["an empty ID", `@${BLOB_ID}`],
-    ["an empty version", `${DOCUMENT_ID}@`],
-    ["two versions", `${DOCUMENT_ID}@${BLOB_ID}@${BLOB_ID}`],
-    ["white space inside", `${DOCUMENT_ID} @${BLOB_ID}`],
-  ])("rejects %s", (_case, segment) => {
-    expect(parseDocumentAddress(segment)).toBeNull();
-  });
-
+describe("document paths", () => {
   it("builds a path that reads back to the same address", () => {
     const address = { documentId: DOCUMENT_ID, version: BLOB_ID };
     const path = appPaths.sourceDocument(address);
     expect(path).toBe(`/sources/${DOCUMENT_ID}@${BLOB_ID}`);
     const segment = decodeURIComponent(path.slice("/sources/".length));
     expect(parseDocumentAddress(segment)).toEqual(address);
+  });
+
+  it("puts a segment in the fragment, so the address reads as the segment reference", () => {
+    const path = appPaths.sourceDocument({ documentId: DOCUMENT_ID, version: BLOB_ID }, "subentry.2/sentence.1");
+    expect(path).toBe(`/sources/${DOCUMENT_ID}@${BLOB_ID}#subentry.2/sentence.1`);
+    expect(segmentPathOfFragment("#subentry.2/sentence.1")).toBe("subentry.2/sentence.1");
+    expect(segmentPathOfFragment("")).toBeNull();
   });
 
   it("percent-encodes characters that would break the path", () => {

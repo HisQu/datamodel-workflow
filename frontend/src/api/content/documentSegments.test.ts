@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { listLeafSegments, type SegmentNode } from "./documentSegments";
+
+function node(segmentType: string, path: string, start: number, end: number, children: SegmentNode[] = []): SegmentNode {
+  return { segmentType, path, start, end, children };
+}
+
+describe("listLeafSegments", () => {
+  it("cuts by code points, so text after characters outside the BMP stays aligned", () => {
+    // "𝔄" is one code point but two UTF-16 units; the server's offsets count it once.
+    const text = "𝔄bt Fiktiv. 1. Erste Zeile.";
+    const root = node("entry", "", 0, 27, [node("head", "head", 0, 11), node("subentry", "subentry.1", 12, 27)]);
+    expect(listLeafSegments(text, root)).toEqual([
+      { segmentPath: "head", segmentType: "head", text: "𝔄bt Fiktiv." },
+      { segmentPath: "subentry.1", segmentType: "subentry", text: "1. Erste Zeile." },
+    ]);
+  });
+
+  it("lists nested segments by their full path, not their parents", () => {
+    const text = "Kopf. Satz eins. Satz zwei.";
+    const root = node("entry", "", 0, 27, [
+      node("head", "head", 0, 5),
+      node("subentry", "subentry.1", 6, 27, [
+        node("sentence", "subentry.1/sentence.1", 6, 16),
+        node("sentence", "subentry.1/sentence.2", 17, 27),
+      ]),
+    ]);
+    expect(listLeafSegments(text, root).map((segment) => [segment.segmentPath, segment.text])).toEqual([
+      ["head", "Kopf."],
+      ["subentry.1/sentence.1", "Satz eins."],
+      ["subentry.1/sentence.2", "Satz zwei."],
+    ]);
+  });
+
+  it("lists nothing for a document without split rules", () => {
+    expect(listLeafSegments("Ein Dokument.", node("document", "", 0, 13))).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProblemDetails } from "../api/problemDetails";
+import type { ProblemDetails } from "../api/http/problemDetails";
 import { describeUiError } from "./errorDescriptions";
 
 function problem(code: string, status: number, requestId = ""): ProblemDetails {
@@ -35,7 +35,7 @@ describe("describeUiError", () => {
   });
 
   it("passes the milestone to the text of a feature that is not available yet", () => {
-    expect(describeUiError({ kind: "featureUnavailable", feature: "reviews", milestone: "M5" }).messageValues).toEqual({
+    expect(describeUiError({ kind: "featureUnavailable", feature: "reviews", schedule: "M5" }).messageValues).toEqual({
       milestone: "M5",
     });
   });

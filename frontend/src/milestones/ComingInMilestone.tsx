@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import StatusMessage from "../ui/feedback/StatusMessage";
-import { milestoneOf, type PlannedFeature } from "./plannedFeatures";
+import { scheduleOf, type PlannedFeature } from "./plannedFeatures";
 
 interface ComingInMilestoneProps {
   feature: PlannedFeature;
@@ -11,12 +11,12 @@ interface ComingInMilestoneProps {
 
 /**
  * The state of a view whose data the v2 server does not serve yet. Says which milestone
- * brings it and what it will do. Never shows placeholder data.
+ * brings it, or that none is set yet, and what it will do. Never shows placeholder data.
  */
 export default function ComingInMilestone({ feature, compact = false, className }: ComingInMilestoneProps) {
   const { t } = useTranslation();
-  const milestone = milestoneOf(feature);
-  const title = t("milestones.comingIn", { milestone });
+  const schedule = scheduleOf(feature);
+  const title = schedule === "unscheduled" ? t("milestones.notScheduled") : t("milestones.comingIn", { milestone: schedule });
 
   if (compact) {
     return (

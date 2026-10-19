@@ -1,40 +1,40 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
+import { pickRandomDocument, type SourceDocumentSummary } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../app/appPaths";
-import { pickRandomDocument, readDocumentNeighbours, type DocumentNeighbours } from "../../../api/sourcesApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
-import { useLoad } from "../../../shared/loading/useLoad";
-
-const NO_NEIGHBOURS: DocumentNeighbours = { previousDocumentId: null, nextDocumentId: null };
+import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
 
 export interface DocumentNavigation {
-  readonly previousDocumentId: string | null;
-  readonly nextDocumentId: string | null;
+  readonly previousDocument: SourceDocumentSummary | null;
+  readonly nextDocument: SourceDocumentSummary | null;
   readonly randomBusy: boolean;
   readonly navigationError: UiError | null;
-  readonly openDocument: (documentId: string) => void;
+  readonly openDocument: (document: SourceDocumentSummary) => void;
   readonly openRandomDocument: () => void;
 }
 
-/** Previous, next and random document, for working through a corpus one by one. */
-export function useDocumentNavigation(currentDocumentId: string | null): DocumentNavigation {
+/**
+ * Previous, next and random document, for working through a corpus one by one. Previous and
+ * next follow the listed documents; a random one is drawn from the whole corpus version.
+ */
+export function useDocumentNavigation(
+  corpusVersion: CollectionVersionRef,
+  totalDocumentCount: number,
+  listedDocuments: readonly SourceDocumentSummary[],
+  currentDocumentId: string | null,
+): DocumentNavigation {
   const navigate = useNavigate();
   const [randomBusy, setRandomBusy] = useState(false);
   const [randomError, setRandomError] = useState<UiError | null>(null);
 
-  const loadNeighbours = useCallback(
-    (signal: AbortSignal) =>
-      currentDocumentId === null
-        ? Promise.resolve(NO_NEIGHBOURS)
-        : readDocumentNeighbours(currentDocumentId, signal),
-    [currentDocumentId],
-  );
-  const { state: neighbours } = useLoad(loadNeighbours);
-  const loadedNeighbours = neighbours.status === "loaded" ? neighbours.value : NO_NEIGHBOURS;
+  const position = listedDocuments.findIndex((document) => document.ref.documentId === currentDocumentId);
+  const previousDocument = position > 0 ? (listedDocuments[position - 1] ?? null) : null;
+  const nextDocument = position >= 0 ? (listedDocuments[position + 1] ?? null) : null;
 
   const openDocument = useCallback(
-    (documentId: string) => {
-      void navigate(appPaths.sourceDocument({ documentId, version: null }));
+    (document: SourceDocumentSummary) => {
+      void navigate(appPaths.sourceDocument(document.ref));
     },
     [navigate],
   );
@@ -42,10 +42,12 @@ export function useDocumentNavigation(currentDocumentId: string | null): Documen
   const openRandomDocument = useCallback(() => {
     setRandomBusy(true);
     setRandomError(null);
-    pickRandomDocument().then(
+    pickRandomDocument(corpusVersion, totalDocumentCount).then(
       (document) => {
         setRandomBusy(false);
-        openDocument(document.documentId);
+        if (document !== null) {
+          openDocument(document);
+        }
       },
       (caught: unknown) => {
         const error = toUiError(caught);
@@ -54,14 +56,7 @@ export function useDocumentNavigation(currentDocumentId: string | null): Documen
         setRandomBusy(false);
       },
     );
-  }, [openDocument]);
+  }, [corpusVersion, openDocument, totalDocumentCount]);
 
-  return {
-    previousDocumentId: loadedNeighbours.previousDocumentId,
-    nextDocumentId: loadedNeighbours.nextDocumentId,
-    randomBusy,
-    navigationError: randomError ?? (neighbours.status === "failed" ? neighbours.error : null),
-    openDocument,
-    openRandomDocument,
-  };
+  return { previousDocument, nextDocument, randomBusy, navigationError: randomError, openDocument, openRandomDocument };
 }

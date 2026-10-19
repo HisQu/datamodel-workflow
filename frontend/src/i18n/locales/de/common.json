@@ -55,14 +55,6 @@
   "milestones": {
     "comingIn": "Kommt mit Meilenstein {{milestone}}",
     "features": {
-      "accounts": {
-        "summary": "Die Anmeldung ist noch nicht verfügbar. Bis dahin öffnet sich die App ohne Konto.",
-        "details": "DMW hat eigene Konten mit E-Mail, Passwort und Einladungen und braucht keinen fremden Anmeldedienst."
-      },
-      "sourceDocuments": {
-        "summary": "Hier werden die Dokumente Ihres Korpus aufgelistet und geöffnet.",
-        "details": "Jedes Dokument öffnet sich in einer genauen Version. So nennt jeder Link und jedes Ergebnis den Text, aus dem es stammt."
-      },
       "ontology": {
         "summary": "Hier lässt sich die Ontologie des Projekts in jeder ihrer Versionen ansehen.",
         "details": "Die Ansicht zeigt Klassen, Eigenschaften und Relationen, strukturiert oder als Turtle. Importierte oder geänderte Ontologien werden zu Vorschlägen, die eine Prüfung durchlaufen."
@@ -86,8 +78,17 @@
       "reviews": {
         "summary": "Hier werden vorgeschlagene Änderungen geprüft.",
         "details": "Kuratorinnen und Kuratoren sehen jede vorgeschlagene Änderung mit ihren Unterschieden, Prüfergebnissen und Konflikten, kommentieren sie und übernehmen sie, schicken sie zurück oder verwerfen sie."
+      },
+      "passwordReset": {
+        "summary": "Passwort zurücksetzen ist auf diesem Server noch nicht möglich.",
+        "details": "Ob und wie ein vergessenes Passwort zurückgesetzt werden kann, ist noch offen (Q-36). Bis dahin hilft die Person, die diese DMW-Installation betreibt."
+      },
+      "emailVerification": {
+        "summary": "E-Mail-Bestätigung ist auf diesem Server noch nicht möglich.",
+        "details": "DMW verschickt noch keine E-Mails. Konten entstehen über Einladungen, die Adresse ist also der einladenden Person bekannt."
       }
-    }
+    },
+    "notScheduled": "Noch nicht eingeplant"
   },
   "errors": {
     "retry": "Erneut versuchen",
@@ -102,7 +103,8 @@
     },
     "featureUnavailable": {
       "title": "Noch nicht verfügbar",
-      "message": "Das kommt mit Meilenstein {{milestone}}."
+      "message": "Das kommt mit Meilenstein {{milestone}}.",
+      "unscheduledMessage": "Dafür ist noch kein Meilenstein festgelegt."
     },
     "invalidAddress": {
       "title": "Unter dieser Adresse gibt es nichts zu öffnen",
@@ -156,19 +158,89 @@
       "method_not_allowed": {
         "title": "Der Server erlaubt diese Aktion nicht",
         "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut."
+      },
+      "resource_not_found": {
+        "title": "Nicht gefunden",
+        "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz."
+      },
+      "resource_already_exists": {
+        "title": "Gibt es schon",
+        "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene."
+      },
+      "invalid_value": {
+        "title": "Ein Wert wurde nicht angenommen",
+        "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut."
+      },
+      "authentication_required": {
+        "title": "Bitte anmelden",
+        "message": "Ihre Sitzung ist abgelaufen oder Sie sind nicht angemeldet. Melden Sie sich an und versuchen Sie es erneut."
+      },
+      "invalid_credentials": {
+        "title": "Anmeldung fehlgeschlagen",
+        "message": "E-Mail-Adresse, Passwort oder Token stimmen nicht."
+      },
+      "account_disabled": {
+        "title": "Dieses Konto ist gesperrt",
+        "message": "Die Administration hat dieses Konto gesperrt. Fragen Sie dort nach, wenn Sie wieder Zugang brauchen."
+      },
+      "permission_denied": {
+        "title": "Nicht erlaubt",
+        "message": "Ihre Rolle erlaubt das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen."
+      },
+      "csrf_token_invalid": {
+        "title": "Die Anfrage wurde nicht angenommen",
+        "message": "Ihre Sitzung hat sich vielleicht in einem anderen Tab geändert. Laden Sie die Seite neu und versuchen Sie es erneut."
+      },
+      "last_project_administrator": {
+        "title": "Die letzte Projektadministration muss bleiben",
+        "message": "Jedes Projekt braucht mindestens eine Projektadministration. Ernennen Sie zuerst jemand anderen."
+      },
+      "first_administrator_setup_closed": {
+        "title": "Die Einrichtung ist geschlossen",
+        "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an."
+      },
+      "content_version_conflict": {
+        "title": "Inzwischen hat jemand etwas geändert",
+        "message": "Es gibt eine neuere Version als die, von der Sie ausgegangen sind. Laden Sie neu, prüfen Sie die neueste Version und versuchen Sie es erneut."
+      },
+      "corpus_import_invalid": {
+        "title": "Die Importdatei wurde nicht angenommen",
+        "message": "Jede Zeile muss ein JSON-Objekt mit Schlüssel und Text sein, und Schlüssel müssen eindeutig sein. Die Erklärung unten nennt die Zeile."
+      },
+      "segmentation_configuration_invalid": {
+        "title": "Die Segmentierung wurde nicht angenommen",
+        "message": "Die Segmentierungskonfiguration enthält einen Fehler. Die Erklärung unten nennt die Regel oder das Muster."
+      },
+      "content_limit_exceeded": {
+        "title": "Zu groß",
+        "message": "Das ist größer, als der Server erlaubt. Teilen Sie es auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen."
+      },
+      "stored_content_invalid": {
+        "title": "Gespeicherter Inhalt ist nicht lesbar",
+        "message": "Der Server hat gespeicherten Inhalt gefunden, den er nicht lesen kann. Bitte melden Sie das mit der Referenz unten."
+      },
+      "content_store_failed": {
+        "title": "Der Inhalt konnte nicht gespeichert werden",
+        "message": "Der Server konnte nicht in seinen Inhaltsspeicher schreiben. Es wurde nichts geändert. Versuchen Sie es erneut; wenn es wieder passiert, melden Sie es bitte."
       }
-    }
+    },
+    "technicalDetail": "Erklärung des Servers: {{detail}}"
   },
   "sources": {
     "index": {
-      "intro": "Wählen Sie links ein Dokument aus der Liste oder öffnen Sie eines über seine ID."
+      "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",
+      "noProjectTitle": "Wählen Sie zuerst ein Projekt",
+      "noProjectAction": "Zu den Projekten",
+      "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",
+      "noCorpusAction": "Dokumente importieren",
+      "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren."
     },
     "list": {
       "title": "Dokumente",
-      "empty": "Dieses Projekt hat noch keine Dokumente.",
-      "loadMore": "Mehr laden",
-      "versionCount_one": "{{count}} Version",
-      "versionCount_other": "{{count}} Versionen"
+      "titleWithCount_one": "{{count}} Dokument",
+      "titleWithCount_other": "{{count}} Dokumente",
+      "empty": "Diese Korpusversion enthält keine Dokumente.",
+      "loadMore": "Mehr laden"
     },
     "navigation": {
       "previous": "Vorheriges Dokument",
@@ -177,12 +249,12 @@
       "randomTitle": "Ein zufälliges Dokument öffnen"
     },
     "open": {
-      "label": "Dokument über seine ID öffnen",
-      "placeholder": "Dokument-ID oder ID@Version",
-      "invalid": "Geben Sie eine Dokument-ID ein, wahlweise gefolgt von @ und einer Version."
+      "label": "Ein Dokument oder Segment über seine Referenz öffnen",
+      "placeholder": "ID, ID@Version oder ID@Version#Segment",
+      "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment."
     },
     "document": {
-      "title": "Dokument {{documentId}}",
+      "title": "{{documentKey}}",
       "version": "Version {{version}}",
       "loading": "Dokument wird geladen …",
       "fullText": "Volltext",
@@ -194,33 +266,79 @@
       "startThreadLater": "Threads kommen mit Meilenstein {{milestone}}. Dann lässt sich hier ein Thread starten, mit diesem Dokument schon ausgewählt.",
       "openOntologyBeside": "Ontologie daneben öffnen",
       "closeOntologyBeside": "Ontologie schließen",
-      "resizeBeside": "Dokument und Ontologie in der Größe anpassen"
+      "resizeBeside": "Dokument und Ontologie in der Größe anpassen",
+      "metadata": "Metadaten",
+      "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
+      "latestNeedsProject": "Wählen Sie ein Projekt, um die neueste Version dieses Dokuments zu finden.",
+      "findingLatest": "Neueste Version wird gesucht…"
+    },
+    "corpus": {
+      "label": "Korpus",
+      "latestVersion": "Neueste Version {{version}}"
+    },
+    "sidebar": {
+      "chooseProject": "Wählen Sie ein Projekt, um seine Dokumente zu sehen.",
+      "noCorpus": "Dieses Projekt hat noch kein Korpus.",
+      "import": "Dokumente importieren"
+    },
+    "segment": {
+      "title": "Segment {{segmentPath}}",
+      "close": "Segment schließen",
+      "reference": "Referenz: {{reference}}"
+    },
+    "import": {
+      "title": "Dokumente importieren",
+      "intro": "Importieren Sie eine JSON-Lines-Datei in ein Korpus dieses Projekts. Jeder Import erzeugt eine neue Korpusversion; unveränderte Dokumente behalten ihre Versionen.",
+      "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
+      "corpus": "Korpus",
+      "newCorpus": "Neues Korpus…",
+      "newCorpusName": "Name des neuen Korpus",
+      "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
+      "segmentation": "Segmentierung",
+      "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
+      "segmentationInvalid": "Das ist kein JSON-Objekt. Prüfen Sie Klammern, Anführungszeichen und Kommas.",
+      "templates": {
+        "flat": "Ein Segment je Dokument",
+        "headAndNumberedParts": "Kopf und nummerierte Teile"
+      },
+      "file": "JSON-Lines-Datei",
+      "fileHint": "Ein Dokument je Zeile: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Schlüssel müssen eindeutig sein; Metadaten sind optional.",
+      "mode": "Importmodus",
+      "modes": {
+        "upsert": "Hinzufügen und aktualisieren: andere Dokumente bleiben",
+        "replace_all": "Alles ersetzen: Dokumente, die in der Datei fehlen, werden entfernt"
+      },
+      "submit": "Importieren",
+      "importing": "Wird importiert…",
+      "result": {
+        "title": "Import abgeschlossen",
+        "segmentationVersion": "Die neue Segmentierung ist Version {{version}}.",
+        "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
+        "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
+        "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
+        "open": "Dokumente öffnen"
+      }
     }
   },
   "login": {
     "title": "Anmelden",
-    "registerTitle": "Konto anlegen",
-    "emailOrUsername": "E-Mail oder Benutzername",
-    "username": "Benutzername",
     "email": "E-Mail",
     "password": "Passwort",
-    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
     "forgotPassword": "Passwort vergessen?",
     "submit": "Anmelden",
-    "registerSubmit": "Konto anlegen",
-    "pleaseWait": "Bitte warten …",
-    "noAccount": "Noch kein Konto?",
-    "registerNow": "Konto anlegen",
-    "hasAccount": "Schon ein Konto?",
-    "backToLogin": "Anmelden",
-    "continueWithoutAccount": "Ohne Konto fortfahren"
+    "pleaseWait": "Bitte warten…",
+    "sessionEnded": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "setupOpenTitle": "Diese Installation hat noch keine Administration",
+    "setupOpenMessage": "Wer DMW installiert hat, richtet die erste Administration mit dem Einrichtungs-Token aus der Serverkonfiguration ein.",
+    "setupOpenAction": "Erste Administration einrichten",
+    "haveInvitation": "Haben Sie eine Einladung?",
+    "acceptInvitation": "Einladung annehmen"
   },
   "forgot": {
     "title": "Passwort zurücksetzen",
     "email": "E-Mail-Adresse",
     "requestLink": "Link zum Zurücksetzen senden",
-    "sent": "Wenn ein Konto diese Adresse nutzt, haben wir einen Link dorthin gesendet.",
-    "back": "Zurück zur Anmeldung"
+    "sent": "Wenn ein Konto diese Adresse nutzt, haben wir einen Link dorthin gesendet."
   },
   "reset": {
     "title": "Neues Passwort wählen",
@@ -231,9 +349,7 @@
     "loginNow": "Jetzt anmelden",
     "newPassword": "Neues Passwort",
     "confirmPassword": "Neues Passwort wiederholen",
-    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
-    "submit": "Passwort setzen",
-    "backToLogin": "Zurück zur Anmeldung"
+    "submit": "Passwort setzen"
   },
   "verify": {
     "title": "E-Mail-Adresse bestätigen",
@@ -244,15 +360,13 @@
   },
   "profile": {
     "title": "Profil",
-    "username": "Benutzername",
+    "displayName": "Name",
     "email": "E-Mail",
-    "status": "E-Mail-Status",
-    "verified": "bestätigt",
-    "unverified": "nicht bestätigt",
-    "resendAction": "Bestätigungs-E-Mail erneut senden",
-    "resendSending": "Wird gesendet …",
-    "resendDone": "E-Mail gesendet",
-    "resendSent": "Wir haben eine Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihren Posteingang.",
+    "accountRole": "Kontorolle",
+    "accountRoles": {
+      "administrator": "Administration",
+      "member": "Mitglied"
+    },
     "logout": "Abmelden",
     "reportIssue": "Problem melden",
     "issueReportTitle": "Problem melden",
@@ -377,6 +491,44 @@
       "dataProperties": "Werte (Data Properties)",
       "annotationProperties": "Hinweise (Annotation Properties)",
       "relations": "Relationsübersicht"
+    }
+  },
+  "newAccount": {
+    "email": "E-Mail",
+    "displayName": "Ihr Name",
+    "password": "Passwort",
+    "passwordHint": "Die Mindestlänge legt der Server fest; er meldet sich, wenn das Passwort zu kurz ist.",
+    "confirmPassword": "Passwort wiederholen",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein.",
+    "backToLogin": "Zurück zur Anmeldung"
+  },
+  "setup": {
+    "title": "Erste Administration einrichten",
+    "intro": "Damit entsteht die erste Administration dieser Installation. Das geht nur einmal.",
+    "token": "Einrichtungs-Token",
+    "tokenHint": "Der Wert von accounts.first_administrator_setup_token in der Serverkonfiguration.",
+    "submit": "Administration anlegen"
+  },
+  "invitation": {
+    "title": "Einladung annehmen",
+    "intro": "Geben Sie das Einladungs-Token ein, das Sie erhalten haben, und wählen Sie Namen und Passwort. Damit entsteht Ihr Konto.",
+    "token": "Einladungs-Token",
+    "submit": "Konto anlegen"
+  },
+  "projects": {
+    "title": "Projekte",
+    "manage": "Projekte verwalten",
+    "chosen": "gewählt",
+    "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
+    "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
+    "picker": {
+      "label": "Projekt",
+      "choose": "Projekt wählen…"
+    },
+    "create": {
+      "title": "Neues Projekt",
+      "name": "Name",
+      "submit": "Projekt anlegen"
     }
   }
 }

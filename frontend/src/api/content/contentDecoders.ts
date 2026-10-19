@@ -1,0 +1,51 @@
+import {
+  parseCollectionVersionRef,
+  parseDocumentVersionRef,
+  type CollectionVersionRef,
+  type DocumentVersionRef,
+} from "../../shared/references/contentReferences";
+import {
+  JsonContractError,
+  readArray,
+  readInteger,
+  readObject,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
+import type { SegmentNode } from "./documentSegments";
+
+/**
+ * Decoders for the content routes' bodies (`server/src/dmw/api/routes/content/bodies.py`).
+ * References arrive in their text forms and are split here, so the views get typed parts.
+ */
+
+export function readDocumentVersionRef(object: JsonObject, member: string): DocumentVersionRef {
+  const reference = parseDocumentVersionRef(readString(object, member));
+  if (reference === null) {
+    throw new JsonContractError(`Expected "${member}" to be a document version reference.`);
+  }
+  return reference;
+}
+
+export function readCollectionVersionRef(object: JsonObject, member: string): CollectionVersionRef {
+  const reference = parseCollectionVersionRef(readString(object, member));
+  if (reference === null) {
+    throw new JsonContractError(`Expected "${member}" to be a collection version reference.`);
+  }
+  return reference;
+}
+
+export function readSegmentTree(value: unknown): SegmentNode {
+  const segment = readObject(value, "segment");
+  return {
+    segmentType: readString(segment, "segment_type"),
+    path: readString(segment, "path"),
+    start: readInteger(segment, "start"),
+    end: readInteger(segment, "end"),
+    children: readArray(segment["children"], "segment children", readSegmentTree),
+  };
+}
+
+export function readStringList(object: JsonObject, member: string): string[] {
+  return readArray(object[member], `"${member}"`, (item) => readString({ item }, "item"));
+}

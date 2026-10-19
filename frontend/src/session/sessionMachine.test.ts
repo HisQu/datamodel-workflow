@@ -1,38 +1,59 @@
 import { describe, expect, it } from "vitest";
-import type { SignedInAccount } from "../api/accountsApi";
+import type { BrowserSession } from "../api/accountsApi";
 import { IllegalStateTransitionError } from "../shared/state/stateMachine";
-import { INITIAL_SESSION_STATE, sessionAllowsAppAccess, transitionSession } from "./sessionMachine";
+import {
+  csrfTokenOf,
+  INITIAL_SESSION_STATE,
+  sessionAllowsAppAccess,
+  transitionSession,
+  type SessionState,
+} from "./sessionMachine";
 
-const ACCOUNT: SignedInAccount = {
-  accountId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
-  displayName: "Erika Beispiel",
-  email: "erika@example.org",
-  emailVerified: true,
+const SESSION: BrowserSession = {
+  account: {
+    userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
+    email: "erika@example.org",
+    displayName: "Erika Beispiel",
+    accountRole: "member",
+  },
+  csrfToken: "fictional-csrf-token",
+  expiresAt: "2026-10-26T10:00:00Z",
 };
+const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 
 describe("session state machine", () => {
   it("starts by checking for a session", () => {
     expect(INITIAL_SESSION_STATE).toEqual({ status: "checking" });
   });
 
-  it("goes from checking to signed in, out, unavailable or failed", () => {
-    expect(transitionSession(INITIAL_SESSION_STATE, { type: "sessionFound", account: ACCOUNT })).toEqual({
-      status: "signedIn",
-      account: ACCOUNT,
-    });
+  it("goes from checking to signed in, signed out or failed", () => {
+    expect(transitionSession(INITIAL_SESSION_STATE, { type: "sessionFound", session: SESSION })).toEqual(SIGNED_IN);
     expect(transitionSession(INITIAL_SESSION_STATE, { type: "noSessionFound" })).toEqual({ status: "signedOut" });
-    expect(
-      transitionSession(INITIAL_SESSION_STATE, { type: "accountsReportedUnavailable", milestone: "M1" }),
-    ).toEqual({ status: "accountsUnavailable", milestone: "M1" });
     expect(
       transitionSession(INITIAL_SESSION_STATE, { type: "sessionCheckFailed", error: { kind: "serverUnreachable" } }),
     ).toEqual({ status: "checkFailed", error: { kind: "serverUnreachable" } });
   });
 
   it("signs in and out", () => {
-    const signedIn = transitionSession({ status: "signedOut" }, { type: "signedIn", account: ACCOUNT });
-    expect(signedIn).toEqual({ status: "signedIn", account: ACCOUNT });
+    const signedIn = transitionSession({ status: "signedOut" }, { type: "signedIn", session: SESSION });
+    expect(signedIn).toEqual(SIGNED_IN);
     expect(transitionSession(signedIn, { type: "signedOut" })).toEqual({ status: "signedOut" });
+  });
+
+  it("expires a signed-in session the server reports as ended, and signs in again from there", () => {
+    const expired = transitionSession(SIGNED_IN, { type: "sessionEnded" });
+    expect(expired).toEqual({ status: "expired" });
+    expect(transitionSession(expired, { type: "signedIn", session: SESSION })).toEqual(SIGNED_IN);
+    expect(transitionSession(expired, { type: "signedOut" })).toEqual({ status: "signedOut" });
+  });
+
+  it.each([
+    ["checking", INITIAL_SESSION_STATE],
+    ["signed out", { status: "signedOut" }],
+    ["expired", { status: "expired" }],
+    ["check failed", { status: "checkFailed", error: { kind: "serverUnreachable" } }],
+  ] as const)("ignores an ended-session answer while %s", (_case, state) => {
+    expect(transitionSession(state, { type: "sessionEnded" })).toBe(state);
   });
 
   it("checks again after a failed check on request", () => {
@@ -42,17 +63,19 @@ describe("session state machine", () => {
   });
 
   it.each([
-    ["sign-in while accounts are unavailable", { status: "accountsUnavailable", milestone: "M1" }, { type: "signedIn", account: ACCOUNT }],
     ["sign-out while signed out", { status: "signedOut" }, { type: "signedOut" }],
-    ["a second check result", { status: "signedIn", account: ACCOUNT }, { type: "noSessionFound" }],
+    ["a second check result", SIGNED_IN, { type: "noSessionFound" }],
+    ["a retry while signed in", SIGNED_IN, { type: "retryRequested" }],
   ] as const)("rejects %s", (_case, state, event) => {
     expect(() => transitionSession(state, event)).toThrow(IllegalStateTransitionError);
   });
 
-  it("opens the app only when signed in, or while accounts are not served yet", () => {
-    expect(sessionAllowsAppAccess({ status: "signedIn", account: ACCOUNT })).toBe(true);
-    expect(sessionAllowsAppAccess({ status: "accountsUnavailable", milestone: "M1" })).toBe(true);
-    expect(sessionAllowsAppAccess({ status: "signedOut" })).toBe(false);
-    expect(sessionAllowsAppAccess({ status: "checking" })).toBe(false);
+  it("opens the app and sends a CSRF token only when signed in", () => {
+    expect(sessionAllowsAppAccess(SIGNED_IN)).toBe(true);
+    expect(csrfTokenOf(SIGNED_IN)).toBe("fictional-csrf-token");
+    for (const state of [{ status: "signedOut" }, { status: "expired" }, INITIAL_SESSION_STATE] as const) {
+      expect(sessionAllowsAppAccess(state)).toBe(false);
+      expect(csrfTokenOf(state)).toBeNull();
+    }
   });
 });

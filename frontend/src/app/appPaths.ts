@@ -1,21 +1,34 @@
-import type { DocumentAddress } from "../api/sourcesApi";
+import {
+  formatDocumentAddress,
+  SEGMENT_SEPARATOR,
+  VERSION_SEPARATOR,
+  type DocumentAddress,
+} from "../shared/references/contentReferences";
 
 /**
  * Every route of the web app, and the only code that builds or reads their addresses
  * (UX-1). Each item kind has its own route; query parameters hold view state only
  * (display mode, a pane beside, a tab), never what is being looked at.
  *
- * Versioned items use the server's reference form `<id>@<version>` in one path segment.
- * The app splits it structurally only; the server checks the parts (one place for the rules).
+ * Versioned items use the server's reference form `<id>@<version>` in one path segment,
+ * and a segment of a document is the URL fragment, so the address reads as the server's
+ * segment reference `<id>@<version>#<segment path>`.
+ *
+ * The project is chosen in the shell and not part of addresses yet (Q-37 is open). Document
+ * references are unique across projects, so document addresses need none.
  */
 export const ROUTE_PATTERNS = {
   landing: "/",
   login: "/login",
+  firstAdministratorSetup: "/setup",
+  invitationAcceptance: "/invitation",
   verifyEmail: "/verify",
   forgotPassword: "/forgot",
   resetPassword: "/reset",
   profile: "/profile",
+  projects: "/projects",
   sources: "/sources",
+  sourcesImport: "/sources/import",
   sourceDocument: "/sources/:documentAddress",
   ontology: "/ontology",
   ontologyVersion: "/ontology/:ontologyVersion",
@@ -31,8 +44,6 @@ export const ROUTE_PATTERNS = {
 /** Where the app opens after sign-in, and for `/` once signed in. */
 export const HOME_PATH = ROUTE_PATTERNS.sources;
 
-const VERSION_SEPARATOR = "@";
-
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
@@ -40,11 +51,18 @@ export interface OntologyLocation {
 
 export const appPaths = {
   login: () => ROUTE_PATTERNS.login,
+  firstAdministratorSetup: () => ROUTE_PATTERNS.firstAdministratorSetup,
+  invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,
   profile: () => ROUTE_PATTERNS.profile,
+  projects: () => ROUTE_PATTERNS.projects,
   sources: () => ROUTE_PATTERNS.sources,
-  sourceDocument: (address: DocumentAddress) =>
-    `${ROUTE_PATTERNS.sources}/${encodePathSegment(formatVersionedAddress(address.documentId, address.version))}`,
+  sourcesImport: () => ROUTE_PATTERNS.sourcesImport,
+  /** A document, and optionally one of its segments as the fragment. */
+  sourceDocument: (address: DocumentAddress, segmentPath: string | null = null) => {
+    const documentPath = `${ROUTE_PATTERNS.sources}/${encodePathSegment(formatDocumentAddress(address))}`;
+    return segmentPath === null ? documentPath : `${documentPath}${SEGMENT_SEPARATOR}${encodeURI(segmentPath)}`;
+  },
   ontology: (location?: OntologyLocation) => {
     if (location === undefined) {
       return ROUTE_PATTERNS.ontology;
@@ -57,34 +75,10 @@ export const appPaths = {
   reviews: () => ROUTE_PATTERNS.reviews,
 } as const;
 
-/**
- * Read a `<document id>[@<version>]` path segment, as React Router passes it (decoded).
- * Returns `null` for anything that is not one ID with at most one version.
- */
-export function parseDocumentAddress(segment: string | undefined): DocumentAddress | null {
-  const parts = parseVersionedAddress(segment);
-  return parts === null ? null : { documentId: parts.id, version: parts.version };
-}
-
-function parseVersionedAddress(
-  segment: string | undefined,
-): { readonly id: string; readonly version: string | null } | null {
-  if (segment === undefined) {
-    return null;
-  }
-  const text = segment.trim();
-  const [id, version, ...rest] = text.split(VERSION_SEPARATOR);
-  if (id === undefined || id === "" || rest.length > 0 || /\s/.test(text)) {
-    return null;
-  }
-  if (version === undefined) {
-    return { id, version: null };
-  }
-  return version === "" ? null : { id, version };
-}
-
-function formatVersionedAddress(id: string, version: string | null): string {
-  return version === null ? id : `${id}${VERSION_SEPARATOR}${version}`;
+/** The segment path in a location's fragment (`#subentry.2`), or `null` if there is none. */
+export function segmentPathOfFragment(hash: string): string | null {
+  const path = decodeURI(hash.startsWith(SEGMENT_SEPARATOR) ? hash.slice(1) : hash);
+  return path === "" ? null : path;
 }
 
 /** Percent-encode one path segment, but keep `@` readable: it is valid in a path segment. */

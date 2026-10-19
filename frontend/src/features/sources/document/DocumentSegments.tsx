@@ -1,10 +1,14 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { readDocumentAnnotations, type AnnotatedSpan } from "../../../api/annotationsApi";
-import type { DocumentSegment, DocumentVersionRef } from "../../../api/sourcesApi";
+import type { DocumentSegment } from "../../../api/content/sourcesApi";
+import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
+import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import { classNames } from "../../../ui/styles/classNames";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../annotation/AnnotationTextEditor";
 import { hasValidAnnotationSpan, type SpannedAnnotationEntity } from "../../annotation/annotationSpans";
@@ -12,6 +16,8 @@ import { hasValidAnnotationSpan, type SpannedAnnotationEntity } from "../../anno
 interface DocumentSegmentsProps {
   document: DocumentVersionRef;
   segments: readonly DocumentSegment[];
+  /** The segment the address names; it is marked in the list. */
+  focusedSegmentPath: string | null;
 }
 
 const NO_SPANS: readonly AnnotatedSpan[] = [];
@@ -20,7 +26,7 @@ const NO_SPANS: readonly AnnotatedSpan[] = [];
  * The document's segments, each with its annotations drawn inline. Annotations load on
  * their own: when they fail or are not available yet, the segment text still shows.
  */
-export default function DocumentSegments({ document, segments }: DocumentSegmentsProps) {
+export default function DocumentSegments({ document, segments, focusedSegmentPath }: DocumentSegmentsProps) {
   const { t } = useTranslation();
   const loadAnnotations = useCallback(
     (signal: AbortSignal) => readDocumentAnnotations(document, signal),
@@ -38,11 +44,14 @@ export default function DocumentSegments({ document, segments }: DocumentSegment
         {annotations.status === "failed" ? <ErrorNotice error={annotations.error} onRetry={reload} compact={true} /> : null}
       </div>
       <div className="app-divider-top mt-2">
+        {segments.length === 0 ? <p className="app-text-muted px-4 py-6 text-sm sm:px-0">{t("sources.document.noSegments")}</p> : null}
         <dl className="app-divide-y">
           {segments.map((segment) => (
             <AnnotatedSegment
               key={segment.segmentPath}
+              document={document}
               segment={segment}
+              focused={segment.segmentPath === focusedSegmentPath}
               spans={
                 annotations.status === "loaded"
                   ? (annotations.value.spansBySegmentPath[segment.segmentPath] ?? NO_SPANS)
@@ -56,7 +65,14 @@ export default function DocumentSegments({ document, segments }: DocumentSegment
   );
 }
 
-function AnnotatedSegment({ segment, spans }: { segment: DocumentSegment; spans: readonly AnnotatedSpan[] }) {
+interface AnnotatedSegmentProps {
+  document: DocumentVersionRef;
+  segment: DocumentSegment;
+  focused: boolean;
+  spans: readonly AnnotatedSpan[];
+}
+
+function AnnotatedSegment({ document, segment, focused, spans }: AnnotatedSegmentProps) {
   const { t } = useTranslation();
   const entities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>> = spans
     .map((span, index) => ({ ...span, id: `${segment.segmentPath}-${index}` }))
@@ -66,8 +82,12 @@ function AnnotatedSegment({ segment, spans }: { segment: DocumentSegment; spans:
 
   return (
     <DefinitionListItem
-      term={t("sources.document.segment", { segmentPath: segment.segmentPath })}
-      className="px-4 py-6 sm:px-0"
+      term={
+        <Link to={appPaths.sourceDocument(document, segment.segmentPath)} className="app-link" aria-current={focused ? "location" : undefined}>
+          {t("sources.document.segment", { segmentPath: segment.segmentPath })}
+        </Link>
+      }
+      className={classNames("px-4 py-6 sm:px-2", focused && "app-card-muted")}
       termClassName="app-title"
       valueClassName="app-detail-value-muted"
     >

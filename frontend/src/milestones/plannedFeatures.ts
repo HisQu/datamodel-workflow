@@ -7,11 +7,14 @@
  */
 export type Milestone = "M1" | "M2" | "M3" | "M4" | "M5" | "M6";
 
-export const PLANNED_FEATURE_MILESTONES = {
-  /** Sign-in, sign-up, email verification and password reset (module A, FR-ACCESS-1). */
-  accounts: "M1",
-  /** Documents of an imported corpus, opened by `ID @ version` (FR-CORPUS-1 to 4). */
-  sourceDocuments: "M1",
+/** A milestone, or `unscheduled` while an open question decides whether it comes at all. */
+export type FeatureSchedule = Milestone | "unscheduled";
+
+export const PLANNED_FEATURE_SCHEDULES = {
+  /** Password reset by emailed link; open in Q-36, no milestone yet. */
+  passwordReset: "unscheduled",
+  /** Email verification by link; open in Q-36, no milestone yet. */
+  emailVerification: "unscheduled",
   /** The project ontology at a version (FR-MODEL-1). */
   ontology: "M2",
   /** Comments and issues attached to items (FR-VERSION-6). */
@@ -24,12 +27,12 @@ export const PLANNED_FEATURE_MILESTONES = {
   workflows: "M3",
   /** Change-set review with conflict check and curators (FR-VERSION-3 to 5). */
   reviews: "M5",
-} as const satisfies Record<string, Milestone>;
+} as const satisfies Record<string, FeatureSchedule>;
 
-export type PlannedFeature = keyof typeof PLANNED_FEATURE_MILESTONES;
+export type PlannedFeature = keyof typeof PLANNED_FEATURE_SCHEDULES;
 
-export const PLANNED_FEATURES = Object.keys(PLANNED_FEATURE_MILESTONES) as PlannedFeature[];
+export const PLANNED_FEATURES = Object.keys(PLANNED_FEATURE_SCHEDULES) as PlannedFeature[];
 
-export function milestoneOf(feature: PlannedFeature): Milestone {
-  return PLANNED_FEATURE_MILESTONES[feature];
+export function scheduleOf(feature: PlannedFeature): FeatureSchedule {
+  return PLANNED_FEATURE_SCHEDULES[feature];
 }

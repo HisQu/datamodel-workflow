@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
+import { listenForEndedSession, rememberCsrfToken } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
-import { INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
+import { csrfTokenOf, INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, dispatch] = useReducer(transitionSession, INITIAL_SESSION_STATE);
@@ -11,38 +12,50 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     if (session.status !== "checking") {
       return;
     }
-    let cancelled = false;
-    accountsApi.readCurrentAccount().then(
-      (account) => {
-        if (!cancelled) {
-          dispatch(account === null ? { type: "noSessionFound" } : { type: "sessionFound", account });
+    const controller = new AbortController();
+    accountsApi.readCurrentSession(controller.signal).then(
+      (current) => {
+        if (controller.signal.aborted) {
+          return;
         }
+        dispatch(current === null ? { type: "noSessionFound" } : { type: "sessionFound", session: current });
       },
       (caught: unknown) => {
-        if (cancelled) {
+        if (controller.signal.aborted) {
           return;
         }
         const error = toUiError(caught);
-        if (error.kind === "featureUnavailable") {
-          dispatch({ type: "accountsReportedUnavailable", milestone: error.milestone });
-          return;
-        }
         reportUiError(error);
         dispatch({ type: "sessionCheckFailed", error });
       },
     );
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [session.status]);
 
+  // The HTTP client sends the CSRF token of the signed-in session, and none otherwise.
+  const csrfToken = csrfTokenOf(session);
+  useEffect(() => {
+    rememberCsrfToken(csrfToken);
+  }, [csrfToken]);
+
+  useEffect(() => {
+    listenForEndedSession(() => {
+      dispatch({ type: "sessionEnded" });
+    });
+    return () => {
+      listenForEndedSession(null);
+    };
+  }, []);
+
   const signIn = useCallback(async (credentials: accountsApi.SignInCredentials) => {
-    const account = await accountsApi.signIn(credentials);
-    dispatch({ type: "signedIn", account });
+    const started = await accountsApi.startSession(credentials);
+    dispatch({ type: "signedIn", session: started });
   }, []);
 
   const signOut = useCallback(async () => {
-    await accountsApi.signOut();
+    await accountsApi.endCurrentSession();
     dispatch({ type: "signedOut" });
   }, []);
 

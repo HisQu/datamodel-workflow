@@ -1,0 +1,94 @@
+import { useState, type SubmitEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { createProject } from "../api/projectsApi";
+import ErrorNotice from "../errors/ErrorNotice";
+import { useSession } from "../session/sessionContext";
+import { useSubmission } from "../shared/state/useSubmission";
+import AppButton from "../ui/buttons/AppButton";
+import LoadingIndicator from "../ui/feedback/LoadingIndicator";
+import { classNames } from "../ui/styles/classNames";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/styles/formStyles";
+import { useProjects } from "./projectContext";
+
+/** `/projects`: the projects the user can see, which one is chosen, and (administrators) a new one. */
+export default function ProjectsPage() {
+  const { t } = useTranslation();
+  const { session } = useSession();
+  const { projects, selectedProjectId, selectProject, reloadProjects } = useProjects();
+  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+
+  return (
+    <div className="max-w-2xl space-y-6 p-4">
+      <h2 className="app-title text-xl font-bold">{t("projects.title")}</h2>
+      {projects.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
+      {projects.status === "failed" ? <ErrorNotice error={projects.error} onRetry={reloadProjects} /> : null}
+      {projects.status === "loaded" && projects.value.length === 0 ? (
+        <p className="app-text-muted text-sm">
+          {isAdministrator ? t("projects.emptyForAdministrator") : t("projects.emptyForMember")}
+        </p>
+      ) : null}
+      {projects.status === "loaded" && projects.value.length > 0 ? (
+        <ul className="space-y-1">
+          {projects.value.map((project) => (
+            <li key={project.projectId}>
+              <button
+                type="button"
+                className={classNames(
+                  "app-nav-item flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold",
+                  project.projectId === selectedProjectId && "app-nav-item-active",
+                )}
+                aria-pressed={project.projectId === selectedProjectId}
+                onClick={() => {
+                  selectProject(project.projectId);
+                }}
+              >
+                <span className="truncate">{project.name}</span>
+                {project.projectId === selectedProjectId ? (
+                  <span className="app-chip shrink-0 px-2 text-xs font-normal">{t("projects.chosen")}</span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {isAdministrator ? <CreateProjectForm onCreated={(projectId) => { reloadProjects(); selectProject(projectId); }} /> : null}
+    </div>
+  );
+}
+
+function CreateProjectForm({ onCreated }: { onCreated: (projectId: string) => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const { state, submit } = useSubmission();
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submit(async () => {
+      const project = await createProject(name.trim());
+      setName("");
+      onCreated(project.projectId);
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className={FORM_CARD_TIGHT_CLASS}>
+      <h3 className="app-title text-base font-semibold">{t("projects.create.title")}</h3>
+      <div>
+        <label htmlFor="new-project-name" className={FORM_LABEL_CLASS}>{t("projects.create.name")}</label>
+        <input
+          id="new-project-name"
+          className={FORM_CONTROL_CLASS}
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          required
+        />
+      </div>
+      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      <AppButton type="submit" variant="primary" size="sm" disabled={state.status === "submitting" || name.trim() === ""}>
+        {state.status === "submitting" ? t("login.pleaseWait") : t("projects.create.submit")}
+      </AppButton>
+    </form>
+  );
+}

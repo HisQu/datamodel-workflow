@@ -1,0 +1,59 @@
+import { XMarkIcon } from "@heroicons/react/24/outline";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { readSegment } from "../../../api/content/sourcesApi";
+import { appPaths } from "../../../app/appPaths";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useLoad } from "../../../shared/loading/useLoad";
+import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
+import IconButton from "../../../ui/buttons/IconButton";
+import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+
+interface SegmentFocusProps {
+  document: DocumentVersionRef;
+  segmentPath: string;
+}
+
+/** The segment a segment reference names, opened from the server by that reference (FR-CORPUS-4). */
+export default function SegmentFocus({ document, segmentPath }: SegmentFocusProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { documentId, version } = document;
+  const load = useCallback(
+    (signal: AbortSignal) => readSegment({ documentId, version }, segmentPath, signal),
+    [documentId, version, segmentPath],
+  );
+  const { state: segment, reload } = useLoad(load);
+  const title = t("sources.segment.title", { segmentPath });
+
+  return (
+    <section className="app-card mx-4 space-y-2 p-4 sm:mx-0" aria-label={title}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="app-title text-base font-semibold">
+          {title}
+          {segment.status === "loaded" ? (
+            <span className="app-chip ml-2 px-2 py-0.5 text-xs font-normal">{segment.value.segmentType}</span>
+          ) : null}
+        </h3>
+        <IconButton
+          onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}
+          label={t("sources.segment.close")}
+          className="h-8 w-8 shrink-0"
+        >
+          <XMarkIcon className="h-4 w-4" />
+        </IconButton>
+      </div>
+      {segment.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
+      {segment.status === "failed" ? <ErrorNotice error={segment.error} onRetry={reload} compact={true} /> : null}
+      {segment.status === "loaded" ? (
+        <>
+          <p className="app-text whitespace-pre-line text-sm">{segment.value.text}</p>
+          <p className="app-text-muted break-all font-mono text-xs">
+            {t("sources.segment.reference", { reference: segment.value.reference })}
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}

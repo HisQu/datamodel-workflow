@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { isAbortError } from "../../api/httpClient";
+import { isAbortError } from "../../api/http/httpClient";
 import { reportUiError, toUiError, type UiError } from "../../errors/uiError";
 
 /** The state of one pane's data. Each pane loads, shows and fails on its own. */
