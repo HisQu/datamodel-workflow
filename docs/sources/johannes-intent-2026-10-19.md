@@ -176,3 +176,15 @@ so yes ofc we can keep keys locally with the option of the user storingthem on t
 ## On key storage and the level of detail, same day, verbatim
 
 it should be state of the art, i believe those questions are already very detailed right? Are we still focussing on overall intent, goal and design?
+
+## What must never happen, same day, verbatim
+
+Asked with candidates: evidence getting lost; results that can't be traced back to their source; leaked API keys; failures nobody notices; a merged version changing afterwards.
+
+well evidence getting lost and nontrackable results are both two sides of the same coin.
+- we need both provenence in the datamodel
+- we need the whole process itself being FAIR and following FAIR rules
+and the other suggestiosn are also obvious i think: But  the last two sound weirdly written, the failures that nobody notices, thats more like we need a consistant error model and no hidden swallowed missbheaviour
+and a merged version changing is not about the merged, its about v ersioning: Versions are fixed and should be always enough to satisfy FAIR so FAIR is really the key here
+
+And first and foremost: The DMW should not be hard to use: It is atool at the core designed to make it easier to use and actually better than the standard way for designing Ontologies

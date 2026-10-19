@@ -19,6 +19,23 @@ ResearchSpace, QLever, NRESE or FactGrid, and can come back again. Everything is
 versioned, can be rerun, and can be discussed and curated by the team. (Intent §1, §5,
 §6, ¶1–¶4.)
 
+## 1a. What must always hold
+
+From Johannes's answer on what must never happen
+([verbatim](sources/johannes-intent-2026-10-19.md#what-must-never-happen-same-day-verbatim)):
+
+1. **Easy to use, first and foremost.** DMW is a tool to make ontology design easier,
+   and better than the standard way of designing ontologies. It must not be hard to use.
+2. **FAIR is the key.** The whole process follows the FAIR principles (findable,
+   accessible, interoperable, reusable), not only the data it produces.
+3. **Provenance in the datamodel.** Every result can be traced back to its evidence.
+   Lost evidence and untraceable results are two sides of the same failure.
+4. **Fixed versions.** A version never changes, and a version is always enough on its
+   own to satisfy FAIR.
+5. **A consistent error model.** Errors are reported the same way everywhere. Nothing
+   misbehaves silently, and no error is swallowed.
+6. **No leaked keys.** (Johannes: "obvious".)
+
 ## 2. Nine ideas
 
 | Idea | What it is | From |
