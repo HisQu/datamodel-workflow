@@ -615,3 +615,18 @@ Format: context · options · input (evidence from v1 or practice) · status.
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-26-hand-off-and-the-host-role-same-day-verbatim)):**
   both possible, so option (c).
 - **Status:** answered.
+
+### Q-27 · Measurable quality targets and sign-off
+
+- **Context:** the [requirements draft](requirements.md) names the qualities Johannes
+  asked for, but most have no measure yet: usability (NFR-1), FAIR details (NFR-2),
+  cost (NFR-8), scale and speed (NFR-9), memory (NFR-10). The acceptance section has
+  no scenarios or sign-off yet, and the exact core-ontology version for provenance
+  (A-5) is unconfirmed.
+- **Open:**
+  - How would you judge "easy to use"? For example, a domain expert completes a set
+    task alone in a test session.
+  - Rough sizes: largest corpus, number of concurrent users, and the memory available
+    on the server.
+  - Which end-to-end scenarios must pass for v2, and who signs them off?
+- **Status:** open

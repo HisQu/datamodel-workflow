@@ -1,0 +1,314 @@
+# DMW v2 requirements
+
+**Status:** draft for Johannes's review, 2026-10-19. Nothing here is agreed until
+Johannes marks it. Structure follows [the outline](outlines/requirements.md).
+
+Every item cites the statement it comes from, as a short key such as [S1] (see the
+[source key](#source-key) at the end). Johannes's words are recorded verbatim in
+[sources/johannes-intent-2026-10-19.md](sources/johannes-intent-2026-10-19.md).
+Where his answers leave something open, this document names an open question (Q-…)
+instead of filling the gap. The [overview](overview.md) explains how the parts fit.
+
+Priorities: **must** = he stated it as needed; **should** = wanted, but timing or
+form is open; **may** = he called it an option or "later".
+
+## 1. Purpose and vision
+
+DMW lets domain experts, researchers and ontology engineers build an ontology together
+from a corpus of similar text documents, and then use it to extract knowledge at scale
+with full provenance [S1 §1, §2, §5].
+
+The standard method, eXtreme Design (XD), works top-down from competency questions.
+Domain experts struggle with it: they cannot work out the questions, or cannot tell when
+the list is complete. DMW works from two sides at once. It captures the experts' intent
+as competency questions, and it gives them tools to work their way up from the data
+[S22].
+
+The main gain is collaboration. Today one expert ontology designer does everything and
+limits how far ontologies can scale. DMW gives the whole team a process to put
+consistent ontologies together, try them on the data right away, and see when a change
+conflicts with earlier decisions [S23]. The process itself is a result: Workflows built
+in DMW are as valuable as the datamodel [S2]. The ultimate goal is answering research
+questions that could not be answered before [S1 §6].
+
+## 2. Scope
+
+### 2.1 In scope
+
+- Collaborative, versioned ontology development from textual corpora [S1 §1].
+- Saved, versioned Workflows of generic steps, run as shared, forkable chat Threads with
+  an embedded LLM agent [S1 ¶1, ¶2; S3; S4].
+- Competency questions managed inside DMW and checked as SPARQL [S10].
+- Review of any new version, like a Git pull request [S5; S6; S7].
+- Mass extraction, vetted on a few runs and then orchestrated by agents [S2].
+- Export to, and exchange with, ResearchSpace with QLever, NRESE and later FactGrid
+  [S1 §5].
+- Ontology editing as in Protégé's main functions, eventually in DMW's frontend [S24].
+- Annotation, if a team wants it [S24].
+
+### 2.2 Out of scope
+
+- **Processes on any kind of source.** DMW is specifically a Workflow creator and runner
+  for building datamodels from textual sources made of similar documents [S24].
+- **Being the only tool.** DMW connects to editors, query front ends and other apps, and
+  partly includes their functions, instead of replacing them [S24].
+- **Calling model providers from the server.** All provider traffic leaves from users'
+  PCs [S13].
+
+### 2.3 Domain neutrality
+
+Any corpus works if it is a stack of documents that are similar to one another. RG is a
+case study and an example, not the design centre [S1 §2]. The user decides how documents
+are segmented and referenced, because they shape their own Workflow [S25 point 3].
+
+## 3. Stakeholders and users
+
+| Role | Who | Goals | Skill | Source |
+|---|---|---|---|---|
+| Domain expert | Historians and other researchers | Shape research questions; work on the data and discover what matters; extract and use knowledge | Knows the sources and questions; little RDF, LLM or ontology knowledge | [S1 §2, §4; S22] |
+| Ontology engineer | Members of the team with RDF and ontology skills | Keep the ontology consistent with standards and modules; help experts | High | [S1 §2, §4] |
+| Curator / reviewer | Whoever the admins choose, per process or item | Merge, send back or scrap proposed versions | Varies | [S5; S6; S23] |
+| Project admin | Team lead or organiser | Decide who may do what, including who reviews | Moderate | [S23] |
+| Operator | Whoever installs DMW locally or on a server | Run it without GPU, with little memory | Moderate to high | [S1 §3; S11] |
+
+People who know RDF, LLMs and ontologies are assumed to work alongside the domain
+experts [S1 §4].
+
+## 4. Operating context
+
+```mermaid
+flowchart LR
+  subgraph PC[Each user's PC]
+    CON[Connector]
+    AG[Agent CLIs on the user's subscriptions]
+  end
+  P[Model providers]
+  subgraph SRV[DMW server or local install, no GPU]
+    DMW[DMW]
+  end
+  EXT[ResearchSpace + QLever · NRESE · FactGrid]
+  IDP[Optional shared login provider]
+  CON <-->|steps and results| DMW
+  CON --> AG
+  AG -->|from the user's IP| P
+  CON -->|API keys, from the user's IP| P
+  DMW <-->|export and exchange| EXT
+  DMW -.->|OIDC| IDP
+```
+
+- DMW runs locally on one PC or on a server without GPU [S1 §3].
+- A connector on each user's PC runs all model calls, so the user's own IP talks to the
+  providers [S13].
+- Finished data goes to ResearchSpace with QLever and to NRESE, and later a reduced form
+  to FactGrid. Data can also come back [S1 §5].
+- Optionally, DMW shares a login with sibling apps through OAuth/OIDC [S9].
+
+## 5. Use cases
+
+| ID | Use case | Primary actor | Outcome | Source |
+|---|---|---|---|---|
+| UC-1 | Start a project: import a corpus, choose segmenting, link existing datamodel modules | Domain expert with engineer | A versioned corpus and starting model | [S1 §2; S25 points 3, 5] |
+| UC-2 | Work bottom-up: discuss documents and the model with the agent in a Thread, using skills that condense context | Domain expert | Proposed model changes, annotations or competency questions | [S1 §1, ¶1; S22] |
+| UC-3 | Capture intent as competency questions and check them as SPARQL | Domain expert | Versioned competency questions with check results | [S10; S22] |
+| UC-4 | Collaborate live in a shared Thread hosted by one member; hand it off or fork it | Several team members | One consistent Thread history | [S3; S15; S16] |
+| UC-5 | Review a proposed change set: see conflicts with earlier decisions, discuss, then merge, send back or scrap | Curator | A new fixed version, or a returned or scrapped proposal | [S5; S6; S7; S23] |
+| UC-6 | Fork a Thread at an output and continue with other steps or versions; save the better path as a Workflow | Domain expert | A new Workflow version linked to its Thread | [S1 ¶2; S4] |
+| UC-7 | Bring in an existing research workflow, fit it to the datamodel and automate it | Domain expert | A saved Workflow | [S23] |
+| UC-8 | Vet extraction on a few documents, then start the whole run with one call to an orchestrator | Domain expert | Extracted data with provenance, at the lowest fitting cost | [S2] |
+| UC-9 | Export and exchange data with ResearchSpace/QLever, NRESE and FactGrid | Domain expert or operator | Published data, and returned changes | [S1 §5] |
+| UC-10 | Find past Threads and reference them in a new one | Anyone, or an agent through a skill | Earlier reasoning reused | [S18] |
+
+## 6. Functional requirements
+
+All rows have status **draft**.
+
+### 6.1 Corpus (CORPUS)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-CORPUS-1 | Import any corpus that is a stack of similar text documents. | must | A second corpus with a different structure from RG imports without code changes. | [S1 §2] |
+| FR-CORPUS-2 | Let the user define how documents are segmented, hierarchically, and how segments are referenced. | must | The RG split (entry → head and subentries) and a flat split are both set up through configuration. | [S25 point 3] |
+| FR-CORPUS-3 | Version the corpus as a whole and each document; on update, rehash only what changed. | must | Updating one document creates a new corpus version; unchanged documents keep their hashes. | [S25 point 3] |
+| FR-CORPUS-4 | Every reference to source text is a version plus an ID. | must | Any result opens the exact text version it came from. | [S25 point 3] |
+
+### 6.2 Ontology and project content (MODEL)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-MODEL-1 | Keep the datamodel as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
+| FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
+| FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
+| FR-MODEL-4 | Check competency questions as SPARQL against the datamodel built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
+| FR-MODEL-5 | Reason over the ontology (consistency, unsatisfiable classes, inferred hierarchy). | should | Inconsistency is reported with the axioms involved. | [S11] |
+| FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24] |
+| FR-MODEL-7 | Support annotation of documents with labels from a versioned label list. | may | A team can annotate a document and the annotations are versioned. | [S24; S6] |
+| FR-MODEL-8 | Keep the existing standards and datamodel modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
+
+### 6.3 Versions and review (VERSION)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-VERSION-1 | Anything users put under versioning gets fixed versions: steps, Workflows, ontology, shapes, competency questions, few-shot examples, label lists, corpus. | must | A merged version never changes; editing creates a new version. | [S6; S21; S25 point 5] |
+| FR-VERSION-2 | Store versions lazily, Git-style, as changes rather than copies, in built-in Git-based source control. | must | Two versions differing in one module store only the difference; history is readable by standard Git tools. | [S8; S25 point 5; ADR-0003] |
+| FR-VERSION-3 | A change that warrants a new version goes to review: merge, send back with feedback, or scrap as redundant or outdated. | must | Each outcome is recorded with reviewer, time and reason. | [S5; S6] |
+| FR-VERSION-4 | Linked changes that come up together are reviewed together and merged all or nothing; items that belong together (TBox, shapes, competency questions, examples) can form one combined version. | must | A change set with an ontology change and its label list merges as one, or not at all. | [S7; S25 point 5] |
+| FR-VERSION-5 | Show reviewers which earlier decisions a change conflicts with, so the team can decide or discuss. | must | A change that breaks a previously passing competency question, shape or reviewed example is flagged with the earlier decision. | [S23] |
+| FR-VERSION-6 | Comments and issues can be attached to any item: a Thread entry, an ontology element, a document, a version. | must | A comment on an ontology class is visible from the class and from the review. | [S1 ¶3; S8] |
+| FR-VERSION-7 | Show changes to the ontology as triples or axioms, not text lines. | must | Reformatting a Turtle file shows no change; adding a property shows one. | [ADR-0003] |
+| FR-VERSION-8 | Optionally mirror the project repository to an external Git host; changes pushed there return as proposals. | may | A push to the mirror appears as a proposal in DMW. | [S8; ADR-0003] |
+
+### 6.4 Steps and Workflows (WORKFLOW)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-WF-1 | One generic step: a prompt template filled by selectors (such as `{tags}`), the tools, skills and skill servers it may use, its context compaction method, and the model capabilities it needs. | must | The v1 NER and OPA processes are both expressed as configurations of this step, with no step-specific code. | [S1 ¶1; S4; S14] |
+| FR-WF-2 | Save Workflows of steps as versioned items, and offer a library of Workflows for common tasks. | must | A saved Workflow can be selected, run and continued; older versions stay runnable. | [S1 §1, ¶2] |
+| FR-WF-3 | Save a Workflow from a Thread, based on the steps and prompts it used. | must | "Save as Workflow" on a Thread creates a Workflow version linked to it. | [S3; S4] |
+| FR-WF-4 | Never lock users into one Workflow: free conversation and ad-hoc steps are always possible. | must | A user can leave the Workflow path in a Thread at any point and continue freely. | [S23] |
+| FR-WF-5 | One runner for every Workflow, interactive or corpus-wide; human actions are steps; a batch is the same Workflow over many documents. | must | The same Workflow runs on one document and on a corpus without changes. | [S25 point 1] |
+| FR-WF-6 | Fix a run's inputs before it starts; resuming never repeats paid calls. | must | After a crash, a resumed run makes no call it had already completed. | [S25 point 2] |
+
+### 6.5 Threads (THREAD)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-THREAD-1 | Running a Workflow creates a Thread, shown as a chat, saved and versioned, and continuable later. | must | A Thread can be closed, found and continued. | [S1 ¶2] |
+| FR-THREAD-2 | Fork a Thread at any output and continue with other steps, inputs or versions; nothing reruns by itself. | must | A fork shares history up to the fork point; sibling forks do not affect each other. | [S4] |
+| FR-THREAD-3 | Several users write in one shared Thread; the agent listens and answers. | must | Two users and the agent converse in one Thread with each message attributed. | [S3] |
+| FR-THREAD-4 | A shared Thread has one host whose connector runs the agent. While the host is online the Thread is live; offline, it is saved and can only be picked up as a fork. | must | When the host disconnects, others can fork but not continue the live Thread. | [S15] |
+| FR-THREAD-5 | One authoritative order of all entries, so no desyncs. | must | Messages sent at the same time by different users end up in one order for everyone. | [S15] |
+| FR-THREAD-6 | Hand-off by passing the host role while live, or by offering a fork. | must | Both work, and the host change is recorded in the Thread. | [S3; S16] |
+| FR-THREAD-7 | The agent answers only when addressed or when a step is due by default; the host can change this per Thread. | must | With the default, a message between humans triggers no model call. | [S17] |
+| FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
+| FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
+
+### 6.6 Model access and connector (CONN)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-CONN-1 | A connector on the user's PC runs agent sessions with the user's own subscriptions (Claude Code, Codex and others), in the way T3 Code does, barebones. | must | A step runs through a logged-in agent CLI with DMW's tools available. | [S12] |
+| FR-CONN-2 | API keys are a second route; the route is chosen per Thread or step. | must | The same step runs once via a subscription and once via an API key. | [S12] |
+| FR-CONN-3 | All provider traffic leaves from the user's PC; the server never calls a provider. | must | With the connector offline, no model call happens anywhere. | [S13] |
+| FR-CONN-4 | Keys stay on the PC by default; optionally in an account keychain stored on the server with state-of-the-art end-to-end encryption. | must | The server holds no readable key. | [S20] |
+| FR-CONN-5 | The user configures what an agent may do on their PC, including local workspaces. | must | An agent can be limited to DMW tools, or given a chosen local folder. | [S13] |
+| FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills); later, add scores from reviewed outputs. | must | A model without tool use cannot be picked for a step that uses tools. | [S14] |
+| FR-CONN-7 | Record usage metadata for every call where available. | must | Each step shows its model, route, tokens and cost where the provider reports them. | [S25 point 6] |
+
+### 6.7 Extraction and data (DATA)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-DATA-1 | Vet extraction on a few runs before a large run. | must | A large run starts from vetted Workflow and model versions. | [S2] |
+| FR-DATA-2 | Start a large extraction with one call to an agent orchestrator that picks the right model per job and condenses context to keep cost down. | must | The orchestrator shows its plan before starting; each document's result is inspectable and can be rerun. | [S2] |
+| FR-DATA-3 | Extracted data carries provenance from recorded facts only, expressed with the project's core ontology. | must | Every extracted statement traces to its source version, step, Workflow version and model. | [S21; S25 point 4] |
+| FR-DATA-4 | Export to ResearchSpace with QLever, and to NRESE. | must | An exported dataset loads in each target and keeps its provenance. | [S1 §5] |
+| FR-DATA-5 | Transfer data back and forth with those targets. | should | Changes made in ResearchSpace can be brought back as proposals. | [S1 §5] |
+| FR-DATA-6 | Export a reduced version to FactGrid. | may | Later. | [S1 §5] |
+| FR-DATA-7 | Check data with SHACL and competency questions through one check contract, with native, low-memory engines now and NRESE later. | must | Swapping the check engine changes no other part of DMW. | [S11] |
+
+### 6.8 Access (ACCESS)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-ACCESS-1 | DMW's own accounts with email, password and invitations. | must | A local install works with no external login service. | [S9] |
+| FR-ACCESS-2 | Optional shared login (OAuth/OIDC) with sibling apps, and direct app-to-app data transfer with scoped tokens. | should | With a shared provider configured, one login works in DMW and a sibling app. | [S9] |
+| FR-ACCESS-3 | Flexible permissions: admins decide who reviews what; different processes can have different curators. | must | Two Workflows with different curators each accept reviews only from their own. | [S6; S23] |
+
+### 6.9 User interface (UI)
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| FR-UI-1 | First goal: the current frontend, unchanged in design, with Threads and Workflows connected. | must | The existing views work against the new backend, plus Thread and Workflow views. | [S25 point 7] |
+| FR-UI-2 | Views for Threads, Workflows, Ontology and Source, combinable and linked to each other. | should | Final design is decided later, to avoid locking in early. | [S25 point 7] |
+| FR-UI-3 | A Thread overview modelled on T3 Code; good search; multitasking. | should | Several Threads are visible with their status at once. | [S1 ¶3] |
+| FR-UI-4 | Display Workflows graphically with an existing library (for example React Flow). | should | A Workflow renders as a graph of steps. | [S25 point 7] |
+
+## 7. Quality requirements
+
+Measures are mostly still open: Johannes has named the qualities but not yet the targets.
+They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-and-sign-off).
+
+| ID | Quality | Requirement | Measure | Source |
+|---|---|---|---|---|
+| NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | Open (Q-27). | [S21; S22] |
+| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open (Q-27). | [S1 §5; S21] |
+| NFR-3 | Provenance | Every result traces back to its evidence. | No extracted statement lacks a provenance link. | [S21] |
+| NFR-4 | Reproducibility | A version is fixed and on its own enough to satisfy FAIR. | Re-reading any version later gives byte-identical content. | [S21] |
+| NFR-5 | Error model | One consistent error model; nothing swallowed, nothing misbehaving silently. | Every failure reaches the user or log in one documented form. | [S21] |
+| NFR-6 | Security | No leaked keys. | The server stores no readable key; keys never appear in logs, Threads or exports. | [S20; S21] |
+| NFR-7 | Flexibility | No corset: users are not locked into one Workflow. | See FR-WF-4. | [S23] |
+| NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Cost per document is reported; targets open (Q-27). | [S2] |
+| NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | Targets open (Q-27). | [S1 §5, ¶3] |
+| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. | Memory budget open (Q-27). | [S1 §3; S11] |
+| NFR-11 | Maintainability | Concerns properly separated; state-of-the-art code quality; performance-heavy code in a compiled language such as Rust via PyO3. | Architecture rules enforced in CI. | [S19; S25 point 7] |
+| NFR-12 | Replaceability | Every dependency isolated and swappable per component; good open source used instead of reimplementation, without deep lock-in. | Replacing one dependency touches only its component. | [S25 point 7] |
+| NFR-13 | Configurability | Configurable to the core; no hardcoded defaults. | Every default lives in central configuration. | [S13; S25 point 7] |
+| NFR-14 | Central concerns | One central place per cross-cutting concern (configuration, errors, providers, storage, and so on). | Each concern has one owner module. | [S25 point 7] |
+| NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
+
+## 8. Constraints
+
+| ID | Constraint | Reason | Source |
+|---|---|---|---|
+| C-1 | Runs fully locally, and on a server without GPU. | Where the team works. | [S1 §3] |
+| C-2 | No Java if possible; nothing memory-hungry. | Limited server resources. | [S11] |
+| C-3 | All model calls go from users' PCs, from their IPs. | Users bring their own subscriptions and keys. | [S13] |
+| C-4 | The corpus is a stack of similar text documents. | Defines DMW's purpose. | [S1 §2; S24] |
+| C-5 | Built-in Git-based versioning with DMW's own reviews, issues and comments. | Accepted decision. | [ADR-0003] |
+| C-6 | The current frontend stays as it is until the backend is rebuilt. | Avoid locking in a design early. | [S25 point 7] |
+| C-7 | Competency questions live in DMW; the CQ Manager is imported once, not integrated live. | Decided. | [S10] |
+
+## 9. Assumptions and dependencies
+
+| ID | Assumption or dependency | How it gets checked |
+|---|---|---|
+| A-1 | Domain experts work alongside people who know RDF, LLMs and ontologies. [S1 §4] | Confirm with the first project team. |
+| A-2 | Users have their own model subscriptions or API keys. [S1 §3] | Ask each pilot user. |
+| A-3 | Agent CLIs can be driven from the connector, for example through the Agent Client Protocol (as T3 Code does). [S12] | A spike with Claude Code and Codex. |
+| A-4 | NRESE becomes deployable as the check engine; until then native stand-ins implement the same contract. [S11] | NRESE's own checkpoints. |
+| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version (Q-27). |
+| A-6 | ResearchSpace's deployed version supports OIDC, if shared login is wanted. [S9] | Check before relying on it. |
+| A-7 | Few-shot examples, where used, are versioned with the ontology. [S25 point 5] | Confirm when examples are specified. |
+
+## 10. Acceptance
+
+Not yet stated by Johannes. Open: which end-to-end scenarios must pass for v2, and who
+signs them off (Q-27). A first-build scope is proposed in
+[Q-16](open-questions.md#q-16--first-build-scope).
+
+## Source key
+
+| Key | Statement (all 2026-10-19, verbatim in the source file) |
+|---|---|
+| [S1] | [Statement of intent](sources/johannes-intent-2026-10-19.md#verbatim): points §1–§6 and paragraphs ¶1–¶5 after them |
+| [S2] | [Answer to Q-12, mass extraction](sources/johannes-intent-2026-10-19.md#answer-to-q-12-where-mass-extraction-llm-calls-run-same-day-verbatim) |
+| [S3] | [Answer to Q-13, collaboration](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim) |
+| [S4] | [Answer to Q-14, forks](sources/johannes-intent-2026-10-19.md#answer-to-q-14-what-reruns-when-a-thread-is-forked-same-day-verbatim) |
+| [S5] | [Answer to Q-15, curating](sources/johannes-intent-2026-10-19.md#answer-to-q-15-what-curating-an-output-does-same-day-verbatim) |
+| [S6] | [Answer to Q-21, what a review covers](sources/johannes-intent-2026-10-19.md#answer-to-q-21-what-one-review-covers-same-day-verbatim) |
+| [S7] | [Answer to Q-22, linked changes](sources/johannes-intent-2026-10-19.md#answer-to-q-22-reviewing-linked-version-changes-together-same-day-verbatim) |
+| [S8] | [Q-8 reply](sources/johannes-intent-2026-10-19.md#reply-to-q-8-source-of-truth-for-the-datamodel-same-day-verbatim), [follow-up](sources/johannes-intent-2026-10-19.md#follow-up-on-q-8-built-in-source-control-same-day-verbatim) and [decision](sources/johannes-intent-2026-10-19.md#decision-on-q-8-same-day-verbatim), versioning |
+| [S9] | [Answer to Q-9, login](sources/johannes-intent-2026-10-19.md#answer-to-q-9-login-same-day-verbatim) |
+| [S10] | [Answer to Q-23, competency questions](sources/johannes-intent-2026-10-19.md#answer-to-q-23-competency-questions-inside-dmw-same-day-verbatim) |
+| [S11] | Q-4, checks and reasoning: [reply](sources/johannes-intent-2026-10-19.md#reply-on-q-4-check-engine-same-day-verbatim), [NRESE](sources/johannes-intent-2026-10-19.md#on-konclude-and-nrese-q-4-same-day-verbatim), [no Java](sources/johannes-intent-2026-10-19.md#constraint-on-q-4-no-java-low-memory-same-day-verbatim), [decision](sources/johannes-intent-2026-10-19.md#decision-on-q-4-and-question-about-robot-same-day-verbatim) |
+| [S12] | [Answer to Q-6, connector](sources/johannes-intent-2026-10-19.md#answer-to-q-6-what-the-connector-runs-same-day-verbatim) |
+| [S13] | [Provider traffic and Q-24, agent permissions](sources/johannes-intent-2026-10-19.md#on-provider-traffic-and-q-24-agent-permissions-on-the-pc-same-day-verbatim) |
+| [S14] | [Answer to Q-25, model capabilities](sources/johannes-intent-2026-10-19.md#answer-to-q-25-assessing-models-for-tasks-same-day-verbatim) |
+| [S15] | [Answer to Q-19, host](sources/johannes-intent-2026-10-19.md#answer-to-q-19-who-runs-the-agent-in-a-shared-thread-same-day-verbatim) |
+| [S16] | [Answer to Q-26, hand-off](sources/johannes-intent-2026-10-19.md#answer-to-q-26-hand-off-and-the-host-role-same-day-verbatim) |
+| [S17] | [Answer to Q-19, when the agent answers](sources/johannes-intent-2026-10-19.md#answer-to-q-19-when-the-agent-answers-same-day-verbatim) |
+| [S18] | [Answer to Q-20, memory](sources/johannes-intent-2026-10-19.md#answer-to-q-20-what-becomes-a-memory-same-day-verbatim) |
+| [S19] | [General guidance, fewer components](sources/johannes-intent-2026-10-19.md#general-guidance-same-day-verbatim) |
+| [S20] | [Answer to Q-17, keys](sources/johannes-intent-2026-10-19.md#answer-to-q-17-storing-api-keys-same-day-verbatim) and [state of the art](sources/johannes-intent-2026-10-19.md#on-key-storage-and-the-level-of-detail-same-day-verbatim) |
+| [S21] | [What must never happen](sources/johannes-intent-2026-10-19.md#what-must-never-happen-same-day-verbatim) |
+| [S22] | [The standard way and DMW's approach](sources/johannes-intent-2026-10-19.md#the-standard-way-and-dmws-approach-same-day-verbatim) |
+| [S23] | [How to notice DMW does better](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim) |
+| [S24] | [What DMW is not](sources/johannes-intent-2026-10-19.md#what-dmw-is-not-same-day-verbatim) |
+| [S25] | [From v1: keep, drop, change](sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim), points 1–7 |
+| ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
+
+## Change log
+
+| Date | Change | By |
+|---|---|---|
+| 2026-10-19 | First draft from Johannes's statements of 2026-10-19 | Claude |
