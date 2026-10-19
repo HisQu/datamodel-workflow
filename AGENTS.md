@@ -39,6 +39,11 @@ as the functionality still works and the result is cleaner.
   without being asked. Its repos contain uncommitted and local-only work.
 - One checkout. Don't create worktrees, receipt folders, hash proofs or parked candidate
   branches. Commit small, coherent changes. Push only when asked.
+- Before every commit, run `/simplify` (or `/code-review` on the diff), then `/verify`,
+  then the package checks (`just check`). Files stay under about 500 lines. Reuse HisQu
+  components rather than rebuild them.
+- Project skills (`/architect`, `/blast-radius`, `/correct`) and the built-ins we rely
+  on are listed in [.claude/skills/README.md](.claude/skills/README.md).
 
 ## Privacy and diagnostic access (carried from v1)
 
@@ -55,3 +60,6 @@ as the functionality still works and the result is cleaner.
 Start subagents with the `t3-agents` MCP server's `spawn_agent` so their threads are
 visible in T3, and oversee them with `agent_status`, `agent_read` and `agent_send`.
 Include these rules in every handoff.
+
+Give each concurrent agent its own files or folders. When two agents must touch the same
+file, one owns it and the other proposes changes to the owner.

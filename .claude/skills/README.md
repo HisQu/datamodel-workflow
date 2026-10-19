@@ -1,0 +1,9 @@
+# Project skills
+
+Adapted copies from pstack, pinned and reviewed (see [NOTICE.md](NOTICE.md)):
+
+- **`/architect`:** before a new component or non-trivial change. Two candidate shapes, Johannes signs off, then build and record "As built".
+- **`/blast-radius`:** before designing against a claim about existing code, or before merging a diff you don't trust. Checks v1 and HisQu for reuse first.
+- **`/correct`:** when the same mistake has been corrected twice. Makes it impossible by types, lint, import-linter or a test.
+
+Built-ins we rely on instead of more skills: `/simplify` and `/code-review` for code quality, `/verify` to see a change work.
