@@ -11,13 +11,13 @@ Parsing is strict: a stored file that does not match its format is
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.documents import CorpusDocument, Segment
 from dmw.content.model.segmentation import SegmentationConfiguration
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -38,12 +38,6 @@ class CorpusManifest:
 
     collection_id: CollectionId
     segmentation: SegmentationConfiguration
-
-
-def canonical_json_bytes(value: JsonValue) -> bytes:
-    """The one byte form of a JSON value that DMW writes."""
-    text = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
-    return f"{text}\n".encode()
 
 
 def serialise_document(document: CorpusDocument) -> bytes:

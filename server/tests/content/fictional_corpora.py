@@ -34,7 +34,7 @@ REGISTER_WITH_SENTENCES_SEGMENTATION: Final = SegmentationConfiguration(
             trim_whitespace=True,
         ),
         "subentry": SplitRule(
-            boundary_pattern=r"(?m)(?:^|(?<=; ))(?=\S)",
+            boundary_pattern=r"(?m)(?:^|; )(?P<start>\S)",
             leading_segment_type=None,
             repeated_segment_type="clause",
             trim_whitespace=True,

@@ -138,6 +138,9 @@ class ErrorCode(Enum):
         HTTPStatus.UNPROCESSABLE_CONTENT,
         "Invalid segmentation configuration",
     )
+    RDF_SYNTAX_INVALID = ErrorCodeSpecification(
+        "rdf_syntax_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid RDF"
+    )
     CONTENT_LIMIT_EXCEEDED = ErrorCodeSpecification(
         "content_limit_exceeded", HTTPStatus.CONTENT_TOO_LARGE, "Content limit exceeded"
     )

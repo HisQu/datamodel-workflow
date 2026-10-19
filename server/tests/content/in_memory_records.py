@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.content import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ChangeSetRecord, CollectionKind, CollectionRecord
+    from dmw.content import ChangeSetRecord, ChangeSetState, CheckRun, CollectionRecord
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
+    from dmw.kernel.refs import GitObjectId
 
 
 class InMemoryCollectionRecords:
@@ -22,7 +24,11 @@ class InMemoryCollectionRecords:
         self.records: dict[CollectionId, CollectionRecord] = {}
 
     async def insert(self, record: CollectionRecord) -> None:
-        if record.collection_id in self.records:
+        second_project_content = record.kind is CollectionKind.PROJECT_CONTENT and any(
+            stored.kind is CollectionKind.PROJECT_CONTENT and stored.project_id == record.project_id
+            for stored in self.records.values()
+        )
+        if record.collection_id in self.records or second_project_content:
             raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
         self.records[record.collection_id] = record
 
@@ -66,6 +72,16 @@ class InMemoryChangeSetRecords:
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         return self.records.get(change_set_id)
 
+    async def list_for_collection(
+        self, collection_id: CollectionId, state: ChangeSetState | None, limit: int
+    ) -> list[ChangeSetRecord]:
+        matching = [
+            record
+            for record in self.records.values()
+            if record.collection_id == collection_id and (state is None or record.state is state)
+        ]
+        return sorted(matching, key=lambda record: record.opened_at, reverse=True)[:limit]
+
     async def replace(self, record: ChangeSetRecord) -> None:
         stored = self.records.get(record.change_set_id)
         if stored is None or stored.revision != record.revision - 1:
@@ -73,11 +89,28 @@ class InMemoryChangeSetRecords:
         self.records[record.change_set_id] = record
 
 
+class InMemoryCheckRunRecords:
+    def __init__(self) -> None:
+        self.runs: list[CheckRun] = []
+
+    async def insert(self, run: CheckRun) -> None:
+        self.runs.append(run)
+
+    async def latest_for(self, change_set_id: ChangeSetId, commit: GitObjectId) -> CheckRun | None:
+        matching = [
+            run
+            for run in self.runs
+            if run.change_set_id == change_set_id and run.version.commit == commit
+        ]
+        return matching[-1] if matching else None
+
+
 class InMemoryContentRecords:
     def __init__(self) -> None:
         self._collections = InMemoryCollectionRecords()
         self._item_locations = InMemoryItemLocations()
         self._change_sets = InMemoryChangeSetRecords()
+        self._check_runs = InMemoryCheckRunRecords()
 
     @property
     def collections(self) -> InMemoryCollectionRecords:
@@ -90,6 +123,10 @@ class InMemoryContentRecords:
     @property
     def change_sets(self) -> InMemoryChangeSetRecords:
         return self._change_sets
+
+    @property
+    def check_runs(self) -> InMemoryCheckRunRecords:
+        return self._check_runs
 
     async def ensure_ready(self) -> None:
         return None

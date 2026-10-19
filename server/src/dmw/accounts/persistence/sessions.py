@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import uuid  # noqa: TC003 - pydantic resolves field types at runtime
-from datetime import datetime  # noqa: TC003 - pydantic resolves field types at runtime
+import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
@@ -15,10 +15,10 @@ from dmw.accounts.domain.sessions import (
     SessionState,
     SessionTransport,
 )
-from dmw.accounts.persistence.stored_documents import StoredDocument
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import TokenDigest

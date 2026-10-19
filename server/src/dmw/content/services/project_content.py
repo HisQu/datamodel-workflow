@@ -1,0 +1,172 @@
+"""A project's content: its one repository of ontology modules, shapes and competency
+questions (D-8), its model versions, and its items at exact versions."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.model.collections import CollectionKind, CollectionRecord
+from dmw.content.model.project_items import ProjectItemEntry, ProjectItemListing
+from dmw.content.project.competency_question_files import parse_competency_question
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import (
+    create_project_content_repository,
+    list_item_files,
+    read_item_version,
+    required_blob,
+)
+from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import CollectionId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.project.project_repository import StoredItemFile
+    from dmw.content.services.context import ContentContext
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+PROJECT_CONTENT_NAME: Final = "Project content"
+
+
+@final
+class ProjectContentService:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ContentContext) -> None:
+        self._context = context
+
+    async def find_project_content(self, project_id: ProjectId) -> CollectionRecord | None:
+        await self._context.records.ensure_ready()
+        records = await self._context.records.collections.list_for_project(
+            project_id, CollectionKind.PROJECT_CONTENT
+        )
+        return records[0] if records else None
+
+    async def project_content(self, project_id: ProjectId) -> CollectionRecord:
+        """The project's content record; `RESOURCE_NOT_FOUND` before its first change set."""
+        record = await self.find_project_content(project_id)
+        if record is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The project has no content yet; it starts with the first change set.",
+                details={"resource_kind": "project_content", "project_id": str(project_id)},
+            )
+        return record
+
+    async def open_project_content(self, project_id: ProjectId, actor: UserId) -> CollectionRecord:
+        """The project's content record, created with its repository if there is none yet.
+
+        Two first callers may race: the unique index lets one record in, and the other
+        uses it, leaving an unused repository behind (D-8)."""
+        existing = await self.find_project_content(project_id)
+        if existing is not None:
+            return existing
+        collection_id = CollectionId.generate()
+        await in_worker_thread(
+            lambda: create_project_content_repository(
+                self._context.provider,
+                collection_id=collection_id,
+                main_branch=self._context.main_branch,
+                description=CommitDescription(message="Create project content", author=actor),
+            )
+        )
+        record = CollectionRecord(
+            collection_id=collection_id,
+            project_id=project_id,
+            kind=CollectionKind.PROJECT_CONTENT,
+            name=PROJECT_CONTENT_NAME,
+            created_by=actor,
+            created_at=self._context.now(),
+        )
+        try:
+            await self._context.records.collections.insert(record)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_ALREADY_EXISTS:
+                raise
+            return await self.project_content(project_id)
+        return record
+
+    async def latest_version(self, project_id: ProjectId) -> CollectionVersionRef:
+        """The newest merged model version: the head of `main`."""
+        record = await self.project_content(project_id)
+        head = await in_worker_thread(
+            lambda: self._context.open_store(record.collection_id).read_reference(
+                self._context.main_branch
+            )
+        )
+        if head is None:
+            raise DmwError(
+                ErrorCode.STORED_CONTENT_INVALID,
+                "The project content repository has no main branch.",
+                details={"collection_id": str(record.collection_id)},
+            )
+        return CollectionVersionRef(collection_id=record.collection_id, commit=head)
+
+    async def list_items(
+        self, version: CollectionVersionRef, *, offset: int, limit: int
+    ) -> ProjectItemListing:
+        """One page of the items in a model version: by kind, then in creation order."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        page_size = self._context.checked_page_size(limit)
+
+        def read_page() -> ProjectItemListing:
+            store = self._context.open_store(version.collection_id)
+            item_files = list_item_files(store, version.commit)
+            page = item_files[max(offset, 0) : max(offset, 0) + page_size]
+            return ProjectItemListing(
+                version=version,
+                items=tuple(_item_entry(store, item_file) for item_file in page),
+                total_item_count=len(item_files),
+            )
+
+        return await in_worker_thread(read_page)
+
+    async def open_item(self, reference: VersionRef) -> ProjectItemVersion:
+        """The exact item version a reference names (NFR-16)."""
+        record = await self.collection_of_item(reference.item_id)
+        item_version = await in_worker_thread(
+            lambda: read_item_version(
+                self._context.open_store(record.collection_id),
+                reference,
+                self._context.rdf_item_codec,
+            )
+        )
+        if item_version is None:
+            raise _item_version_not_found(str(reference))
+        return item_version
+
+    async def collection_of_item(self, item_id: ItemId) -> CollectionRecord:
+        """The project content an item lives in, for checking who may read it."""
+        await self._context.records.ensure_ready()
+        collection_id = await self._context.records.item_locations.collection_of(item_id)
+        if collection_id is None:
+            raise _item_version_not_found(str(item_id))
+        return await self._context.collection(collection_id, CollectionKind.PROJECT_CONTENT)
+
+
+def _item_entry(store: VersionStore, item_file: StoredItemFile) -> ProjectItemEntry:
+    content = required_blob(store, item_file.file.blob)
+    kind = item_file.location.kind
+    name = (
+        parse_competency_question(content).content.question
+        if kind is ProjectItemKind.COMPETENCY_QUESTION
+        else read_rdf_item_header(content).name
+    )
+    return ProjectItemEntry(
+        kind=kind,
+        item_id=item_file.location.item_id,
+        name=name,
+        reference=VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob),
+    )
+
+
+def _item_version_not_found(reference: str) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No item version matches this reference.",
+        details={"resource_kind": "item_version", "reference": reference},
+    )

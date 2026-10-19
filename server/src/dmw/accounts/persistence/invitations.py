@@ -3,20 +3,20 @@ token."""
 
 from __future__ import annotations
 
-import uuid  # noqa: TC003 - pydantic resolves field types at runtime
-from datetime import datetime  # noqa: TC003 - pydantic resolves field types at runtime
+import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
 from dmw.accounts.domain.identifiers import InvitationId
 from dmw.accounts.domain.invitations import Invitation, InvitationState, InvitedMembership
-from dmw.accounts.domain.projects import ProjectRole  # noqa: TC001 - pydantic resolves field types at runtime
-from dmw.accounts.domain.users import AccountRole  # noqa: TC001 - pydantic resolves field types at runtime
+from dmw.accounts.domain.projects import ProjectRole
+from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.domain.values import EmailAddress
-from dmw.accounts.persistence.stored_documents import StoredDocument
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import TokenDigest

@@ -1,4 +1,4 @@
-"""A disposable MongoDB database per test, named `test_content_<random>` and dropped after.
+"""A disposable MongoDB database per test, named `<prefix><random>` and dropped after.
 
 Only for tests marked `mongo_integration`; they are skipped without DMW_TEST_MONGO_URL.
 """
@@ -26,10 +26,14 @@ if TYPE_CHECKING:
 TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
 """Read at import, before the autouse fixture clears every DMW_ variable."""
 TEST_DATABASE_PREFIX: Final = "test_content_"
+M2_TEST_DATABASE_PREFIX: Final = "test_m2_"
+_DROPPABLE_DATABASE_PREFIXES: Final = (TEST_DATABASE_PREFIX, M2_TEST_DATABASE_PREFIX)
 SETUP_TOKEN: Final = "fictional-content-setup-token-0123456789"  # noqa: S105 - fictional
 
 
-def mongo_test_settings(tmp_path: Path) -> DmwSettings:
+def mongo_test_settings(
+    tmp_path: Path, *, database_prefix: str = TEST_DATABASE_PREFIX
+) -> DmwSettings:
     """Settings for a fresh test database, a repository root in `tmp_path`, and an open
     first-administrator setup."""
     if TEST_MONGO_URL is None:
@@ -41,7 +45,7 @@ def mongo_test_settings(tmp_path: Path) -> DmwSettings:
         f"""
         [mongo]
         connection_url = "{TEST_MONGO_URL}"
-        database_name = "{TEST_DATABASE_PREFIX}{uuid.uuid4().hex}"
+        database_name = "{database_prefix}{uuid.uuid4().hex}"
 
         [accounts]
         first_administrator_setup_token = "{SETUP_TOKEN}"
@@ -65,7 +69,7 @@ async def mongo_test_connection(settings: DmwSettings) -> AsyncIterator[Database
 
 def drop_test_database(settings: DmwSettings) -> None:
     database_name = settings.mongo.database_name
-    if not database_name.startswith(TEST_DATABASE_PREFIX):
+    if not database_name.startswith(_DROPPABLE_DATABASE_PREFIXES):
         message = f"Refusing to drop '{database_name}': not a content test database."
         raise RuntimeError(message)
     client: MongoClient[dict[str, object]] = MongoClient(

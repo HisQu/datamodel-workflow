@@ -165,14 +165,31 @@ class ContentSettings(SettingsSection):
     maximum_segment_depth: int = Field(ge=1, le=32)
     maximum_boundary_pattern_length: PositiveInt
     maximum_listed_items: PositiveInt
+    maximum_item_bytes: PositiveInt
+    maximum_item_triples: PositiveInt
+    maximum_edits_per_commit: PositiveInt
+    maximum_listed_diff_triples: PositiveInt
 
 
 class ThreadsSettings(SettingsSection):
     """Threads (module C). No settings yet."""
 
 
+class CheckSettings(SettingsSection):
+    """The embedded check engine's limits. See docs/components/checks.md."""
+
+    maximum_input_triples: PositiveInt
+    maximum_inferred_triples: PositiveInt
+    maximum_run_seconds: PositiveInt
+    maximum_query_solutions: PositiveInt
+    maximum_findings_per_check: PositiveInt
+    maximum_concurrent_runs: PositiveInt
+
+
 class DataSettings(SettingsSection):
-    """Knowledge data (module D). No settings yet."""
+    """Knowledge data (module D)."""
+
+    checks: CheckSettings
 
 
 class DmwSettings(BaseSettings):

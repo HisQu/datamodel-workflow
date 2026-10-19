@@ -1,11 +1,14 @@
 # C-B · Project content
 
-Status: draft for M1 · Owner: module B (`dmw.content`) · Container: DMW server ·
+Status: draft for M2 · Owner: module B (`dmw.content`) · Container: DMW server ·
 Language: Python 3.13
 
-Built now (M1): the Git-based versioned item store, change sets as branches with
-all-or-nothing merge, and corpus import with user-defined segmentation. Outlined only:
-triple-level diff and ontology checks (M2), reviews and the conflict check (M5).
+Built (M1): the Git-based versioned item store, change sets as branches with all-or-nothing
+merge, and corpus import with user-defined segmentation. Built (M2): the project content
+repository with ontology modules, SHACL shapes and competency questions; the triple-level
+diff; checks on change sets through module D's check contract ([checks.md](checks.md));
+change-set routes. Outlined only: reviews with comments, the conflict check and a
+triple-level merge (M5).
 
 ## Responsibility
 
@@ -14,25 +17,32 @@ reference to it opens exactly the content it named.
 
 ## Satisfies
 
-FR-CORPUS-1 to 4, FR-VERSION-1, 2 and 4 (M1); FR-VERSION-7 (seam now, M2); FR-VERSION-3
-and 5 (state and storage now, M5); NFR-2, NFR-3, NFR-4, NFR-16 (identity and versions).
+FR-CORPUS-1 to 4, FR-MODEL-1 to 4 and 8 (storage, and checks through D), FR-VERSION-1, 2,
+4 and 7; FR-VERSION-3 and 5 (state and storage now, review decisions and conflicts in M5);
+NFR-2, NFR-3, NFR-4, NFR-16 (identity and versions); NFR-10 for its part (limits).
 
 ## Owns
 
 - The Git repositories under `content.repositories_root_directory`, and every ref in them.
 - The record of each **collection** (one Git repository: a corpus, or a project's
-  content), the **item location index** and the **change-set records**, in MongoDB.
-- The on-disk formats `dmw-corpus/1`, `dmw-corpus-document/1` and `dmw-segmentation/1`.
+  content), the **item location index**, the **change-set records** and the **check
+  runs** of change sets, in MongoDB.
+- The on-disk formats `dmw-corpus/1`, `dmw-corpus-document/1`, `dmw-segmentation/1`,
+  `dmw-project-content/1`, `dmw-ontology-module/1`, `dmw-shapes/1` and
+  `dmw-competency-question/1`.
+- The item kinds `ontology_module`, `shapes` and `competency_question`. Module A stores
+  these names in curator assignments and never interprets them.
 
-Not owned: who may do what (module A decides; the API checks before calling B), review
-comments and issues (M5, here), extracted data (module D).
+Not owned: who may do what (module A decides; the API checks before calling B), how
+checks run (module D, behind the check contract), review comments and issues (M5, here),
+extracted data (module D).
 
 ## Decisions
 
 ### D-1 · One bare repository per collection
 
 ```
-<root>/<collection id>.git      one per corpus, and one for the project's content (M2)
+<root>/<collection id>.git      one per corpus, and one for each project's content
 ```
 
 - Bare repositories: the server writes objects directly and never needs a working tree.
@@ -49,38 +59,35 @@ comments and issues (M5, here), extracted data (module D).
 
 | Reference | Text form | Names | Used for |
 |---|---|---|---|
-| `VersionRef` (kernel) | `<item id>@<blob id>` | the exact bytes of one item version | a document, later an ontology module or a prompt |
-| `SegmentRef` (kernel, new) | `<item id>@<blob id>#<segment path>` | one segment in that document version | text evidence for annotations and extractions |
-| `CollectionVersionRef` (kernel, new) | `<collection id>@<commit id>` | the whole collection at one commit | "corpus version 7", what a Thread or check ran on |
+| `VersionRef` (kernel) | `<item id>@<blob id>` | the exact bytes of one item version | a document, an ontology module, a shapes graph, a competency question |
+| `SegmentRef` (kernel) | `<item id>@<blob id>#<segment path>` | one segment in that document version | text evidence for annotations and extractions |
+| `CollectionVersionRef` (kernel) | `<collection id>@<commit id>` | the whole collection at one commit | "corpus version 7", "model version 12", what a Thread or check ran on |
 
 An item reference names the **blob**, not the commit, because:
 
 - The blob ID is the hash of the content. Equal content gives an equal reference in every
-  corpus version, so "unchanged documents keep their hashes" holds for references too
+  collection version, so "unchanged documents keep their hashes" holds for references too
   (FR-CORPUS-3), and a reader can verify the bytes against the reference (NFR-4).
 - Resolving needs no path and no history walk, and renames cannot break it (NFR-16).
-- What a result was made from in context (which corpus version) is a separate,
+- What a result was made from in context (which corpus or model version) is a separate,
   explicit fact: a `CollectionVersionRef`. Mixing both into one reference would make
   equal content look different.
 
-A blob ID alone does not say which item it belongs to. Each document file carries its
-item ID, and resolution checks it, so `<item A>@<blob of item B>` is "not found", never
-B's text. Every handed-out reference names a blob reachable from a ref DMW never deletes
+A blob ID alone does not say which item it belongs to. Each item file carries its item
+ID, and resolution checks it, so `<item A>@<blob of item B>` is "not found", never B's
+content. Every handed-out reference names a blob reachable from a ref DMW never deletes
 (main, an open change-set branch, or an archive ref, D-5), so Git's garbage collection
 cannot remove it.
-
-`SegmentRef` and `CollectionVersionRef` live in the kernel next to `VersionRef`, because
-Threads (C) and knowledge data (D) store them.
 
 ### D-3 · Items, files and stable IDs
 
 - An item's ID is an `ItemId` (UUIDv7), given once when the item is created.
-- Its file path follows from its ID only: `documents/<last two hex digits>/<item id>.json`.
-  A rename changes the document's `key` (its display name, such as RG's `3/57`), never
-  its path or ID. The two-digit shard comes from the random end of the UUID; it keeps
-  Git trees small, so one changed document rewrites one shard of about 1/256 of the
-  corpus (FR-VERSION-2).
-- Re-import matches input to items by `key`: same key, same item.
+- Its file path follows from its kind and ID only:
+  `<kind directory>/<last two hex digits>/<item id>.<suffix>`. A rename changes the
+  item's display name (a document's `key`, a module's `name`), never its path or ID. The
+  two-digit shard comes from the random end of the UUID; it keeps Git trees small, so one
+  changed item rewrites one shard of about 1/256 of its kind (FR-VERSION-2).
+- Re-import matches input to documents by `key`: same key, same item.
 - The item location index (MongoDB) maps `item id → collection id`, so a bare
   `VersionRef` resolves without context. It is written before the commit that introduces
   the item, so a committed item is always locatable. An index entry without a commit is
@@ -95,11 +102,13 @@ documents/<shard>/<item id>.json     one file per document
 
 ### D-4 · Deterministic serialisation
 
-All files are UTF-8 JSON with sorted keys, two-space indent, `ensure_ascii` off and one
+All JSON files are UTF-8 with sorted keys, two-space indent, `ensure_ascii` off and one
 trailing newline. No timestamps or import metadata go into item files. So identical
-content always gives identical bytes and the same blob ID, and only changed documents
-get new hashes (FR-CORPUS-3). Text is stored exactly as given: no Unicode or line-ending
-normalisation (v1 kept exact text too: `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/core/text_references.py`).
+content always gives identical bytes and the same blob ID, and only changed items get
+new hashes (FR-CORPUS-3). Document text is stored exactly as given: no Unicode or
+line-ending normalisation (v1 kept exact text too:
+`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/core/text_references.py`).
+RDF items have their own canonical form (D-9).
 
 Document file (`dmw-corpus-document/1`):
 
@@ -145,15 +154,14 @@ The text is stored once. Segments are half-open spans in Unicode code points, as
   changed differently on both sides is a **conflict**. Any conflict stops the merge with
   `change_set_merge_conflict`, listing the item paths, and changes nothing. Git's
   line-level merge is never used: merging lines inside a document or a Turtle file can
-  give a result nobody wrote. M2 adds a triple-level merge for Turtle items at exactly
-  the point where both sides changed one item (`versioning/item_merge.py`).
+  give a result nobody wrote. Whether two changes to one RDF item may be merged triple by
+  triple is open (Q-41); the seam is the conflict branch in `versioning/item_merge.py`.
 - Merged commits are never rewritten: DMW has no operation that moves `main` to a commit
   that does not descend from it, and archive refs are never moved or deleted.
 - **Scrap** deletes the branch and creates `refs/dmw/change-sets/<id>/scrapped`; reopen
   recreates the branch from it. Send back keeps the branch.
 
-Corpus import in M1 commits straight to `main` with the same compare-and-swap (see
-open point P-1).
+Corpus import commits straight to `main` with the same compare-and-swap (Q-30).
 
 ### D-6 · Segmentation is declarative, versioned configuration
 
@@ -172,11 +180,21 @@ re-segments every document from its stored text, in one new version.
 }
 ```
 
-- Each match of `boundary_pattern` (a Python regular expression) inside a segment starts a
-  new child of `repeated_segment_type`; it runs to the next match or the end. Text before
-  the first match becomes the child `leading_segment_type`, if one is declared;
-  otherwise it stays only in the parent. With `trim_whitespace`, children's spans shrink
-  to exclude surrounding whitespace, and empty children are dropped.
+- `boundary_pattern` is an **RE2** regular expression (Q-32): matching takes time linear
+  in the text for every pattern, so no pattern can hang the server. RE2 has no
+  lookarounds or backreferences; a pattern using them is rejected on save with
+  `segmentation_configuration_invalid`, RE2's reason and the alternative below.
+- Each match inside a segment starts a new child of `repeated_segment_type`: at the named
+  group `start` if the pattern has one and it took part in the match, otherwise at the
+  match. `(?m)(?:^|; )(?P<start>\S)` starts a child at each line and after each "; ",
+  where Python would need a lookbehind. A child runs to the next child's start or the
+  parent's end. Text before the first child becomes the child `leading_segment_type`, if
+  one is declared; otherwise it stays only in the parent. With `trim_whitespace`,
+  children's spans shrink to exclude surrounding whitespace, and empty children are
+  dropped.
+- Patterns match the whole document text bounded to the parent's span, so `^` and `\b`
+  see the real line and word starts inside nested segments. The text is encoded to UTF-8
+  once per document; offsets are converted back to code points.
 - Types without a rule are leaves. Rules may nest (an RG subentry could split into
   sentences) but may not form a cycle; depth is limited by configuration.
 - A flat corpus is `{"format": "dmw-segmentation/1", "document_segment_type": "document",
@@ -208,13 +226,176 @@ raw `application/x-ndjson` body. Modes:
 
 An import that changes nothing creates no version and returns the current one.
 
+### D-8 · The project content repository and its item kinds
+
+Each project has at most one project content collection (kind `project_content`),
+created with its first change set. A partial unique index on the project ID keeps it
+one; a creator that loses the race uses the winner's and leaves an unused repository.
+
+```
+project-content.json                              format, collection ID
+ontology-modules/<shard>/<item id>.ttl            one OWL module (dmw-ontology-module/1)
+shapes/<shard>/<item id>.ttl                      one SHACL shapes graph (dmw-shapes/1)
+competency-questions/<shard>/<item id>.json       one competency question
+```
+
+| Item kind | Content | Display name |
+|---|---|---|
+| `ontology_module` | an RDF graph: classes, properties, axioms, and individuals if the module holds examples | `name` |
+| `shapes` | an RDF graph of SHACL shapes, plus the inference its checks use (`none` or `owl_2_rl`, default `none`) | `name` |
+| `competency_question` | question text, optional SPARQL, optional example answer, optional expected result, tags, inference (default `owl_2_rl`) | the question |
+
+- Standard modules a project builds on (FR-MODEL-8) are ontology modules like any other,
+  so they take part in every check. `owl:imports` is not followed: DMW never fetches
+  ontologies from the network, so an imported module must be added as an item.
+- Default inference differs by kind on purpose. Shapes usually check what the authors
+  wrote ("every class has a label"); inference would add facts nobody wrote. Competency
+  questions usually ask about instances through the class hierarchy, which needs
+  inference (Q-4).
+- Few-shot examples, label lists, Workflows and prompts become further kinds with their
+  own directories when their milestones need them; nothing else changes.
+
+### D-9 · RDF items are stored in canonical Turtle
+
+An ontology module or shapes graph is stored as its **graph**, not as the text that was
+uploaded. The upload is parsed, its blank nodes are labelled canonically, and the graph
+is written in one fixed Turtle form. So identical graphs always give identical bytes and
+the same blob ID: reformatting, reordering or relabelling blank nodes changes nothing,
+not even the file (FR-VERSION-7, NFR-4). Turtle rather than N-Triples, because a mirrored
+repository is read by people and by tools (Protégé, ODK; FR-VERSION-8); the canonical
+Turtle is still valid input to any RDF parser.
+
+```turtle
+# dmw-ontology-module/1
+# item_id: 0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a
+# name: Fictional core
+
+@prefix ex: <http://example.invalid/fictional#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Monk a owl:Class ;
+    rdfs:label "Monk"@en ;
+    rdfs:subClassOf ex:Person , [
+        a owl:Restriction ;
+        owl:onProperty ex:livesIn ;
+        owl:someValuesFrom ex:Monastery
+    ] .
+```
+
+- **Header:** comment lines with the format, the item ID (checked on resolution, D-2), the
+  name and, for shapes, `inference`. Parsers ignore comments, so the file stays plain
+  Turtle.
+- **Prefixes:** exactly those the upload declared, sorted. An IRI is written as a
+  prefixed name only when its local part is a plain name (letters, digits, `_`, `-`);
+  otherwise in full.
+- **Canonical blank nodes:** the triples that share blank nodes form a *blank-node
+  component* (an OWL restriction, a list, an `owl:AllDisjointClasses` axiom). Each
+  component is canonicalised on its own with RDFC-1.0 (W3C), and its labels are derived
+  from the SHA-256 of its canonical N-Triples. A component's labels therefore depend on
+  that component only: editing one restriction never relabels another. Canonicalising a
+  whole graph at once would: pyoxigraph's `Dataset.canonicalize` warns that its labels
+  "depend on the current shape of the graph" and are "not suitable for diffs".
+- **Order:** subjects, then predicates (`rdf:type` first, as `a`), then objects, each by a
+  fixed term order (IRIs, then blank nodes by canonical label, then literals). A blank
+  node used once as an object, and not part of a cycle, is written inline as `[ … ]`; a
+  well-formed `rdf:List` as `( … )`; other blank nodes get short labels in order of
+  appearance.
+- **Literals** keep their exact lexical form and datatype (`"01"^^xsd:integer` stays
+  `"01"`); strings use `\"`, `\\`, `\n`, `\r`, `\t` and `\uXXXX` escapes for other
+  control characters.
+- **Not kept:** comments, layout and blank-node labels of the upload. The diff and the
+  stored item say how many triples were stored. Comments meant for readers belong in
+  `rdfs:comment`.
+- **Rejected** (`rdf_syntax_invalid`, with line and column): Turtle that does not parse,
+  relative IRIs (there is no base), RDF 1.2 triple terms and directional language
+  strings. An empty graph is allowed.
+- Parsing and RDFC-1.0 go through the `RdfSyntax` port (pyoxigraph); components, labels,
+  N-Triples text, the Turtle writer and the diff are DMW code over its own term types, so
+  the library can be replaced (NFR-12). RDFC-1.0 is exponential only on
+  graphs with many indistinguishable blank nodes; item size and triple limits bound it.
+
+### D-10 · Competency questions
+
+Competency questions live in DMW (Q-23). File `dmw-competency-question/1`, canonical JSON
+(D-4):
+
+```json
+{
+  "example_answer": "Gerold Erdacht lived in the fictional abbey of Sonstwo.",
+  "expected_result": {"kind": "at_least_one_solution"},
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "0192f0c1-…",
+  "question": "Which monks lived in which monastery?",
+  "sparql": "PREFIX ex: <http://example.invalid/fictional#> SELECT ?monk ?monastery WHERE { ?monk a ex:Monk ; ex:livesIn ?monastery }",
+  "tags": ["people", "places"]
+}
+```
+
+- `question` is required. `sparql`, `example_answer` and `expected_result` are optional;
+  an expected result needs a query. `example_answer` is text for people, as in the CQ
+  Manager, and is never compared.
+- `expected_result` makes the check pass or fail: `{"kind": "boolean", "value": true}`
+  for `ASK`; `{"kind": "at_least_one_solution"}`; or `{"kind": "solutions",
+  "variables": [...], "rows": [[...]]}`, the exact multiset of solutions, terms in
+  N-Triples syntax and `null` for unbound. Without one, a check that runs reports "ran,
+  N results" as a pass.
+- Tags are sorted, unique and trimmed. The query is not parsed on save: the check engine
+  decides what SPARQL it accepts, and an invalid query is reported by the check.
+- Importing the CQ Manager's export once (Q-23) is a later step that produces these items.
+
+### D-11 · One combined version
+
+A commit of the project content repository is **one model version**: every ontology
+module, shapes graph and competency question at that commit, named by one
+`CollectionVersionRef`. A change set that edits a module, its shapes and a question is
+reviewed, checked and merged as one (FR-VERSION-4). Checks always run on the whole model
+at a head, never on one item alone, because a change to one module can break a shape or
+question elsewhere.
+
+### D-12 · Triple-level diff
+
+The diff of a change set compares the merge base of `main` and the change-set head with
+that head, item by item (`ItemChange`, as in M1), and adds a content diff per item kind
+(the `ItemContentDiff` seam):
+
+- **RDF items:** both versions are parsed and canonicalised (D-9). Because a blank-node
+  component's labels depend on its content only, equal components give equal triples,
+  so the diff is a plain set difference: `added_triples` and `removed_triples`. A changed
+  restriction shows as its old component removed and its new one added: one axiom out,
+  one in. Reformatting or relabelling shows nothing.
+- **Touched terms:** every IRI in an added or removed triple, except the W3C vocabularies
+  RDF, RDFS, OWL, XSD and SHACL. This is the input of M5's conflict check (§6.10).
+- **Competency questions:** the names of the fields that changed.
+- Triples are listed in N-Triples syntax, at most `content.maximum_listed_diff_triples`
+  per item and side; the counts are always complete.
+- A blob the store wrote itself parses back to the same graph, so a diff never fails on
+  stored content; if it does, that is `stored_content_invalid`.
+
+### D-13 · Checks on change sets
+
+- B builds one check request from the change-set head: every ontology module as model,
+  one shapes check per shapes item, one query check per competency question with a query,
+  and the consistency checks. Check IDs are the items' `VersionRef`s, so a result names
+  exactly what it checked. No data graph is sent in M2; few-shot examples and extracted
+  data join as data when they exist (M3, M6).
+- B calls D's `CheckEngine` (the contract in [checks.md](checks.md), in the kernel so B
+  never imports D) and stores the report as a **check run**: change set, commit, time,
+  report. Runs are kept, newest first; the change set shows the run for its current head.
+- Checks run when a change set is opened with changes, after every commit that changes
+  something, on resubmit, and on request. A proposal's edits are validated before the
+  change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
+  has no run; the change set shows "not checked" and the run can be requested.
+- Failing or missing checks do not block a merge in M2; the reviewer sees them (Q-40).
+
 ## Provided interface
 
-Exported from `dmw.content` only; build with `build_content_module(settings, connection)`.
-Calls are async; Git work runs in a worker thread. "Not found" is always
-`resource_not_found` with `details.resource_kind` (`corpus`, `collection`,
-`collection_version`, `item_version`, `segment`, `change_set`), the shared code of
-module A's records.
+Exported from `dmw.content` only; build with
+`build_content_module(settings, connection, check_engine)`. Calls are async; Git work
+runs in a worker thread. "Not found" is always `resource_not_found` with
+`details.resource_kind` (`corpus`, `collection`, `project_content`, `collection_version`,
+`item_version`, `item`, `segment`, `change_set`), the shared code of module A's records.
 
 | Service · operation | Input | Output | Errors | Idempotent |
 |---|---|---|---|---|
@@ -223,46 +404,59 @@ module A's records.
 | `corpora.import_documents` | corpus, `CorpusImportRequest` (records, mode, optional segmentation), optional expected version, actor | `CorpusImportResult`: version, created or not, added/modified/removed/unchanged item IDs | not found, `corpus_import_invalid`, `content_limit_exceeded`, `content_version_conflict` | yes for equal input |
 | `corpora.parse_json_lines_import` | bytes | records | `corpus_import_invalid`, `content_limit_exceeded` | yes |
 | `corpora.list_documents` | `CollectionVersionRef`, offset, limit | `DocumentListing` (key, `VersionRef`), creation order | not found, `invalid_value` | yes |
-| `corpora.open_document` | `VersionRef` | `DocumentVersion` | not found | yes |
-| `corpora.open_document_in_version` | `CollectionVersionRef`, item ID | `DocumentVersion` | not found | yes |
-| `corpora.open_segment` | `SegmentRef` | `SegmentVersion` (type, span, exact text) | not found | yes |
-| `corpora.corpus_of_item` | item ID | the corpus record (for permission checks) | not found | yes |
-| `collection_versions.list_versions` · `resolve_version` | collection, limit or commit | `CollectionVersion`s, newest first (first-parent history of `main`) | not found | yes |
-| `collection_versions.diff_versions` | collection, from and to commit | `ItemChange`s (path, added/modified/removed, blob IDs) | not found | yes |
-| `change_sets.open_change_set` · `commit_to_change_set` · `merge_change_set` · `send_back_change_set` · `resubmit_change_set` · `scrap_change_set` · `reopen_change_set` | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` (commit: the new head) | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
+| `corpora.open_document` · `open_document_in_version` · `open_segment` · `corpus_of_item` | reference, or version and item | `DocumentVersion`, `SegmentVersion`, corpus record | not found | yes |
+| `collection_versions.list_versions` · `resolve_version` · `diff_versions` | collection, limit or commits | `CollectionVersion`s, newest first; `ItemChange`s | not found | yes |
+| `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
+| `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
+| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | no |
+| `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
+| `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
+| `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |
 
-HTTP (`dmw.api.routes.content`), all behind module A's session; creating and importing
-need `propose_change` in the project, reading needs `read_project`:
-`POST /projects/{project}/corpora`, `GET /projects/{project}/corpora`,
-`GET /corpora/{corpus}`, `POST /corpora/{corpus}/imports` (JSON),
-`POST /corpora/{corpus}/imports/json-lines?mode=…&expected_version=…`
-(`application/x-ndjson`, read only up to the byte limit), `GET /corpora/{corpus}/versions`,
-`GET /corpora/{corpus}/versions/{commit}/documents`, `GET /content/documents/{version ref}`,
-`GET /content/documents/{version ref}/segments/{segment path}`. Change-set routes follow
-with reviews (M2/M5).
+`ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content)`,
+`RemoveItem(kind, item id)`. Content names its kind: `OntologyModuleContent(name,
+turtle)`, `ShapesContent(name, turtle, inference)` or `CompetencyQuestionContent(question,
+sparql, example answer, expected result, inference, tags)`. An edit that leaves an item's
+bytes unchanged changes nothing; a commit of no changes is not made.
+
+HTTP (`dmw.api.routes.content`), all behind module A's session.
+
+| Route | Needs |
+|---|---|
+| corpora and document routes (M1) | `propose_change` to create and import, `read_project` to read |
+| `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
+| `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
+| `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
+| `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
+| `POST /content/change-sets/{id}/merge` (with `reviewed_head`) · `/send-back` · `/scrap` | `review_change` on **every** touched item (FR-ACCESS-3) |
+
+A change set that touches no item has nothing to review: it cannot be merged
+(`invalid_value`), and contributors may scrap it. Comments on reviews follow in M5.
 
 **Later (outline only):**
 
 | Operation | Milestone | Shape |
 |---|---|---|
-| `diff_items_by_triples` | M2 | per item kind, an `ItemContentDiff` port: Turtle items give added/removed triples; reformatting gives none (FR-VERSION-7). |
-| `run_checks` | M2 | change-set head → module D's check contract → check reports linked to the commit. |
 | `record_review_decision` | M5 | merge, send back or scrap with reviewer, time, reason (FR-VERSION-3); stored in the change-set history below. |
-| `run_conflict_check` | M5 | changed terms × connected items → findings at levels conflict/check/info, rules as configuration (§6.10). |
+| `run_conflict_check` | M5 | touched terms (D-12) × connected items → findings at levels conflict/check/info, rules as configuration (§6.10). |
 | comments and issues | M5 | records in MongoDB pointing at any `VersionRef`, `SegmentRef`, `CollectionVersionRef` or change set. |
+| triple-level merge | M5 if Q-41 says so | at the conflict branch of `item_merge.py`. |
 
 ## Required interfaces (ports)
 
 | Port | Provider | Smallest interface |
 |---|---|---|
 | `VersionStore` | pygit2 adapter (here) | write blobs, trees and commits; read a file or blob; list files; diff two commits by file; merge base; first-parent log; atomic multi-ref compare-and-swap. |
-| `CollectionRecords`, `ItemLocations`, `ChangeSetRecords` | MongoDB adapters (here, collections `content_collections`, `content_item_locations`, `content_change_sets`) over the kernel's `DocumentCollection` port | insert, find, list, conditional replace on a revision number; indexes created once by `ensure_ready`. |
+| `CollectionRecords`, `ItemLocations`, `ChangeSetRecords`, `CheckRunRecords` | MongoDB adapters (here, collections `content_collections`, `content_item_locations`, `content_change_sets`, `content_check_runs`) over the kernel's `DocumentCollection` port | insert, find, list, conditional replace on a revision number; indexes created once by `ensure_ready`. |
+| `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0). |
+| `CheckEngine` | module D, through the kernel's check contract, injected at composition | run one `CheckRequest`, return one `CheckReport`. |
 | Identity and permission | module A, through the API | B receives the acting `UserId`; it never checks permissions itself. |
 
 ## Invariants
 
 1. A merged commit, and every blob it reaches, never changes or disappears.
-2. Identical document content gives identical bytes and blob ID.
+2. Identical document content gives identical bytes and blob ID; identical RDF graphs
+   give identical bytes and blob ID, however they were written.
 3. Re-importing changes the blobs of changed documents only, plus `corpus.json` if the
    segmentation changed.
 4. Following a `VersionRef` or `SegmentRef` gives byte-identical content forever, after
@@ -271,6 +465,9 @@ with reviews (M2/M5).
 6. Of concurrent writers expecting the same ref value, exactly one succeeds; the others
    get `content_version_conflict` and leave nothing behind.
 7. Every child segment's span lies inside its parent's; siblings do not overlap.
+8. Writing a stored RDF item again gives the same bytes (the canonical form is a fixed
+   point), so the diff of an unchanged item is empty.
+9. A check run names the exact commit it checked; a run never moves to another head.
 
 ## States and lifecycle
 
@@ -289,12 +486,16 @@ stateDiagram-v2
 ```
 
 - Commits are allowed in `open` and `sent_back`. `merged` is final.
-- Record (MongoDB, `content_change_sets`): ID, collection, target branch, base commit,
-  state, revision, merged head and merge commit, and a history of
+- Record (MongoDB, `content_change_sets`): ID, collection, title, target branch, base
+  commit, state, revision, merged head and merge commit, and a history of
   `{event, actor, at, reason}`. M5's review decisions are these history entries.
 - Writes go Git first, then the record, conditional on its revision. Git decides who
   won. If the server stops between the two, the record lags; the next `merge` or `scrap`
   call sees the archive ref and completes the record, so nothing is left half done.
+- The head a change set shows is its branch head while open or sent back, its
+  `scrapped` archive ref when scrapped, and its `merged` archive ref when merged. Its
+  diff base is the merge base of that head with `main` (with the merge commit's first
+  parent once merged).
 
 ## Configuration
 
@@ -312,46 +513,49 @@ Section `content` in `configuration_defaults.toml`:
 | `maximum_segment_depth` | 8 | 1 to 32 |
 | `maximum_boundary_pattern_length` | 500 | ≥ 1 |
 | `maximum_listed_items` | 500 | ≥ 1, page size cap |
+| `maximum_item_bytes` | 16777216 (16 MiB) | ≥ 1; one ontology module, shapes graph or question |
+| `maximum_item_triples` | 200000 | ≥ 1; triples of one RDF item |
+| `maximum_edits_per_commit` | 200 | ≥ 1 |
+| `maximum_listed_diff_triples` | 1000 | ≥ 1; per item and side |
+
+Check limits are module D's (`[data.checks]`, [checks.md](checks.md)).
 
 ## Quality
 
-- **NFR-2, 4, 16:** see D-2 to D-5. Commit authors are user IDs, never names or e-mail
-  addresses, so a mirrored repository holds no personal data.
-- **NFR-10:** an import is bounded by its byte, document and size limits. Re-import reads
-  every document of the current version once to match keys; at RG's size (tens of
-  thousands of small files) that is seconds. A key index can be added later without
-  changing the format.
+- **NFR-2, 4, 16:** see D-2 to D-5 and D-9. Commit authors are user IDs, never names or
+  e-mail addresses, so a mirrored repository holds no personal data.
+- **NFR-10:** an import is bounded by its byte, document and size limits; an RDF item by
+  its bytes and triples, before canonicalisation. Re-import reads every document of the
+  current version once to match keys; at RG's size (tens of thousands of small files)
+  that is seconds. A key index can be added later without changing the format. Checks
+  are bounded by D's limits.
 - **Failure behaviour:** unknown libgit2 errors become `content_store_failed` with the
   cause logged; a stored file that does not parse is `stored_content_invalid`. Nothing is
   retried silently. Writes order Git before records: a crash leaves at most an unused
-  repository or branch, never a record that points at nothing.
-- **Security:** boundary patterns are user input run by Python's `re`, which has no
-  timeout; pattern length and document size are limited, and patterns come only from
-  project members (P-3).
+  repository or branch, or a head without a check run, never a record that points at
+  nothing.
+- **Security:** boundary patterns run on RE2 in linear time (D-6); pattern length and
+  document size are limited. RDF uploads are size-limited before parsing, and SPARQL from
+  competency questions runs only inside the check engine, read-only, on an in-memory
+  copy.
 
 ## Testing
 
 Offline (temporary directories): deterministic serialisation; re-import keeps unchanged
 blob IDs; historic references stay exact; all-or-nothing merge and item-level conflicts;
 concurrent ref updates and merges from several threads (exactly one wins); RG-like and
-flat segmentation (fictional text); merged versions immutable; reference parsing.
-With MongoDB (`DMW_TEST_MONGO_URL`, databases `test_content_*`): records and the API.
+flat segmentation (fictional text); RE2 patterns, including one that is catastrophic in
+Python's `re`; merged versions immutable; reference parsing. Canonical RDF: reformatting
+and blank-node relabelling give the same blob and no diff; real changes are reported
+precisely. With MongoDB (`DMW_TEST_MONGO_URL`, databases `test_content_*` and
+`test_m2_*`): records, the change-set routes' state transitions and permission denials.
 
 ## Open points
 
-Proposed here, to be numbered in [open-questions.md](../open-questions.md):
-
-- **P-1 · Does a corpus update need review?** M1 commits imports straight to `main`, and
-  any member who may `propose_change` may import. Option: every re-import opens a change
-  set that a corpus curator merges. The machinery exists.
-- **P-2 · Structured input.** M1 splits text by patterns only. Should pre-split input
-  (a list of sections per document, as v1 had) be accepted, and segments taken from it?
-- **P-3 · Pattern safety.** Run segmentation in a separate process with a time limit, or
-  restrict patterns to a safe subset, before untrusted users can define them?
-- **P-4 · Segment count rules.** Should the configuration say, for example, "an entry has
-  exactly one head", and flag documents that break it at import?
-- **P-5 · Version IRIs (NFR-2).** The resolvable IRI form of each reference waits for
-  the FAIR details in Q-27.
+In [open-questions.md](../open-questions.md): Q-30 (corpus re-imports through review),
+Q-31 (pre-split input), Q-33 (segment count rules), Q-34 (IRI form of references, P-5),
+Q-39 (checks in a bounded worker process), Q-40 (merging with failing checks), Q-41
+(triple-level merge). Q-32 is decided (D-6).
 
 ## Carry-over
 

@@ -73,14 +73,16 @@ above against a MongoDB service container (`.github/workflows/server.yml`).
 
 ```text
 src/dmw/
-  kernel/       config, errors, ids, refs, state_machine, structured_logging, persistence
+  kernel/       config, errors, ids, refs, state_machine, structured_logging, persistence,
+                checks (the check contract)
   accounts/     A: accounts and projects
-  content/      B: project content
+  content/      B: project content (corpora, ontology modules, shapes, competency questions)
   threads/      C: Threads
-  data/         D: knowledge data
+  data/         D: knowledge data (the embedded check engine)
   api/          the FastAPI application; imported only by entry_point
   entry_point.py
 tests/
+typings/        type stubs for libraries that ship none (google-re2, reasonable)
 ```
 
 ## Rules that the code follows

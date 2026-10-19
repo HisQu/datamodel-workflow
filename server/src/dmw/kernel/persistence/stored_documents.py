@@ -1,7 +1,9 @@
 """The base of every stored document schema: strict in both directions.
 
-A stored document that does not match its schema (a missing field, an unknown one, a
-wrong type) is an internal error, never read past.
+Each module's repositories describe their stored documents as subclasses, so every module
+reads and writes app records the same way. A stored document that does not match its
+schema (a missing field, an unknown one, a wrong type) is an internal error, never read
+past.
 """
 
 from __future__ import annotations

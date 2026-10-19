@@ -1,0 +1,197 @@
+"""A project's content through change sets (FR-VERSION-4, 7; FR-MODEL-1 to 5): proposing
+checks the whole model at once, reformatting commits nothing, the diff is by triples, and
+the combined version merges as one."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import (
+    AtLeastOneSolutionExpectedResult,
+    ChangeSetState,
+    CompetencyQuestionContent,
+    CreateItem,
+    ListedTripleDiff,
+    OntologyModuleContent,
+    ProjectItemKind,
+    RdfItemVersion,
+    ReplaceItem,
+    ShapesContent,
+)
+from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from tests.fictional_ontologies import (
+    CORE_TURTLE,
+    CORE_TURTLE_REFORMATTED,
+    EXAMPLES_TURTLE,
+    FICTIONAL_NAMESPACE,
+    PERSON_NAME_SHAPES_TURTLE,
+    PERSONS_QUERY,
+)
+
+if TYPE_CHECKING:
+    from dmw.content import ChangeSetView, ContentModule, ItemDiff
+    from tests.content.in_memory_records import InMemoryContentRecords
+
+PROPOSER: Final = UserId.generate()
+CURATOR: Final = UserId.generate()
+
+pytestmark = pytest.mark.asyncio
+
+
+def _module(name: str, turtle: str) -> OntologyModuleContent:
+    return OntologyModuleContent(kind="ontology_module", name=name, turtle=turtle)
+
+
+async def _proposed(content_module: ContentModule) -> ChangeSetView:
+    return await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Add the fictional model",
+        edits=[
+            CreateItem(_module("Fictional core", CORE_TURTLE)),
+            CreateItem(_module("Fictional examples", EXAMPLES_TURTLE)),
+            CreateItem(
+                ShapesContent(
+                    kind="shapes",
+                    name="Persons have names",
+                    turtle=PERSON_NAME_SHAPES_TURTLE,
+                    inference=InferenceMode.OWL_2_RL,
+                )
+            ),
+            CreateItem(
+                CompetencyQuestionContent(
+                    kind="competency_question",
+                    question="Which persons are there?",
+                    sparql=PERSONS_QUERY,
+                    example_answer="Gerold, a fictional monk.",
+                    expected_result=AtLeastOneSolutionExpectedResult(kind="at_least_one_solution"),
+                    tags=("people", "people", " persons "),
+                )
+            ),
+        ],
+        actor=PROPOSER,
+    )
+
+
+def _item(view: ChangeSetView, name: str) -> ItemDiff:
+    (item,) = (item for item in view.diff.items if item.name == name)
+    return item
+
+
+async def test_proposal_is_diffed_by_triples_and_checked_as_one_model(
+    content_module: ContentModule,
+) -> None:
+    view = await _proposed(content_module)
+
+    assert {item.kind for item in view.diff.items} == set(ProjectItemKind)
+    core = _item(view, "Fictional core").content
+    assert isinstance(core, ListedTripleDiff)
+    assert (core.added_count, core.removed_count) == (15, 0)
+    assert f"{FICTIONAL_NAMESPACE}livesIn" in core.touched_terms
+    assert view.check_run is not None
+    assert view.check_run.version.commit == view.diff.head
+    statuses = {result.kind: result.status for result in view.check_run.report.results}
+    # The shapes see the closure, in which the examples' monk is a person without a name.
+    assert statuses == {
+        CheckKind.SHAPES: CheckStatus.FAILED,
+        CheckKind.COMPETENCY_QUESTION: CheckStatus.PASSED,
+        CheckKind.CONSISTENCY: CheckStatus.PASSED,
+        CheckKind.UNSATISFIABLE_CLASSES: CheckStatus.PASSED,
+    }
+
+
+async def test_reformatted_module_commits_nothing_and_runs_no_new_check(
+    content_module: ContentModule,
+) -> None:
+    view = await _proposed(content_module)
+    core = _item(view, "Fictional core")
+
+    after = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[ReplaceItem(core.item_id, _module("Fictional core", CORE_TURTLE_REFORMATTED))],
+        actor=PROPOSER,
+    )
+
+    assert after.diff.head == view.diff.head
+    assert after.check_run == view.check_run
+
+
+async def test_real_change_is_committed_checked_and_shown_precisely(
+    content_module: ContentModule,
+) -> None:
+    view = await _proposed(content_module)
+    core = _item(view, "Fictional core")
+    named = CORE_TURTLE + "ex:name a owl:DatatypeProperty .\n"
+
+    after = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[ReplaceItem(core.item_id, _module("Fictional core", named))],
+        actor=PROPOSER,
+    )
+
+    assert after.diff.head != view.diff.head
+    assert after.check_run is not None
+    assert after.check_run.version.commit == after.diff.head
+    after_core = _item(after, "Fictional core").content
+    assert isinstance(after_core, ListedTripleDiff)
+    assert after_core.added_count == 16
+
+
+async def test_merged_change_set_still_shows_what_it_changed(
+    content_module: ContentModule,
+) -> None:
+    view = await _proposed(content_module)
+
+    merged = await content_module.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=CURATOR, reason="Fits."
+    )
+    after = await content_module.project_change_sets.change_set_view(view.record.change_set_id)
+
+    assert merged.state is ChangeSetState.MERGED
+    assert [item.name for item in after.diff.items] == [item.name for item in view.diff.items]
+    assert after.check_run == view.check_run
+    reference = _item(after, "Fictional core").new
+    assert reference is not None
+    opened = await content_module.project_content.open_item(reference)
+    assert isinstance(opened, RdfItemVersion)
+    assert opened.turtle.startswith("# dmw-ontology-module/1\n")
+    latest = await content_module.project_content.latest_version(view.project_id)
+    listing = await content_module.project_content.list_items(latest, offset=0, limit=10)
+    assert listing.total_item_count == 4
+
+
+async def test_editing_an_item_the_change_set_does_not_have_is_not_found(
+    content_module: ContentModule,
+) -> None:
+    view = await _proposed(content_module)
+
+    with pytest.raises(DmwError) as raised:
+        await content_module.project_change_sets.commit_item_edits(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            edits=[ReplaceItem(ItemId.generate(), _module("Ghost", CORE_TURTLE))],
+            actor=PROPOSER,
+        )
+
+    assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert raised.value.details["resource_kind"] == "item"
+
+
+async def test_invalid_proposal_leaves_no_change_set_behind(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    with pytest.raises(DmwError) as raised:
+        await content_module.project_change_sets.propose_change_set(
+            project_id=ProjectId.generate(),
+            title="Broken",
+            edits=[CreateItem(_module("Broken", "ex:A ex:p ."))],
+            actor=PROPOSER,
+        )
+
+    assert raised.value.code is ErrorCode.RDF_SYNTAX_INVALID
+    assert content_records.change_sets.records == {}

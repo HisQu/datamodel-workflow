@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 dmw-server = "dmw.entry_point:main"
+dmw-export-openapi = "dmw.api.openapi_export:main"
 
 [dependency-groups]
 dev = [
@@ -90,7 +91,11 @@ ignore = [
 ]
 
 [tool.ruff.lint.flake8-type-checking]
-runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"]
+runtime-evaluated-base-classes = [
+    "pydantic.BaseModel",
+    "pydantic_settings.BaseSettings",
+    "dmw.kernel.persistence.stored_documents.StoredDocument",
+]
 
 # ---------------------------------------------------------------- mypy
 
@@ -98,6 +103,8 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseS
 python_version = "3.13"
 strict = true
 files = ["src", "tests"]
+# Stubs for libraries that ship none (google-re2, reasonable).
+mypy_path = "typings"
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 disallow_any_explicit = true
@@ -227,3 +234,37 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["argon2"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.accounts.adapters.argon2_password_hasher -> argon2"]
+
+[[tool.importlinter.contracts]]
+id = "re2-behind-boundary-patterns"
+name = "google-re2 is used only by the segment boundary patterns"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["re2"]
+allow_indirect_imports = true
+ignore_imports = ["dmw.content.model.boundary_patterns -> re2"]
+
+[[tool.importlinter.contracts]]
+id = "pyoxigraph-behind-rdf-ports"
+name = "pyoxigraph is used only by content's RDF syntax adapter and data's check engine"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["pyoxigraph"]
+allow_indirect_imports = true
+ignore_imports = [
+    "dmw.content.rdf.oxigraph_syntax -> pyoxigraph",
+    "dmw.data.checks.* -> pyoxigraph",
+]
+
+[[tool.importlinter.contracts]]
+id = "check-libraries-behind-check-engine"
+name = "rdflib, pySHACL and reasonable are used only by data's check engine"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["rdflib", "pyshacl", "reasonable"]
+allow_indirect_imports = true
+ignore_imports = [
+    "dmw.data.checks.* -> rdflib",
+    "dmw.data.checks.* -> pyshacl",
+    "dmw.data.checks.* -> reasonable",
+]

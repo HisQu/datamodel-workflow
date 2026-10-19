@@ -1,8 +1,9 @@
 """Content records over the kernel's document-collection port (MongoDB in the MVP).
 
-Collections: `content_collections`, `content_item_locations`, `content_change_sets`.
-Indexes are created once by `ensure_ready`, which the content service calls before it
-reads or writes, so a database that was down at startup is prepared on first use.
+Collections: `content_collections`, `content_item_locations`, `content_change_sets` and
+`content_check_runs` (`check_runs_mongo.py`). Indexes are created once by `ensure_ready`,
+which the content service calls before it reads or writes, so a database that was down at
+startup is prepared on first use.
 """
 
 from __future__ import annotations
@@ -10,9 +11,9 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Final, Self, final
+from typing import TYPE_CHECKING, Final, final
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import Field
 
 from dmw.content.model.change_sets import (
     ChangeSetEvent,
@@ -22,9 +23,11 @@ from dmw.content.model.change_sets import (
     ChangeSetState,
 )
 from dmw.content.model.collections import CollectionKind, CollectionRecord
+from dmw.content.records.check_runs_mongo import CHECK_RUNS_COLLECTION_NAME, MongoCheckRunRecords
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -40,28 +43,7 @@ ITEM_LOCATION_WRITES_IN_FLIGHT: Final = 64
 """How many item locations an import registers at once."""
 
 
-class _StoredRecord(BaseModel):
-    """Strict both ways: a stored record that does not match is an error, never read past."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
-
-    @classmethod
-    def from_document(cls, document: Document) -> Self:
-        try:
-            return cls.model_validate(document)
-        except ValidationError as error:
-            raise DmwError(
-                ErrorCode.INTERNAL_ERROR,
-                f"A stored {cls.__name__} does not match its schema.",
-                details={"schema": cls.__name__},
-                cause=error,
-            ) from error
-
-    def to_document(self) -> Document:
-        return self.model_dump(mode="python", by_alias=True)
-
-
-class _CollectionDocument(_StoredRecord):
+class _CollectionDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     project_id: uuid.UUID
     kind: CollectionKind
@@ -70,24 +52,24 @@ class _CollectionDocument(_StoredRecord):
     created_at: datetime
 
 
-class _ItemLocationDocument(_StoredRecord):
+class _ItemLocationDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     collection_id: uuid.UUID
 
 
-class _HistoryEntryDocument(_StoredRecord):
+class _HistoryEntryDocument(StoredDocument):
     event: ChangeSetEvent
     actor: uuid.UUID
     at: datetime
     reason: str
 
 
-class _MergeDocument(_StoredRecord):
+class _MergeDocument(StoredDocument):
     change_set_head: str
     merge_commit: str
 
 
-class _ChangeSetDocument(_StoredRecord):
+class _ChangeSetDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     collection_id: uuid.UUID
     title: str
@@ -113,6 +95,12 @@ class MongoCollectionRecords:
                 ("kind", SortDirection.ASCENDING),
                 ("created_at", SortDirection.ASCENDING),
             ),
+        ),
+        IndexDefinition(
+            name="one_project_content_per_project",
+            keys=(("project_id", SortDirection.ASCENDING),),
+            unique=True,
+            partial_filter={"kind": CollectionKind.PROJECT_CONTENT.value},
         ),
     )
 
@@ -197,6 +185,17 @@ class MongoChangeSetRecords:
         document = await self._collection.find_one({"_id": change_set_id.value})
         return None if document is None else _change_set_record(document)
 
+    async def list_for_collection(
+        self, collection_id: CollectionId, state: ChangeSetState | None, limit: int
+    ) -> list[ChangeSetRecord]:
+        query: Document = {"collection_id": collection_id.value}
+        if state is not None:
+            query["state"] = state.value
+        documents = await self._collection.find_many(
+            query, sort=[("opened_at", SortDirection.DESCENDING)], limit=limit
+        )
+        return [_change_set_record(document) for document in documents]
+
     async def replace(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()
         del document["_id"]
@@ -214,13 +213,14 @@ class MongoChangeSetRecords:
 
 @final
 class MongoContentRecords:
-    """The three record stores over one database connection, and their index setup."""
+    """The record stores over one database connection, and their index setup."""
 
     __slots__ = (
         "_collections",
         "_ready",
         "_ready_lock",
         "change_sets",
+        "check_runs",
         "collections",
         "item_locations",
     )
@@ -228,15 +228,18 @@ class MongoContentRecords:
     def __init__(self, connection: DatabaseConnection) -> None:
         collections_collection = connection.document_collection(COLLECTIONS_COLLECTION_NAME)
         change_sets_collection = connection.document_collection(CHANGE_SETS_COLLECTION_NAME)
+        check_runs_collection = connection.document_collection(CHECK_RUNS_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
+            (check_runs_collection, MongoCheckRunRecords.INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
             connection.document_collection(ITEM_LOCATIONS_COLLECTION_NAME)
         )
         self.change_sets: Final = MongoChangeSetRecords(change_sets_collection)
+        self.check_runs: Final = MongoCheckRunRecords(check_runs_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 

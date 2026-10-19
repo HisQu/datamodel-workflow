@@ -1,0 +1,9 @@
+# Type stubs for the part of reasonable (OWL 2 RL materialisation) that DMW uses.
+
+from rdflib import Graph
+from rdflib.term import Node
+
+class PyReasoner:
+    def __init__(self) -> None: ...
+    def from_graph(self, graph: Graph) -> None: ...
+    def reason(self) -> list[tuple[Node, Node, Node]]: ...

@@ -705,7 +705,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Segment boundary rules are regular expressions run with Python `re`, which has no timeout, so a badly written pattern could hang the server (content spec, P-3).
 - **Options:** (a) limit patterns to a safe subset checked on save; (b) run them with a linear-time engine such as the `re2` family; (c) run them in a bounded worker with a timeout.
 - **Proposal:** (b) if a maintained, lightweight binding is available; otherwise (a). Claude will settle this in a follow-up, as it is a safety fix, not a design choice.
-- **Status:** open
+- **Status:** decided 2026-10-19 as (b): patterns run on RE2 (`google-re2`), checked on save; a named group `start` replaces lookarounds ([content spec D-6](components/content.md#d-6--segmentation-is-declarative-versioned-configuration)).
 
 ### Q-33 · Segment count rules
 
@@ -747,4 +747,26 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** In CO-1 these were removed, because they talk only to v1 routes and the UX review moves their work to Threads (M3) and change-set review (M5): annotation and ontology generation dialogs and forms, the annotation review dialog, the ontology review and merge dialog with its entity cards (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`), batch, export, branches, ontology import with version bump, the competency-question panel and the per-document ontology output. The merge review's interaction is the review's best seed for change-set review (UX-25).
 - **Options:** (a) re-carry the merge-review components from `legacy/` when M5 starts, through a new carry-over row; (b) restore them in `v2/frontend` now, unwired.
 - **Proposal:** (a): they need rework for all item kinds anyway, and unwired code would drift from the views it should fit.
+- **Status:** open
+
+### Q-39 · Checks in a bounded worker process
+
+- **Context:** The check engine runs inside the server process, in a worker thread ([checks spec](components/checks.md#limits-and-scheduling-nfr-10)). Triple limits and a time budget between steps bound it, but one running step (a pySHACL validation, a SPARQL query, the OWL 2 RL closure) cannot be stopped inside the process. A pathological query can run past the budget and hold memory until it ends. NFR-10 asks that the app never runs out of memory.
+- **Options:** (a) keep the in-process engine and its limits; (b) run each check run in a separate worker process with a hard time limit and a memory cap (a Job Object on Windows, `RLIMIT_AS` on Linux), killed when it exceeds them; (c) wait for NRESE, which runs as its own service with its own limits.
+- **Input:** (b) costs about a second per run for starting Python with rdflib and pySHACL, unless a worker is kept warm. It fits behind the same `CheckEngine` contract, so nothing else changes.
+- **Proposal:** (a) for the MVP, (b) before untrusted users can write queries or a server is shared widely; (c) replaces both when NRESE is ready.
+- **Status:** open
+
+### Q-40 · Merging a change set whose checks fail
+
+- **Context:** Checks run on every change-set head and the report is shown to the reviewer ([content spec D-13](components/content.md#d-13--checks-on-change-sets)). In M2 a failing, missing or stale check run does not block a merge. FR-MODEL-2 asks only that violations show before review.
+- **Options:** (a) never block; the reviewer decides; (b) block on any `fail`, allow `cannot_run`; (c) block on `fail` and `cannot_run`, with an override reason recorded by the reviewer; (d) per item kind or per project, by configuration.
+- **Proposal:** (c) from M5, when review decisions carry reasons: nothing broken is merged silently, and a reviewer can still accept a known gap.
+- **Status:** open
+
+### Q-41 · Merging two changes to one RDF item
+
+- **Context:** A merge stops when the change set and `main` both changed the same item ([content spec D-5](components/content.md#d-5--change-sets-are-branches-merges-are-atomic-compare-and-swap)). For ontology modules, the triple-level diff (D-12) could merge both sides as sets of triples instead. But a set merge can give a model nobody wrote: one side changes a range to X, the other to Y, and the result has both.
+- **Options:** (a) keep item-level conflicts: the second change set is updated by hand; (b) merge by triples when the two sides touch disjoint terms (D-12's touched terms), otherwise conflict; (c) always merge by triples and rely on the checks.
+- **Proposal:** (b), in M5 together with the conflict check, which already computes touched terms.
 - **Status:** open

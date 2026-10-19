@@ -1,0 +1,197 @@
+"""The check contract: one call runs shapes, competency questions and consistency checks on
+a model version plus data, and returns one typed report (FR-DATA-7).
+
+Owned by knowledge data (module D), which provides the engine; spec:
+docs/components/checks.md. The types live in the kernel because project content (B) calls
+the contract and may not import D (architecture §4.3). They name no library, so an
+engine (the embedded one, NRESE, a bounded worker) can be swapped without changing any
+caller.
+
+A check never passes partly: whatever stops it early makes it `CANNOT_RUN` with a reason.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+CONSISTENCY_CHECK_ID: Final = "consistency"
+UNSATISFIABLE_CLASSES_CHECK_ID: Final = "unsatisfiable_classes"
+
+
+class InferenceMode(StrEnum):
+    NONE = "none"
+    """The graphs as written."""
+    OWL_2_RL = "owl_2_rl"
+    """The graphs with their OWL 2 RL closure."""
+
+
+class CheckKind(StrEnum):
+    SHAPES = "shapes"
+    COMPETENCY_QUESTION = "competency_question"
+    CONSISTENCY = "consistency"
+    UNSATISFIABLE_CLASSES = "unsatisfiable_classes"
+
+
+class CheckStatus(StrEnum):
+    PASSED = "pass"
+    FAILED = "fail"
+    CANNOT_RUN = "cannot_run"
+
+
+class CannotRunReason(StrEnum):
+    INPUT_TOO_LARGE = "input_too_large"
+    INFERENCE_TOO_LARGE = "inference_too_large"
+    TIME_LIMIT_EXCEEDED = "time_limit_exceeded"
+    RESULT_TOO_LARGE = "result_too_large"
+    INVALID_INPUT = "invalid_input"
+    INVALID_SHAPES = "invalid_shapes"
+    INVALID_QUERY = "invalid_query"
+    INVALID_EXPECTED_RESULT = "invalid_expected_result"
+    ENGINE_FAILED = "engine_failed"
+
+
+class FindingSeverity(StrEnum):
+    VIOLATION = "violation"
+    WARNING = "warning"
+    INFO = "info"
+
+
+@dataclass(frozen=True, slots=True)
+class RdfGraphSource:
+    """One RDF graph to check, in Turtle. `name` says what it is, such as a `VersionRef`."""
+
+    name: str
+    turtle: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class BooleanAnswer:
+    """An `ASK` query must give `value`."""
+
+    value: bool
+
+
+@dataclass(frozen=True, slots=True)
+class AtLeastOneSolution:
+    """The query must give at least one solution (or triple)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ExactSolutions:
+    """A `SELECT` query must give exactly these solutions, in any order (a multiset).
+
+    Each row holds one term per variable, in N-Triples syntax, or `None` for unbound.
+    """
+
+    variables: tuple[str, ...]
+    rows: tuple[tuple[str | None, ...], ...]
+
+
+type ExpectedAnswer = BooleanAnswer | AtLeastOneSolution | ExactSolutions
+
+
+@dataclass(frozen=True, slots=True)
+class ShapesCheck:
+    check_id: str
+    shapes: RdfGraphSource
+    inference: InferenceMode
+
+
+@dataclass(frozen=True, slots=True)
+class CompetencyQuestionCheck:
+    check_id: str
+    query: str
+    expected: ExpectedAnswer | None
+    inference: InferenceMode
+
+
+@dataclass(frozen=True, slots=True)
+class CheckRequest:
+    """What to check (`model` plus `data`) and which checks to run on it."""
+
+    model: tuple[RdfGraphSource, ...]
+    data: tuple[RdfGraphSource, ...]
+    shapes_checks: tuple[ShapesCheck, ...]
+    competency_question_checks: tuple[CompetencyQuestionCheck, ...]
+    run_consistency_checks: bool
+
+    def requested_check_ids(self) -> tuple[str, ...]:
+        """The IDs the report answers, in its order."""
+        consistency = (
+            (CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID)
+            if self.run_consistency_checks
+            else ()
+        )
+        return (
+            *(check.check_id for check in self.shapes_checks),
+            *(check.check_id for check in self.competency_question_checks),
+            *consistency,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class InvolvedTriple:
+    """A triple a finding rests on, in N-Triples syntax; `asserted` false if inferred."""
+
+    n_triples: str
+    asserted: bool
+
+
+@dataclass(frozen=True, slots=True)
+class CheckFinding:
+    message: str
+    severity: FindingSeverity
+    focus: str | None
+    """The term the finding is about, in N-Triples syntax."""
+    rule: str | None
+    """The shape constraint or OWL 2 RL rule that found it, such as `cax-dw`."""
+    involved_triples: tuple[InvolvedTriple, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult:
+    check_id: str
+    kind: CheckKind
+    status: CheckStatus
+    summary: str
+    cannot_run_reason: CannotRunReason | None
+    findings: tuple[CheckFinding, ...]
+    """At most the engine's listing limit; `finding_count` counts them all."""
+    finding_count: int
+    solution_count: int | None
+    """For competency questions that ran: how many solutions (or triples) the query gave."""
+
+
+@dataclass(frozen=True, slots=True)
+class CheckReport:
+    engine: str
+    """The engine and its library versions, so a report says what produced it."""
+    asserted_triple_count: int
+    inferred_triple_count: int | None
+    """Triples after OWL 2 RL closure, if any check needed it."""
+    results: tuple[CheckResult, ...]
+
+    @property
+    def status(self) -> CheckStatus:
+        """`FAILED` if any check failed, else `CANNOT_RUN` if any could not, else `PASSED`."""
+        return overall_status(result.status for result in self.results)
+
+
+def overall_status(statuses: Iterable[CheckStatus]) -> CheckStatus:
+    present = frozenset(statuses)
+    if CheckStatus.FAILED in present:
+        return CheckStatus.FAILED
+    if CheckStatus.CANNOT_RUN in present:
+        return CheckStatus.CANNOT_RUN
+    return CheckStatus.PASSED
+
+
+class CheckEngine(Protocol):
+    """Runs checks. Content problems are results; only a malformed request raises."""
+
+    async def run_checks(self, request: CheckRequest) -> CheckReport: ...

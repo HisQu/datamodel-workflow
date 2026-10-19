@@ -1,28 +1,30 @@
 """Cut a document's text into its segment tree, by the corpus's configuration (D-6). Pure.
 
-Boundary patterns are matched against the whole text with `pos`/`endpos`, so `^` and
-lookbehinds see the real line starts, also inside nested segments.
+Boundary patterns run on RE2 (`model/boundary_patterns.py`), in time linear in the text.
+Each is matched against the whole text, bounded to the parent's span, so `^` sees the real
+line starts, also inside nested segments. The text is encoded once per document.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from dmw.content.model.boundary_patterns import EncodedText, compile_boundary_pattern
 from dmw.content.model.documents import Segment
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.model.boundary_patterns import BoundaryPattern
     from dmw.content.model.segmentation import SegmentationConfiguration, SplitRule
 
 
 @dataclass(frozen=True, slots=True)
 class _PreparedRule:
     rule: SplitRule
-    boundary_pattern: re.Pattern[str]
+    boundary_pattern: BoundaryPattern
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +41,7 @@ def prepare_segmentation(configuration: SegmentationConfiguration) -> PreparedSe
         rules=MappingProxyType(
             {
                 segment_type: _PreparedRule(
-                    rule=rule, boundary_pattern=re.compile(rule.boundary_pattern)
+                    rule=rule, boundary_pattern=compile_boundary_pattern(rule.boundary_pattern)
                 )
                 for segment_type, rule in configuration.rules.items()
             }
@@ -62,28 +64,34 @@ def segment_text(text: str, segmentation: PreparedSegmentation) -> Segment:
     whole_document = _Span(
         segment_type=segmentation.document_segment_type, ordinal=None, start=0, end=len(text)
     )
-    return _segment(text, segmentation, whole_document)
+    return _segment(_DocumentText(text, EncodedText.of(text)), segmentation, whole_document)
 
 
-def _segment(text: str, segmentation: PreparedSegmentation, span: _Span) -> Segment:
+@dataclass(frozen=True, slots=True)
+class _DocumentText:
+    text: str
+    encoded: EncodedText
+
+
+def _segment(document: _DocumentText, segmentation: PreparedSegmentation, span: _Span) -> Segment:
     prepared_rule = segmentation.rules.get(span.segment_type)
-    child_spans = [] if prepared_rule is None else _child_spans(text, prepared_rule, span)
+    child_spans = [] if prepared_rule is None else _child_spans(document, prepared_rule, span)
     return Segment(
         segment_type=span.segment_type,
         ordinal=span.ordinal,
         start=span.start,
         end=span.end,
-        children=tuple(_segment(text, segmentation, child_span) for child_span in child_spans),
+        children=tuple(_segment(document, segmentation, child_span) for child_span in child_spans),
     )
 
 
-def _child_spans(text: str, prepared_rule: _PreparedRule, parent: _Span) -> list[_Span]:
+def _child_spans(
+    document: _DocumentText, prepared_rule: _PreparedRule, parent: _Span
+) -> list[_Span]:
     rule = prepared_rule.rule
-    boundaries = sorted(
-        {
-            match.start()
-            for match in prepared_rule.boundary_pattern.finditer(text, parent.start, parent.end)
-        }
+    text = document.text
+    boundaries = prepared_rule.boundary_pattern.child_starts(
+        document.encoded, parent.start, parent.end
     )
     spans: list[_Span] = []
     if rule.leading_segment_type is not None:

@@ -4,12 +4,20 @@ Module B checks no permissions itself; these routes ask module A first (architec
 §4.3). No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final
 
 from fastapi import Depends, Request
 
-from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
+from dmw.accounts import (
+    AccountsModule,
+    Action,
+    ItemKindName,
+    ItemResource,
+    Principal,
+    ProjectResource,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -17,7 +25,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.content import ContentModule
+from dmw.content import ContentModule, ItemLocation
 from dmw.kernel.ids import ProjectId
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -49,6 +57,20 @@ class ContentCaller:
     async def require(self, action: Action, project_id: ProjectId) -> None:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def require_review_of(self, project_id: ProjectId, items: Sequence[ItemLocation]) -> None:
+        """Return if the caller curates every item (FR-ACCESS-3); otherwise
+        `PERMISSION_DENIED`. Module B names the item kinds; module A only compares them."""
+        for item in items:
+            await self.accounts.access.require(
+                self.principal,
+                Action.REVIEW_CHANGE,
+                ItemResource(
+                    project_id=project_id,
+                    item_kind=ItemKindName(item.kind.value),
+                    item_id=item.item_id,
+                ),
+            )
 
 
 async def content_caller(

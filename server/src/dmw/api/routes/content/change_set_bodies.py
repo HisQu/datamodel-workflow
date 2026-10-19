@@ -1,0 +1,242 @@
+"""Request and response bodies of change sets: state, history, diff and check results."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.api.routes.content.project_bodies import ItemEditBody
+from dmw.content import (
+    ChangeSetEvent,
+    ChangeSetState,
+    FieldDiff,
+    FileChangeKind,
+    ProjectItemKind,
+)
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckKind,
+    CheckStatus,
+    FindingSeverity,
+)
+
+if TYPE_CHECKING:
+    from dmw.content import ChangeSetRecord, ChangeSetView, CheckRun, ItemDiff
+    from dmw.kernel.checks import CheckResult
+    from dmw.kernel.ids import ProjectId
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ChangeSetProposalBody(_Body):
+    title: str = Field(min_length=1, max_length=200)
+    edits: list[ItemEditBody] = Field(description="Item edits of the first commit; may be empty.")
+
+
+class ChangeSetCommitBody(_Body):
+    expected_head: str = Field(description="The head the edits were made on.")
+    edits: list[ItemEditBody] = Field(min_length=1)
+
+
+class TransitionBody(_Body):
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class MergeBody(_Body):
+    reviewed_head: str = Field(description="The head the reviewer saw; anything newer conflicts.")
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class HistoryEntryBody(_Body):
+    event: ChangeSetEvent
+    actor: str
+    at: datetime
+    reason: str
+
+
+class MergeFactsBody(_Body):
+    change_set_head: str
+    merge_commit: str
+
+
+class ChangeSetBody(_Body):
+    change_set_id: str
+    project_id: str
+    title: str
+    state: ChangeSetState
+    revision: int
+    base_commit: str
+    opened_by: str
+    opened_at: datetime
+    merge: MergeFactsBody | None
+    history: list[HistoryEntryBody]
+
+    @classmethod
+    def of(cls, record: ChangeSetRecord, project_id: ProjectId) -> Self:
+        return cls(
+            change_set_id=str(record.change_set_id),
+            project_id=str(project_id),
+            title=record.title,
+            state=record.state,
+            revision=record.revision,
+            base_commit=str(record.base_commit),
+            opened_by=str(record.opened_by),
+            opened_at=record.opened_at,
+            merge=(
+                None
+                if record.merge is None
+                else MergeFactsBody(
+                    change_set_head=str(record.merge.change_set_head),
+                    merge_commit=str(record.merge.merge_commit),
+                )
+            ),
+            history=[
+                HistoryEntryBody(
+                    event=entry.event, actor=str(entry.actor), at=entry.at, reason=entry.reason
+                )
+                for entry in record.history
+            ],
+        )
+
+
+class TripleDiffBody(_Body):
+    added_triples: list[str] = Field(description="N-Triples, at most the configured number.")
+    removed_triples: list[str]
+    added_count: int
+    removed_count: int
+    touched_terms: list[str]
+
+
+class ItemDiffBody(_Body):
+    kind: ProjectItemKind
+    item_id: str
+    change: FileChangeKind
+    name: str
+    old: str | None = Field(description="Version reference before the change set.")
+    new: str | None = Field(description="Version reference at its head.")
+    triples: TripleDiffBody | None = Field(description="Set for ontology modules and shapes.")
+    changed_fields: list[str] | None = Field(description="Set for competency questions.")
+
+    @classmethod
+    def of(cls, diff: ItemDiff) -> Self:
+        content = diff.content
+        return cls(
+            kind=diff.kind,
+            item_id=str(diff.item_id),
+            change=diff.change,
+            name=diff.name,
+            old=str(diff.old) if diff.old is not None else None,
+            new=str(diff.new) if diff.new is not None else None,
+            triples=(
+                None
+                if isinstance(content, FieldDiff)
+                else TripleDiffBody(
+                    added_triples=list(content.added_triples),
+                    removed_triples=list(content.removed_triples),
+                    added_count=content.added_count,
+                    removed_count=content.removed_count,
+                    touched_terms=list(content.touched_terms),
+                )
+            ),
+            changed_fields=list(content.changed_fields) if isinstance(content, FieldDiff) else None,
+        )
+
+
+class InvolvedTripleBody(_Body):
+    n_triples: str
+    asserted: bool = Field(description="False if the triple was inferred.")
+
+
+class CheckFindingBody(_Body):
+    message: str
+    severity: FindingSeverity
+    focus: str | None
+    rule: str | None
+    involved_triples: list[InvolvedTripleBody]
+
+
+class CheckResultBody(_Body):
+    check_id: str = Field(description="The checked item's version reference, or a fixed ID.")
+    kind: CheckKind
+    status: CheckStatus
+    summary: str
+    cannot_run_reason: CannotRunReason | None
+    finding_count: int
+    solution_count: int | None
+    findings: list[CheckFindingBody]
+
+    @classmethod
+    def of(cls, result: CheckResult) -> Self:
+        return cls(
+            check_id=result.check_id,
+            kind=result.kind,
+            status=result.status,
+            summary=result.summary,
+            cannot_run_reason=result.cannot_run_reason,
+            finding_count=result.finding_count,
+            solution_count=result.solution_count,
+            findings=[
+                CheckFindingBody(
+                    message=finding.message,
+                    severity=finding.severity,
+                    focus=finding.focus,
+                    rule=finding.rule,
+                    involved_triples=[
+                        InvolvedTripleBody(n_triples=triple.n_triples, asserted=triple.asserted)
+                        for triple in finding.involved_triples
+                    ],
+                )
+                for finding in result.findings
+            ],
+        )
+
+
+class CheckRunBody(_Body):
+    check_run_id: str
+    version: str = Field(description="The model version checked: <collection id>@<commit>.")
+    ran_at: datetime
+    status: CheckStatus = Field(
+        description="fail if any check failed, else cannot_run if any could not run, else pass."
+    )
+    engine: str
+    asserted_triple_count: int
+    inferred_triple_count: int | None
+    results: list[CheckResultBody]
+
+    @classmethod
+    def of(cls, run: CheckRun) -> Self:
+        report = run.report
+        return cls(
+            check_run_id=str(run.check_run_id),
+            version=str(run.version),
+            ran_at=run.ran_at,
+            status=report.status,
+            engine=report.engine,
+            asserted_triple_count=report.asserted_triple_count,
+            inferred_triple_count=report.inferred_triple_count,
+            results=[CheckResultBody.of(result) for result in report.results],
+        )
+
+
+class ChangeSetViewBody(_Body):
+    change_set: ChangeSetBody
+    head: str = Field(description="The head shown, and the one to name when merging.")
+    diff_base: str
+    items: list[ItemDiffBody]
+    checks: CheckRunBody | None = Field(
+        description="The latest check run of this head; null if it has not been checked."
+    )
+
+    @classmethod
+    def of(cls, view: ChangeSetView) -> Self:
+        return cls(
+            change_set=ChangeSetBody.of(view.record, view.project_id),
+            head=str(view.diff.head),
+            diff_base=str(view.diff.base),
+            items=[ItemDiffBody.of(item) for item in view.diff.items],
+            checks=CheckRunBody.of(view.check_run) if view.check_run is not None else None,
+        )

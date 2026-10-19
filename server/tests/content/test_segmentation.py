@@ -3,6 +3,8 @@ configuration only."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from pydantic import ValidationError
 
@@ -143,3 +145,45 @@ def test_configuration_beyond_the_limits_is_rejected() -> None:
     )
     with pytest.raises(DmwError):
         check_segmentation_limits(long_pattern, limits)
+
+
+def _rule_splitting_entries_by(boundary_pattern: str) -> SegmentationConfiguration:
+    return SegmentationConfiguration(
+        format="dmw-segmentation/1",
+        document_segment_type="entry",
+        rules={
+            "entry": SplitRule(
+                boundary_pattern=boundary_pattern,
+                leading_segment_type=None,
+                repeated_segment_type="part",
+                trim_whitespace=False,
+            )
+        },
+    )
+
+
+def test_pattern_that_backtracks_catastrophically_in_python_re_runs_in_linear_time() -> None:
+    # Python's `re` needs seconds for this pattern on 30 characters, and doubles per character.
+    text = "a" * 200_000 + "b"
+    started = time.perf_counter()
+
+    root = segment_text(text, prepare_segmentation(_rule_splitting_entries_by(r"(a+)+$")))
+
+    assert time.perf_counter() - started < 2
+    assert root.children == ()
+
+
+@pytest.mark.parametrize("pattern", [r"(?<=; )\S", r"(?=\S)", r"(\w)\1"])
+def test_lookarounds_and_backreferences_are_rejected_with_the_alternative(pattern: str) -> None:
+    with pytest.raises(ValidationError) as raised:
+        _rule_splitting_entries_by(pattern)
+
+    message = str(raised.value)
+    assert "not a valid RE2 regular expression" in message
+    assert "(?P<start>" in message
+
+
+def test_named_start_group_starts_the_child_inside_the_match() -> None:
+    texts = _texts_by_path("ä; öh; ß", _rule_splitting_entries_by(r"(?:^|; )(?P<start>\S)"))
+
+    assert texts == {"part.1": "ä; ", "part.2": "öh; ", "part.3": "ß"}

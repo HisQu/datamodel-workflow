@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.model.collections import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -16,9 +16,17 @@ if TYPE_CHECKING:
     from dmw.content.corpus.import_input import ImportLimits
     from dmw.content.model.collections import CollectionRecord
     from dmw.content.model.segmentation import SegmentationLimits
+    from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.content.records.ports import ContentRecords
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
+    from dmw.kernel.checks import CheckEngine
     from dmw.kernel.ids import CollectionId
+
+
+_RESOURCE_KIND_OF_COLLECTION_KIND: Final = {
+    CollectionKind.CORPUS: "corpus",
+    CollectionKind.PROJECT_CONTENT: "project_content",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +37,11 @@ class ContentContext:
     main_branch: ReferenceName
     import_limits: ImportLimits
     segmentation_limits: SegmentationLimits
+    rdf_item_codec: RdfItemCodec
+    check_engine: CheckEngine
     maximum_listed_items: int
+    maximum_edits_per_commit: int
+    maximum_listed_diff_triples: int
     now: Callable[[], datetime]
 
     async def collection(
@@ -39,7 +51,9 @@ class ContentContext:
         await self.records.ensure_ready()
         record = await self.records.collections.find(collection_id)
         if record is None or (kind is not None and record.kind is not kind):
-            resource_kind = "corpus" if kind is CollectionKind.CORPUS else "collection"
+            resource_kind = (
+                "collection" if kind is None else _RESOURCE_KIND_OF_COLLECTION_KIND[kind]
+            )
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 f"No {resource_kind} has this ID.",

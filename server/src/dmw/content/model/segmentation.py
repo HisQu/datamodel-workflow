@@ -8,7 +8,6 @@ cycles, patterns compile) are checked by the model itself; the size limits from 
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
@@ -21,6 +20,7 @@ from pydantic import (
     model_validator,
 )
 
+from dmw.content.model.boundary_patterns import compile_boundary_pattern
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -35,17 +35,20 @@ type SegmentTypeName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_
 class SplitRule(BaseModel):
     """How a segment of one type splits into children.
 
-    Each match of `boundary_pattern` starts a child of `repeated_segment_type`, which runs
-    to the next match or the parent's end. Text before the first match becomes the child
-    `leading_segment_type` if one is declared; otherwise it belongs to the parent only.
-    With `trim_whitespace`, children exclude surrounding whitespace. Empty children are
-    dropped.
+    Each match of `boundary_pattern` (RE2 syntax) starts a child of `repeated_segment_type`:
+    at the named group `start` if the pattern has one and it matched, otherwise at the
+    match. A child runs to the next child's start or the parent's end. Text before the
+    first child becomes the child `leading_segment_type` if one is declared; otherwise it
+    belongs to the parent only. With `trim_whitespace`, children exclude surrounding
+    whitespace. Empty children are dropped.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     boundary_pattern: str = Field(
-        min_length=1, description="A Python regular expression; each match starts a child."
+        min_length=1,
+        description="An RE2 regular expression (linear time; no lookarounds or "
+        "backreferences). Each match starts a child, at the named group `start` if present.",
     )
     leading_segment_type: SegmentTypeName | None = Field(
         description="Type of the child before the first match, or null to keep that text "
@@ -59,11 +62,7 @@ class SplitRule(BaseModel):
     @field_validator("boundary_pattern", mode="after")
     @classmethod
     def _boundary_pattern_compiles(cls, boundary_pattern: str) -> str:
-        try:
-            re.compile(boundary_pattern)
-        except re.error as error:
-            message = f"is not a valid regular expression: {error}"
-            raise ValueError(message) from error
+        compile_boundary_pattern(boundary_pattern)
         return boundary_pattern
 
     @model_validator(mode="after")

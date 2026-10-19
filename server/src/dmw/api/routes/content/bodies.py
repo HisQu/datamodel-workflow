@@ -72,7 +72,9 @@ class CorpusBody(_Body):
         )
 
 
-class CorpusVersionBody(_Body):
+class CollectionVersionBody(_Body):
+    """One version of a collection: a corpus version or a model version."""
+
     reference: str
     commit: str
     parents: list[str]
@@ -90,6 +92,10 @@ class CorpusVersionBody(_Body):
             author=str(version.author) if version.author is not None else None,
             committed_at=version.committed_at,
         )
+
+
+class CorpusVersionBody(CollectionVersionBody):
+    """A corpus version (its own name in the API schema)."""
 
 
 class CorpusImportResultBody(_Body):

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import uuid  # noqa: TC003 - pydantic resolves field types at runtime
-from datetime import datetime  # noqa: TC003 - pydantic resolves field types at runtime
+import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
@@ -11,9 +11,9 @@ from pydantic import Field
 from dmw.accounts.domain.identifiers import CuratorAssignmentId
 from dmw.accounts.domain.projects import CurationScope, CuratorAssignment
 from dmw.accounts.domain.values import ItemKindName
-from dmw.accounts.persistence.stored_documents import StoredDocument
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome

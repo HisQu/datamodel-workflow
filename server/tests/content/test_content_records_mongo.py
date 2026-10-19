@@ -21,6 +21,7 @@ from dmw.content import (
     build_content_module,
 )
 from dmw.content.records.mongo import MongoContentRecords
+from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
@@ -117,7 +118,9 @@ async def test_change_set_record_replace_expects_the_previous_revision(tmp_path:
 async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
-        content = build_content_module(settings.content, connection)
+        content = build_content_module(
+            settings.content, connection, check_engine=build_check_engine(settings.data.checks)
+        )
         corpus = await content.corpora.create_corpus(
             project_id=ProjectId.generate(),
             name="Fictional register",

@@ -74,9 +74,31 @@ maximum_document_characters = 1000000
 # Bounds of a segmentation configuration.
 maximum_segment_depth = 8
 maximum_boundary_pattern_length = 500
-# Largest page of versions or documents one request returns.
+# Largest page of versions, documents or items one request returns.
 maximum_listed_items = 500
+# Bounds of one ontology module, shapes graph or competency question. 16777216 = 16 MiB.
+maximum_item_bytes = 16777216
+maximum_item_triples = 200000
+# Items one commit to a change set may create, replace or remove.
+maximum_edits_per_commit = 200
+# Triples a diff lists per item and side; the counts are always complete.
+maximum_listed_diff_triples = 1000
 
 [threads]
 
+# Knowledge data (module D). See docs/components/checks.md.
 [data]
+
+[data.checks]
+# Asserted triples of model plus data one check run may load.
+maximum_input_triples = 200000
+# Triples after OWL 2 RL closure.
+maximum_inferred_triples = 1000000
+# Wall-clock budget of one run. A step that has started finishes; later checks cannot run.
+maximum_run_seconds = 60
+# Solutions (or triples) one competency-question query may return.
+maximum_query_solutions = 10000
+# Findings listed per check; the count is always complete.
+maximum_findings_per_check = 100
+# Check runs at the same time; others wait their turn. Bounds memory.
+maximum_concurrent_runs = 1
