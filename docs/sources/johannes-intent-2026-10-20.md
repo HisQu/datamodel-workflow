@@ -103,3 +103,7 @@ l) Yes we should setup the whole RG store ofc locally to show how the whole syst
 
 > **Q-81:** may reviewed tools run on PCs by default, in their own empty folder with no access to your files? I propose asking once at pairing, with "allow" preselected.
 Yes we should be able to have that workspace set up and have the user opt in for access to their folder structure but a good backup for how it can still work if we don'T grant it. If access is necessary to actually work with the software we should ask for opt in at the start. Or we need to find a good workaround how to manage it all in private workspaces on server
+
+## On building on T3 Code, same day, verbatim
+
+one thing that might be useful to think about would be, if we have properly setup differentiation of concerns in a way, that we could also build on the T3 Code project itself for all thigns connector and thread related, it could reduce our maintainance if we do so, becuase t3 code is well maintained and it would reduce our overhead on doing that maintanance to keep up with the LLM frontier, woudl be good to investigate that option
