@@ -227,3 +227,17 @@ Only on request so much i can tell, it needs to be some sort of pattern, some re
 ## On accepting ADR-0020 and modularity, same day, verbatim
 
 Yes, and if we regret it later, at least its easy to change as its easier to replace a separated module or component rather than some hardstuck stuff in the main code base, and that should be the philosophy anyways for many other parts as well to be modualr flexible and scaleable by design
+
+## On personal projects and personal skills, same day, verbatim
+
+On "May members create their own personal project? … I recommend yes, one per member":
+
+Yes we can for now just make that configurable in the permission system and then set default to being able to create any amount of projects
+
+On "May a Thread's host use their personal skills in a shared Thread?":
+
+And 2. Also yes let them have it make sure to also make tis a permission configuration thing
+
+On CI runs:
+
+One thing i would like is, that we don't spam CI runs for every push that then just fail

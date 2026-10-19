@@ -124,6 +124,11 @@ connector-forget: (_connector "forget --server " + origin)
 # Run every test and check, as CI does.
 check: check-server check-web check-connector check-tools
 
+# Check that every action the CI workflows use exists on GitHub (needs gh and network).
+# Run before pushing a change to .github/workflows.
+check-ci:
+    python scripts/check_workflow_actions.py
+
 # Lint, format check, types, import rules and tests of the server.
 check-server:
     uv run --directory server ruff check

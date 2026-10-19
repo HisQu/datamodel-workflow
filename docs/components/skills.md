@@ -475,7 +475,7 @@ For their owners to accept or reject; this document edits none of them.
   records and evaluation links.
 - **reviews.md:** show evaluations at the current head and the evidence-scope approvals
   of SK-6 on the review page. Merge rules (R-2, R-3) unchanged.
-- **accounts.md:** a member may create one personal project (J-1).
+- **accounts.md:** permissions `create_projects` (members, by default, unlimited) and `use_personal_skills_in_shared_threads` (by default) (J-1, J-2).
 - **capabilities.md CAP-5:** vocabulary keys `native_skill_reads_reported` and
   `mcp_skills_extension`.
 - **mcp-endpoint.md:** `read_skill_export`; `list_skills` lists `offered` only;
@@ -484,20 +484,22 @@ For their owners to accept or reject; this document edits none of them.
 - **ADR-0016:** a follow-up ADR for cookbooks and scopes, since pins in Workflows and
   Threads are hard to reverse.
 
-## What Johannes still decides
+## Decided by Johannes (2026-10-20)
 
-Two DMW-specific choices; everything else follows the practice cited above. For
-[open-questions.md](../open-questions.md) under new Q numbers.
+Both DMW-specific choices are decided
+([verbatim](../sources/johannes-intent-2026-10-20.md#on-personal-projects-and-personal-skills-same-day-verbatim)).
+Both are permissions in the permission system, configurable per installation or
+project, not hardcoded rules.
 
-- **J-1 · Personal scope as a personal project.** Today only administrators create
-  projects. Recommendation: each member may create exactly one personal project; it
-  reuses collections, change sets and reviews, so personal skills need no new storage.
-  The alternative, personal skills only on the PC, loses versions and sharing.
-- **J-2 · Personal skills in shared Threads.** Recommendation: allowed when the host
-  turns on `allow_personal_skills` for the Thread. The web app then warns that the used
-  skills' text becomes readable by the Thread's readers, because provenance must be
-  readable where the output is. The alternative is personal skills only in Threads with
-  one participant.
+- **J-1 · Members create projects.** A permission `create_projects`, granted to members
+  by default, with no limit on the number of projects. A personal project is an ordinary
+  project its owner creates; personal skills live there and reuse collections, change
+  sets and reviews, so they need no new storage.
+- **J-2 · Personal skills in shared Threads.** A permission
+  `use_personal_skills_in_shared_threads`, granted by default. The host also turns on
+  `allow_personal_skills` per Thread; the web app then warns that the used skills' text
+  becomes readable by the Thread's readers, because provenance must be readable where
+  the output is.
 
 ## Build order (after MVP 2)
 
