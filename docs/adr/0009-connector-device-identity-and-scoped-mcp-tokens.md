@@ -1,6 +1,6 @@
 # ADR-0009: Connector identity by device authorization and a device key; Thread-scoped MCP tokens
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-CONN-1, FR-CONN-4, FR-THREAD-9, NFR-6, NFR-14. Detail:

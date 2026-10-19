@@ -57,3 +57,16 @@ No they should still count, whats done is done and a curator had a time where th
 The MVP will be signed off by Patrick and me together when we discuss it tomorrow
 
 12. We should check GTA for those things we had already some good ideas and code and it should grow/be fleixble with what providers we get and what they offer for information. Hardcoding anything on such an app is rediculously stupid when we have such a fast pace of things at the frontier changing. Our app needs to scale with the providers for the next 5 years before being structurally rethought possibly from the ground up
+
+## On ADR-0007, ADR-0009 and ADR-0010, later the same morning, verbatim
+
+0007 sounds good, we should make it as efficient and cheap as possible we can look at how t3 code handles things here
+
+0009
+Yes thats good!
+
+0010 anything we can do local is better to do local to have less server in the loop, so yea we consider this a win for us. So we can to lazy and efficient reads and loads from server and memoization where possible to reduce load on the connector and also reduce auth load
+
+I believe we can get the mvp working today even :)
+So i can even iterate and improve it a bit to get something i can show patrick without blushing
+Keep grinding!

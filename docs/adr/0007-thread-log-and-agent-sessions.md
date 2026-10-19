@@ -1,6 +1,6 @@
 # ADR-0007: Gap-free Thread logs, forks by reference, frozen turn input, agent sessions as caches
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-THREAD-2, FR-THREAD-4, FR-THREAD-5, FR-WF-6, NFR-4, NFR-16.
