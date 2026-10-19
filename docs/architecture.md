@@ -1,6 +1,6 @@
 # DMW v2 architecture
 
-**Status:** draft for Johannes's review, 2026-10-19. Built from the agreed
+**Status:** approved by Johannes on 2026-10-19 (ADR-0004 to ADR-0006). Built from the agreed
 [requirements](requirements.md) and the [overview](overview.md). Technology choices
 marked **proposed** become ADRs only when Johannes accepts them (§3). Structure follows
 [the outline](outlines/architecture.md), condensed. The target is the MVP
@@ -199,7 +199,11 @@ Each milestone ends with something Johannes can try in the browser.
 | The existing frontend resists new views. | UX review first (M0); wire new views as separate routes. |
 | Scope creep, as in v1. | Build only the MVP rows of requirements §11; everything else goes to open questions. |
 
-## 11. Decisions needed from Johannes
+## 11. Decisions taken
+
+All three were approved on 2026-10-19 as ADR-0004, ADR-0005 and ADR-0006.
+
+### Previously open
 
 1. **Q-1/Q-3/Q-7:** Python + FastAPI backend, MongoDB, and the small server-side runner
    (§3 rows 3, 4, 8).

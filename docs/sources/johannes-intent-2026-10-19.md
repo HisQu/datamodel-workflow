@@ -285,3 +285,9 @@ correct
 Yes and ofc we need all the linked infromation versioned and FAIR (so reproduceable) The linakge of the systems is one of the core engineering components and design challenges!
 
 yes and yes to the rest, let's go
+
+## Approval of the architecture decisions and quality bar, same day, verbatim
+
+yes go ahead, even if it is an MVP, try to properly do the thigns, the first time, don'T slack, top quality for code, and we want to already think ahead and make space for the thigns to come in the MVP it is not an MVP for how to get the fastest thing out, its an MVP for completion of making the architecture and system design properly. If you think python + fast API fits that, sure. I would say we need soemthing robust, we had so many desync problems in v1 we probably want proper handeling of status stuff and have statless where applicable to not recode or dublicate code in any way, we want to properly have differentiation of concerns and actulally care about the code to be strongly typed and explicitly named for any fucntionality. Tests for the crucial parts, not efor thigns like is 1+1 = 2
+
+THe thigns that matter the most are the most important to get  right :)
