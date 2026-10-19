@@ -1,6 +1,7 @@
 # C-B5 · Vector search, few-shot selection and abbreviation expansion
 
-Status: proposed, 2026-10-20; V-2 to V-5 revised 2026-10-20, awaiting Johannes · Owners:
+Status: proposed, 2026-10-20; V-2 to V-5 revised 2026-10-20, awaiting Johannes; the
+package side of V-2 to V-5 is built (see "As built (component)" in each) · Owners:
 module B (source scopes as selectors), the `embedding` package (`HisQu/Embedding`:
 expansion, embedding, indexes), seed tool items (the search code that adapts it), the
 connector (Python tool runtime, PC cache) · Part of [processes.md](processes.md)
@@ -108,6 +109,40 @@ never DMW code. The tools written earlier in `server/seed/processes/upcoming/too
 (`embed_units.py`, `vector_query.py`, calling FAISS and sentence-transformers directly) and
 `expand_abbreviations.mjs` are replaced ([carry-over CO-3](../carry-over/carry-over-matrix.md)).
 
+**As built (component).** The package pin moves to branch `dev` of `HisQu/Embedding`,
+commit `581d76294180452bab7be72ddaf920168abc6746`, version 0.4.0. `dev` merges `main`, the
+query index ([#25](https://github.com/HisQu/Embedding/pull/25)) and
+[#23](https://github.com/HisQu/Embedding/pull/23) (record: `docs/dev-branch.md` in the
+package). It adds seven stacked pull requests, one per gap:
+[#26](https://github.com/HisQu/Embedding/pull/26) no import-time MongoDBAPI or pandas,
+[#27](https://github.com/HisQu/Embedding/pull/27) table as package data,
+[#28](https://github.com/HisQu/Embedding/pull/28) source map,
+[#29](https://github.com/HisQu/Embedding/pull/29) query by text or vector,
+[#30](https://github.com/HisQu/Embedding/pull/30) incremental build and manifest,
+[#31](https://github.com/HisQu/Embedding/pull/31) migration from v1 stores and
+[#32](https://github.com/HisQu/Embedding/pull/32) a CLI for sandboxed tools. They are
+merged into `dev`, not into `main`. The tools install the `encode` extra only:
+
+```python
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["embedding[encode] @ git+https://github.com/HisQu/Embedding@581d76294180452bab7be72ddaf920168abc6746"]
+# ///
+```
+
+The repository is private, so the install needs Git access; the tool run needs none. The
+tools call the package's Python API, or its CLI, which reads and writes files only
+(package README, "Command line for sandboxed tools"):
+
+| Tool | Call as built |
+|---|---|
+| `expand_abbreviations` | `embedding.abbreviations.expand_abbreviations(text, load_packaged_table())` → `expanded_text`, `source_map`, `applied`; record `table.identity` |
+| `embed_units` | `embedding index update --index out/<name>.json --documents in/units.jsonl --model-cache <PC model cache> --model-revision <commit> --preprocessing-version <scope digest and tool versions> [--expand-abbreviations] --output out/build.json`, or `embedding.indexing.incremental.update_document_index` |
+| `vector_query` | `embedding index query --index in/<name>.json (--text-file in/query.txt \| --vector-file in/vector.json \| --document <unit key>) --eligible in/eligible.jsonl --limit <k> [--exclude <unit key>] --output out/hits.json`, or `DocumentIndex.similar`, `.similar_to_vector`, `embedding.indexing.query.similar_to_text` |
+
+`minimum_score` and `aggregate` over several query units are not in the package. The
+tool applies them to the returned scores, or a later pull request adds them.
+
 ### V-3 · Abbreviation expansion is a preceding tool step
 
 *Revised 2026-10-20, awaiting Johannes.*
@@ -140,6 +175,29 @@ never DMW code. The tools written earlier in `server/seed/processes/upcoming/too
 - The same tool can be bundled in a skill, so an agent may expand a passage on request
   ([processes.md P-10](processes.md#p-10--how-skills-reach-the-agent-a-synced-folder-and-dmws-mcp)).
 
+**As built (component).** The three pull requests are merged into the pinned `dev`
+commit (V-2):
+
+1. [#26](https://github.com/HisQu/Embedding/pull/26): importing the package,
+   `resolve_abbreviations`, `embedding.abbreviations` or the index modules loads no
+   MongoDBAPI, pandas, FAISS, torch or numpy; a test guards it. The MongoDB loaders need
+   the new `mongo` extra.
+2. [#27](https://github.com/HisQu/Embedding/pull/27): the table is package data,
+   `embedding/abbreviations/data/eindeutigeAbk.json`, read with `importlib.resources`.
+   `load_packaged_table().identity` is `rg-abbreviations`, version `1`, SHA-256
+   `c9dbf88f92ee47729982ffeeee8ecfb8ca5bfc4fd4efc4448b0090f404ea6737` (canonical JSON, so
+   line endings do not count). The artifact item's `source` names this identity and the
+   package commit.
+3. [#28](https://github.com/HisQu/Embedding/pull/28): `expand_abbreviations(text, table)`
+   returns the expanded text, identical to v1's (checked against v1's code on 3,000
+   generated texts). It also returns `source_map`, a partition of the expanded text into
+   `copy`, `expansion` and `inserted` spans, each with its original code-point span, and
+   `applied`, each replacement with its key and original span.
+   `original_span(start, end)` maps a hit back. `resolve_text_with_abbreviations` is a
+   thin wrapper.
+
+`expand_abbreviations.mjs` can now be replaced; that is a seed-tool change, not yet made.
+
 <a id="v-4--embedding-runs-through-the-connectors-routes"></a>
 
 ### V-4 · Embedding runs locally with v1's model, through the package
@@ -169,6 +227,29 @@ connector endpoint.
   unit text hash). A new corpus version re-embeds only changed units (the spirit of
   FR-CORPUS-3); a second Thread on the same PC embeds nothing. `build_index` encodes every
   document it is given, so incremental building is a pull request to the package.
+
+**As built (component).**
+
+- **Model provisioning:** `embedding model fetch --model-cache <folder>` (or
+  `embedding.local_encoder.fetch_model`) downloads `all-mpnet-base-v2` once at install
+  time, about 420 MB. The fetched commit was `e8c3b32edf5434bc2275fc9bab85f82640a19130`.
+  At run time `resolve_cached_model(folder, model_id, revision)` finds the checkpoint
+  without network. The CLI sets `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE`. A build and
+  a text query ran with every socket connection refused.
+- **Incremental building** ([#30](https://github.com/HisQu/Embedding/pull/30)):
+  `update_document_index` embeds only documents whose key is new or whose text SHA-256
+  changed, and keeps the other vectors byte for byte. An update without changes keeps
+  the index revision. This is the per-unit cache within one index; a cache shared across
+  indexes is still DMW's.
+- **Carrying over v1 vectors** ([#31](https://github.com/HisQu/Embedding/pull/31)):
+  `migrate_index` reads schema-1 index files (reused on matching model and text hash) and
+  v1 FAISS stores (the caller maps units to FAISS IDs). It re-embeds a sample of 16 and
+  reuses stored vectors only if every sample has a cosine of at least 0.999; otherwise it
+  re-embeds everything. v1's lemma stores hold one vector per sub-entry, so they carry
+  over only where a unit is one sub-entry's text.
+- **Measured** on this PC (AMD Ryzen 7 7800X3D, CPU only, batch 32), 1,000 fictional
+  documents of 60 to 200 words: 4.9 s reusing a verified FAISS store, 199 s re-embedding
+  all of them (about 0.2 s per document).
 
 ### V-5 · Indexes are derived data on the host's PC
 
@@ -204,6 +285,29 @@ connector endpoint.
 | Unit vectors | PC cache | model identity, preprocessing, text hash | yes, on the PC's CPU |
 | Index | PC cache; revision in the log | the package's `index_revision` | yes |
 | Query result | Thread log (`item_refs`) | the entry | not needed: it is the record |
+
+**As built (component).**
+
+- **Manifest** ([#30](https://github.com/HisQu/Embedding/pull/30)): every build or update
+  writes `<index stem>.manifest.json` next to the unchanged schema-2 index. It holds
+  `index_revision`, `model_id`, `model_version` (checkpoint commit), `dimension`,
+  `preprocessing_version`, `abbreviation_table` (name, version, SHA-256), `package` (name,
+  version, Git commit for Git installs) and `documents` (key → text SHA-256). The
+  `embed_units` run records it in `turn_finished`. `preprocessing_version_for(base,
+  table)` puts the table digest into the preprocessing version, so the index revision
+  changes with the table. An update with another identity, or of an index without a
+  manifest, is refused.
+- **Query** ([#29](https://github.com/HisQu/Embedding/pull/29)): besides `similar` from
+  an indexed document, `similar_to_vector` and `similar_to_text` rank against a new
+  text's vector. The text is embedded with the index's model, checked by model ID and
+  commit, so `embed_units` no longer needs to index the subject with the candidates.
+  `eligible=None` means every indexed document. The CLI query reads the model commit and
+  abbreviation table from the manifest. Each hit carries document key, score, document
+  ID, revision and text hash, with the index identity alongside.
+- **Bounds:** `SearchBounds(max_results=100, max_candidates=10_000)` are defaults that
+  each call can raise. Measured for 10,000 documents of 768 dimensions: 0.5 s per query,
+  about 160 MB of JSON and 10 s to load. That still suits few-shot and term scopes, not
+  the corpus (Q-84 unchanged).
 
 ### V-6 · Queries are recorded, so results are reproducible
 
