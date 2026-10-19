@@ -471,5 +471,6 @@ someone needs it: `just ci-cloud` (or "Run workflow" on GitHub), or label a pull
 - [server/README.md](server/README.md): configuration, running behind TLS, mail, health checks.
 - [frontend/README.md](frontend/README.md) and [connector/README.md](connector/README.md).
 - [docs/demo/2026-10-21/](docs/demo/2026-10-21/README.md): the MVP 1 demo script and its runbook.
+- [docs/demo/mvp2/](docs/demo/mvp2/README.md): the MVP 2 walkthrough (annual reports) and its runbook.
 
 Feature work happens on `v2/<feature>` branches merged into `v2` by pull request.
