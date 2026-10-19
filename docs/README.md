@@ -21,7 +21,8 @@ flowchart LR
 | [sources/](sources/) | Johannes's statements from chat, recorded verbatim, that the design cites. |
 | [overview.md](overview.md) | Draft picture of how DMW v2 works, for discussion before the requirements. |
 | [requirements.md](requirements.md) | Requirements, agreed 2026-10-19, with the MVP target. |
-| [architecture.md](architecture.md) | Architecture draft for the MVP, for Johannes's review. |
+| [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
+| [ux-review.md](ux-review.md) | UX review of the existing frontend (M0), with findings and carry-over candidates. |
 | [outlines/](outlines/README.md) | The structures Claude sorts notes into (requirements, architecture, component). Not filled in directly. |
 | [carry-over/](carry-over/README.md) | v1 inventory, retrospective, digest of v1 requirements; later, the carry-over matrix |
 | [adr/](adr/README.md) | Decisions that are hard to reverse |

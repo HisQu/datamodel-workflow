@@ -28,7 +28,7 @@ vocabulary, not system terms.
 | Prepared run | A run's frozen inputs, resolved steps and limits, fixed before execution; preview and execution use the same one. | v1 |
 | Batch | The same recipe applied to many documents; each document becomes an ordinary run. | v1 |
 | Result (artifact) | A typed, content-addressed output of a step. | v1 |
-| Thread | A private, append-only conversation and work history owned by one user, linking documents, runs and results. | v1 |
+| Thread | One run of a Workflow, shown as a chat: an ordered, append-only log that several users can write in, run by one host's connector. It can be forked at any output and handed off. Past Threads are searchable and serve as the team's memory. | v2, agreed 2026-10-19 (FR-THREAD-1 to 9) |
 | Acceptance | Recording that a result is approved under the policy of its result type. Reuse never implies acceptance. | v1 |
 | Mode A / Mode B | Building the datamodel with experts in the loop / extracting into a released datamodel at scale. | v1 |
 | Release | An immutable bundle of a published datamodel, acceptance policy, provenance mapping and reviewed pilot results that extraction runs under. | v1 |
