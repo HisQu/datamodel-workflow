@@ -540,6 +540,16 @@ adapter, `read-only` mode).
 `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 
+**Agents' models before the first turn.** At start, `run` opens one session without a
+prompt for each ready agent whose models it does not know yet, and reports the models and
+what the session's config options say, as `capabilities.refresh` would. Those options come
+from `session/new`, before a model is chosen, so a `thought_level` option counts as
+`reasoning` for the model the session starts with and for the agent's default (the route
+with no model). Without this, a step that requires `reasoning` could not start on an agent
+until a turn's session had reported it (found rehearsing MVP 2 on a fresh PC, 2026-10-19).
+ACP agents report no context size; a step that requires `context_tokens` needs a project
+override, which **Go live…** offers.
+
 **`status`** shows each agent (ACP `initialize` only) and API route (GTA's model listing
 and route status, no model request) as ready, not installed, not logged in, missing key or
 key refused, with the next step, and the GTA version that runs. **`keys set`** checks a

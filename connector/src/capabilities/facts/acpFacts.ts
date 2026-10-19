@@ -30,14 +30,17 @@ export function initializeFacts(response: InitializeResponse): FoundFact[] {
 }
 
 /**
- * What a session's config options say: a reasoning-effort choice (category `thought_level`)
- * for the model selected then. Categories are optional UX metadata, so their absence says
- * nothing (ACP "Session Config Options").
+ * What a new session's config options say: a reasoning-effort choice (category
+ * `thought_level`) for the model selected then. Categories are optional UX metadata, so
+ * their absence says nothing (ACP "Session Config Options"). The options come from
+ * `session/new`, before DMW selects a model, so they also describe the agent's default
+ * model, the route with no model: the fact is reported for both.
  */
 export function sessionConfigFacts(options: readonly SessionConfigOption[]): FoundFact[] {
   const thoughtLevel = options.find((option) => option.category === "thought_level");
   if (thoughtLevel === undefined) return [];
   const model = options.find((option) => option.category === "model");
   const modelId = model !== undefined && typeof model.currentValue === "string" ? model.currentValue : null;
-  return [{ modelId, key: "reasoning", value: true, evidence: "acp session: a thought_level config option" }];
+  const fact: FoundFact = { modelId: null, key: "reasoning", value: true, evidence: "acp session: a thought_level config option of the model a new session starts with" };
+  return modelId === null ? [fact] : [fact, { ...fact, modelId, evidence: "acp session: a thought_level config option" }];
 }

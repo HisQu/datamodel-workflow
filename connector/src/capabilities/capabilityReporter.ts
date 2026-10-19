@@ -88,20 +88,33 @@ export class CapabilityReporter implements AgentObservations {
   /** `capabilities.refresh`: one probe session per agent to observe its models, and the API listings again (forced). */
   async refreshModels(agentId: string | null): Promise<void> {
     const agentIds = agentId === null ? Object.keys(this.dependencies.configuration.agents) : [agentId];
-    for (const id of agentIds) {
-      const agent = this.dependencies.configuration.agents[id];
-      if (agent === undefined) continue;
-      const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions);
-      if (refreshed.kind === "observed") {
-        // A session opened, so an earlier login request or failure no longer holds.
-        const state = this.agents.get(id);
-        if (state !== undefined) state.observedStatus = null;
-        this.observeSession(id, refreshed.configOptions);
-      } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
-      else this.observeStatus(id, "failed", refreshed.detail);
-    }
+    for (const id of agentIds) await this.refreshAgent(id);
     await this.apiRoutes.discoverAll(true);
     this.notifyChange();
+  }
+
+  /**
+   * At start, in the background: one probe session, without a prompt, for each ready agent
+   * whose models are not known yet. Go live then offers its models, and what its sessions
+   * report, before the Thread's first turn; without it, a step that requires `reasoning`
+   * could never start, since only a turn's session would report it (CN-4).
+   */
+  async observeUnknownModels(): Promise<void> {
+    const unknown = [...this.agents].filter(([, state]) => state.probe?.kind === "initialized" && state.models.length === 0);
+    for (const [id] of unknown) await this.refreshAgent(id);
+  }
+
+  private async refreshAgent(id: string): Promise<void> {
+    const agent = this.dependencies.configuration.agents[id];
+    if (agent === undefined) return;
+    const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions);
+    if (refreshed.kind === "observed") {
+      // A session opened, so an earlier login request or failure no longer holds.
+      const state = this.agents.get(id);
+      if (state !== undefined) state.observedStatus = null;
+      this.observeSession(id, refreshed.configOptions);
+    } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
+    else this.observeStatus(id, "failed", refreshed.detail);
   }
 
   /** Every API route from GTA, reported when done (at start, in the background). */

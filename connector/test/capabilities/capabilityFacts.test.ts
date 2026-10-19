@@ -23,10 +23,12 @@ describe("facts an ACP agent reports (CAP-1)", () => {
     expect(facts.every((fact) => fact.modelId === null && fact.evidence.startsWith("acp"))).toBe(true);
   });
 
-  it("takes a thought_level option as reasoning for the model selected then, and its absence as nothing", () => {
+  it("takes a thought_level option as reasoning for the model a new session starts with, also as the agent's default, and its absence as nothing", () => {
     const model: SessionConfigOption = { id: "model", name: "Model", category: "model", type: "select", currentValue: "fictional-agent-model", options: [{ value: "fictional-agent-model", name: "M" }] };
     const effort: SessionConfigOption = { id: "effort", name: "Effort", category: "thought_level", type: "select", currentValue: "high", options: [{ value: "high", name: "High" }] };
     expect(sessionConfigFacts([model, effort])).toEqual([
+      // The route with no model runs on what a new session starts with: the same model.
+      { modelId: null, key: "reasoning", value: true, evidence: "acp session: a thought_level config option of the model a new session starts with" },
       { modelId: "fictional-agent-model", key: "reasoning", value: true, evidence: "acp session: a thought_level config option" },
     ]);
     expect(sessionConfigFacts([model])).toEqual([]);

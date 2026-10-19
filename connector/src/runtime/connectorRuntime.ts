@@ -87,6 +87,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
     void reporter.refreshApiRoutes();
+    void reporter.observeUnknownModels();
 
     const hub = new HubClient({
       origin: input.origin,

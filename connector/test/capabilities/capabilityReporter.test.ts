@@ -138,3 +138,16 @@ item_tools_workspace = "read"
     expect(profiles.find((profile) => profile.name === "dmw_tools_only")).toMatchObject({ has_workspace: false, item_tools_workspace: "none" });
   });
 });
+
+describe("the agents' models before the first turn (CN-4)", () => {
+  it("are observed at start with one session without a prompt, for agents whose models are not known yet", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000005").agents[0]?.models).toEqual([]);
+
+    await reporter.observeUnknownModels();
+
+    const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0];
+    expect(agent?.models.length).toBeGreaterThan(0);
+  });
+});
