@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type {
   StepOutputPayload,
   ThreadEntry,
@@ -6,11 +7,13 @@ import type {
   TurnFinishedPayload,
   TurnRequestedPayload,
 } from "../../../api/threads/liveMessages";
+import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import { recordedProblemError } from "./recordedProblems";
+import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
 import VersionsUsedList, { UsageLine } from "./VersionsUsedList";
 
@@ -126,8 +129,16 @@ export function ToolCallBody({ payload }: { payload: ToolCallPayload }) {
 export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
   const { t } = useTranslation();
   const output = payload.output;
+  if (output.output_kind === "value") {
+    return <ToolValueBody part={payload.part} output={output} />;
+  }
   if (output.output_kind === "change_set") {
-    return <p className="text-sm">{t("threads.output.changeSet", { changeSet: output.change_set_id, head: output.head })}</p>;
+    return (
+      <p className="text-sm">
+        {t("threads.output.changeSet", { changeSet: output.change_set_id, head: output.head })}{" "}
+        <Link to={appPaths.review(output.change_set_id)} className="app-link underline">{t("threads.output.openReview")}</Link>
+      </p>
+    );
   }
   return (
     <div className="space-y-1 text-sm">

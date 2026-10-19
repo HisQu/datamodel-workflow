@@ -194,6 +194,15 @@ export const serverToBrowserSchema: object = {
       "title": "Annotation",
       "type": "object"
     },
+    "AnnotationDestination": {
+      "description": "Where an annotation step's result goes (Q-43).",
+      "enum": [
+        "content_change_set",
+        "knowledge_data"
+      ],
+      "title": "AnnotationDestination",
+      "type": "string"
+    },
     "AnnotationSet": {
       "additionalProperties": false,
       "description": "Annotations of one document version against one label list version (W-6).",
@@ -277,6 +286,22 @@ export const serverToBrowserSchema: object = {
           "$ref": "#/$defs/SystemAuthor"
         }
       ]
+    },
+    "BuiltinToolRoute": {
+      "additionalProperties": false,
+      "description": "Run a built-in tool on the server, inside the module that owns the data (P-3).",
+      "properties": {
+        "kind": {
+          "const": "built_in",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "BuiltinToolRoute",
+      "type": "object"
     },
     "ChangeSetResult": {
       "additionalProperties": false,
@@ -418,6 +443,12 @@ export const serverToBrowserSchema: object = {
           "$ref": "#/$defs/TurnFinishedPayload"
         },
         {
+          "$ref": "#/$defs/ToolTurnRequestedPayload"
+        },
+        {
+          "$ref": "#/$defs/ToolTurnFinishedPayload"
+        },
+        {
           "$ref": "#/$defs/HumanStepRequestedPayload"
         },
         {
@@ -486,6 +517,18 @@ export const serverToBrowserSchema: object = {
           },
           "title": "Allowed Item Kinds",
           "type": "array"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnnotationDestination"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For annotations: content change set or knowledge data (Q-43). `None` in turns\nrequested before the field existed, which went to knowledge data."
         }
       },
       "required": [
@@ -571,7 +614,7 @@ export const serverToBrowserSchema: object = {
         "continue_with_step": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
               "type": "string"
             },
             {
@@ -832,7 +875,7 @@ export const serverToBrowserSchema: object = {
           "type": "string"
         },
         "step_key": {
-          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
           "title": "Step Key",
           "type": "string"
         },
@@ -1292,7 +1335,7 @@ export const serverToBrowserSchema: object = {
         "step_key": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
               "type": "string"
             },
             {
@@ -1529,7 +1572,7 @@ export const serverToBrowserSchema: object = {
     },
     "StepOutputPayload": {
       "additionalProperties": false,
-      "description": "A valid structured submission; a later one in the same turn replaces it.",
+      "description": "A valid structured submission; a later one in the same turn replaces it. An agent\nstep's is part `result`; a tool step has one per output, named like the output, and\n`result` for the change set it proposed.",
       "properties": {
         "kind": {
           "const": "step_output",
@@ -1541,7 +1584,7 @@ export const serverToBrowserSchema: object = {
           "type": "string"
         },
         "part": {
-          "const": "result",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Part",
           "type": "string"
         },
@@ -1588,6 +1631,9 @@ export const serverToBrowserSchema: object = {
         },
         {
           "$ref": "#/$defs/ChangeSetResult"
+        },
+        {
+          "$ref": "#/$defs/ToolValueOutput"
         }
       ]
     },
@@ -1858,7 +1904,7 @@ export const serverToBrowserSchema: object = {
           "description": "Routes for single step keys, overriding the default.",
           "maxProperties": 100,
           "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {
+            "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$": {
               "oneOf": [
                 {
                   "$ref": "#/$defs/AgentRoute"
@@ -2193,6 +2239,78 @@ export const serverToBrowserSchema: object = {
       "title": "ToolCallStatus",
       "type": "string"
     },
+    "ToolInputUse": {
+      "additionalProperties": false,
+      "description": "How one tool input was filled: by which selector or input slot, reading what.",
+      "properties": {
+        "input": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Input",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "selector",
+            "input"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "selector_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Selector Kind"
+        },
+        "selector_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Selector Version"
+        },
+        "references_read": {
+          "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from.",
+          "items": {
+            "type": "string"
+          },
+          "title": "References Read",
+          "type": "array"
+        },
+        "input_entry": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The `step_output` or other entry an input slot was bound to.",
+          "title": "Input Entry"
+        }
+      },
+      "required": [
+        "input",
+        "source",
+        "selector_kind",
+        "selector_version",
+        "references_read",
+        "input_entry"
+      ],
+      "title": "ToolInputUse",
+      "type": "object"
+    },
     "ToolKind": {
       "description": "ACP's tool kinds.",
       "enum": [
@@ -2209,6 +2327,538 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "ToolKind",
       "type": "string"
+    },
+    "ToolModelUse": {
+      "enum": [
+        "none",
+        "embedding"
+      ],
+      "title": "ToolModelUse",
+      "type": "string"
+    },
+    "ToolRunLimits": {
+      "properties": {
+        "timeout_seconds": {
+          "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "memory_megabytes": {
+          "description": "The heap limit (`--max-old-space-size`).",
+          "minimum": 16,
+          "title": "Memory Megabytes",
+          "type": "integer"
+        },
+        "output_megabytes": {
+          "description": "The most `out/` may hold (`tool_output_too_large`).",
+          "minimum": 1,
+          "title": "Output Megabytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout_seconds",
+        "memory_megabytes",
+        "output_megabytes"
+      ],
+      "title": "ToolRunLimits",
+      "type": "object"
+    },
+    "ToolRunPlan": {
+      "additionalProperties": false,
+      "description": "The frozen input of a tool run: references and small values (P-6). The tool file\nitself is read from the content repository by its reference when the turn is sent.",
+      "properties": {
+        "tool": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        },
+        "tool_name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "model_use": {
+          "$ref": "#/$defs/ToolModelUse"
+        },
+        "parameters": {
+          "description": "Every declared parameter, defaults filled in.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "inputs": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolValue"
+            }
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "outputs": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ValueKind"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolRunLimits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`None` for a built-in tool."
+        },
+        "run_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "tool_name",
+        "model_use",
+        "parameters",
+        "inputs",
+        "outputs",
+        "limits",
+        "run_digest"
+      ],
+      "title": "ToolRunPlan",
+      "type": "object"
+    },
+    "ToolRuntimeKind": {
+      "enum": [
+        "node"
+      ],
+      "title": "ToolRuntimeKind",
+      "type": "string"
+    },
+    "ToolRuntimeRoute": {
+      "description": "Run an item tool in a runtime of the connector, not through an agent.",
+      "properties": {
+        "kind": {
+          "const": "tool_runtime",
+          "title": "Kind",
+          "type": "string"
+        },
+        "runtime": {
+          "$ref": "#/$defs/ToolRuntimeKind"
+        }
+      },
+      "required": [
+        "kind",
+        "runtime"
+      ],
+      "title": "ToolRuntimeRoute",
+      "type": "object"
+    },
+    "ToolRuntimeUsed": {
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "enum": [
+            "node",
+            "built_in"
+          ],
+          "title": "Runtime",
+          "type": "string"
+        },
+        "version": {
+          "description": "The runtime's version, or DMW's server version for a built-in tool.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "sdk_version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sdk Version"
+        }
+      },
+      "required": [
+        "runtime",
+        "version",
+        "sdk_version"
+      ],
+      "title": "ToolRuntimeUsed",
+      "type": "object"
+    },
+    "ToolTurnFinishedPayload": {
+      "additionalProperties": false,
+      "description": "The result of a tool turn, appended once (key `turn-finished:<turn id>`).",
+      "properties": {
+        "kind": {
+          "const": "tool_turn_finished",
+          "title": "Kind",
+          "type": "string"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "request_entry": {
+          "minimum": 1,
+          "title": "Request Entry",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/TurnOutcome"
+        },
+        "output_entries": {
+          "description": "The `step_output` entries of this run, one per output, then the proposal.",
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Output Entries",
+          "type": "array"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolRuntimeUsed"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`None` when nothing ran."
+        },
+        "memoized": {
+          "title": "Memoized",
+          "type": "boolean"
+        },
+        "usage": {
+          "$ref": "#/$defs/TurnUsage"
+        },
+        "provider_contact": {
+          "$ref": "#/$defs/ProviderContact"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordedProblem"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "connector_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Connector Id"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "reported_by": {
+          "enum": [
+            "connector",
+            "server"
+          ],
+          "title": "Reported By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "turn_id",
+        "request_entry",
+        "outcome",
+        "output_entries",
+        "runtime",
+        "memoized",
+        "usage",
+        "provider_contact",
+        "problem",
+        "connector_id",
+        "started_at",
+        "finished_at",
+        "reported_by"
+      ],
+      "title": "ToolTurnFinishedPayload",
+      "type": "object"
+    },
+    "ToolTurnRequestedPayload": {
+      "additionalProperties": false,
+      "description": "The frozen tool turn.",
+      "properties": {
+        "kind": {
+          "const": "tool_turn_requested",
+          "title": "Kind",
+          "type": "string"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "step": {
+          "title": "Step",
+          "type": "string"
+        },
+        "based_on_entry": {
+          "minimum": 1,
+          "title": "Based On Entry",
+          "type": "integer"
+        },
+        "route": {
+          "$ref": "#/$defs/ToolTurnRoute"
+        },
+        "permission_profile": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The host's profile for item tools; `None` for a built-in tool.",
+          "title": "Permission Profile"
+        },
+        "run": {
+          "$ref": "#/$defs/ToolRunPlan"
+        },
+        "versions_used": {
+          "$ref": "#/$defs/ToolVersionsUsed"
+        },
+        "proposes": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The output the step proposes as a change set when the run completes.",
+          "title": "Proposes"
+        },
+        "requested_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requested By"
+        }
+      },
+      "required": [
+        "kind",
+        "turn_id",
+        "step_key",
+        "step",
+        "based_on_entry",
+        "route",
+        "permission_profile",
+        "run",
+        "versions_used",
+        "proposes",
+        "requested_by"
+      ],
+      "title": "ToolTurnRequestedPayload",
+      "type": "object"
+    },
+    "ToolTurnRoute": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ToolRuntimeRoute"
+        },
+        {
+          "$ref": "#/$defs/BuiltinToolRoute"
+        }
+      ]
+    },
+    "ToolValue": {
+      "description": "One input or output value of a kind (processes.md P-2).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ValueKind"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "digest": {
+          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "digest"
+      ],
+      "title": "ToolValue",
+      "type": "object"
+    },
+    "ToolValueOutput": {
+      "additionalProperties": false,
+      "description": "One output of a tool run, inline (processes.md P-7).",
+      "properties": {
+        "output_kind": {
+          "const": "value",
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "value_kind": {
+          "$ref": "#/$defs/ValueKind"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "digest": {
+          "description": "`sha256:` of the RFC 8785 form of `value`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output_kind",
+        "value_kind",
+        "value",
+        "digest"
+      ],
+      "title": "ToolValueOutput",
+      "type": "object"
+    },
+    "ToolVersionsUsed": {
+      "additionalProperties": false,
+      "description": "Every exact version a tool turn's input was built from (invariant 2, NFR-16).",
+      "properties": {
+        "workflow": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Workflow"
+        },
+        "step": {
+          "title": "Step",
+          "type": "string"
+        },
+        "tool": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        },
+        "content_version": {
+          "title": "Content Version",
+          "type": "string"
+        },
+        "corpus_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Corpus Version"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Subject"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/ToolInputUse"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "server_version": {
+          "title": "Server Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow",
+        "step",
+        "tool",
+        "content_version",
+        "corpus_version",
+        "subject",
+        "inputs",
+        "server_version"
+      ],
+      "title": "ToolVersionsUsed",
+      "type": "object"
     },
     "TurnFinishedPayload": {
       "additionalProperties": false,
@@ -2496,7 +3146,7 @@ export const serverToBrowserSchema: object = {
         "step_key": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
               "type": "string"
             },
             {
@@ -2584,6 +3234,15 @@ export const serverToBrowserSchema: object = {
           ],
           "description": "The participant who asked for it, or `None` for the runner.",
           "title": "Requested By"
+        },
+        "skills": {
+          "default": [],
+          "description": "The step's skills, pinned; empty for replies and turns before skills existed.",
+          "items": {
+            "$ref": "#/$defs/TurnSkill"
+          },
+          "title": "Skills",
+          "type": "array"
         }
       },
       "required": [
@@ -2606,6 +3265,44 @@ export const serverToBrowserSchema: object = {
         "requested_by"
       ],
       "title": "TurnRequestedPayload",
+      "type": "object"
+    },
+    "TurnSkill": {
+      "additionalProperties": false,
+      "description": "A skill the step offers or requests in this turn (processes.md P-9); the MCP\nendpoint's `list_skills` and `read_skill` serve exactly these.",
+      "properties": {
+        "skill": {
+          "title": "Skill",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "use": {
+          "enum": [
+            "offered",
+            "requested"
+          ],
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "name",
+        "description",
+        "use"
+      ],
+      "title": "TurnSkill",
       "type": "object"
     },
     "TurnSnapshotMessage": {
@@ -2998,6 +3695,22 @@ export const serverToBrowserSchema: object = {
       "title": "UserMention",
       "type": "object"
     },
+    "ValueKind": {
+      "enum": [
+        "text",
+        "choice",
+        "annotations",
+        "change_set",
+        "text_units",
+        "item",
+        "item_refs",
+        "term_cards",
+        "check_report",
+        "derived"
+      ],
+      "title": "ValueKind",
+      "type": "string"
+    },
     "VersionsUsed": {
       "additionalProperties": false,
       "description": "Every exact version a turn's input was built from (invariant 6, NFR-16).",
@@ -3156,7 +3869,7 @@ export const serverToBrowserSchema: object = {
         "step_key": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
               "type": "string"
             },
             {

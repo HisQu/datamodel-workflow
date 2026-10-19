@@ -99,10 +99,10 @@ export function openHumanStepEntry(fromOverview: number | null, entries: readonl
 export function lastTurnFailed(entries: readonly ThreadEntry[]): boolean {
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const payload = entries[index]?.payload;
-    if (payload?.kind === "turn_requested") {
+    if (payload?.kind === "turn_requested" || payload?.kind === "tool_turn_requested") {
       return false;
     }
-    if (payload?.kind === "turn_finished") {
+    if (payload?.kind === "turn_finished" || payload?.kind === "tool_turn_finished") {
       return payload.outcome === "failed";
     }
   }

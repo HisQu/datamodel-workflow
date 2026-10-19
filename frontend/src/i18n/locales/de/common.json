@@ -63,18 +63,6 @@
       "annotations": {
         "summary": "Hier werden die Annotationen dieses Dokuments über jedem Abschnitt angezeigt.",
         "details": "Annotationen sind Ergebnisse von Annotationsschritten in Threads. Jede hält fest, wie und mit welchen Versionen sie entstand."
-      },
-      "workflows": {
-        "summary": "Hier entsteht die Workflow-Bibliothek.",
-        "details": "Ein Workflow ist eine gespeicherte Folge von Schritten, versioniert wie alle Projektinhalte. Ein Thread kann mit jeder Workflow-Version beginnen."
-      },
-      "passwordReset": {
-        "summary": "Passwort zurücksetzen ist auf diesem Server noch nicht möglich.",
-        "details": "Ob und wie ein vergessenes Passwort zurückgesetzt werden kann, ist noch offen (Q-36). Bis dahin hilft die Person, die diese DMW-Installation betreibt."
-      },
-      "emailVerification": {
-        "summary": "E-Mail-Bestätigung ist auf diesem Server noch nicht möglich.",
-        "details": "DMW verschickt noch keine E-Mails. Konten entstehen über Einladungen, die Adresse ist also der einladenden Person bekannt."
       }
     },
     "notScheduled": "Noch nicht eingeplant"
@@ -196,6 +184,22 @@
       "first_administrator_setup_closed": {
         "title": "Die Einrichtung ist geschlossen",
         "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an."
+      },
+      "account_pending": {
+        "title": "Konto noch nicht aktiv",
+        "message": "Bestätigen Sie Ihre E-Mail-Adresse mit dem Link, den wir gesendet haben, oder warten Sie, bis eine Administratorin oder ein Administrator Ihr Konto freigibt."
+      },
+      "self_registration_closed": {
+        "title": "Registrierung geschlossen",
+        "message": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator."
+      },
+      "email_link_invalid": {
+        "title": "Dieser Link funktioniert nicht",
+        "message": "Der Link ist unvollständig, wurde schon benutzt, durch einen neueren ersetzt oder ist abgelaufen. Fordern Sie einen neuen an."
+      },
+      "rate_limited": {
+        "title": "Zu viele Anfragen",
+        "message": "Warten Sie einige Minuten und versuchen Sie es dann erneut."
       },
       "content_version_conflict": {
         "title": "Inzwischen hat jemand etwas geändert",
@@ -461,13 +465,16 @@
     "setupOpenMessage": "Wer DMW installiert hat, richtet die erste Administration mit dem Einrichtungs-Token aus der Serverkonfiguration ein.",
     "setupOpenAction": "Erste Administration einrichten",
     "haveInvitation": "Haben Sie eine Einladung?",
-    "acceptInvitation": "Einladung annehmen"
+    "acceptInvitation": "Einladung annehmen",
+    "noAccount": "Noch kein Konto?",
+    "register": "Konto anlegen"
   },
   "forgot": {
     "title": "Passwort zurücksetzen",
     "email": "E-Mail-Adresse",
     "requestLink": "Link zum Zurücksetzen senden",
-    "sent": "Wenn ein Konto diese Adresse nutzt, haben wir einen Link dorthin gesendet."
+    "sent": "Wenn ein Konto diese Adresse nutzt, haben wir einen Link dorthin gesendet.",
+    "noEmailDelivery": "Diese Installation sendet keine E-Mails. Bitten Sie eine Administratorin oder einen Administrator, Ihr Passwort zurückzusetzen."
   },
   "reset": {
     "title": "Neues Passwort wählen",
@@ -484,7 +491,8 @@
     "title": "E-Mail-Adresse bestätigen",
     "wait": "Wird bestätigt …",
     "noToken": "Dieser Link ist unvollständig. Öffnen Sie den Link aus der E-Mail erneut.",
-    "success": "Ihre E-Mail-Adresse ist bestätigt.",
+    "successPendingApproval": "Ihre E-Mail-Adresse ist bestätigt. Nun wird Ihre Registrierung geprüft; Sie erhalten eine E-Mail, sobald Ihr Konto bereit ist.",
+    "successActive": "Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt anmelden.",
     "toApp": "Weiter zur Anmeldung"
   },
   "profile": {
@@ -511,7 +519,8 @@
     "pages": {
       "label": "Profilseiten",
       "account": "Konto",
-      "connectors": "Connectors"
+      "connectors": "Connectors",
+      "accounts": "Registrierungen"
     }
   },
   "landing": {
@@ -737,6 +746,47 @@
     "intro": "Geben Sie das Einladungs-Token ein, das Sie erhalten haben, und wählen Sie Namen und Passwort. Damit entsteht Ihr Konto.",
     "token": "Einladungs-Token",
     "submit": "Konto anlegen"
+  },
+  "register": {
+    "title": "Konto anlegen",
+    "intro": "Wir senden einen Link an Ihre E-Mail-Adresse. Öffnen Sie ihn, um die Adresse zu bestätigen.",
+    "submit": "Konto anlegen",
+    "closed": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
+    "checkEmailTitle": "Sehen Sie in Ihr Postfach",
+    "checkEmailMessage": "Wenn sich {{email}} registrieren lässt, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um die Adresse zu bestätigen.",
+    "noEmailDelivery": "Diese Installation sendet keine E-Mails. Ihr Konto wird stattdessen von der Administration freigegeben.",
+    "resend": "Link erneut senden",
+    "resent": "Wenn die Adresse auf ihre Bestätigung wartet, ist ein neuer Link unterwegs."
+  },
+  "accountApprovals": {
+    "title": "Registrierungen, die auf Freigabe warten",
+    "empty": "Keine Registrierung wartet.",
+    "registeredAt": "registriert {{time}}",
+    "emailConfirmed": "E-Mail bestätigt",
+    "emailNotConfirmed": "E-Mail nicht bestätigt",
+    "approve": "Freigeben",
+    "reject": "Ablehnen"
+  },
+  "permissionHistory": {
+    "title": "Verlauf der Berechtigungen",
+    "empty": "Noch hat sich keine Berechtigung geändert.",
+    "by": "durch {{name}}",
+    "reconstructed": "aus Einträgen, die älter sind als der Verlauf",
+    "removedAccount": "Ein entferntes Konto",
+    "everyItemOf": "jedes Elements der Art {{kind}}",
+    "oneItemOf": "des Elements {{item}} ({{kind}})",
+    "changes": {
+      "membership_granted": "ist beigetreten als {{role}}",
+      "project_role_changed": "ist jetzt {{role}}",
+      "membership_revoked": "hat das Projekt verlassen",
+      "curation_granted": "ist Kuratorin oder Kurator {{scope}}",
+      "curation_revoked": "ist nicht mehr Kuratorin oder Kurator {{scope}}"
+    },
+    "roles": {
+      "reader": "Lesende Person",
+      "contributor": "Mitwirkende Person",
+      "project_administrator": "Projektadministration"
+    }
   },
   "projects": {
     "title": "Projekte",
@@ -988,7 +1038,9 @@
         "done": "Erledigt",
         "failed": "Fehlgeschlagen",
         "skipped": "Übersprungen"
-      }
+      },
+      "showGraph": "Graph zeigen",
+      "hideGraph": "Graph ausblenden"
     },
     "log": {
       "label": "Einträge",
@@ -1058,7 +1110,8 @@
       "title": "Ergebnis des Schritts",
       "annotations_one": "{{count}} Annotation von {{document}} mit Labels {{labels}}",
       "annotations_other": "{{count}} Annotationen von {{document}} mit Labels {{labels}}",
-      "changeSet": "Vorgeschlagener Änderungssatz {{changeSet}} bei {{head}}"
+      "changeSet": "Vorgeschlagener Änderungssatz {{changeSet}} bei {{head}}",
+      "openReview": "Review öffnen"
     },
     "usage": {
       "summary": "Tokens rein {{input}}, raus {{output}}, zwischengespeichert {{cached}} · Kosten {{cost}}",
@@ -1280,6 +1333,45 @@
       "expires": "Läuft ab {{expires}}",
       "badge_one": "{{count}} Host-Angebot wartet",
       "badge_other": "{{count}} Host-Angebote warten"
+    },
+    "toolTurn": {
+      "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
+      "onServer": "auf dem Server",
+      "onRuntime": "auf dem Connector ({{runtime}})",
+      "tool": "Werkzeug",
+      "modelUse": "Modellnutzung",
+      "proposes": "Schlägt vor",
+      "runDigest": "Lauf-Prüfsumme",
+      "parameters": "Parameter",
+      "runtime": "{{runtime}} {{version}}",
+      "builtInRuntime": "Eingebaut, Server {{version}}",
+      "sdk": "SDK {{version}}",
+      "memoized": "Gespeicherte Ergebnisse wiederverwendet",
+      "ran": "Ausgeführt",
+      "outputs": "Ergebnisse:",
+      "reportedBy": "Gemeldet von",
+      "reporters": {
+        "connector": "Connector",
+        "server": "Server"
+      },
+      "output": "Ergebnis {{part}}",
+      "more_one": "und {{count}} weiteres",
+      "more_other": "und {{count}} weitere",
+      "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
+      "value": "Wert anzeigen",
+      "valueKinds": {
+        "text": "Text",
+        "choice": "Auswahl",
+        "annotations": "Annotationen",
+        "change_set": "Änderungssatz",
+        "text_units": "Texteinheiten",
+        "item": "Element",
+        "item_refs": "Elementreferenzen",
+        "term_cards": "Begriffskarten",
+        "check_report": "Prüfbericht",
+        "derived": "Abgeleitete Daten"
+      },
+      "title": "Werkzeuglauf"
     }
   },
   "reviews": {
@@ -1315,7 +1407,10 @@
       "prompt": "Prompt",
       "label_list": "Labelliste",
       "step": "Schritt",
-      "workflow": "Workflow"
+      "workflow": "Workflow",
+      "tool": "Werkzeug",
+      "skill": "Skill",
+      "artifact": "Artefakt"
     },
     "changes": {
       "added": "neu",
@@ -1627,6 +1722,80 @@
       "graphs_other": "{{count}} Graphen",
       "history": "Frühere Exporte",
       "none": "Noch nicht exportiert."
+    }
+  },
+  "workflows": {
+    "library": {
+      "intro": "Ein Workflow ist ein versionierter Prozess: seine Hauptpipeline und die Eingabeschritte und Artefakte, die sie vorbereiten. Öffnen Sie einen, um zuerst die Pipeline zu sehen und dann die Eingaben aufzuklappen.",
+      "loading": "Workflows werden geladen …",
+      "filter": "Workflows filtern",
+      "empty": "Dieses Projekt hat noch keine Workflows. Speichern Sie einen aus einem Thread oder schlagen Sie einen in einem Änderungsvorschlag vor.",
+      "noMatch": "Kein Workflow passt zum Filter."
+    },
+    "view": {
+      "loading": "Workflow wird geladen …",
+      "breadcrumb": "Workflow-Navigation",
+      "definition": "Definition anzeigen",
+      "display": "Ansicht",
+      "displays": {
+        "graph": "Graph",
+        "list": "Liste"
+      },
+      "expandAll": "Alle Eingaben aufklappen",
+      "collapseAll": "Alle Eingaben zuklappen",
+      "legend": "Durchgezogene Linien: die Pipeline in ihrer Reihenfolge. Gestrichelt: Eingaben, die einen Schritt speisen."
+    },
+    "graph": {
+      "label": "Workflow-Graph",
+      "controls": "Zoomsteuerung",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "fitView": "Ganzen Workflow zeigen",
+      "interactive": "Graph sperren",
+      "nodeHint": "Mit den Schaltflächen und Links im Schritt öffnen Sie ihn oder seine Eingaben.",
+      "edgeHint": "Verbindung zwischen zwei Schritten."
+    },
+    "outline": {
+      "inputs": "Eingaben",
+      "pipeline": "Pipeline",
+      "feeds": "Speist: {{steps}}"
+    },
+    "node": {
+      "kinds": {
+        "agent": "Agentenschritt",
+        "human": "Personenschritt",
+        "tool": "Werkzeugschritt",
+        "sub_workflow": "Unter-Workflow",
+        "artifact": "Artefakt",
+        "unreadable": "Nicht lesbar"
+      },
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte",
+      "onRequest": "startet auf Anforderung",
+      "projectTool": "Projektwerkzeug",
+      "builtInTool": "Eingebautes Werkzeug {{tool}}",
+      "madeBy": "Erstellt von „{{workflow}}“",
+      "madeByHand": "Von Hand erstellt",
+      "isInput": "Eingabe der Pipeline",
+      "isExpanded": "Aufgeklappt",
+      "isCollapsed": "Zugeklappt",
+      "state": "Stand: {{state}}",
+      "expand": "Aufklappen",
+      "collapse": "Zuklappen",
+      "expandNamed": "{{name}} aufklappen",
+      "collapseNamed": "{{name}} zuklappen",
+      "openStep": "Schritt",
+      "openStepNamed": "Schritt {{name}} öffnen",
+      "showInThread": "Im Thread",
+      "showInThreadNamed": "{{name}} im Thread zeigen",
+      "openWorkflow": "Öffnen",
+      "openWorkflowNamed": "Workflow {{name}} öffnen",
+      "openArtifact": "Artefakt",
+      "openArtifactNamed": "Artefakt {{name}} öffnen",
+      "openProducer": "Workflow",
+      "openProducerNamed": "Workflow öffnen, der {{name}} erstellt hat",
+      "openProducerThread": "Thread",
+      "openProducerThreadNamed": "Thread öffnen, der {{name}} erstellt hat"
     }
   }
 }

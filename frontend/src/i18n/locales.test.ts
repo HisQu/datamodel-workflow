@@ -17,9 +17,13 @@ import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
 import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../layout/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
+import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
+import { STEP_KINDS } from "../api/content/processItemsApi";
+import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
+import { VALUE_KINDS } from "../features/threads/entries/toolValues";
 import de from "./locales/de/common.json";
 import en from "./locales/en/common.json";
 
@@ -61,7 +65,7 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
   },
   serverUnreachable: { kind: "serverUnreachable" },
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
-  featureUnavailable: { kind: "featureUnavailable", feature: "passwordReset", schedule: "unscheduled" },
+  featureUnavailable: { kind: "featureUnavailable", feature: "issueReports", schedule: "M2" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
   unexpected: { kind: "unexpected", cause: new Error("fictional") },
 };
@@ -130,6 +134,12 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "serverVersion",
   ],
   "threads.workflow.states": STEP_PROGRESS_STATES,
+  "threads.toolTurn.valueKinds": VALUE_KINDS,
+  "threads.toolTurn.reporters": ["connector", "server"],
+  "workflows.node.kinds": [...STEP_KINDS, "sub_workflow", "artifact", "unreadable"],
+  "workflows.view.displays": PROCESS_DISPLAYS,
+  "permissionHistory.changes": PERMISSION_CHANGES,
+  "permissionHistory.roles": ["reader", "contributor", "project_administrator"],
   "ontologyViewer.termKinds": TERM_KINDS,
   "ontologyViewer.restrictions.axioms": RESTRICTION_AXIOMS,
   "ontologyViewer.restrictions.constraints": RESTRICTION_CONSTRAINTS,

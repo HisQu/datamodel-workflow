@@ -3,6 +3,7 @@ import AuthCubeShell from "../features/auth/AuthCubeShell";
 import FirstAdministratorSetupPage from "../features/auth/FirstAdministratorSetupPage";
 import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
 import InvitationAcceptancePage from "../features/auth/InvitationAcceptancePage";
+import RegisterPage from "../features/auth/RegisterPage";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
@@ -11,6 +12,7 @@ import DataIndexPage from "../features/data/DataIndexPage";
 import DatasetPage from "../features/data/datasets/DatasetPage";
 import ExtractionPage from "../features/data/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
+import AccountApprovalsPage from "../features/profile/AccountApprovalsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import ItemPage from "../features/items/ItemPage";
 import ProfilePage from "../features/profile/ProfilePage";
@@ -21,15 +23,14 @@ import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
 import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
 import ThreadPage from "../features/threads/page/ThreadPage";
+import WorkflowPage from "../features/workflows/page/WorkflowPage";
+import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import AppShell from "../layout/AppShell";
-import PlannedSectionPage from "../milestones/PlannedSectionPage";
 import ProjectsPage from "../projects/ProjectsPage";
 import { ROUTE_PATTERNS } from "./appPaths";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
-
-const workflowsPage = <PlannedSectionPage section="workflows" feature="workflows" />;
 
 /** The route tree. Paths come from `ROUTE_PATTERNS` only. */
 export const APP_ROUTES: RouteObject[] = [
@@ -43,6 +44,7 @@ export const APP_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
       { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
       { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
+      { path: ROUTE_PATTERNS.register, element: <RegisterPage /> },
       {
         element: <RequireSession />,
         children: [
@@ -59,8 +61,8 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage /> },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
-              { path: ROUTE_PATTERNS.workflows, element: workflowsPage },
-              { path: ROUTE_PATTERNS.workflow, element: workflowsPage },
+              { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage /> },
+              { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage /> },
               { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },
               { path: ROUTE_PATTERNS.review, element: <ReviewPage /> },
               { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
@@ -72,6 +74,7 @@ export const APP_ROUTES: RouteObject[] = [
                 children: [
                   { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
                   { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage /> },
+                  { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage /> },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage /> },

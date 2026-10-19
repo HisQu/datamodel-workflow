@@ -1,0 +1,96 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import { NodeControls, StepStateChip } from "../graph/NodeControls";
+import { nodeText } from "../graph/nodeText";
+import { graphLevels, type GraphLevels } from "../model/graphLevels";
+import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
+
+interface WorkflowOutlineProps {
+  graph: WorkflowGraph;
+  states: ReadonlyMap<string, StepProgressState>;
+}
+
+/**
+ * The Workflow as nested lists: the same graph, the same open nodes, in reading order. Each
+ * level lists its inputs, with the steps they feed, then its pipeline in order. This is the
+ * view for keyboard and screen-reader use, and for printing.
+ */
+export default function WorkflowOutline({ graph, states }: WorkflowOutlineProps) {
+  const levels = useMemo(() => graphLevels(graph), [graph]);
+  const titles = useTitles(graph, states);
+  return (
+    <div className="app-card p-4">
+      <OutlineLevel parentId={null} levels={levels} states={states} titles={titles} />
+    </div>
+  );
+}
+
+function useTitles(graph: WorkflowGraph, states: ReadonlyMap<string, StepProgressState>) {
+  const { t } = useTranslation();
+  return useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, states.get(node.id) ?? null, t)])), [graph, states, t]);
+}
+
+interface LevelProps {
+  parentId: string | null;
+  levels: GraphLevels;
+  states: ReadonlyMap<string, StepProgressState>;
+  titles: ReturnType<typeof useTitles>;
+}
+
+function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
+  const { t } = useTranslation();
+  const nodes = levels.childrenOf(parentId);
+  const inputs = nodes.filter((node) => node.band === "input");
+  const pipeline = nodes.filter((node) => node.band === "main");
+  const edges = levels.edgesAt(parentId);
+  const feedsOf = (id: string) => edges.filter(([source]) => source === id).map(([, target]) => titles.get(target)?.title ?? target);
+  return (
+    <div className="space-y-3">
+      {inputs.length === 0 ? null : (
+        <section aria-label={t("workflows.outline.inputs")}>
+          <h4 className="app-text-muted text-xs font-semibold uppercase">{t("workflows.outline.inputs")}</h4>
+          <ul className="mt-1 space-y-2">
+            {inputs.map((node) => (
+              <OutlineItem key={node.id} node={node} feeds={feedsOf(node.id)} levels={levels} states={states} titles={titles} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label={t("workflows.outline.pipeline")}>
+        <h4 className="app-text-muted text-xs font-semibold uppercase">{t("workflows.outline.pipeline")}</h4>
+        <ol className="mt-1 list-decimal space-y-2 pl-5">
+          {pipeline.map((node) => (
+            <OutlineItem key={node.id} node={node} feeds={[]} levels={levels} states={states} titles={titles} />
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode; feeds: readonly string[] } & Omit<LevelProps, "parentId">) {
+  const { t } = useTranslation();
+  const text = titles.get(node.id);
+  const state = states.get(node.id) ?? null;
+  if (text === undefined) {
+    return null;
+  }
+  return (
+    <li className="space-y-0.5 text-sm">
+      <span className="flex flex-wrap items-baseline gap-2">
+        <span className="app-text-muted text-[10px] font-semibold uppercase">{text.kind}</span>
+        <span className="app-title font-semibold">{text.title}</span>
+        {state === null ? null : <StepStateChip state={state} />}
+      </span>
+      {text.detail === null ? null : <span className="app-text-muted block text-xs">{text.detail}</span>}
+      {feeds.length === 0 ? null : <span className="app-text-muted block text-xs">{t("workflows.outline.feeds", { steps: feeds.join(", ") })}</span>}
+      <NodeControls node={node} title={text.title} />
+      {node.kind !== "step" && node.expanded ? (
+        <div className="app-flow-outline-nested mt-2 pl-3">
+          <OutlineLevel parentId={node.id} levels={levels} states={states} titles={titles} />
+        </div>
+      ) : null}
+    </li>
+  );
+}

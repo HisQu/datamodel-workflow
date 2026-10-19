@@ -14,6 +14,7 @@ import {
   ThreadStartedBody,
   WorkflowEventBody,
 } from "./LogEventEntries";
+import { ToolTurnFinishedBody, ToolTurnRequestedBody } from "./ToolTurnEntries";
 import { StepOutputBody, ToolCallBody, TurnFinishedBody, TurnRequestedBody } from "./TurnEntries";
 
 /**
@@ -68,6 +69,18 @@ export default function ThreadEntryView({ entry }: { entry: ThreadEntry }) {
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="system">
           <ForkOfferedBody entry={entry} payload={payload} />
+        </EntryFrame>
+      );
+    case "tool_turn_finished":
+      return (
+        <EntryFrame entry={entry} authorLabel={t("threads.toolTurn.title")} layout="card" tone="agent">
+          <ToolTurnFinishedBody payload={payload} />
+        </EntryFrame>
+      );
+    case "tool_turn_requested":
+      return (
+        <EntryFrame entry={entry} authorLabel={author} layout="line">
+          <ToolTurnRequestedBody payload={payload} />
         </EntryFrame>
       );
     case "turn_requested":

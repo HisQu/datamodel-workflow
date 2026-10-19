@@ -8,9 +8,13 @@ import AppButton from "../ui/buttons/AppButton";
 import LoadingIndicator from "../ui/feedback/LoadingIndicator";
 import { classNames } from "../ui/styles/classNames";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/styles/formStyles";
+import PermissionHistoryPanel from "./PermissionHistoryPanel";
 import { useProjects } from "./projectContext";
 
-/** `/projects`: the projects the user can see, which one is chosen, and (administrators) a new one. */
+/**
+ * `/projects`: the projects the user can see, which one is chosen, the chosen one's permission
+ * history (for those who manage its members), and (administrators) a new project.
+ */
 export default function ProjectsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
@@ -51,6 +55,7 @@ export default function ProjectsPage() {
           ))}
         </ul>
       ) : null}
+      {selectedProjectId !== null ? <PermissionHistoryPanel key={selectedProjectId} projectId={selectedProjectId} /> : null}
       {isAdministrator ? <CreateProjectForm onCreated={(projectId) => { reloadProjects(); selectProject(projectId); }} /> : null}
     </div>
   );

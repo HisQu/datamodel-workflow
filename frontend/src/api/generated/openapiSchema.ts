@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/health/live": {
+    "/api/health/live": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** The process is up */
-        get: operations["report_liveness_health_live_get"];
+        get: operations["report_liveness_api_health_live_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/health/ready": {
+    "/api/health/ready": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** The server can serve requests: MongoDB is reachable */
-        get: operations["report_readiness_health_ready_get"];
+        get: operations["report_readiness_api_health_ready_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/first-administrator": {
+    "/api/accounts/first-administrator": {
         parameters: {
             query?: never;
             header?: never;
@@ -46,17 +46,17 @@ export interface paths {
             cookie?: never;
         };
         /** Whether first-administrator setup is open */
-        get: operations["report_first_administrator_setup_accounts_first_administrator_get"];
+        get: operations["report_first_administrator_setup_api_accounts_first_administrator_get"];
         put?: never;
         /** Create the first administrator with the configured setup token, once */
-        post: operations["set_up_first_administrator_accounts_first_administrator_post"];
+        post: operations["set_up_first_administrator_api_accounts_first_administrator_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/sessions": {
+    "/api/accounts/sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -66,14 +66,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Log in with email and password */
-        post: operations["log_in_accounts_sessions_post"];
+        post: operations["log_in_api_accounts_sessions_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/sessions/current": {
+    "/api/accounts/sessions/current": {
         parameters: {
             query?: never;
             header?: never;
@@ -81,17 +81,119 @@ export interface paths {
             cookie?: never;
         };
         /** The current session and its user */
-        get: operations["report_current_session_accounts_sessions_current_get"];
+        get: operations["report_current_session_api_accounts_sessions_current_get"];
         put?: never;
         post?: never;
         /** Log out */
-        delete: operations["log_out_accounts_sessions_current_delete"];
+        delete: operations["log_out_api_accounts_sessions_current_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/invitations": {
+    "/api/accounts/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether people may create their own account */
+        get: operations["report_registration_api_accounts_registration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an account that waits for email verification (and approval) */
+        post: operations["register_api_accounts_registrations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/email-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a new verification link, if the email has an unverified account */
+        post: operations["request_email_verification_api_accounts_email_verifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/email-verifications/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm an email address with the link from the mail, once */
+        post: operations["confirm_email_verification_api_accounts_email_verifications_confirmation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/password-resets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a password reset link, if the email has an account */
+        post: operations["request_password_reset_api_accounts_password_resets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/password-resets/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose a new password with the link from the mail, once; ends every session */
+        post: operations["confirm_password_reset_api_accounts_password_resets_confirmation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/invitations": {
         parameters: {
             query?: never;
             header?: never;
@@ -99,17 +201,17 @@ export interface paths {
             cookie?: never;
         };
         /** Invitations into a project, or all invitations (administrators) */
-        get: operations["list_invitations_accounts_invitations_get"];
+        get: operations["list_invitations_api_accounts_invitations_get"];
         put?: never;
         /** Invite someone by email; the acceptance token comes back once */
-        post: operations["invite_accounts_invitations_post"];
+        post: operations["invite_api_accounts_invitations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/invitations/{invitation_id}/revoke": {
+    "/api/accounts/invitations/{invitation_id}/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -119,14 +221,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revoke a pending invitation */
-        post: operations["revoke_invitation_accounts_invitations__invitation_id__revoke_post"];
+        post: operations["revoke_invitation_api_accounts_invitations__invitation_id__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/invitations/acceptance": {
+    "/api/accounts/invitations/acceptance": {
         parameters: {
             query?: never;
             header?: never;
@@ -136,14 +238,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Accept an invitation: create the account, and join its project */
-        post: operations["accept_invitation_accounts_invitations_acceptance_post"];
+        post: operations["accept_invitation_api_accounts_invitations_acceptance_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/users": {
+    "/api/accounts/users": {
         parameters: {
             query?: never;
             header?: never;
@@ -151,7 +253,7 @@ export interface paths {
             cookie?: never;
         };
         /** All accounts */
-        get: operations["list_users_accounts_users_get"];
+        get: operations["list_users_api_accounts_users_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -160,7 +262,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/users/{user_id}/disable": {
+    "/api/accounts/users/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registrations waiting for an administrator, oldest first */
+        get: operations["list_pending_users_api_accounts_users_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/{user_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a registration; its owner gets a mail and can sign in */
+        post: operations["approve_user_api_accounts_users__user_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/{user_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn a registration down */
+        post: operations["reject_user_api_accounts_users__user_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/{user_id}/disable": {
         parameters: {
             query?: never;
             header?: never;
@@ -170,14 +323,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Disable an account and end its sessions */
-        post: operations["disable_user_accounts_users__user_id__disable_post"];
+        post: operations["disable_user_api_accounts_users__user_id__disable_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/users/{user_id}/enable": {
+    "/api/accounts/users/{user_id}/enable": {
         parameters: {
             query?: never;
             header?: never;
@@ -187,14 +340,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Enable a disabled account */
-        post: operations["enable_user_accounts_users__user_id__enable_post"];
+        post: operations["enable_user_api_accounts_users__user_id__enable_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects": {
+    "/api/projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -202,17 +355,17 @@ export interface paths {
             cookie?: never;
         };
         /** The projects the caller can see */
-        get: operations["list_projects_projects_get"];
+        get: operations["list_projects_api_projects_get"];
         put?: never;
         /** Create a project; its creator becomes its project administrator */
-        post: operations["create_project_projects_post"];
+        post: operations["create_project_api_projects_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}": {
+    "/api/projects/{project_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -220,7 +373,7 @@ export interface paths {
             cookie?: never;
         };
         /** A project and what the caller may do in it */
-        get: operations["read_project_projects__project_id__get"];
+        get: operations["read_project_api_projects__project_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -229,7 +382,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/members": {
+    "/api/projects/{project_id}/members": {
         parameters: {
             query?: never;
             header?: never;
@@ -237,17 +390,17 @@ export interface paths {
             cookie?: never;
         };
         /** The project's members */
-        get: operations["list_members_projects__project_id__members_get"];
+        get: operations["list_members_api_projects__project_id__members_get"];
         put?: never;
         /** Add an existing account as a member */
-        post: operations["add_member_projects__project_id__members_post"];
+        post: operations["add_member_api_projects__project_id__members_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/members/{user_id}": {
+    "/api/projects/{project_id}/members/{user_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -256,16 +409,16 @@ export interface paths {
         };
         get?: never;
         /** Change a member's role */
-        put: operations["change_member_role_projects__project_id__members__user_id__put"];
+        put: operations["change_member_role_api_projects__project_id__members__user_id__put"];
         post?: never;
         /** Remove a member and their curator assignments */
-        delete: operations["remove_member_projects__project_id__members__user_id__delete"];
+        delete: operations["remove_member_api_projects__project_id__members__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/curators": {
+    "/api/projects/{project_id}/curators": {
         parameters: {
             query?: never;
             header?: never;
@@ -273,17 +426,17 @@ export interface paths {
             cookie?: never;
         };
         /** Who curates which kind of item, or which item */
-        get: operations["list_curators_projects__project_id__curators_get"];
+        get: operations["list_curators_api_projects__project_id__curators_get"];
         put?: never;
         /** Make a member a curator of an item kind, or of one item */
-        post: operations["assign_curator_projects__project_id__curators_post"];
+        post: operations["assign_curator_api_projects__project_id__curators_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/curators/{assignment_id}": {
+    "/api/projects/{project_id}/curators/{assignment_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -294,39 +447,21 @@ export interface paths {
         put?: never;
         post?: never;
         /** Remove a curator assignment */
-        delete: operations["remove_curator_projects__project_id__curators__assignment_id__delete"];
+        delete: operations["remove_curator_api_projects__project_id__curators__assignment_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/corpora": {
+    "/api/projects/{project_id}/permission-history": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The project's corpora, oldest first */
-        get: operations["list_corpora_projects__project_id__corpora_get"];
-        put?: never;
-        /** Create a corpus with its segmentation; its first version holds no documents */
-        post: operations["create_corpus_projects__project_id__corpora_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/corpora/{corpus_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A corpus and its latest version */
-        get: operations["read_corpus_corpora__corpus_id__get"];
+        /** Grants and revocations of memberships, roles and curations, oldest first */
+        get: operations["list_permission_history_api_projects__project_id__permission_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -335,7 +470,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/corpora/{corpus_id}/imports": {
+    "/api/projects/{project_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who held which role and curation in the project at a time */
+        get: operations["read_permissions_at_api_projects__project_id__permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/corpora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's corpora, oldest first */
+        get: operations["list_corpora_api_projects__project_id__corpora_get"];
+        put?: never;
+        /** Create a corpus with its segmentation; its first version holds no documents */
+        post: operations["create_corpus_api_projects__project_id__corpora_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corpora/{corpus_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A corpus and its latest version */
+        get: operations["read_corpus_api_corpora__corpus_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corpora/{corpus_id}/imports": {
         parameters: {
             query?: never;
             header?: never;
@@ -345,14 +532,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Import documents as one new corpus version (none if nothing changed) */
-        post: operations["import_documents_corpora__corpus_id__imports_post"];
+        post: operations["import_documents_api_corpora__corpus_id__imports_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/corpora/{corpus_id}/imports/json-lines": {
+    "/api/corpora/{corpus_id}/imports/json-lines": {
         parameters: {
             query?: never;
             header?: never;
@@ -362,14 +549,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version */
-        post: operations["import_json_lines_corpora__corpus_id__imports_json_lines_post"];
+        post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/corpora/{corpus_id}/versions": {
+    "/api/corpora/{corpus_id}/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -377,7 +564,7 @@ export interface paths {
             cookie?: never;
         };
         /** The corpus's versions, newest first */
-        get: operations["list_versions_corpora__corpus_id__versions_get"];
+        get: operations["list_versions_api_corpora__corpus_id__versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -386,7 +573,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/corpora/{corpus_id}/versions/{commit}/documents": {
+    "/api/corpora/{corpus_id}/versions/{commit}/documents": {
         parameters: {
             query?: never;
             header?: never;
@@ -394,7 +581,7 @@ export interface paths {
             cookie?: never;
         };
         /** One page of the documents in a corpus version, in creation order */
-        get: operations["list_documents_corpora__corpus_id__versions__commit__documents_get"];
+        get: operations["list_documents_api_corpora__corpus_id__versions__commit__documents_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -403,7 +590,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/documents/{document_id}/latest": {
+    "/api/content/documents/{document_id}/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -411,7 +598,7 @@ export interface paths {
             cookie?: never;
         };
         /** The version of a document in the latest version of its corpus */
-        get: operations["find_latest_document_version_content_documents__document_id__latest_get"];
+        get: operations["find_latest_document_version_api_content_documents__document_id__latest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -420,7 +607,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/documents/{reference}": {
+    "/api/content/documents/{reference}": {
         parameters: {
             query?: never;
             header?: never;
@@ -428,7 +615,7 @@ export interface paths {
             cookie?: never;
         };
         /** The exact document version a reference names */
-        get: operations["open_document_content_documents__reference__get"];
+        get: operations["open_document_api_content_documents__reference__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -437,7 +624,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/documents/{reference}/segments/{segment_path}": {
+    "/api/content/documents/{reference}/segments/{segment_path}": {
         parameters: {
             query?: never;
             header?: never;
@@ -445,7 +632,7 @@ export interface paths {
             cookie?: never;
         };
         /** One segment of an exact document version, with its text */
-        get: operations["open_segment_content_documents__reference__segments__segment_path__get"];
+        get: operations["open_segment_api_content_documents__reference__segments__segment_path__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -454,7 +641,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content": {
+    "/api/projects/{project_id}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -462,7 +649,7 @@ export interface paths {
             cookie?: never;
         };
         /** The project's content and its latest model version */
-        get: operations["read_project_content_projects__project_id__content_get"];
+        get: operations["read_project_content_api_projects__project_id__content_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -471,7 +658,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/versions": {
+    "/api/projects/{project_id}/content/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -479,7 +666,7 @@ export interface paths {
             cookie?: never;
         };
         /** The project's model versions, newest first */
-        get: operations["list_model_versions_projects__project_id__content_versions_get"];
+        get: operations["list_model_versions_api_projects__project_id__content_versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -488,7 +675,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/items": {
+    "/api/projects/{project_id}/content/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -496,7 +683,7 @@ export interface paths {
             cookie?: never;
         };
         /** One page of the items in a model version (the latest if none is named) */
-        get: operations["list_items_projects__project_id__content_items_get"];
+        get: operations["list_items_api_projects__project_id__content_items_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -505,7 +692,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/items/{reference}": {
+    "/api/content/items/{reference}": {
         parameters: {
             query?: never;
             header?: never;
@@ -513,7 +700,7 @@ export interface paths {
             cookie?: never;
         };
         /** The exact item version a reference names */
-        get: operations["open_item_content_items__reference__get"];
+        get: operations["open_item_api_content_items__reference__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -522,7 +709,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/change-sets": {
+    "/api/projects/{project_id}/content/items/by-id/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An item of any kind at a model version (the latest if none is named), by ID
+         * @description Resolves a floating `ItemSelector` (`{item: <id>}`) the way a Thread would.
+         */
+        get: operations["open_item_by_id_api_projects__project_id__content_items_by_id__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/change-sets": {
         parameters: {
             query?: never;
             header?: never;
@@ -530,17 +737,17 @@ export interface paths {
             cookie?: never;
         };
         /** The project's change sets, newest first */
-        get: operations["list_change_sets_projects__project_id__content_change_sets_get"];
+        get: operations["list_change_sets_api_projects__project_id__content_change_sets_get"];
         put?: never;
         /** Propose a change set with item edits; it is checked at once */
-        post: operations["propose_change_set_projects__project_id__content_change_sets_post"];
+        post: operations["propose_change_set_api_projects__project_id__content_change_sets_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}": {
+    "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -548,7 +755,7 @@ export interface paths {
             cookie?: never;
         };
         /** A change set with its triple-level diff and the checks of its head */
-        get: operations["read_change_set_content_change_sets__change_set_id__get"];
+        get: operations["read_change_set_api_content_change_sets__change_set_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -557,7 +764,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/commits": {
+    "/api/content/change-sets/{change_set_id}/commits": {
         parameters: {
             query?: never;
             header?: never;
@@ -567,14 +774,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Commit item edits on the head the caller saw; the new head is checked */
-        post: operations["commit_item_edits_content_change_sets__change_set_id__commits_post"];
+        post: operations["commit_item_edits_api_content_change_sets__change_set_id__commits_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/checks": {
+    "/api/content/change-sets/{change_set_id}/checks": {
         parameters: {
             query?: never;
             header?: never;
@@ -584,14 +791,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Run the checks on the change set's head again */
-        post: operations["run_checks_content_change_sets__change_set_id__checks_post"];
+        post: operations["run_checks_api_content_change_sets__change_set_id__checks_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/resubmit": {
+    "/api/content/change-sets/{change_set_id}/resubmit": {
         parameters: {
             query?: never;
             header?: never;
@@ -601,14 +808,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Resubmit a change set that was sent back; it is checked again */
-        post: operations["resubmit_change_set_content_change_sets__change_set_id__resubmit_post"];
+        post: operations["resubmit_change_set_api_content_change_sets__change_set_id__resubmit_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/reopen": {
+    "/api/content/change-sets/{change_set_id}/reopen": {
         parameters: {
             query?: never;
             header?: never;
@@ -618,14 +825,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reopen a scrapped change set */
-        post: operations["reopen_change_set_content_change_sets__change_set_id__reopen_post"];
+        post: operations["reopen_change_set_api_content_change_sets__change_set_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/review": {
+    "/api/content/change-sets/{change_set_id}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -633,7 +840,7 @@ export interface paths {
             cookie?: never;
         };
         /** A change set as its review shows it: diff, checks, conflicts, decisions */
-        get: operations["read_review_content_change_sets__change_set_id__review_get"];
+        get: operations["read_review_api_content_change_sets__change_set_id__review_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -642,7 +849,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/decisions": {
+    "/api/content/change-sets/{change_set_id}/decisions": {
         parameters: {
             query?: never;
             header?: never;
@@ -652,14 +859,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Approve, request changes on, or scrap exactly the reviewed head */
-        post: operations["decide_content_change_sets__change_set_id__decisions_post"];
+        post: operations["decide_api_content_change_sets__change_set_id__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/merge": {
+    "/api/content/change-sets/{change_set_id}/merge": {
         parameters: {
             query?: never;
             header?: never;
@@ -669,14 +876,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Merge exactly the reviewed head once every touched item is approved */
-        post: operations["merge_content_change_sets__change_set_id__merge_post"];
+        post: operations["merge_api_content_change_sets__change_set_id__merge_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/conflict-checks": {
+    "/api/content/change-sets/{change_set_id}/conflict-checks": {
         parameters: {
             query?: never;
             header?: never;
@@ -686,14 +893,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Run the conflict check on the change set's head again */
-        post: operations["run_conflict_check_content_change_sets__change_set_id__conflict_checks_post"];
+        post: operations["run_conflict_check_api_content_change_sets__change_set_id__conflict_checks_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/reviews": {
+    "/api/projects/{project_id}/reviews": {
         parameters: {
             query?: never;
             header?: never;
@@ -701,7 +908,7 @@ export interface paths {
             cookie?: never;
         };
         /** The project's reviews: open, waiting for the caller, or recently merged */
-        get: operations["list_reviews_projects__project_id__reviews_get"];
+        get: operations["list_reviews_api_projects__project_id__reviews_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -710,7 +917,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/discussion": {
+    "/api/projects/{project_id}/discussion": {
         parameters: {
             query?: never;
             header?: never;
@@ -718,7 +925,7 @@ export interface paths {
             cookie?: never;
         };
         /** Comments and issues on one subject, oldest first */
-        get: operations["read_discussion_projects__project_id__discussion_get"];
+        get: operations["read_discussion_api_projects__project_id__discussion_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -727,7 +934,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/discussion": {
+    "/api/content/change-sets/{change_set_id}/discussion": {
         parameters: {
             query?: never;
             header?: never;
@@ -735,7 +942,7 @@ export interface paths {
             cookie?: never;
         };
         /** A review's discussion: on the change set, its items, terms and origin */
-        get: operations["read_review_discussion_content_change_sets__change_set_id__discussion_get"];
+        get: operations["read_review_discussion_api_content_change_sets__change_set_id__discussion_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -744,7 +951,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/comments": {
+    "/api/projects/{project_id}/comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -754,14 +961,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Comment on a subject, or on an issue */
-        post: operations["add_comment_projects__project_id__comments_post"];
+        post: operations["add_comment_api_projects__project_id__comments_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/issues": {
+    "/api/projects/{project_id}/issues": {
         parameters: {
             query?: never;
             header?: never;
@@ -769,17 +976,17 @@ export interface paths {
             cookie?: never;
         };
         /** The project's issues, oldest first */
-        get: operations["list_issues_projects__project_id__issues_get"];
+        get: operations["list_issues_api_projects__project_id__issues_get"];
         put?: never;
         /** Open an issue on a subject */
-        post: operations["open_issue_projects__project_id__issues_post"];
+        post: operations["open_issue_api_projects__project_id__issues_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/issues/{issue_id}/resolve": {
+    "/api/issues/{issue_id}/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -789,14 +996,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Resolve an issue, on the revision the caller read */
-        post: operations["resolve_issue_issues__issue_id__resolve_post"];
+        post: operations["resolve_issue_api_issues__issue_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/issues/{issue_id}/reopen": {
+    "/api/issues/{issue_id}/reopen": {
         parameters: {
             query?: never;
             header?: never;
@@ -806,14 +1013,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reopen a resolved issue, on the revision the caller read */
-        post: operations["reopen_issue_issues__issue_id__reopen_post"];
+        post: operations["reopen_issue_api_issues__issue_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/workflow-saves": {
+    "/api/threads/{thread_id}/workflow-saves": {
         parameters: {
             query?: never;
             header?: never;
@@ -823,14 +1030,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Propose a Workflow made from entries of the Thread's path */
-        post: operations["save_as_workflow_threads__thread_id__workflow_saves_post"];
+        post: operations["save_as_workflow_api_threads__thread_id__workflow_saves_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/corpora/{corpus_id}/search": {
+    "/api/corpora/{corpus_id}/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -838,7 +1045,7 @@ export interface paths {
             cookie?: never;
         };
         /** Segments of a corpus version (the latest if none is named) holding every word */
-        get: operations["search_corpus_corpora__corpus_id__search_get"];
+        get: operations["search_corpus_api_corpora__corpus_id__search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -847,7 +1054,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/workflows": {
+    "/api/projects/{project_id}/content/workflows": {
         parameters: {
             query?: never;
             header?: never;
@@ -855,7 +1062,7 @@ export interface paths {
             cookie?: never;
         };
         /** The Workflows of a model version (the latest if none is named): the library */
-        get: operations["list_workflows_projects__project_id__content_workflows_get"];
+        get: operations["list_workflows_api_projects__project_id__content_workflows_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -864,7 +1071,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/ontology/terms": {
+    "/api/projects/{project_id}/content/ontology/terms": {
         parameters: {
             query?: never;
             header?: never;
@@ -872,7 +1079,7 @@ export interface paths {
             cookie?: never;
         };
         /** Every term of a model version's ontology modules, with the modules read */
-        get: operations["list_ontology_terms_projects__project_id__content_ontology_terms_get"];
+        get: operations["list_ontology_terms_api_projects__project_id__content_ontology_terms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -881,7 +1088,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/ontology/search": {
+    "/api/projects/{project_id}/content/ontology/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -889,7 +1096,7 @@ export interface paths {
             cookie?: never;
         };
         /** Terms whose label or IRI contains the query, best matches first */
-        get: operations["search_ontology_terms_projects__project_id__content_ontology_search_get"];
+        get: operations["search_ontology_terms_api_projects__project_id__content_ontology_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -898,7 +1105,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/content/ontology/term": {
+    "/api/projects/{project_id}/content/ontology/term": {
         parameters: {
             query?: never;
             header?: never;
@@ -906,7 +1113,7 @@ export interface paths {
             cookie?: never;
         };
         /** One term: labels and definitions as stored, children, restrictions, its Turtle, and the items that use it */
-        get: operations["read_ontology_term_projects__project_id__content_ontology_term_get"];
+        get: operations["read_ontology_term_api_projects__project_id__content_ontology_term_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -915,7 +1122,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/connectors/device-authorizations": {
+    "/api/connectors/device-authorizations": {
         parameters: {
             query?: never;
             header?: never;
@@ -925,14 +1132,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start pairing a connector: get a device code to poll with and a user code */
-        post: operations["start_device_authorization_connectors_device_authorizations_post"];
+        post: operations["start_device_authorization_api_connectors_device_authorizations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/connectors/device-authorizations/poll": {
+    "/api/connectors/device-authorizations/poll": {
         parameters: {
             query?: never;
             header?: never;
@@ -942,14 +1149,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Poll a pairing with its device code: pending, slow_down, approved, denied, expired */
-        post: operations["poll_device_authorization_connectors_device_authorizations_poll_post"];
+        post: operations["poll_device_authorization_api_connectors_device_authorizations_poll_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/connectors/device-authorizations/lookup": {
+    "/api/connectors/device-authorizations/lookup": {
         parameters: {
             query?: never;
             header?: never;
@@ -957,7 +1164,7 @@ export interface paths {
             cookie?: never;
         };
         /** The device behind a user code, to show before approving it */
-        get: operations["look_up_device_authorization_connectors_device_authorizations_lookup_get"];
+        get: operations["look_up_device_authorization_api_connectors_device_authorizations_lookup_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -966,7 +1173,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/connectors/device-authorizations/{user_code}/approve": {
+    "/api/connectors/device-authorizations/{user_code}/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -976,14 +1183,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Approve a pairing you started: the connector is paired with your account */
-        post: operations["approve_device_authorization_connectors_device_authorizations__user_code__approve_post"];
+        post: operations["approve_device_authorization_api_connectors_device_authorizations__user_code__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/connectors/device-authorizations/{user_code}/deny": {
+    "/api/connectors/device-authorizations/{user_code}/deny": {
         parameters: {
             query?: never;
             header?: never;
@@ -993,14 +1200,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Deny a pairing */
-        post: operations["deny_device_authorization_connectors_device_authorizations__user_code__deny_post"];
+        post: operations["deny_device_authorization_api_connectors_device_authorizations__user_code__deny_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/connectors/server-address": {
+    "/api/connectors/server-address": {
         parameters: {
             query?: never;
             header?: never;
@@ -1008,7 +1215,7 @@ export interface paths {
             cookie?: never;
         };
         /** The address a connector pairs with: dmw-connector pair <origin> */
-        get: operations["read_server_address_connectors_server_address_get"];
+        get: operations["read_server_address_api_connectors_server_address_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1017,7 +1224,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/connectors": {
+    "/api/connectors": {
         parameters: {
             query?: never;
             header?: never;
@@ -1025,7 +1232,7 @@ export interface paths {
             cookie?: never;
         };
         /** Your connectors, newest pairing first, with presence and latest report */
-        get: operations["list_connectors_connectors_get"];
+        get: operations["list_connectors_api_connectors_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1034,7 +1241,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/connectors/{connector_id}": {
+    "/api/connectors/{connector_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1045,13 +1252,13 @@ export interface paths {
         put?: never;
         post?: never;
         /** Revoke a connector (yours, or any as an administrator) */
-        delete: operations["revoke_connector_connectors__connector_id__delete"];
+        delete: operations["revoke_connector_api_connectors__connector_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/threads": {
+    "/api/projects/{project_id}/threads": {
         parameters: {
             query?: never;
             header?: never;
@@ -1059,17 +1266,17 @@ export interface paths {
             cookie?: never;
         };
         /** A project's Threads, most recently active first, with each one's status */
-        get: operations["list_threads_projects__project_id__threads_get"];
+        get: operations["list_threads_api_projects__project_id__threads_get"];
         put?: never;
         /** Start a Thread, free or from a Workflow version */
-        post: operations["start_thread_projects__project_id__threads_post"];
+        post: operations["start_thread_api_projects__project_id__threads_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}": {
+    "/api/threads/{thread_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1077,7 +1284,7 @@ export interface paths {
             cookie?: never;
         };
         /** A Thread: state, host, settings, bindings, Workflow progress, open turn */
-        get: operations["read_thread_threads__thread_id__get"];
+        get: operations["read_thread_api_threads__thread_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1086,7 +1293,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/entries": {
+    "/api/threads/{thread_id}/entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -1094,7 +1301,7 @@ export interface paths {
             cookie?: never;
         };
         /** A page of the Thread's path after an entry number */
-        get: operations["read_entries_threads__thread_id__entries_get"];
+        get: operations["read_entries_api_threads__thread_id__entries_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1103,7 +1310,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/forks": {
+    "/api/threads/{thread_id}/forks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1111,7 +1318,7 @@ export interface paths {
             cookie?: never;
         };
         /** The Threads forked from this one */
-        get: operations["list_forks_threads__thread_id__forks_get"];
+        get: operations["list_forks_api_threads__thread_id__forks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1120,7 +1327,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/search/threads": {
+    "/api/search/threads": {
         parameters: {
             query?: never;
             header?: never;
@@ -1128,7 +1335,7 @@ export interface paths {
             cookie?: never;
         };
         /** Search Thread entries and titles in the projects you may read */
-        get: operations["search_threads_search_threads_get"];
+        get: operations["search_threads_api_search_threads_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1137,7 +1344,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/fork": {
+    "/api/threads/{thread_id}/fork": {
         parameters: {
             query?: never;
             header?: never;
@@ -1147,14 +1354,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Fork the Thread at an entry: a new Thread you host, saved until you attach */
-        post: operations["fork_thread_threads__thread_id__fork_post"];
+        post: operations["fork_thread_api_threads__thread_id__fork_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/messages": {
+    "/api/threads/{thread_id}/messages": {
         parameters: {
             query?: never;
             header?: never;
@@ -1164,14 +1371,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Post a message; the agent answers when the policy says so */
-        post: operations["post_message_threads__thread_id__messages_post"];
+        post: operations["post_message_api_threads__thread_id__messages_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/turns": {
+    "/api/threads/{thread_id}/turns": {
         parameters: {
             query?: never;
             header?: never;
@@ -1181,14 +1388,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc */
-        post: operations["request_turn_threads__thread_id__turns_post"];
+        post: operations["request_turn_api_threads__thread_id__turns_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/turns/{turn_id}/cancel": {
+    "/api/threads/{thread_id}/turns/{turn_id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -1198,14 +1405,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel a turn */
-        post: operations["cancel_turn_threads__thread_id__turns__turn_id__cancel_post"];
+        post: operations["cancel_turn_api_threads__thread_id__turns__turn_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/human-inputs": {
+    "/api/threads/{thread_id}/human-inputs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1215,14 +1422,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Answer a human step */
-        post: operations["answer_human_step_threads__thread_id__human_inputs_post"];
+        post: operations["answer_human_step_api_threads__thread_id__human_inputs_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/attach": {
+    "/api/threads/{thread_id}/attach": {
         parameters: {
             query?: never;
             header?: never;
@@ -1232,14 +1439,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Make the Thread live on one of your online connectors (host only) */
-        post: operations["attach_connector_threads__thread_id__attach_post"];
+        post: operations["attach_connector_api_threads__thread_id__attach_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/detach": {
+    "/api/threads/{thread_id}/detach": {
         parameters: {
             query?: never;
             header?: never;
@@ -1249,14 +1456,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Save the Thread: no agent runs until it is live again (host only) */
-        post: operations["detach_connector_threads__thread_id__detach_post"];
+        post: operations["detach_connector_api_threads__thread_id__detach_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/close": {
+    "/api/threads/{thread_id}/close": {
         parameters: {
             query?: never;
             header?: never;
@@ -1266,14 +1473,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Close the Thread: read-only, forks still work (host or project administrator) */
-        post: operations["close_thread_threads__thread_id__close_post"];
+        post: operations["close_thread_api_threads__thread_id__close_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/reopen": {
+    "/api/threads/{thread_id}/reopen": {
         parameters: {
             query?: never;
             header?: never;
@@ -1283,14 +1490,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reopen a closed Thread as saved (host only) */
-        post: operations["reopen_thread_threads__thread_id__reopen_post"];
+        post: operations["reopen_thread_api_threads__thread_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/settings": {
+    "/api/threads/{thread_id}/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -1304,10 +1511,10 @@ export interface paths {
         options?: never;
         head?: never;
         /** Replace settings and bindings, conditional on the last entry seen (host only) */
-        patch: operations["change_settings_threads__thread_id__settings_patch"];
+        patch: operations["change_settings_api_threads__thread_id__settings_patch"];
         trace?: never;
     };
-    "/threads/{thread_id}/workflow-actions": {
+    "/api/threads/{thread_id}/workflow-actions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1317,14 +1524,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Skip a step, leave or resume the Workflow, or attach one (host only) */
-        post: operations["workflow_action_threads__thread_id__workflow_actions_post"];
+        post: operations["workflow_action_api_threads__thread_id__workflow_actions_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/host-offers": {
+    "/api/threads/{thread_id}/host-offers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1332,17 +1539,17 @@ export interface paths {
             cookie?: never;
         };
         /** Your pending host offers in this Thread, to withdraw one */
-        get: operations["list_thread_host_offers_threads__thread_id__host_offers_get"];
+        get: operations["list_thread_host_offers_api_threads__thread_id__host_offers_get"];
         put?: never;
         /** Offer the host role to a participant (host only) */
-        post: operations["offer_host_threads__thread_id__host_offers_post"];
+        post: operations["offer_host_api_threads__thread_id__host_offers_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/host-offers": {
+    "/api/host-offers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1353,7 +1560,7 @@ export interface paths {
          * Host offers made to you that you can still accept, oldest first
          * @description Offers in projects you can no longer read are left out (Q-60).
          */
-        get: operations["list_incoming_host_offers_host_offers_get"];
+        get: operations["list_incoming_host_offers_api_host_offers_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1362,7 +1569,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/route-options": {
+    "/api/threads/{thread_id}/route-options": {
         parameters: {
             query?: never;
             header?: never;
@@ -1374,7 +1581,7 @@ export interface paths {
          * @description For choosing the Thread's default route before it goes live (Q-63): capabilities
          *     from the manifest, and per turn what is missing or unknown.
          */
-        get: operations["list_route_options_threads__thread_id__route_options_get"];
+        get: operations["list_route_options_api_threads__thread_id__route_options_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1383,7 +1590,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/host-offers/{offer_id}/accept": {
+    "/api/host-offers/{offer_id}/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -1393,14 +1600,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Accept the host role with one of your online connectors */
-        post: operations["accept_host_offer_host_offers__offer_id__accept_post"];
+        post: operations["accept_host_offer_api_host_offers__offer_id__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/host-offers/{offer_id}/decline": {
+    "/api/host-offers/{offer_id}/decline": {
         parameters: {
             query?: never;
             header?: never;
@@ -1410,14 +1617,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Decline the host role */
-        post: operations["decline_host_offer_host_offers__offer_id__decline_post"];
+        post: operations["decline_host_offer_api_host_offers__offer_id__decline_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/host-offers/{offer_id}/withdraw": {
+    "/api/host-offers/{offer_id}/withdraw": {
         parameters: {
             query?: never;
             header?: never;
@@ -1427,14 +1634,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Withdraw your host offer */
-        post: operations["withdraw_host_offer_host_offers__offer_id__withdraw_post"];
+        post: operations["withdraw_host_offer_api_host_offers__offer_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/fork-offers": {
+    "/api/threads/{thread_id}/fork-offers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1444,14 +1651,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Offer a participant to fork at an entry (host only) */
-        post: operations["offer_fork_threads__thread_id__fork_offers_post"];
+        post: operations["offer_fork_api_threads__thread_id__fork_offers_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/fork-offers/{offer_entry}/accept": {
+    "/api/threads/{thread_id}/fork-offers/{offer_entry}/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -1461,14 +1668,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Fork at an entry offered to you, in one action */
-        post: operations["accept_fork_offer_threads__thread_id__fork_offers__offer_entry__accept_post"];
+        post: operations["accept_fork_offer_api_threads__thread_id__fork_offers__offer_entry__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/knowledge-data/extractions": {
+    "/api/projects/{project_id}/knowledge-data/extractions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1476,7 +1683,7 @@ export interface paths {
             cookie?: never;
         };
         /** The project's extraction results, newest first */
-        get: operations["list_extractions_projects__project_id__knowledge_data_extractions_get"];
+        get: operations["list_extractions_api_projects__project_id__knowledge_data_extractions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1485,7 +1692,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/knowledge-data/extractions/{thread_id}/{entry}": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1493,7 +1700,7 @@ export interface paths {
             cookie?: never;
         };
         /** One extraction result: its statements, each with its exact source, and every recorded fact of its provenance */
-        get: operations["read_extraction_knowledge_data_extractions__thread_id___entry__get"];
+        get: operations["read_extraction_api_knowledge_data_extractions__thread_id___entry__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1502,7 +1709,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1512,14 +1719,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Accept the result into the knowledge data, or reject it with a reason */
-        post: operations["decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post"];
+        post: operations["decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/threads/{thread_id}/entries/{entry}/knowledge-data": {
+    "/api/threads/{thread_id}/entries/{entry}/knowledge-data": {
         parameters: {
             query?: never;
             header?: never;
@@ -1529,14 +1736,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Record a Thread output as knowledge data again, if recording it failed */
-        post: operations["record_thread_output_threads__thread_id__entries__entry__knowledge_data_post"];
+        post: operations["record_thread_output_api_threads__thread_id__entries__entry__knowledge_data_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/knowledge-data/sparql": {
+    "/api/projects/{project_id}/knowledge-data/sparql": {
         parameters: {
             query?: never;
             header?: never;
@@ -1546,14 +1753,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** A read-only SPARQL query over the project's knowledge data and its provenance */
-        post: operations["query_knowledge_data_projects__project_id__knowledge_data_sparql_post"];
+        post: operations["query_knowledge_data_api_projects__project_id__knowledge_data_sparql_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/projects/{project_id}/datasets": {
+    "/api/projects/{project_id}/datasets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1561,17 +1768,17 @@ export interface paths {
             cookie?: never;
         };
         /** The project's datasets, most recently changed first */
-        get: operations["list_datasets_projects__project_id__datasets_get"];
+        get: operations["list_datasets_api_projects__project_id__datasets_get"];
         put?: never;
         /** Create a dataset; its metadata goes into its next version */
-        post: operations["create_dataset_projects__project_id__datasets_post"];
+        post: operations["create_dataset_api_projects__project_id__datasets_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/datasets/{dataset_id}": {
+    "/api/datasets/{dataset_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1579,17 +1786,17 @@ export interface paths {
             cookie?: never;
         };
         /** A dataset with its versions, newest first */
-        get: operations["read_dataset_datasets__dataset_id__get"];
+        get: operations["read_dataset_api_datasets__dataset_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** New metadata for the dataset's next version; existing versions keep theirs */
-        patch: operations["update_dataset_datasets__dataset_id__patch"];
+        patch: operations["update_dataset_api_datasets__dataset_id__patch"];
         trace?: never;
     };
-    "/datasets/{dataset_id}/versions": {
+    "/api/datasets/{dataset_id}/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1599,14 +1806,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Freeze exactly these accepted results into the next, immutable version */
-        post: operations["create_dataset_version_datasets__dataset_id__versions_post"];
+        post: operations["create_dataset_version_api_datasets__dataset_id__versions_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/datasets/{dataset_id}/versions/{number}": {
+    "/api/datasets/{dataset_id}/versions/{number}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1614,7 +1821,7 @@ export interface paths {
             cookie?: never;
         };
         /** One dataset version: its exact members, metadata, decisions and mapping */
-        get: operations["read_dataset_version_datasets__dataset_id__versions__number__get"];
+        get: operations["read_dataset_version_api_datasets__dataset_id__versions__number__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1623,7 +1830,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/datasets/{dataset_id}/versions/{number}/package": {
+    "/api/datasets/{dataset_id}/versions/{number}/package": {
         parameters: {
             query?: never;
             header?: never;
@@ -1631,7 +1838,7 @@ export interface paths {
             cookie?: never;
         };
         /** The version's package as canonical N-Quads or TriG: the same bytes every time */
-        get: operations["download_package_datasets__dataset_id__versions__number__package_get"];
+        get: operations["download_package_api_datasets__dataset_id__versions__number__package_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1640,7 +1847,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/knowledge-data/export-targets": {
+    "/api/knowledge-data/export-targets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1648,7 +1855,7 @@ export interface paths {
             cookie?: never;
         };
         /** The targets this installation can export dataset versions to */
-        get: operations["list_export_targets_knowledge_data_export_targets_get"];
+        get: operations["list_export_targets_api_knowledge_data_export_targets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1657,7 +1864,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/datasets/{dataset_id}/versions/{number}/exports": {
+    "/api/datasets/{dataset_id}/versions/{number}/exports": {
         parameters: {
             query?: never;
             header?: never;
@@ -1665,10 +1872,10 @@ export interface paths {
             cookie?: never;
         };
         /** The exports of a version, newest first */
-        get: operations["list_exports_datasets__dataset_id__versions__number__exports_get"];
+        get: operations["list_exports_api_datasets__dataset_id__versions__number__exports_get"];
         put?: never;
         /** Export the version to a target; the record says whether every graph arrived */
-        post: operations["export_dataset_version_datasets__dataset_id__versions__number__exports_post"];
+        post: operations["export_dataset_version_api_datasets__dataset_id__versions__number__exports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1730,7 +1937,7 @@ export interface components {
          * AccountState
          * @enum {string}
          */
-        AccountState: "active" | "disabled";
+        AccountState: "pending_verification" | "pending_approval" | "active" | "disabled" | "rejected";
         /** AcknowledgementBody */
         AcknowledgementBody: {
             /**
@@ -1964,11 +2171,14 @@ export interface components {
             inputs: {
                 [key: string]: components["schemas"]["InputSlot"];
             };
+            /** Skills */
+            skills: components["schemas"]["SkillUse"][];
             tools: components["schemas"]["ToolPermissions"];
             output: components["schemas"]["OutputContract"];
             session: components["schemas"]["SessionPolicy"];
             context_compaction: components["schemas"]["CompactionMethod"];
-            required_capabilities: components["schemas"]["RequiredCapabilities"];
+            /** Requirements */
+            requirements: components["schemas"]["CapabilityRequirement"][];
             limits: components["schemas"]["StepLimits"] | null;
         };
         /**
@@ -1989,6 +2199,12 @@ export interface components {
             /** Note */
             note: string;
         };
+        /**
+         * AnnotationDestination
+         * @description Where an annotation step's result goes (Q-43).
+         * @enum {string}
+         */
+        AnnotationDestination: "content_change_set" | "knowledge_data";
         /**
          * AnnotationSet
          * @description Annotations of one document version against one label list version (W-6).
@@ -2021,6 +2237,7 @@ export interface components {
             label_list_placeholder: string;
             /** Required */
             required: boolean;
+            destination: components["schemas"]["AnnotationDestination"];
         };
         /**
          * AnsweringPolicy
@@ -2067,6 +2284,26 @@ export interface components {
          * @enum {string}
          */
         ApiRouteStatus: "ready" | "failed";
+        /** ArtifactContent */
+        ArtifactContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "artifact";
+            name: components["schemas"]["ItemName"];
+            media_type: components["schemas"]["ArtifactMediaType"];
+            /** Schema */
+            schema: string;
+            /** Derived From */
+            derived_from: string[];
+            content: components["schemas"]["JsonValue"];
+        };
+        /**
+         * ArtifactMediaType
+         * @enum {string}
+         */
+        ArtifactMediaType: "text/markdown" | "application/json";
         /** AtLeastOneSolutionExpectedResult */
         AtLeastOneSolutionExpectedResult: {
             /**
@@ -2074,6 +2311,13 @@ export interface components {
              * @enum {string}
              */
             kind: "at_least_one_solution";
+        };
+        /** AtLeastRequirement */
+        AtLeastRequirement: {
+            /** Capability */
+            capability: string;
+            /** At Least */
+            at_least: number;
         };
         /** AttachBody */
         AttachBody: {
@@ -2090,6 +2334,43 @@ export interface components {
             kind: "boolean";
             /** Value */
             value: boolean;
+        };
+        /** BooleanParameter */
+        BooleanParameter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "boolean";
+            /** Default */
+            default?: boolean | null;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * BuiltinToolRoute
+         * @description Run a built-in tool on the server, inside the module that owns the data (P-3).
+         */
+        BuiltinToolRoute: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "built_in";
+        };
+        /** BundledArtifact */
+        BundledArtifact: {
+            /** Path */
+            path: string;
+            artifact: components["schemas"]["ItemSelector"];
+        };
+        BundledFile: components["schemas"]["BundledTool"] | components["schemas"]["BundledArtifact"];
+        /** BundledTool */
+        BundledTool: {
+            /** Path */
+            path: string;
+            /** Tool */
+            tool: string;
         };
         /**
          * CannotRunReason
@@ -2127,6 +2408,7 @@ export interface components {
             /** Maximum Concurrent Turns */
             maximum_concurrent_turns: number;
         };
+        CapabilityRequirement: components["schemas"]["EqualsRequirement"] | components["schemas"]["AtLeastRequirement"];
         /** ChangeSetBody */
         ChangeSetBody: {
             /** Change Set Id */
@@ -2979,6 +3261,11 @@ export interface components {
             outdated: boolean;
             /** Covered Items */
             covered_items: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Reviewer Grants
+             * @description The curator assignments that let the reviewer decide, as they were then; see the project's permission history.
+             */
+            reviewer_grants: string[];
             /** Comment */
             comment: string;
             acknowledgement: components["schemas"]["AcknowledgementRecordBody"] | null;
@@ -3161,6 +3448,23 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** EmailLinkConfirmationBody */
+        EmailLinkConfirmationBody: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+        };
+        /** EmailRequestBody */
+        EmailRequestBody: {
+            /** Email */
+            email: string;
+        };
+        /** EmailVerifiedBody */
+        EmailVerifiedBody: {
+            account_state: components["schemas"]["AccountState"];
+        };
         /** EntriesPageBody */
         EntriesPageBody: {
             /** Thread Id */
@@ -3180,7 +3484,28 @@ export interface components {
             /** Entry */
             entry: string;
         };
-        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"];
+        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"];
+        /** EnumParameter */
+        EnumParameter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "enum";
+            /** Values */
+            values: string[];
+            /** Default */
+            default?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** EqualsRequirement */
+        EqualsRequirement: {
+            /** Capability */
+            capability: string;
+            /** Equals */
+            equals: boolean | number | string;
+        };
         /**
          * ExampleInclusion
          * @enum {string}
@@ -3210,6 +3535,11 @@ export interface components {
              * @description For change sets, and for `reply` turns: item kinds `propose_change_set` may touch.
              */
             allowed_item_kinds: string[];
+            /**
+             * @description For annotations: content change set or knowledge data (Q-43). `None` in turns
+             *     requested before the field existed, which went to knowledge data.
+             */
+            destination?: components["schemas"]["AnnotationDestination"] | null;
         };
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
         /** ExportListBody */
@@ -3566,6 +3896,21 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HeldCurationBody */
+        HeldCurationBody: {
+            /** Assignment Id */
+            assignment_id: string;
+            user: components["schemas"]["PersonBody"];
+            /** Item Kind */
+            item_kind: string;
+            /** Item Id */
+            item_id: string | null;
+        };
+        /** HeldRoleBody */
+        HeldRoleBody: {
+            user: components["schemas"]["PersonBody"];
+            role: components["schemas"]["ProjectRole"];
+        };
         /** HistoryEntryBody */
         HistoryEntryBody: {
             event: components["schemas"]["ChangeSetEvent"];
@@ -3800,7 +4145,8 @@ export interface components {
         InputBinding: {
             /** From Step */
             from_step: string;
-            part: components["schemas"]["OutputPartName"];
+            /** Part */
+            part: string;
         };
         /** InputBlock */
         InputBlock: {
@@ -3817,7 +4163,7 @@ export interface components {
         /** InputSlot */
         InputSlot: {
             /** Accepts */
-            accepts: components["schemas"]["PartKind"][];
+            accepts: components["schemas"]["ValueKind"][];
             /** Required */
             required: boolean;
         };
@@ -3830,6 +4176,22 @@ export interface components {
             source: "input";
             /** Input */
             input: string;
+        };
+        /** IntegerParameter */
+        IntegerParameter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "integer";
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+            /** Default */
+            default?: number | null;
+            /** Description */
+            description?: string | null;
         };
         /** InvitationAcceptanceBody */
         InvitationAcceptanceBody: {
@@ -4013,7 +4375,7 @@ export interface components {
             /** Acceptance Token */
             acceptance_token: string;
         };
-        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
+        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"];
         /** ItemCoverageBody */
         ItemCoverageBody: {
             item: components["schemas"]["ItemLocationBody"];
@@ -4053,8 +4415,44 @@ export interface components {
             /** Item Id */
             item_id: string;
         };
+        /**
+         * ItemMadeByBody
+         * @description Where an artifact version came from: the merged change set that brought it, and
+         *     the Workflow and Thread its origin names (processes.md P-13).
+         */
+        ItemMadeByBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /** Thread */
+            thread: string | null;
+            /**
+             * Workflow
+             * @description The Workflow version the Thread followed.
+             */
+            workflow: string | null;
+            /**
+             * Origin Entries
+             * @description `<thread id>#<entry number>` each.
+             */
+            origin_entries: string[];
+        };
         ItemName: string;
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
+        /**
+         * ItemValueSelector
+         * @description One item version, as of the Thread's bindings or pinned. As text: a Markdown
+         *     artifact's Markdown, any other item's canonical file; as a value: `item`.
+         */
+        ItemValueSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "item";
+            /** Version */
+            version: number;
+            item: components["schemas"]["ItemSelector"];
+        };
         /** ItemVersionBody */
         ItemVersionBody: {
             /** Reference */
@@ -4068,8 +4466,10 @@ export interface components {
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
-            /** @description Set for prompts, label lists, steps and Workflows. */
+            /** @description Set for prompts, label lists, steps, Workflows, tools, skills and artifacts. */
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
+            /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
+            made_by?: components["schemas"]["ItemMadeByBody"] | null;
         };
         JsonValue: unknown;
         /** Label */
@@ -4225,6 +4625,12 @@ export interface components {
             /** @description Required when checks fail, did not run, or conflicts were found (R-3). */
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
         };
+        /**
+         * MessageLocale
+         * @description The language of the mails a user gets. English is the fallback.
+         * @enum {string}
+         */
+        MessageLocale: "en" | "de";
         /** MessagePayload */
         MessagePayload: {
             /**
@@ -4263,6 +4669,27 @@ export interface components {
          * @enum {string}
          */
         ModelListSource: "configured" | "provider_list";
+        /**
+         * ModelUse
+         * @enum {string}
+         */
+        ModelUse: "none" | "embedding";
+        /** NumberParameter */
+        NumberParameter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "number";
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+            /** Default */
+            default?: number | null;
+            /** Description */
+            description?: string | null;
+        };
         /** OfferedModel */
         OfferedModel: {
             /** Model Id */
@@ -4329,6 +4756,8 @@ export interface components {
         /**
          * OntologyTermsSelector
          * @description Terms of the model version; `modules` empty means every ontology module.
+         *     `annotation_properties` (version 2) names the annotation properties each term card
+         *     carries as a value (`term_cards`, processes.md P-6).
          */
         OntologyTermsSelector: {
             /**
@@ -4344,6 +4773,11 @@ export interface components {
             modules: components["schemas"]["ItemSelector"][];
             filter: components["schemas"]["OntologyTermFilter"];
             render: components["schemas"]["OntologyTermRendering"];
+            /**
+             * Annotation Properties
+             * @default []
+             */
+            annotation_properties: string[];
         };
         /** OpenFindingsBody */
         OpenFindingsBody: {
@@ -4383,21 +4817,23 @@ export interface components {
          */
         OutputKind: "text" | "annotations" | "change_set";
         /**
-         * OutputPartName
-         * @enum {string}
-         */
-        OutputPartName: "answer" | "result" | "comment" | "choice";
-        /**
          * PackageFormat
          * @enum {string}
          */
         PackageFormat: "nquads" | "trig";
-        /**
-         * PartKind
-         * @description Kinds of step output parts and of what input slots accept (W-6).
-         * @enum {string}
-         */
-        PartKind: "text" | "choice" | "annotations" | "change_set";
+        /** PasswordResetConfirmationBody */
+        PasswordResetConfirmationBody: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /**
          * PatchRdfItemBody
          * @description Triples to add to and remove from an ontology module or shapes graph. The Turtle may
@@ -4421,6 +4857,47 @@ export interface components {
             add_turtle: string;
             /** Remove Turtle */
             remove_turtle: string;
+        };
+        /**
+         * PermissionChange
+         * @enum {string}
+         */
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked";
+        /** PermissionEventBody */
+        PermissionEventBody: {
+            /** Id */
+            id: string;
+            change: components["schemas"]["PermissionChange"];
+            user: components["schemas"]["PersonBody"];
+            role: components["schemas"]["ProjectRole"] | null;
+            /** Assignment Id */
+            assignment_id: string | null;
+            /** Item Kind */
+            item_kind: string | null;
+            /**
+             * Item Id
+             * @description None for a kind-wide curation.
+             */
+            item_id: string | null;
+            /** @description None for an event rebuilt from old records. */
+            actor: components["schemas"]["PersonBody"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Reconstructed */
+            reconstructed: boolean;
+        };
+        /** PersonBody */
+        PersonBody: {
+            /** User Id */
+            user_id: string;
+            /**
+             * Display Name
+             * @description None if the account no longer exists.
+             */
+            display_name: string | null;
         };
         /**
          * PinnedItemSelector
@@ -4513,7 +4990,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
             /** Request Id */
             request_id: string;
             /** Details */
@@ -4598,7 +5075,7 @@ export interface components {
             problem: components["schemas"]["RecordedProblem"];
             concerns: components["schemas"]["ProblemConcern"];
         };
-        ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
+        ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"];
         /**
          * ProfileReport
          * @description A permission profile by name and access levels (connector.md CN-8).
@@ -4660,7 +5137,7 @@ export interface components {
          * ProjectItemKind
          * @enum {string}
          */
-        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow";
+        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow" | "tool" | "skill" | "artifact";
         /** ProjectItemListingBody */
         ProjectItemListingBody: {
             /** Version */
@@ -4680,6 +5157,23 @@ export interface components {
             project: components["schemas"]["ProjectBody"];
             /** Permitted Actions */
             permitted_actions: components["schemas"]["Action"][];
+        };
+        /** ProjectPermissionsBody */
+        ProjectPermissionsBody: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Roles */
+            roles: components["schemas"]["HeldRoleBody"][];
+            /** Curations */
+            curations: components["schemas"]["HeldCurationBody"][];
+            /**
+             * Item Curators
+             * @description With item_kind and item_id: the members who curated that item then.
+             */
+            item_curators: components["schemas"]["PersonBody"][] | null;
         };
         /**
          * ProjectRole
@@ -4705,6 +5199,23 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Text */
             text: string;
+        };
+        /** ProposalTarget */
+        ProposalTarget: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item */
+            item: components["schemas"]["ItemSelector"] | "new";
+            name: components["schemas"]["ItemName"];
+        };
+        /**
+         * ProposeOutput
+         * @description Propose output `output` as an item edit in a change set when the run completes.
+         */
+        ProposeOutput: {
+            /** Output */
+            output: string;
+            as: components["schemas"]["ProposalTarget"];
+            title: components["schemas"]["ItemName"];
         };
         /** ProvenanceMapping */
         ProvenanceMapping: {
@@ -4811,6 +5322,28 @@ export interface components {
              */
             requested_model: string | null;
         };
+        /** RegistrationBody */
+        RegistrationBody: {
+            /** Email */
+            email: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Display Name */
+            display_name: string;
+            locale: components["schemas"]["MessageLocale"];
+        };
+        /** RegistrationStatusBody */
+        RegistrationStatusBody: {
+            self_registration: components["schemas"]["SelfRegistration"];
+            /**
+             * Email Delivery
+             * @description False when the server sends no mail: an administrator then approves accounts whose email is not verified, and a forgotten password needs an administrator.
+             */
+            email_delivery: boolean;
+        };
         /** RemoveItemBody */
         RemoveItemBody: {
             /**
@@ -4843,6 +5376,14 @@ export interface components {
              */
             based_on?: string | null;
         };
+        /** RequestAcceptedBody */
+        RequestAcceptedBody: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "accepted";
+        };
         /** RequestTurnBody */
         RequestTurnBody: {
             kind: components["schemas"]["TurnKind"];
@@ -4856,21 +5397,6 @@ export interface components {
             };
             /** Client Request Id */
             client_request_id: string;
-        };
-        /** RequiredCapabilities */
-        RequiredCapabilities: {
-            /** Text */
-            text: boolean;
-            /** Reasoning */
-            reasoning: boolean;
-            /** Tools */
-            tools: boolean;
-            /** Skills */
-            skills: boolean;
-            /** Image Input */
-            image_input: boolean;
-            /** Minimum Context Tokens */
-            minimum_context_tokens: number | null;
         };
         /**
          * RestrictionAxiom
@@ -5081,7 +5607,7 @@ export interface components {
                 [key: string]: components["schemas"]["SplitRule"];
             };
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"];
         /** SelectorSource */
         SelectorSource: {
             /**
@@ -5091,6 +5617,12 @@ export interface components {
             source: "selector";
             selector: components["schemas"]["Selector"];
         };
+        /**
+         * SelfRegistration
+         * @description Whether people may create their own account (Q-36).
+         * @enum {string}
+         */
+        SelfRegistration: "off" | "with_approval" | "open";
         /** SequenceStructure */
         SequenceStructure: {
             /**
@@ -5170,6 +5702,33 @@ export interface components {
              */
             inference: components["schemas"]["InferenceMode"];
         };
+        /** SkillContent */
+        SkillContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "skill";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Files */
+            files: components["schemas"]["BundledFile"][];
+            /** Body */
+            body: string;
+        };
+        /** SkillUse */
+        SkillUse: {
+            /** Skill */
+            skill: string;
+            use: components["schemas"]["SkillUseMode"];
+        };
+        /**
+         * SkillUseMode
+         * @enum {string}
+         */
+        SkillUseMode: "offered" | "requested";
         /** SolutionTableBody */
         SolutionTableBody: {
             /** Variables */
@@ -5283,7 +5842,8 @@ export interface components {
         /**
          * StepContent
          * @description A step item: its definition, told apart from other item kinds by `kind: "step"`.
-         *     The file holds the definition's fields, whose own `kind` is `agent` or `human`.
+         *     The file holds the definition's fields, whose own `kind` is `agent`, `human` or
+         *     `tool`.
          */
         StepContent: {
             /**
@@ -5293,17 +5853,21 @@ export interface components {
             kind: "step";
             definition: components["schemas"]["StepDefinition"];
         };
-        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"];
+        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"];
         /** StepLimits */
         StepLimits: {
             /** Timeout Seconds */
             timeout_seconds: number;
             /** Maximum Tool Rounds */
             maximum_tool_rounds: number;
+            /** Maximum Tool Runs */
+            maximum_tool_runs: number;
         };
         /**
          * StepOutputPayload
-         * @description A valid structured submission; a later one in the same turn replaces it.
+         * @description A valid structured submission; a later one in the same turn replaces it. An agent
+         *     step's is part `result`; a tool step has one per output, named like the output, and
+         *     `result` for the change set it proposed.
          */
         StepOutputPayload: {
             /**
@@ -5313,11 +5877,8 @@ export interface components {
             kind: "step_output";
             /** Turn Id */
             turn_id: string;
-            /**
-             * Part
-             * @constant
-             */
-            part: "result";
+            /** Part */
+            part: string;
             output: components["schemas"]["StructuredOutput"];
         };
         /**
@@ -5331,11 +5892,53 @@ export interface components {
          */
         StepStart: "automatic" | "on_request";
         /**
+         * StepUse
+         * @description Runs one step version.
+         */
+        StepUse: {
+            /** Key */
+            key: string;
+            /** Step */
+            step: string;
+            role: components["schemas"]["WorkflowRole"];
+            start: components["schemas"]["StepStart"];
+            /** Input Bindings */
+            input_bindings: {
+                [key: string]: components["schemas"]["InputBinding"];
+            };
+        };
+        /**
          * StopReason
          * @enum {string}
          */
         StopReason: "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
-        StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["ChangeSetResult"];
+        /** StringParameter */
+        StringParameter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "string";
+            /** Pattern */
+            pattern?: string | null;
+            /** Default */
+            default?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["ChangeSetResult"] | components["schemas"]["ToolValueOutput"];
+        /**
+         * SubWorkflowUse
+         * @description Runs every step of a pinned Workflow version, in its place. Its steps take their
+         *     inputs from their own selectors and bindings; its exports are its parts here.
+         */
+        SubWorkflowUse: {
+            /** Key */
+            key: string;
+            /** Workflow */
+            workflow: string;
+            role: components["schemas"]["WorkflowRole"];
+        };
         /**
          * SubjectKind
          * @enum {string}
@@ -5751,19 +6354,362 @@ export interface components {
          */
         ToolCallStatus: "pending" | "in_progress" | "completed" | "failed";
         /**
+         * ToolContent
+         * @description A tool item: its declared interface and its code.
+         */
+        ToolContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            runtime: components["schemas"]["ToolRuntime"];
+            model_use: components["schemas"]["ModelUse"];
+            /** Inputs */
+            inputs?: {
+                [key: string]: components["schemas"]["ToolInput"];
+            };
+            /** Parameters */
+            parameters?: {
+                [key: string]: components["schemas"]["ToolParameter"];
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: components["schemas"]["ToolOutput"];
+            };
+            limits: components["schemas"]["ToolLimits"];
+            /** Code */
+            code: string;
+        };
+        /** ToolInput */
+        ToolInput: {
+            /** Accepts */
+            accepts: components["schemas"]["ValueKind"][];
+            /** Required */
+            required: boolean;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * ToolInputUse
+         * @description How one tool input was filled: by which selector or input slot, reading what.
+         */
+        ToolInputUse: {
+            /** Input */
+            input: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "selector" | "input";
+            /** Selector Kind */
+            selector_kind: string | null;
+            /** Selector Version */
+            selector_version: number | null;
+            /**
+             * References Read
+             * @description Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from.
+             */
+            references_read: string[];
+            /**
+             * Input Entry
+             * @description The `step_output` or other entry an input slot was bound to.
+             */
+            input_entry: number | null;
+        };
+        /**
          * ToolKind
          * @description ACP's tool kinds.
          * @enum {string}
          */
         ToolKind: "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
+        /** ToolLimits */
+        ToolLimits: {
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Memory Megabytes */
+            memory_megabytes: number;
+            /** Output Megabytes */
+            output_megabytes: number;
+        };
+        /**
+         * ToolModelUse
+         * @enum {string}
+         */
+        ToolModelUse: "none" | "embedding";
+        /** ToolOutput */
+        ToolOutput: {
+            kind: components["schemas"]["ValueKind"];
+            /** Description */
+            description?: string | null;
+        };
+        ToolParameter: components["schemas"]["BooleanParameter"] | components["schemas"]["IntegerParameter"] | components["schemas"]["NumberParameter"] | components["schemas"]["StringParameter"] | components["schemas"]["EnumParameter"];
         /** ToolPermissions */
         ToolPermissions: {
             /** Dmw */
             dmw: string[];
+            /** Item Tools */
+            item_tools: string[];
             /** Skill Servers */
             skill_servers: string[];
-            /** Agent Skills */
-            agent_skills: string[];
+        };
+        /** ToolRunLimits */
+        ToolRunLimits: {
+            /**
+             * Timeout Seconds
+             * @description Wall time; the process tree is killed when it passes (`tool_timed_out`).
+             */
+            timeout_seconds: number;
+            /**
+             * Memory Megabytes
+             * @description The heap limit (`--max-old-space-size`).
+             */
+            memory_megabytes: number;
+            /**
+             * Output Megabytes
+             * @description The most `out/` may hold (`tool_output_too_large`).
+             */
+            output_megabytes: number;
+        };
+        /**
+         * ToolRunPlan
+         * @description The frozen input of a tool run: references and small values (P-6). The tool file
+         *     itself is read from the content repository by its reference when the turn is sent.
+         */
+        ToolRunPlan: {
+            /** Tool */
+            tool: string;
+            /** Tool Name */
+            tool_name: string;
+            model_use: components["schemas"]["ToolModelUse"];
+            /**
+             * Parameters
+             * @description Every declared parameter, defaults filled in.
+             */
+            parameters: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["ToolValue"];
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: components["schemas"]["ValueKind"];
+            };
+            /** @description `None` for a built-in tool. */
+            limits: components["schemas"]["ToolRunLimits"] | null;
+            /** Run Digest */
+            run_digest: string;
+        };
+        /**
+         * ToolRuntime
+         * @enum {string}
+         */
+        ToolRuntime: "node";
+        /**
+         * ToolRuntimeKind
+         * @enum {string}
+         */
+        ToolRuntimeKind: "node";
+        /**
+         * ToolRuntimeRoute
+         * @description Run an item tool in a runtime of the connector, not through an agent.
+         */
+        ToolRuntimeRoute: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool_runtime";
+            runtime: components["schemas"]["ToolRuntimeKind"];
+        };
+        /** ToolRuntimeUsed */
+        ToolRuntimeUsed: {
+            /**
+             * Runtime
+             * @enum {string}
+             */
+            runtime: "node" | "built_in";
+            /**
+             * Version
+             * @description The runtime's version, or DMW's server version for a built-in tool.
+             */
+            version: string;
+            /** Sdk Version */
+            sdk_version: string | null;
+        };
+        /** ToolStepDefinition */
+        ToolStepDefinition: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Tool */
+            tool: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["PlaceholderSource"];
+            };
+            /** Input Slots */
+            input_slots: {
+                [key: string]: components["schemas"]["InputSlot"];
+            };
+            /** Parameters */
+            parameters: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            propose: components["schemas"]["ProposeOutput"] | null;
+            /** Requirements */
+            requirements: components["schemas"]["CapabilityRequirement"][];
+            limits: components["schemas"]["ToolStepLimits"] | null;
+        };
+        /**
+         * ToolStepLimits
+         * @description Overrides below the tool's own limits; `None` keeps the tool's.
+         */
+        ToolStepLimits: {
+            /** Timeout Seconds */
+            timeout_seconds: number | null;
+            /** Memory Megabytes */
+            memory_megabytes: number | null;
+            /** Output Megabytes */
+            output_megabytes: number | null;
+        };
+        /**
+         * ToolTurnFinishedPayload
+         * @description The result of a tool turn, appended once (key `turn-finished:<turn id>`).
+         */
+        ToolTurnFinishedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool_turn_finished";
+            /** Turn Id */
+            turn_id: string;
+            /** Request Entry */
+            request_entry: number;
+            outcome: components["schemas"]["TurnOutcome"];
+            /**
+             * Output Entries
+             * @description The `step_output` entries of this run, one per output, then the proposal.
+             */
+            output_entries: number[];
+            /** @description `None` when nothing ran. */
+            runtime: components["schemas"]["ToolRuntimeUsed"] | null;
+            /** Memoized */
+            memoized: boolean;
+            usage: components["schemas"]["TurnUsage"];
+            provider_contact: components["schemas"]["ProviderContact"];
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /** Connector Id */
+            connector_id: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Reported By
+             * @enum {string}
+             */
+            reported_by: "connector" | "server";
+        };
+        /**
+         * ToolTurnRequestedPayload
+         * @description The frozen tool turn.
+         */
+        ToolTurnRequestedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool_turn_requested";
+            /** Turn Id */
+            turn_id: string;
+            /** Step Key */
+            step_key: string;
+            /** Step */
+            step: string;
+            /** Based On Entry */
+            based_on_entry: number;
+            route: components["schemas"]["ToolTurnRoute"];
+            /**
+             * Permission Profile
+             * @description The host's profile for item tools; `None` for a built-in tool.
+             */
+            permission_profile: string | null;
+            run: components["schemas"]["ToolRunPlan"];
+            versions_used: components["schemas"]["ToolVersionsUsed"];
+            /**
+             * Proposes
+             * @description The output the step proposes as a change set when the run completes.
+             */
+            proposes: string | null;
+            /** Requested By */
+            requested_by: string | null;
+        };
+        ToolTurnRoute: components["schemas"]["ToolRuntimeRoute"] | components["schemas"]["BuiltinToolRoute"];
+        /**
+         * ToolValue
+         * @description One input or output value of a kind (processes.md P-2).
+         */
+        ToolValue: {
+            kind: components["schemas"]["ValueKind"];
+            value: components["schemas"]["JsonValue"];
+            /**
+             * Digest
+             * @description `sha256:` of the RFC 8785 (JCS) form of `value`.
+             */
+            digest: string;
+        };
+        /**
+         * ToolValueOutput
+         * @description One output of a tool run, inline (processes.md P-7).
+         */
+        ToolValueOutput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output_kind: "value";
+            value_kind: components["schemas"]["ValueKind"];
+            value: components["schemas"]["JsonValue"];
+            /**
+             * Digest
+             * @description `sha256:` of the RFC 8785 form of `value`.
+             */
+            digest: string;
+        };
+        /**
+         * ToolVersionsUsed
+         * @description Every exact version a tool turn's input was built from (invariant 2, NFR-16).
+         */
+        ToolVersionsUsed: {
+            /** Workflow */
+            workflow: string | null;
+            /** Step */
+            step: string;
+            /** Tool */
+            tool: string;
+            /** Content Version */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string | null;
+            /** Subject */
+            subject: string | null;
+            /** Inputs */
+            inputs: components["schemas"]["ToolInputUse"][];
+            /** Server Version */
+            server_version: string;
         };
         /** TransitionBody */
         TransitionBody: {
@@ -5921,6 +6867,30 @@ export interface components {
              * @description The participant who asked for it, or `None` for the runner.
              */
             requested_by: string | null;
+            /**
+             * Skills
+             * @description The step's skills, pinned; empty for replies and turns before skills existed.
+             * @default []
+             */
+            skills: components["schemas"]["TurnSkill"][];
+        };
+        /**
+         * TurnSkill
+         * @description A skill the step offers or requests in this turn (processes.md P-9); the MCP
+         *     endpoint's `list_skills` and `read_skill` serve exactly these.
+         */
+        TurnSkill: {
+            /** Skill */
+            skill: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /**
+             * Use
+             * @enum {string}
+             */
+            use: "offered" | "requested";
         };
         /**
          * TurnState
@@ -6040,6 +7010,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * ValueKind
+         * @enum {string}
+         */
+        ValueKind: "text" | "choice" | "annotations" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived";
         VariableName: string;
         /** VersionRequestBody */
         VersionRequestBody: {
@@ -6113,6 +7088,10 @@ export interface components {
             structure: components["schemas"]["SequenceStructure"];
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
+            /** Exports */
+            exports: {
+                [key: string]: components["schemas"]["InputBinding"];
+            };
             /** Derived From */
             derived_from: string | null;
         };
@@ -6170,6 +7149,11 @@ export interface components {
              */
             start: "automatic" | "on_request";
         };
+        /**
+         * WorkflowRole
+         * @enum {string}
+         */
+        WorkflowRole: "main" | "input";
         /** WorkflowSaveBody */
         WorkflowSaveBody: {
             /** Name */
@@ -6190,18 +7174,7 @@ export interface components {
              */
             steps: components["schemas"]["WorkflowPickBody"][];
         };
-        /** WorkflowStep */
-        WorkflowStep: {
-            /** Key */
-            key: string;
-            /** Step */
-            step: string;
-            start: components["schemas"]["StepStart"];
-            /** Input Bindings */
-            input_bindings: {
-                [key: string]: components["schemas"]["InputBinding"];
-            };
-        };
+        WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
     };
     responses: never;
     parameters: never;
@@ -6211,7 +7184,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    report_liveness_health_live_get: {
+    report_liveness_api_health_live_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6241,7 +7214,7 @@ export interface operations {
             };
         };
     };
-    report_readiness_health_ready_get: {
+    report_readiness_api_health_ready_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6281,7 +7254,7 @@ export interface operations {
             };
         };
     };
-    report_first_administrator_setup_accounts_first_administrator_get: {
+    report_first_administrator_setup_api_accounts_first_administrator_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6311,7 +7284,7 @@ export interface operations {
             };
         };
     };
-    set_up_first_administrator_accounts_first_administrator_post: {
+    set_up_first_administrator_api_accounts_first_administrator_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6374,7 +7347,7 @@ export interface operations {
             };
         };
     };
-    log_in_accounts_sessions_post: {
+    log_in_api_accounts_sessions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6437,7 +7410,7 @@ export interface operations {
             };
         };
     };
-    report_current_session_accounts_sessions_current_get: {
+    report_current_session_api_accounts_sessions_current_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6487,7 +7460,7 @@ export interface operations {
             };
         };
     };
-    log_out_accounts_sessions_current_delete: {
+    log_out_api_accounts_sessions_current_delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -6535,7 +7508,315 @@ export interface operations {
             };
         };
     };
-    list_invitations_accounts_invitations_get: {
+    report_registration_api_accounts_registration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationStatusBody"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    register_api_accounts_registrations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAcceptedBody"];
+                };
+            };
+            /** @description `self_registration_closed`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    request_email_verification_api_accounts_email_verifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAcceptedBody"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    confirm_email_verification_api_accounts_email_verifications_confirmation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailLinkConfirmationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailVerifiedBody"];
+                };
+            };
+            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, or expired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    request_password_reset_api_accounts_password_resets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAcceptedBody"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    confirm_password_reset_api_accounts_password_resets_confirmation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, or expired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_invitations_api_accounts_invitations_get: {
         parameters: {
             query?: {
                 project_id?: string | null;
@@ -6596,7 +7877,7 @@ export interface operations {
             };
         };
     };
-    invite_accounts_invitations_post: {
+    invite_api_accounts_invitations_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6669,7 +7950,7 @@ export interface operations {
             };
         };
     };
-    revoke_invitation_accounts_invitations__invitation_id__revoke_post: {
+    revoke_invitation_api_accounts_invitations__invitation_id__revoke_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6740,7 +8021,7 @@ export interface operations {
             };
         };
     };
-    accept_invitation_accounts_invitations_acceptance_post: {
+    accept_invitation_api_accounts_invitations_acceptance_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6803,7 +8084,7 @@ export interface operations {
             };
         };
     };
-    list_users_accounts_users_get: {
+    list_users_api_accounts_users_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6853,7 +8134,57 @@ export interface operations {
             };
         };
     };
-    disable_user_accounts_users__user_id__disable_post: {
+    list_pending_users_api_accounts_users_pending_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    approve_user_api_accounts_users__user_id__approve_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6903,7 +8234,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`: already in that state. */
+            /** @description `illegal_state_transition`: not in a state that allows it (already decided). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6934,7 +8265,7 @@ export interface operations {
             };
         };
     };
-    enable_user_accounts_users__user_id__enable_post: {
+    reject_user_api_accounts_users__user_id__reject_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6984,7 +8315,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`: already in that state. */
+            /** @description `illegal_state_transition`: not in a state that allows it (already decided). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7015,7 +8346,169 @@ export interface operations {
             };
         };
     };
-    list_projects_projects_get: {
+    disable_user_api_accounts_users__user_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no such account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: not in a state that allows it (already decided). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    enable_user_api_accounts_users__user_id__enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no such account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: not in a state that allows it (already decided). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_projects_api_projects_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7065,7 +8558,7 @@ export interface operations {
             };
         };
     };
-    create_project_projects_post: {
+    create_project_api_projects_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7128,7 +8621,7 @@ export interface operations {
             };
         };
     };
-    read_project_projects__project_id__get: {
+    read_project_api_projects__project_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7199,7 +8692,7 @@ export interface operations {
             };
         };
     };
-    list_members_projects__project_id__members_get: {
+    list_members_api_projects__project_id__members_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7270,7 +8763,7 @@ export interface operations {
             };
         };
     };
-    add_member_projects__project_id__members_post: {
+    add_member_api_projects__project_id__members_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7355,7 +8848,7 @@ export interface operations {
             };
         };
     };
-    change_member_role_projects__project_id__members__user_id__put: {
+    change_member_role_api_projects__project_id__members__user_id__put: {
         parameters: {
             query?: never;
             header?: never;
@@ -7441,7 +8934,7 @@ export interface operations {
             };
         };
     };
-    remove_member_projects__project_id__members__user_id__delete: {
+    remove_member_api_projects__project_id__members__user_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -7521,7 +9014,7 @@ export interface operations {
             };
         };
     };
-    list_curators_projects__project_id__curators_get: {
+    list_curators_api_projects__project_id__curators_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7592,7 +9085,7 @@ export interface operations {
             };
         };
     };
-    assign_curator_projects__project_id__curators_post: {
+    assign_curator_api_projects__project_id__curators_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7677,7 +9170,7 @@ export interface operations {
             };
         };
     };
-    remove_curator_projects__project_id__curators__assignment_id__delete: {
+    remove_curator_api_projects__project_id__curators__assignment_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -7747,7 +9240,155 @@ export interface operations {
             };
         };
     };
-    list_corpora_projects__project_id__corpora_get: {
+    list_permission_history_api_projects__project_id__permission_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionEventBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_permissions_at_api_projects__project_id__permissions_get: {
+        parameters: {
+            query: {
+                at: string;
+                item_kind?: string | null;
+                item_id?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPermissionsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_corpora_api_projects__project_id__corpora_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7828,7 +9469,7 @@ export interface operations {
             };
         };
     };
-    create_corpus_projects__project_id__corpora_post: {
+    create_corpus_api_projects__project_id__corpora_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7934,7 +9575,7 @@ export interface operations {
             };
         };
     };
-    read_corpus_corpora__corpus_id__get: {
+    read_corpus_api_corpora__corpus_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8015,7 +9656,7 @@ export interface operations {
             };
         };
     };
-    import_documents_corpora__corpus_id__imports_post: {
+    import_documents_api_corpora__corpus_id__imports_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -8121,7 +9762,7 @@ export interface operations {
             };
         };
     };
-    import_json_lines_corpora__corpus_id__imports_json_lines_post: {
+    import_json_lines_api_corpora__corpus_id__imports_json_lines_post: {
         parameters: {
             query: {
                 mode: components["schemas"]["ImportMode"];
@@ -8233,7 +9874,7 @@ export interface operations {
             };
         };
     };
-    list_versions_corpora__corpus_id__versions_get: {
+    list_versions_api_corpora__corpus_id__versions_get: {
         parameters: {
             query?: {
                 /** @description At most content.maximum_listed_items. */
@@ -8317,7 +9958,7 @@ export interface operations {
             };
         };
     };
-    list_documents_corpora__corpus_id__versions__commit__documents_get: {
+    list_documents_api_corpora__corpus_id__versions__commit__documents_get: {
         parameters: {
             query?: {
                 offset?: number;
@@ -8403,7 +10044,7 @@ export interface operations {
             };
         };
     };
-    find_latest_document_version_content_documents__document_id__latest_get: {
+    find_latest_document_version_api_content_documents__document_id__latest_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8484,7 +10125,7 @@ export interface operations {
             };
         };
     };
-    open_document_content_documents__reference__get: {
+    open_document_api_content_documents__reference__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8565,7 +10206,7 @@ export interface operations {
             };
         };
     };
-    open_segment_content_documents__reference__segments__segment_path__get: {
+    open_segment_api_content_documents__reference__segments__segment_path__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8647,7 +10288,7 @@ export interface operations {
             };
         };
     };
-    read_project_content_projects__project_id__content_get: {
+    read_project_content_api_projects__project_id__content_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8728,7 +10369,7 @@ export interface operations {
             };
         };
     };
-    list_model_versions_projects__project_id__content_versions_get: {
+    list_model_versions_api_projects__project_id__content_versions_get: {
         parameters: {
             query?: {
                 /** @description At most content.maximum_listed_items. */
@@ -8812,7 +10453,7 @@ export interface operations {
             };
         };
     };
-    list_items_projects__project_id__content_items_get: {
+    list_items_api_projects__project_id__content_items_get: {
         parameters: {
             query?: {
                 /** @description Commit ID of the model version. */
@@ -8899,7 +10540,7 @@ export interface operations {
             };
         };
     };
-    open_item_content_items__reference__get: {
+    open_item_api_content_items__reference__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8980,7 +10621,92 @@ export interface operations {
             };
         };
     };
-    list_change_sets_projects__project_id__content_change_sets_get: {
+    open_item_by_id_api_projects__project_id__content_items_by_id__item_id__get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemVersionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_change_sets_api_projects__project_id__content_change_sets_get: {
         parameters: {
             query?: {
                 state?: components["schemas"]["ChangeSetState"] | null;
@@ -9064,7 +10790,7 @@ export interface operations {
             };
         };
     };
-    propose_change_set_projects__project_id__content_change_sets_post: {
+    propose_change_set_api_projects__project_id__content_change_sets_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9170,7 +10896,7 @@ export interface operations {
             };
         };
     };
-    read_change_set_content_change_sets__change_set_id__get: {
+    read_change_set_api_content_change_sets__change_set_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9251,7 +10977,7 @@ export interface operations {
             };
         };
     };
-    commit_item_edits_content_change_sets__change_set_id__commits_post: {
+    commit_item_edits_api_content_change_sets__change_set_id__commits_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9357,7 +11083,7 @@ export interface operations {
             };
         };
     };
-    run_checks_content_change_sets__change_set_id__checks_post: {
+    run_checks_api_content_change_sets__change_set_id__checks_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9459,7 +11185,7 @@ export interface operations {
             };
         };
     };
-    resubmit_change_set_content_change_sets__change_set_id__resubmit_post: {
+    resubmit_change_set_api_content_change_sets__change_set_id__resubmit_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9565,7 +11291,7 @@ export interface operations {
             };
         };
     };
-    reopen_change_set_content_change_sets__change_set_id__reopen_post: {
+    reopen_change_set_api_content_change_sets__change_set_id__reopen_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9671,7 +11397,7 @@ export interface operations {
             };
         };
     };
-    read_review_content_change_sets__change_set_id__review_get: {
+    read_review_api_content_change_sets__change_set_id__review_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9752,7 +11478,7 @@ export interface operations {
             };
         };
     };
-    decide_content_change_sets__change_set_id__decisions_post: {
+    decide_api_content_change_sets__change_set_id__decisions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9858,7 +11584,7 @@ export interface operations {
             };
         };
     };
-    merge_content_change_sets__change_set_id__merge_post: {
+    merge_api_content_change_sets__change_set_id__merge_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -9964,7 +11690,7 @@ export interface operations {
             };
         };
     };
-    run_conflict_check_content_change_sets__change_set_id__conflict_checks_post: {
+    run_conflict_check_api_content_change_sets__change_set_id__conflict_checks_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10066,7 +11792,7 @@ export interface operations {
             };
         };
     };
-    list_reviews_projects__project_id__reviews_get: {
+    list_reviews_api_projects__project_id__reviews_get: {
         parameters: {
             query?: {
                 view?: components["schemas"]["ReviewListView"];
@@ -10150,7 +11876,7 @@ export interface operations {
             };
         };
     };
-    read_discussion_projects__project_id__discussion_get: {
+    read_discussion_api_projects__project_id__discussion_get: {
         parameters: {
             query: {
                 subject_kind: components["schemas"]["SubjectKind"];
@@ -10234,7 +11960,7 @@ export interface operations {
             };
         };
     };
-    read_review_discussion_content_change_sets__change_set_id__discussion_get: {
+    read_review_discussion_api_content_change_sets__change_set_id__discussion_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -10315,7 +12041,7 @@ export interface operations {
             };
         };
     };
-    add_comment_projects__project_id__comments_post: {
+    add_comment_api_projects__project_id__comments_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10421,7 +12147,7 @@ export interface operations {
             };
         };
     };
-    list_issues_projects__project_id__issues_get: {
+    list_issues_api_projects__project_id__issues_get: {
         parameters: {
             query?: {
                 state?: components["schemas"]["IssueState"] | null;
@@ -10504,7 +12230,7 @@ export interface operations {
             };
         };
     };
-    open_issue_projects__project_id__issues_post: {
+    open_issue_api_projects__project_id__issues_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10610,7 +12336,7 @@ export interface operations {
             };
         };
     };
-    resolve_issue_issues__issue_id__resolve_post: {
+    resolve_issue_api_issues__issue_id__resolve_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10716,7 +12442,7 @@ export interface operations {
             };
         };
     };
-    reopen_issue_issues__issue_id__reopen_post: {
+    reopen_issue_api_issues__issue_id__reopen_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10822,7 +12548,7 @@ export interface operations {
             };
         };
     };
-    save_as_workflow_threads__thread_id__workflow_saves_post: {
+    save_as_workflow_api_threads__thread_id__workflow_saves_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10928,7 +12654,7 @@ export interface operations {
             };
         };
     };
-    search_corpus_corpora__corpus_id__search_get: {
+    search_corpus_api_corpora__corpus_id__search_get: {
         parameters: {
             query: {
                 /** @description Words; all must occur. */
@@ -11017,7 +12743,7 @@ export interface operations {
             };
         };
     };
-    list_workflows_projects__project_id__content_workflows_get: {
+    list_workflows_api_projects__project_id__content_workflows_get: {
         parameters: {
             query?: {
                 /** @description Commit ID of the model version. */
@@ -11103,7 +12829,7 @@ export interface operations {
             };
         };
     };
-    list_ontology_terms_projects__project_id__content_ontology_terms_get: {
+    list_ontology_terms_api_projects__project_id__content_ontology_terms_get: {
         parameters: {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
@@ -11189,7 +12915,7 @@ export interface operations {
             };
         };
     };
-    search_ontology_terms_projects__project_id__content_ontology_search_get: {
+    search_ontology_terms_api_projects__project_id__content_ontology_search_get: {
         parameters: {
             query: {
                 query: string;
@@ -11275,7 +13001,7 @@ export interface operations {
             };
         };
     };
-    read_ontology_term_projects__project_id__content_ontology_term_get: {
+    read_ontology_term_api_projects__project_id__content_ontology_term_get: {
         parameters: {
             query: {
                 iri: string;
@@ -11360,7 +13086,7 @@ export interface operations {
             };
         };
     };
-    start_device_authorization_connectors_device_authorizations_post: {
+    start_device_authorization_api_connectors_device_authorizations_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -11404,7 +13130,7 @@ export interface operations {
             };
         };
     };
-    poll_device_authorization_connectors_device_authorizations_poll_post: {
+    poll_device_authorization_api_connectors_device_authorizations_poll_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -11457,7 +13183,7 @@ export interface operations {
             };
         };
     };
-    look_up_device_authorization_connectors_device_authorizations_lookup_get: {
+    look_up_device_authorization_api_connectors_device_authorizations_lookup_get: {
         parameters: {
             query: {
                 /** @description XXXX-XXXX, any case. */
@@ -11539,7 +13265,7 @@ export interface operations {
             };
         };
     };
-    approve_device_authorization_connectors_device_authorizations__user_code__approve_post: {
+    approve_device_authorization_api_connectors_device_authorizations__user_code__approve_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -11620,7 +13346,7 @@ export interface operations {
             };
         };
     };
-    deny_device_authorization_connectors_device_authorizations__user_code__deny_post: {
+    deny_device_authorization_api_connectors_device_authorizations__user_code__deny_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -11701,7 +13427,7 @@ export interface operations {
             };
         };
     };
-    read_server_address_connectors_server_address_get: {
+    read_server_address_api_connectors_server_address_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -11751,7 +13477,7 @@ export interface operations {
             };
         };
     };
-    list_connectors_connectors_get: {
+    list_connectors_api_connectors_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -11801,7 +13527,7 @@ export interface operations {
             };
         };
     };
-    revoke_connector_connectors__connector_id__delete: {
+    revoke_connector_api_connectors__connector_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -11882,7 +13608,7 @@ export interface operations {
             };
         };
     };
-    list_threads_projects__project_id__threads_get: {
+    list_threads_api_projects__project_id__threads_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -11955,7 +13681,7 @@ export interface operations {
             };
         };
     };
-    start_thread_projects__project_id__threads_post: {
+    start_thread_api_projects__project_id__threads_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12051,7 +13777,7 @@ export interface operations {
             };
         };
     };
-    read_thread_threads__thread_id__get: {
+    read_thread_api_threads__thread_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12122,7 +13848,7 @@ export interface operations {
             };
         };
     };
-    read_entries_threads__thread_id__entries_get: {
+    read_entries_api_threads__thread_id__entries_get: {
         parameters: {
             query?: {
                 after?: number;
@@ -12196,7 +13922,7 @@ export interface operations {
             };
         };
     };
-    list_forks_threads__thread_id__forks_get: {
+    list_forks_api_threads__thread_id__forks_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12267,7 +13993,7 @@ export interface operations {
             };
         };
     };
-    search_threads_search_threads_get: {
+    search_threads_api_search_threads_get: {
         parameters: {
             query: {
                 query: string;
@@ -12339,7 +14065,7 @@ export interface operations {
             };
         };
     };
-    fork_thread_threads__thread_id__fork_post: {
+    fork_thread_api_threads__thread_id__fork_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12435,7 +14161,7 @@ export interface operations {
             };
         };
     };
-    post_message_threads__thread_id__messages_post: {
+    post_message_api_threads__thread_id__messages_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12531,7 +14257,7 @@ export interface operations {
             };
         };
     };
-    request_turn_threads__thread_id__turns_post: {
+    request_turn_api_threads__thread_id__turns_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12627,7 +14353,7 @@ export interface operations {
             };
         };
     };
-    cancel_turn_threads__thread_id__turns__turn_id__cancel_post: {
+    cancel_turn_api_threads__thread_id__turns__turn_id__cancel_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12720,7 +14446,7 @@ export interface operations {
             };
         };
     };
-    answer_human_step_threads__thread_id__human_inputs_post: {
+    answer_human_step_api_threads__thread_id__human_inputs_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12816,7 +14542,7 @@ export interface operations {
             };
         };
     };
-    attach_connector_threads__thread_id__attach_post: {
+    attach_connector_api_threads__thread_id__attach_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12912,7 +14638,7 @@ export interface operations {
             };
         };
     };
-    detach_connector_threads__thread_id__detach_post: {
+    detach_connector_api_threads__thread_id__detach_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13004,7 +14730,7 @@ export interface operations {
             };
         };
     };
-    close_thread_threads__thread_id__close_post: {
+    close_thread_api_threads__thread_id__close_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13096,7 +14822,7 @@ export interface operations {
             };
         };
     };
-    reopen_thread_threads__thread_id__reopen_post: {
+    reopen_thread_api_threads__thread_id__reopen_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13188,7 +14914,7 @@ export interface operations {
             };
         };
     };
-    change_settings_threads__thread_id__settings_patch: {
+    change_settings_api_threads__thread_id__settings_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -13284,7 +15010,7 @@ export interface operations {
             };
         };
     };
-    workflow_action_threads__thread_id__workflow_actions_post: {
+    workflow_action_api_threads__thread_id__workflow_actions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13380,7 +15106,7 @@ export interface operations {
             };
         };
     };
-    list_thread_host_offers_threads__thread_id__host_offers_get: {
+    list_thread_host_offers_api_threads__thread_id__host_offers_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -13451,7 +15177,7 @@ export interface operations {
             };
         };
     };
-    offer_host_threads__thread_id__host_offers_post: {
+    offer_host_api_threads__thread_id__host_offers_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13547,7 +15273,7 @@ export interface operations {
             };
         };
     };
-    list_incoming_host_offers_host_offers_get: {
+    list_incoming_host_offers_api_host_offers_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -13597,7 +15323,7 @@ export interface operations {
             };
         };
     };
-    list_route_options_threads__thread_id__route_options_get: {
+    list_route_options_api_threads__thread_id__route_options_get: {
         parameters: {
             query: {
                 connector_id: string;
@@ -13670,7 +15396,7 @@ export interface operations {
             };
         };
     };
-    accept_host_offer_host_offers__offer_id__accept_post: {
+    accept_host_offer_api_host_offers__offer_id__accept_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13766,7 +15492,7 @@ export interface operations {
             };
         };
     };
-    decline_host_offer_host_offers__offer_id__decline_post: {
+    decline_host_offer_api_host_offers__offer_id__decline_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13858,7 +15584,7 @@ export interface operations {
             };
         };
     };
-    withdraw_host_offer_host_offers__offer_id__withdraw_post: {
+    withdraw_host_offer_api_host_offers__offer_id__withdraw_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13950,7 +15676,7 @@ export interface operations {
             };
         };
     };
-    offer_fork_threads__thread_id__fork_offers_post: {
+    offer_fork_api_threads__thread_id__fork_offers_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14046,7 +15772,7 @@ export interface operations {
             };
         };
     };
-    accept_fork_offer_threads__thread_id__fork_offers__offer_entry__accept_post: {
+    accept_fork_offer_api_threads__thread_id__fork_offers__offer_entry__accept_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14143,7 +15869,7 @@ export interface operations {
             };
         };
     };
-    list_extractions_projects__project_id__knowledge_data_extractions_get: {
+    list_extractions_api_projects__project_id__knowledge_data_extractions_get: {
         parameters: {
             query?: {
                 /** @description Only results in this state. */
@@ -14227,7 +15953,7 @@ export interface operations {
             };
         };
     };
-    read_extraction_knowledge_data_extractions__thread_id___entry__get: {
+    read_extraction_api_knowledge_data_extractions__thread_id___entry__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14309,7 +16035,7 @@ export interface operations {
             };
         };
     };
-    decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post: {
+    decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14413,7 +16139,7 @@ export interface operations {
             };
         };
     };
-    record_thread_output_threads__thread_id__entries__entry__knowledge_data_post: {
+    record_thread_output_api_threads__thread_id__entries__entry__knowledge_data_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14516,7 +16242,7 @@ export interface operations {
             };
         };
     };
-    query_knowledge_data_projects__project_id__knowledge_data_sparql_post: {
+    query_knowledge_data_api_projects__project_id__knowledge_data_sparql_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14622,7 +16348,7 @@ export interface operations {
             };
         };
     };
-    list_datasets_projects__project_id__datasets_get: {
+    list_datasets_api_projects__project_id__datasets_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14703,7 +16429,7 @@ export interface operations {
             };
         };
     };
-    create_dataset_projects__project_id__datasets_post: {
+    create_dataset_api_projects__project_id__datasets_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14809,7 +16535,7 @@ export interface operations {
             };
         };
     };
-    read_dataset_datasets__dataset_id__get: {
+    read_dataset_api_datasets__dataset_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14890,7 +16616,7 @@ export interface operations {
             };
         };
     };
-    update_dataset_datasets__dataset_id__patch: {
+    update_dataset_api_datasets__dataset_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -14996,7 +16722,7 @@ export interface operations {
             };
         };
     };
-    create_dataset_version_datasets__dataset_id__versions_post: {
+    create_dataset_version_api_datasets__dataset_id__versions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15102,7 +16828,7 @@ export interface operations {
             };
         };
     };
-    read_dataset_version_datasets__dataset_id__versions__number__get: {
+    read_dataset_version_api_datasets__dataset_id__versions__number__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15184,7 +16910,7 @@ export interface operations {
             };
         };
     };
-    download_package_datasets__dataset_id__versions__number__package_get: {
+    download_package_api_datasets__dataset_id__versions__number__package_get: {
         parameters: {
             query?: {
                 format?: components["schemas"]["PackageFormat"];
@@ -15269,7 +16995,7 @@ export interface operations {
             };
         };
     };
-    list_export_targets_knowledge_data_export_targets_get: {
+    list_export_targets_api_knowledge_data_export_targets_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15319,7 +17045,7 @@ export interface operations {
             };
         };
     };
-    list_exports_datasets__dataset_id__versions__number__exports_get: {
+    list_exports_api_datasets__dataset_id__versions__number__exports_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15401,7 +17127,7 @@ export interface operations {
             };
         };
     };
-    export_dataset_version_datasets__dataset_id__versions__number__exports_post: {
+    export_dataset_version_api_datasets__dataset_id__versions__number__exports_post: {
         parameters: {
             query?: never;
             header?: never;

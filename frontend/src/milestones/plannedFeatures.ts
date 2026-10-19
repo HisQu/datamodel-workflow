@@ -11,16 +11,10 @@ export type Milestone = "M1" | "M2" | "M3" | "M4" | "M5" | "M6";
 export type FeatureSchedule = Milestone | "unscheduled";
 
 export const PLANNED_FEATURE_SCHEDULES = {
-  /** Password reset by emailed link; open in Q-36, no milestone yet. */
-  passwordReset: "unscheduled",
-  /** Email verification by link; open in Q-36, no milestone yet. */
-  emailVerification: "unscheduled",
   /** Comments and issues attached to items (FR-VERSION-6). */
   issueReports: "M2",
   /** Annotations of a document, as outputs of annotation steps (FR-MODEL-7). */
   annotations: "M3",
-  /** Workflows and their steps (FR-WF-1 to 6). */
-  workflows: "M3",
 } as const satisfies Record<string, FeatureSchedule>;
 
 export type PlannedFeature = keyof typeof PLANNED_FEATURE_SCHEDULES;

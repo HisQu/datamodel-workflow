@@ -5,10 +5,9 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { classNames } from "../../ui/styles/classNames";
 
 /**
- * `dmw-connector pair <address>`, with the address connectors pair with as the server
- * reports it (`threads.connector_hub.public_origin`, Q-65). Where the web app is served is
- * not decided here (Q-35): the command names the configured address, which may differ from
- * this page's origin in development.
+ * `dmw-connector pair <address>`, with the address connectors pair with as the server reports
+ * it (`threads.connector_hub.public_origin`). App and API share that one origin (Q-35, Q-65),
+ * so the pairing link always lands on this web app.
  */
 export default function PairCommand({ className }: { className?: string }) {
   const { t } = useTranslation();

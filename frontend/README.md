@@ -8,7 +8,7 @@ The browser frontend of DMW v2: React 19, TypeScript (strict), Vite, Tailwind 3 
 
 ```sh
 npm install
-npm run dev        # http://127.0.0.1:5173, forwards /api/* to the DMW server on :8000
+npm run dev        # http://127.0.0.1:5173, forwards /api/* and /id/* to the DMW server on :8000
 npm run check      # type-check, lint, tests, size checks and build, as CI does
 ```
 
@@ -27,12 +27,25 @@ npm run check      # type-check, lint, tests, size checks and build, as CI does
 Copy `.env.example` to `.env.local` to change it.
 
 - `VITE_DMW_API_BASE_URL` (build time): the API base URL. Default `/api`.
-- `DMW_DEV_SERVER_URL` (dev server only): where `/api/*` goes. Default `http://127.0.0.1:8000`.
-  The dev server strips the `/api` prefix, because the server serves its routes at the root.
-  It forwards the Threads live socket (`/api/threads/live`) too. The server accepts a
-  socket only from allowed origins, so for development set
+- `DMW_DEV_SERVER_URL` (dev server only): where `/api/*` and `/id/*` go. Default
+  `http://127.0.0.1:8000`. The paths reach the server unchanged: it serves every route
+  under `/api` (Q-35). The dev server forwards the WebSockets (`/api/threads/live`) too.
+  The server accepts a socket only from allowed origins, so for development set
   `threads.live_updates.allowed_origins = ["http://127.0.0.1:5173"]` in the server's local
-  configuration (see `server/README.md`).
+  configuration, and `threads.connector_hub.public_origin = "http://127.0.0.1:5173"`, the
+  one origin of app and API in development (see `server/README.md`).
+
+## Serving
+
+App and API share one public origin (Q-35, Q-65). `Dockerfile` builds the app and serves
+`dist/` on `nginxinc/nginx-unprivileged` (`nginx.conf`): every unknown path falls back to
+`index.html`, `/api/` is forwarded to the server with WebSocket upgrades, and `/id/` (the
+public IRIs) too, both without stripping the prefix. `limit_req` throttles sign-in and the
+mail-sending account requests. `compose.yaml` runs it as `web` on `127.0.0.1:8080`.
+
+TLS ends in a proxy in front of `web`, which forwards `https://` (and `wss://`) to
+`127.0.0.1:8080`; DMW has no certificates of its own. The `web` container keeps the
+browser's `Host`, so the server's own-origin check of WebSockets holds behind both.
 
 ## Structure
 
@@ -49,9 +62,12 @@ src/
   connection/   server readiness check and the top bar indicator
   layout/       app shell: top bar with sections, sidebar
   features/     auth, profile, connectors, sources, ontology, annotation, threads, reviews,
-                discussion, items, workflowSaving: one folder per feature; threads/ is split by
-                concern (live/ socket and log, list/, page/, entries/, composer/, hosting/, start/,
-                beside/, status/, data/); reviews/ into list/, page/, state/ and diff/
+                discussion, items, workflowSaving, workflows: one folder per feature; threads/ is
+                split by concern (live/ socket and log, list/, page/, entries/, composer/, hosting/,
+                start/, beside/, status/, data/); reviews/ into list/, page/, state/ and diff/;
+                workflows/ into model/ (the pure graph, layout and progress), data/ (reading a
+                Workflow and what it pins), graph/ (React Flow), outline/ (the list view), view/,
+                library/ and page/
   shared/       state machines, loading, storage helpers, date formatting, content references,
                 version sorting
   ui/           shared primitives, by kind (buttons, feedback, overlays, layout, content, controls)
@@ -80,11 +96,20 @@ src/
   are chosen by problem code, never by matching message text. Unexpected errors are logged.
 - **Not yet served.** An operation whose v2 endpoint does not exist yet rejects with
   `featureUnavailable`; the page then says "coming in milestone Mx", or "not scheduled yet"
-  while an open question decides it (password reset, email verification: Q-36). The schedule
-  of each feature is set once, in `milestones/plannedFeatures.ts`. No placeholder data.
+  while an open question decides it. The schedule of each feature is set once, in
+  `milestones/plannedFeatures.ts`. No placeholder data.
+- **Accounts.** Sign-in, registration (`/register`), email verification (`/verify`) and
+  password reset (`/forgot`, `/reset`) follow v1's screens (Q-36). Administrators approve
+  registrations under Profile → Registrations; the Projects page shows the chosen
+  project's permission history to those who manage its members (Q-67).
 - **State.** Status changes are explicit state machines (`shared/state/stateMachine.ts`):
   an event that is not allowed in a state throws.
 - **Texts.** All user-facing text is in both locales with the same keys; English is the
   fallback. `i18n/locales.test.ts` checks parity and the keys built at run time.
+- **Workflow view.** `workflowGraph()` (`features/workflows/model/`) decides what is shown:
+  the main pipeline in one row, inputs, sub-workflows and artifact sources collapsed until
+  opened, node IDs equal to the runner's flattened step keys. `graphLayout` places it
+  (dagre for input clusters); React Flow only draws. The list view shows the same graph for
+  keyboard and screen-reader use.
 - **Look.** Use the primitives in `src/ui/` and the `app-*` classes; see
   [docs/ui-primitives.md](docs/ui-primitives.md). Keep files under about 500 lines.

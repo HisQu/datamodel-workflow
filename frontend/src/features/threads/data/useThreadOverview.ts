@@ -12,6 +12,7 @@ const OVERVIEW_CHANGING_KINDS: ReadonlySet<EntryKind> = new Set<EntryKind>([
   "hosting_changed",
   "workflow_event",
   "turn_finished",
+  "tool_turn_finished",
   "human_step_requested",
   "human_input",
 ]);

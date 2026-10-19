@@ -1,11 +1,12 @@
-import { isProblemWithCode, rejectUntilAvailable, toUiError } from "../errors/uiError";
+import { isProblemWithCode, toUiError } from "../errors/uiError";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
-import { readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readBoolean, readLiteral, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * Accounts (module A, FR-ACCESS-1; `docs/components/accounts.md`): first-administrator setup,
- * invitations, and the browser's cookie session. Routes: `server/src/dmw/api/routes/accounts/`.
+ * invitations, self-registration with email verification and password reset (Q-36), and the
+ * browser's cookie session. Routes: `server/src/dmw/api/routes/accounts/`.
  */
 
 export type AccountRole = ApiSchema<"AccountRole">;
@@ -131,18 +132,102 @@ export async function endCurrentSession(): Promise<void> {
   }
 }
 
-// Password reset and email verification wait for Q-36; their screens stay, wired to these.
-
-export function requestPasswordReset(_email: string): Promise<void> {
-  return rejectUntilAvailable("passwordReset");
+/** What the sign-in page offers (Q-36): self-registration, and whether the server sends mail. */
+export interface RegistrationStatus {
+  readonly selfRegistration: SelfRegistration;
+  /** False when the server sends no mail: an administrator then approves and resets. */
+  readonly emailDelivery: boolean;
 }
 
-export function confirmPasswordReset(_token: string, _newPassword: string): Promise<void> {
-  return rejectUntilAvailable("passwordReset");
+export type SelfRegistration = ApiSchema<"SelfRegistration">;
+export type AccountState = ApiSchema<"AccountState">;
+export type MessageLocale = ApiSchema<"MessageLocale">;
+
+export interface NewRegistration {
+  readonly email: string;
+  readonly displayName: string;
+  readonly password: string;
+  readonly locale: MessageLocale;
 }
 
-export function confirmEmailVerification(_token: string): Promise<void> {
-  return rejectUntilAvailable("emailVerification");
+const SELF_REGISTRATION_MODES = enumMembers<SelfRegistration>({ off: true, with_approval: true, open: true });
+export const ACCOUNT_STATES = enumMembers<AccountState>({
+  pending_verification: true,
+  pending_approval: true,
+  active: true,
+  disabled: true,
+  rejected: true,
+});
+const MESSAGE_LOCALES = enumMembers<MessageLocale>({ en: true, de: true });
+
+/** The mail language for a UI language such as `de-DE`; English otherwise. */
+export function messageLocaleOf(language: string): MessageLocale {
+  const primary = language.split("-")[0] ?? "";
+  return MESSAGE_LOCALES.find((locale) => locale === primary) ?? "en";
+}
+
+export function readRegistrationStatus(signal?: AbortSignal): Promise<RegistrationStatus> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/registration",
+    signal,
+    decodeResponse: (body) => {
+      const status = readObject(body, "registration status");
+      return {
+        selfRegistration: readOneOf(status, "self_registration", SELF_REGISTRATION_MODES),
+        emailDelivery: readBoolean(status, "email_delivery"),
+      };
+    },
+  });
+}
+
+/** Register. The answer is the same whether or not the email has an account. */
+export function register(registration: NewRegistration): Promise<void> {
+  const body = {
+    email: registration.email,
+    display_name: registration.displayName,
+    password: registration.password,
+    locale: registration.locale,
+  } satisfies ApiSchema<"RegistrationBody">;
+  return requestAccepted("/accounts/registrations", body);
+}
+
+/** Ask for a new verification link; answered alike for every email. */
+export function requestEmailVerification(email: string): Promise<void> {
+  return requestAccepted("/accounts/email-verifications", { email } satisfies ApiSchema<"EmailRequestBody">);
+}
+
+/** Use the link of a verification mail once; the account's state afterwards. */
+export function confirmEmailVerification(token: string): Promise<AccountState> {
+  const body = { token } satisfies ApiSchema<"EmailLinkConfirmationBody">;
+  return requestJson({
+    method: "POST",
+    path: "/accounts/email-verifications/confirmation",
+    body: jsonBody(body),
+    decodeResponse: (response) => readOneOf(readObject(response, "email verification"), "account_state", ACCOUNT_STATES),
+  });
+}
+
+/** Ask for a password reset link; answered alike for every email. */
+export function requestPasswordReset(email: string): Promise<void> {
+  return requestAccepted("/accounts/password-resets", { email } satisfies ApiSchema<"EmailRequestBody">);
+}
+
+/** Set a new password with the link of a reset mail, once. Every session of the account ends. */
+export function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+  const body = { token, new_password: newPassword } satisfies ApiSchema<"PasswordResetConfirmationBody">;
+  return requestWithoutContent({ method: "POST", path: "/accounts/password-resets/confirmation", body: jsonBody(body) });
+}
+
+function requestAccepted(path: `/${string}`, body: object): Promise<void> {
+  return requestJson({
+    method: "POST",
+    path,
+    body: jsonBody(body),
+    decodeResponse: (response) => {
+      readLiteral(readObject(response, "accepted request"), "status", "accepted");
+    },
+  });
 }
 
 function decodeUser(user: JsonObject): SignedInAccount {

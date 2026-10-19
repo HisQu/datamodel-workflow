@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { GRAPH_LAYOUT, layoutWorkflowGraph, type NodeBox } from "./graphLayout";
+import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
+import { workflowGraph } from "./workflowGraph";
+
+const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
+const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
+
+function boxOf(boxes: ReadonlyMap<string, NodeBox>, id: string): NodeBox {
+  const box = boxes.get(id);
+  if (box === undefined) {
+    throw new Error(`no box for ${id}`);
+  }
+  return box;
+}
+
+const PIPELINE = ["annotate", "review_annotations", "propose", "check", "assess"];
+
+describe("layoutWorkflowGraph", () => {
+  it("puts the main pipeline in one row, left to right, and the inputs above it", () => {
+    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    const row = PIPELINE.map((id) => boxOf(boxes, id));
+    expect(new Set(row.map((box) => box.y)).size).toBe(1);
+    row.slice(1).forEach((box, index) => {
+      expect(box.x).toBeGreaterThan(boxOf(boxes, PIPELINE[index] ?? "").x);
+    });
+    const rowTop = row[0]?.y ?? 0;
+    for (const input of ["prepare_subject", ARTIFACT_NODE]) {
+      expect(boxOf(boxes, input).y + boxOf(boxes, input).height).toBeLessThanOrEqual(rowTop - GRAPH_LAYOUT.bandGap);
+    }
+  });
+
+  it("keeps the pipeline straight when an input expands, and frames the input's own steps", () => {
+    const collapsed = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    const expanded = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    expect(new Set(PIPELINE.map((id) => boxOf(expanded, id).y)).size).toBe(1);
+    const frame = boxOf(expanded, "prepare_subject");
+    expect(frame.height).toBeGreaterThan(boxOf(collapsed, "prepare_subject").height);
+    const inner = boxOf(expanded, "prepare_subject.expand");
+    expect(inner.x).toBe(GRAPH_LAYOUT.framePadding);
+    expect(inner.y).toBe(GRAPH_LAYOUT.frameHeader);
+    expect(inner.y + inner.height).toBeLessThanOrEqual(frame.height);
+  });
+
+  it("does not let input frames overlap", () => {
+    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    const [a, b] = [boxOf(boxes, "prepare_subject"), boxOf(boxes, ARTIFACT_NODE)];
+    const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+    expect(apart).toBe(true);
+  });
+
+  it("starts every level at the origin", () => {
+    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    expect(Math.min(...[...boxes.values()].map((box) => box.x))).toBe(0);
+    expect(Math.min(...[...boxes.values()].map((box) => box.y))).toBe(0);
+  });
+});

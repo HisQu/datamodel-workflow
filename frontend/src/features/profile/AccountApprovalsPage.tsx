@@ -1,0 +1,92 @@
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  approveAccount,
+  listPendingAccounts,
+  rejectAccount,
+  type PendingAccount,
+} from "../../api/accountAdministrationApi";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { formatDateTime } from "../../shared/formatting/dateTimes";
+import { useLoad } from "../../shared/loading/useLoad";
+import { useSubmission } from "../../shared/state/useSubmission";
+import AppButton from "../../ui/buttons/AppButton";
+import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
+
+/**
+ * `/profile/accounts` (administrators): registrations waiting for a decision (Q-36). An
+ * unconfirmed email can be approved too, for installations that send no mail.
+ */
+export default function AccountApprovalsPage() {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
+  const { state, reload } = useLoad(load);
+
+  return (
+    <div className="app-card w-full max-w-2xl space-y-4 p-6 shadow-sm">
+      <h1 className="app-title text-xl font-semibold">{t("accountApprovals.title")}</h1>
+      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      {state.status === "loaded" && state.value.length === 0 ? (
+        <p className="app-text-muted text-sm">{t("accountApprovals.empty")}</p>
+      ) : null}
+      {state.status === "loaded" && state.value.length > 0 ? (
+        <ul className="app-divide-y">
+          {state.value.map((account) => (
+            <PendingAccountRow key={account.userId} account={account} onDecided={reload} />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function PendingAccountRow({ account, onDecided }: { account: PendingAccount; onDecided: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { state, submit } = useSubmission();
+  const decide = (decision: (userId: string) => Promise<PendingAccount>) => {
+    submit(async () => {
+      await decision(account.userId);
+      onDecided();
+    });
+  };
+
+  return (
+    <li className="space-y-2 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{account.displayName}</p>
+          <p className="app-text-muted truncate text-xs">
+            {account.email} · {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
+          </p>
+          <span className="app-chip mt-1 inline-flex px-2 py-0.5 text-xs">
+            {account.state === "pending_approval" ? t("accountApprovals.emailConfirmed") : t("accountApprovals.emailNotConfirmed")}
+          </span>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <AppButton
+            size="sm"
+            variant="primary"
+            disabled={state.status === "submitting"}
+            onClick={() => {
+              decide(approveAccount);
+            }}
+          >
+            {t("accountApprovals.approve")}
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="danger"
+            disabled={state.status === "submitting"}
+            onClick={() => {
+              decide(rejectAccount);
+            }}
+          >
+            {t("accountApprovals.reject")}
+          </AppButton>
+        </div>
+      </div>
+      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+    </li>
+  );
+}

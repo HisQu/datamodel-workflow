@@ -67,8 +67,10 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   const [choice, setChoice] = useState<string | null>(null);
   const [clientRequestId] = useState(newClientKey);
   const { state, submit } = useSubmission();
-  const reviewed: StructuredOutput | null =
+  const reviewedInput: StructuredOutput | null =
     definition.kind === "review_output" ? (payload.inputs.find((input) => input.slot === definition.input)?.value ?? null) : null;
+  // A tool's value is shown for review but not confirmed back: only annotations and change sets are.
+  const reviewed = reviewedInput === null || reviewedInput.output_kind === "value" ? null : reviewedInput;
   const commentMissing = (definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired)) && comment.trim() === "";
   const ready = !commentMissing && (definition.kind !== "choice" || choice !== null);
   const sending = state.status === "submitting";

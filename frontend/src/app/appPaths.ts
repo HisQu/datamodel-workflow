@@ -29,8 +29,10 @@ export const ROUTE_PATTERNS = {
   verifyEmail: "/verify",
   forgotPassword: "/forgot",
   resetPassword: "/reset",
+  register: "/register",
   profile: "/profile",
   profileConnectors: "/profile/connectors",
+  profileAccounts: "/profile/accounts",
   connectorPairing: "/connectors/pair",
   projects: "/projects",
   sources: "/sources",
@@ -68,8 +70,11 @@ export const appPaths = {
   firstAdministratorSetup: () => ROUTE_PATTERNS.firstAdministratorSetup,
   invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,
+  register: () => ROUTE_PATTERNS.register,
   profile: () => ROUTE_PATTERNS.profile,
   profileConnectors: () => ROUTE_PATTERNS.profileConnectors,
+  /** Administrators: registrations waiting for approval. */
+  profileAccounts: () => ROUTE_PATTERNS.profileAccounts,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null
@@ -100,6 +105,8 @@ export const appPaths = {
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
   workflows: () => ROUTE_PATTERNS.workflows,
+  /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
+  workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
   reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,

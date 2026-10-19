@@ -1,0 +1,109 @@
+/* The Workflow graph (features/workflows/graph): React Flow's base styles in app tokens. */
+
+.app-flow {
+  --xy-background-color: var(--app-bg);
+  --xy-background-pattern-color: var(--app-border);
+  --xy-edge-stroke: var(--app-text-muted);
+  --xy-attribution-background-color: transparent;
+  color: var(--app-text);
+}
+
+/* base.css leaves labels and controls unstyled. */
+.app-flow .react-flow__edge-textbg {
+  fill: var(--app-surface);
+}
+
+.app-flow .react-flow__edge-text {
+  fill: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.app-flow .react-flow__controls {
+  border: var(--app-border-width) solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  overflow: hidden;
+}
+
+.app-flow .react-flow__controls-button {
+  display: flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.app-flow .react-flow__controls-button:hover {
+  background: var(--app-surface-muted);
+}
+
+.app-flow .react-flow__controls-button svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}
+
+.app-flow .react-flow__attribution a {
+  color: var(--app-text-muted);
+}
+
+.app-flow-card {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--app-text) 8%, transparent);
+}
+
+/*
+ * React Flow turns pointer events off on nodes that are neither selectable nor draggable;
+ * a node's own buttons and links must still take clicks.
+ */
+.app-flow-card,
+.app-flow-frame {
+  pointer-events: auto;
+}
+
+/* Inputs, open or closed, have a dashed border; the pipeline a solid one. */
+.app-flow-input.app-flow-card,
+.app-flow-input.app-flow-frame {
+  border-style: dashed;
+}
+
+.app-flow-collapsed {
+  background: var(--app-surface-muted);
+}
+
+.app-flow-frame {
+  border: var(--app-border-width) solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: color-mix(in srgb, var(--app-surface-muted) 45%, transparent);
+}
+
+.app-flow-running {
+  border-color: var(--app-info);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-info) 30%, transparent);
+}
+
+.app-flow-edge-data .react-flow__edge-path,
+.app-flow-edge-artifact .react-flow__edge-path {
+  stroke-dasharray: 5 4;
+}
+
+.app-flow-edge-sequence .react-flow__edge-path {
+  stroke-width: 1.5;
+}
+
+/* Handles only anchor edges; nothing is connected by hand. */
+.app-flow-handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-flow .react-flow__viewport {
+    transition: none;
+  }
+}
+
+/* The list view: an open node's own steps, indented under it. */
+.app-flow-outline-nested {
+  border-left: 2px solid var(--app-border);
+}

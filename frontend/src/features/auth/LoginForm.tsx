@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
-import { readFirstAdministratorSetupOpen } from "../../api/accountsApi";
+import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
 import { appPaths, HOME_PATH } from "../../app/appPaths";
 import type { ReturnAfterSignIn } from "../../app/RequireSession";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -19,7 +19,10 @@ function returnPathOf(state: unknown): string {
   return typeof returnTo === "string" && returnTo.startsWith("/") ? returnTo : HOME_PATH;
 }
 
-/** Sign in with email and password. New accounts come from invitations, or the first-administrator setup. */
+/**
+ * Sign in with email and password. New accounts come from invitations, the first-administrator
+ * setup, or self-registration where the server allows it (Q-36).
+ */
 export default function LoginForm() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -32,6 +35,8 @@ export default function LoginForm() {
   const submitting = submission.status === "submitting";
   const loadSetupOpen = useCallback((signal: AbortSignal) => readFirstAdministratorSetupOpen(signal), []);
   const { state: setupOpen } = useLoad(loadSetupOpen);
+  const loadRegistration = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
+  const { state: registration } = useLoad(loadRegistration);
 
   useEffect(() => {
     if (session.status === "signedIn") {
@@ -104,7 +109,15 @@ export default function LoginForm() {
               {submitting ? t("login.pleaseWait") : t("login.submit")}
             </AppButton>
 
-            <div className="mt-4 text-sm">
+            {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
+              <div className="mt-4 text-sm">
+                {t("login.noAccount")}{" "}
+                <Link to={appPaths.register()} className="app-link underline">
+                  {t("login.register")}
+                </Link>
+              </div>
+            ) : null}
+            <div className="mt-2 text-sm">
               {t("login.haveInvitation")}{" "}
               <Link to={appPaths.invitationAcceptance()} className="app-link underline">
                 {t("login.acceptInvitation")}

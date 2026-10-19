@@ -259,7 +259,9 @@ export class ThreadLiveClient {
       case "entries": {
         const update = appendEntries(watched.snapshot.log, message.entries);
         const finished = new Set(
-          message.entries.flatMap((entry) => (entry.payload.kind === "turn_finished" ? [entry.payload.turn_id] : [])),
+          message.entries.flatMap((entry) =>
+            entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished" ? [entry.payload.turn_id] : [],
+          ),
         );
         const progress = watched.snapshot.progress;
         this.applyLogUpdate(threadId, update, {

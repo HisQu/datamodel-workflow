@@ -63,18 +63,6 @@
       "annotations": {
         "summary": "Annotations of this document will be drawn here, over each segment.",
         "details": "Annotations are the results of annotation steps in Threads, so each one records how and with which versions it was made."
-      },
-      "workflows": {
-        "summary": "The Workflow library will be here.",
-        "details": "A Workflow is a saved sequence of steps, versioned like all project content. A Thread can start from any Workflow version."
-      },
-      "passwordReset": {
-        "summary": "Password reset is not available on this server yet.",
-        "details": "Whether and how a forgotten password can be reset is still open (Q-36). Until then, ask the person who runs this DMW installation."
-      },
-      "emailVerification": {
-        "summary": "Email confirmation is not available on this server yet.",
-        "details": "DMW sends no email yet. Accounts come from invitations, so whoever invited you knows the address."
       }
     },
     "notScheduled": "Not scheduled yet"
@@ -196,6 +184,22 @@
       "first_administrator_setup_closed": {
         "title": "Setup is closed",
         "message": "This installation has its first administrator already, or no setup token is configured. Sign in instead."
+      },
+      "account_pending": {
+        "title": "Account not active yet",
+        "message": "Confirm your email address with the link we sent, or wait until an administrator approves your account."
+      },
+      "self_registration_closed": {
+        "title": "Registration is closed",
+        "message": "This installation creates accounts by invitation only. Ask an administrator."
+      },
+      "email_link_invalid": {
+        "title": "This link does not work",
+        "message": "The link is incomplete, was used already, was replaced by a newer one, or has expired. Ask for a new one."
+      },
+      "rate_limited": {
+        "title": "Too many requests",
+        "message": "Wait a few minutes, then try again."
       },
       "content_version_conflict": {
         "title": "Someone changed this in the meantime",
@@ -461,13 +465,16 @@
     "setupOpenMessage": "Whoever installed DMW sets up the first administrator with the setup token from the server's configuration.",
     "setupOpenAction": "Set up the first administrator",
     "haveInvitation": "Have an invitation?",
-    "acceptInvitation": "Accept it"
+    "acceptInvitation": "Accept it",
+    "noAccount": "No account yet?",
+    "register": "Create one"
   },
   "forgot": {
     "title": "Reset your password",
     "email": "Email address",
     "requestLink": "Send reset link",
-    "sent": "If an account uses this address, we have sent it a link."
+    "sent": "If an account uses this address, we have sent it a link.",
+    "noEmailDelivery": "This installation sends no email. Ask an administrator to reset your password."
   },
   "reset": {
     "title": "Choose a new password",
@@ -484,7 +491,8 @@
     "title": "Confirm your email address",
     "wait": "Confirming…",
     "noToken": "This link is incomplete. Open the link from the email again.",
-    "success": "Your email address is confirmed.",
+    "successPendingApproval": "Your email address is confirmed. An administrator now checks your registration; you get an email when your account is ready.",
+    "successActive": "Your email address is confirmed. You can sign in now.",
     "toApp": "Continue to sign-in"
   },
   "profile": {
@@ -511,7 +519,8 @@
     "pages": {
       "label": "Profile pages",
       "account": "Account",
-      "connectors": "Connectors"
+      "connectors": "Connectors",
+      "accounts": "Registrations"
     }
   },
   "landing": {
@@ -737,6 +746,47 @@
     "intro": "Enter the invitation token you were given, then choose your name and password. This creates your account.",
     "token": "Invitation token",
     "submit": "Create account"
+  },
+  "register": {
+    "title": "Create an account",
+    "intro": "We send a link to your email address. Open it to confirm the address.",
+    "submit": "Create account",
+    "closed": "This installation creates accounts by invitation only. Ask an administrator for one.",
+    "checkEmailTitle": "Check your email",
+    "checkEmailMessage": "If {{email}} can be registered, we have sent it a link. Open it within 30 minutes to confirm the address.",
+    "noEmailDelivery": "This installation sends no email. An administrator approves your account instead.",
+    "resend": "Send the link again",
+    "resent": "If the address waits for confirmation, a new link is on its way."
+  },
+  "accountApprovals": {
+    "title": "Registrations waiting for approval",
+    "empty": "No registration is waiting.",
+    "registeredAt": "registered {{time}}",
+    "emailConfirmed": "Email confirmed",
+    "emailNotConfirmed": "Email not confirmed",
+    "approve": "Approve",
+    "reject": "Reject"
+  },
+  "permissionHistory": {
+    "title": "Permission history",
+    "empty": "No permission has changed yet.",
+    "by": "by {{name}}",
+    "reconstructed": "from records older than the history",
+    "removedAccount": "A removed account",
+    "everyItemOf": "every {{kind}}",
+    "oneItemOf": "the {{kind}} {{item}}",
+    "changes": {
+      "membership_granted": "joined as {{role}}",
+      "project_role_changed": "became {{role}}",
+      "membership_revoked": "left the project",
+      "curation_granted": "became curator of {{scope}}",
+      "curation_revoked": "stopped being curator of {{scope}}"
+    },
+    "roles": {
+      "reader": "reader",
+      "contributor": "contributor",
+      "project_administrator": "project administrator"
+    }
   },
   "projects": {
     "title": "Projects",
@@ -988,7 +1038,9 @@
         "done": "Done",
         "failed": "Failed",
         "skipped": "Skipped"
-      }
+      },
+      "showGraph": "Show graph",
+      "hideGraph": "Hide graph"
     },
     "log": {
       "label": "Entries",
@@ -1058,7 +1110,8 @@
       "title": "Step output",
       "annotations_one": "{{count}} annotation of {{document}} with labels {{labels}}",
       "annotations_other": "{{count}} annotations of {{document}} with labels {{labels}}",
-      "changeSet": "Proposed change set {{changeSet}} at {{head}}"
+      "changeSet": "Proposed change set {{changeSet}} at {{head}}",
+      "openReview": "Open the review"
     },
     "usage": {
       "summary": "Tokens in {{input}}, out {{output}}, cached {{cached}} · cost {{cost}}",
@@ -1280,6 +1333,45 @@
       "expires": "Expires {{expires}}",
       "badge_one": "{{count}} host offer waiting",
       "badge_other": "{{count}} host offers waiting"
+    },
+    "toolTurn": {
+      "requested": "Tool step {{step}} requested, {{route}}:",
+      "onServer": "on the server",
+      "onRuntime": "on the connector ({{runtime}})",
+      "tool": "Tool",
+      "modelUse": "Model use",
+      "proposes": "Proposes",
+      "runDigest": "Run digest",
+      "parameters": "Parameters",
+      "runtime": "{{runtime}} {{version}}",
+      "builtInRuntime": "Built in, server {{version}}",
+      "sdk": "SDK {{version}}",
+      "memoized": "Recorded outputs reused",
+      "ran": "Ran",
+      "outputs": "Outputs:",
+      "reportedBy": "Reported by",
+      "reporters": {
+        "connector": "Connector",
+        "server": "Server"
+      },
+      "output": "Output {{part}}",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "newItem": "A new {{kind}}, to be proposed for review",
+      "value": "Show the value",
+      "valueKinds": {
+        "text": "Text",
+        "choice": "Choice",
+        "annotations": "Annotations",
+        "change_set": "Change set",
+        "text_units": "Text units",
+        "item": "Item",
+        "item_refs": "Item references",
+        "term_cards": "Term cards",
+        "check_report": "Check report",
+        "derived": "Derived data"
+      },
+      "title": "Tool run"
     }
   },
   "reviews": {
@@ -1315,7 +1407,10 @@
       "prompt": "Prompt",
       "label_list": "Label list",
       "step": "Step",
-      "workflow": "Workflow"
+      "workflow": "Workflow",
+      "tool": "Tool",
+      "skill": "Skill",
+      "artifact": "Artifact"
     },
     "changes": {
       "added": "added",
@@ -1627,6 +1722,80 @@
       "graphs_other": "{{count}} graphs",
       "history": "Earlier exports",
       "none": "Not exported yet."
+    }
+  },
+  "workflows": {
+    "library": {
+      "intro": "A Workflow is a versioned process: its main pipeline, and the input steps and artifacts that prepare it. Open one to see the pipeline first and expand its inputs.",
+      "loading": "Loading Workflows…",
+      "filter": "Filter Workflows",
+      "empty": "This project has no Workflows yet. Save one from a Thread, or propose one in a change set.",
+      "noMatch": "No Workflow matches the filter."
+    },
+    "view": {
+      "loading": "Loading the Workflow…",
+      "breadcrumb": "Workflow navigation",
+      "definition": "Show the definition",
+      "display": "Display",
+      "displays": {
+        "graph": "Graph",
+        "list": "List"
+      },
+      "expandAll": "Expand all inputs",
+      "collapseAll": "Collapse all inputs",
+      "legend": "Solid lines: the pipeline in order. Dashed: inputs that feed a step."
+    },
+    "graph": {
+      "label": "Workflow graph",
+      "controls": "Zoom controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitView": "Show the whole Workflow",
+      "interactive": "Lock the graph",
+      "nodeHint": "Use the buttons and links in the step to open it or its inputs.",
+      "edgeHint": "Connection between two steps."
+    },
+    "outline": {
+      "inputs": "Inputs",
+      "pipeline": "Pipeline",
+      "feeds": "Feeds: {{steps}}"
+    },
+    "node": {
+      "kinds": {
+        "agent": "Agent step",
+        "human": "Human step",
+        "tool": "Tool step",
+        "sub_workflow": "Sub-workflow",
+        "artifact": "Artifact",
+        "unreadable": "Could not be read"
+      },
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "onRequest": "starts on request",
+      "projectTool": "Project tool",
+      "builtInTool": "Built-in tool {{tool}}",
+      "madeBy": "Made by “{{workflow}}”",
+      "madeByHand": "Made by hand",
+      "isInput": "Input to the pipeline",
+      "isExpanded": "Expanded",
+      "isCollapsed": "Collapsed",
+      "state": "State: {{state}}",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "expandNamed": "Expand {{name}}",
+      "collapseNamed": "Collapse {{name}}",
+      "openStep": "Step",
+      "openStepNamed": "Open the step {{name}}",
+      "showInThread": "In Thread",
+      "showInThreadNamed": "Show {{name}} in the Thread",
+      "openWorkflow": "Open",
+      "openWorkflowNamed": "Open the Workflow {{name}}",
+      "openArtifact": "Artifact",
+      "openArtifactNamed": "Open the artifact {{name}}",
+      "openProducer": "Workflow",
+      "openProducerNamed": "Open the Workflow that made {{name}}",
+      "openProducerThread": "Thread",
+      "openProducerThreadNamed": "Open the Thread that made {{name}}"
     }
   }
 }
