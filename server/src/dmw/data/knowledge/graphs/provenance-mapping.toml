@@ -1,0 +1,23 @@
+# The provenance mapping onto the project's core ontology (knowledge-data.md K-3).
+#
+# A new core-ontology release, or another choice of terms, is a new mapping_version.
+# Dataset versions keep the mapping they were created with, so their exports never change.
+mapping_version = "dmw-provenance@1"
+
+# Assumption A-5: the `core` branch of HisQu/Ontology-Development, read on 2026-10-19 at
+# the commit below (src/ontology/rgo_core.ttl, "Version: 0.1.0 (Entwurf / Draft)"). It
+# imports PROV-O. Johannes confirms the exact version (Q-27).
+[core_ontology]
+iri = "https://hisqu.de/ontology"
+version_iri = "https://hisqu.de/ontology/0.1.0"
+repository = "https://github.com/HisQu/Ontology-Development"
+branch = "core"
+commit = "d9cb1be622f8c9b17f4ab3dc5c88439f1d6e642d"
+
+[terms]
+# rg:Assertion: "A modelled assertion or claim about a matter." Each annotation is one.
+assertion_class = "https://hisqu.de/ontology#Assertion"
+# rg:hasSource: domain rg:Assertion, range rg:Fragment. Links the annotation to its span.
+source_property = "https://hisqu.de/ontology#hasSource"
+# rg:Fragment, a subclass of prov:Entity: "An arbitrarily large, citable unit of text".
+fragment_class = "https://hisqu.de/ontology#Fragment"

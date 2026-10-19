@@ -1,0 +1,251 @@
+"""Which Thread entries hold outputs that are data, and their recorded facts for module D
+(knowledge-data.md K-1, K-2; threads.md T-14). Pure functions over the loaded path, the
+turn's provenance and the label list version: no model text enters provenance.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from dmw.data import (
+    AgentGeneration,
+    ExtractionFacts,
+    HumanGeneration,
+    LabelFacts,
+    RecordedAgent,
+    RecordedAnnotation,
+    RecordedRoute,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
+from dmw.threads.connector_hub.protocol.turns import AgentRoute as ProtocolAgentRoute
+from dmw.threads.connector_hub.protocol.turns import TurnOutcome
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    UserAuthor,
+)
+from dmw.threads.domain.turn_entries import (
+    AnnotationSet,
+    StepOutputPayload,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content import LabelListContent
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.service.reads import TurnProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class AgentOutput:
+    """A completed agent turn's final annotation set."""
+
+    finished: ThreadEntry
+    output: ThreadEntry
+    annotations: AnnotationSet
+    turn_id: TurnId
+
+
+@dataclass(frozen=True, slots=True)
+class HumanOutput:
+    """A participant's confirmed or edited annotation set (W-11)."""
+
+    entry: ThreadEntry
+    request: ThreadEntry
+    annotations: AnnotationSet
+
+
+type DataOutput = AgentOutput | HumanOutput
+
+
+def data_output_at(path: Sequence[ThreadEntry], number: int) -> DataOutput | None:
+    """The output that is data at entry `number`: a `turn_finished` of a completed turn
+    whose final output is an annotation set, that final `step_output` itself, or a
+    `human_input` with an annotation set. `None` for any other entry."""
+    by_number = {entry.number: entry for entry in path}
+    entry = by_number.get(number)
+    if entry is None:
+        return None
+    match entry.payload:
+        case TurnFinishedPayload() as finished:
+            return _agent_output(by_number, entry, finished)
+        case StepOutputPayload(turn_id=turn_id):
+            output = next(
+                (
+                    _agent_output(by_number, candidate, candidate.payload)
+                    for candidate in path
+                    if isinstance(candidate.payload, TurnFinishedPayload)
+                    and candidate.payload.turn_id == turn_id
+                ),
+                None,
+            )
+            # Only the turn's final submission is its output (W-6).
+            return output if output is not None and output.output.number == number else None
+        case HumanInputPayload(result=AnnotationSet() as annotations, answers_entry=answers):
+            request = by_number.get(answers)
+            if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
+                return None
+            return HumanOutput(entry=entry, request=request, annotations=annotations)
+        case _:
+            return None
+
+
+def agent_facts(
+    output: AgentOutput,
+    provenance: TurnProvenance,
+    *,
+    project_id: str,
+    label_list: LabelListContent,
+) -> ExtractionFacts:
+    request = provenance.request
+    requested = request.payload
+    finished = output.finished.payload
+    if not isinstance(requested, TurnRequestedPayload) or not isinstance(
+        finished, TurnFinishedPayload
+    ):
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request or result is missing.")
+    versions = requested.versions_used
+    route = requested.route
+    return ExtractionFacts(
+        project_id=project_id,
+        thread_id=output.output.thread_id,
+        output_entry=output.output.number,
+        recorded_at=output.output.at,
+        document=output.annotations.document,
+        label_list=output.annotations.label_list,
+        annotations=_annotations(output.annotations),
+        labels=_labels(output.annotations, label_list),
+        generation=AgentGeneration(
+            kind="agent_turn",
+            turn_id=str(output.turn_id),
+            request_entry=request.number,
+            result_entry=output.finished.number,
+            step_key=requested.step_key,
+            workflow=versions.workflow,
+            step=requested.step,
+            prompt=versions.prompt,
+            content_version=versions.content_version,
+            corpus_version=versions.corpus_version,
+            subject=versions.subject,
+            references_read=provenance.references_read,
+            input_entries=versions.input_entries,
+            input_digest=requested.input_digest,
+            route=(
+                RecordedRoute(kind="agent", name=route.agent_id, requested_model=route.model_id)
+                if isinstance(route, ProtocolAgentRoute)
+                else RecordedRoute(
+                    kind="api_key", name=route.route_id, requested_model=route.model_id
+                )
+            ),
+            ran=(
+                RecordedAgent(
+                    name=finished.agent.name,
+                    version=finished.agent.version,
+                    model=finished.agent.model_id,
+                )
+                if finished.agent is not None
+                else None
+            ),
+            host=provenance.host,
+            connector_id=finished.connector_id or provenance.connector_id,
+            requested_by=requested.requested_by,
+            covered_message_authors=tuple(sorted(set(provenance.covered_message_authors))),
+            requested_at=request.at,
+            started_at=_time(finished.started_at),
+            finished_at=_time(finished.finished_at),
+            server_version=versions.server_version,
+        ),
+    )
+
+
+def human_facts(
+    output: HumanOutput,
+    path: Sequence[ThreadEntry],
+    *,
+    project_id: str,
+    label_list: LabelListContent,
+) -> ExtractionFacts:
+    request = output.request.payload
+    author = output.entry.author
+    if not isinstance(request, HumanStepRequestedPayload) or not isinstance(author, UserAuthor):
+        raise DmwError(
+            ErrorCode.THREAD_LOG_INVALID, "A human input names no step request or no person."
+        )
+    reviewed_slot = request.response.get("input")
+    reviewed_number = next(
+        (item.from_entry for item in request.inputs if item.slot == reviewed_slot),
+        None,
+    )
+    reviewed = next((entry for entry in path if entry.number == reviewed_number), None)
+    return ExtractionFacts(
+        project_id=project_id,
+        thread_id=output.entry.thread_id,
+        output_entry=output.entry.number,
+        recorded_at=output.entry.at,
+        document=output.annotations.document,
+        label_list=output.annotations.label_list,
+        annotations=_annotations(output.annotations),
+        labels=_labels(output.annotations, label_list),
+        generation=HumanGeneration(
+            kind="human_review",
+            step_request_entry=output.request.number,
+            step_key=request.step_key,
+            step=request.step,
+            reviewer=author.user_id,
+            reviewed_output=(
+                f"{reviewed.thread_id}#{reviewed.number}" if reviewed is not None else None
+            ),
+        ),
+    )
+
+
+def _agent_output(
+    by_number: dict[int, ThreadEntry], entry: ThreadEntry, finished: TurnFinishedPayload
+) -> AgentOutput | None:
+    if finished.outcome is not TurnOutcome.COMPLETED or finished.output_entry is None:
+        return None
+    output = by_number.get(finished.output_entry)
+    if output is None or not isinstance(output.payload, StepOutputPayload):
+        return None
+    annotations = output.payload.output
+    if not isinstance(annotations, AnnotationSet):
+        return None
+    return AgentOutput(
+        finished=entry,
+        output=output,
+        annotations=annotations,
+        turn_id=TurnId.parse(finished.turn_id),
+    )
+
+
+def _annotations(annotations: AnnotationSet) -> tuple[RecordedAnnotation, ...]:
+    return tuple(
+        RecordedAnnotation(
+            segment=annotation.segment,
+            start=annotation.start,
+            end=annotation.end,
+            quote=annotation.quote,
+            label=annotation.label,
+            note=annotation.note,
+        )
+        for annotation in annotations.annotations
+    )
+
+
+def _labels(annotations: AnnotationSet, label_list: LabelListContent) -> tuple[LabelFacts, ...]:
+    used = {annotation.label for annotation in annotations.annotations}
+    return tuple(
+        LabelFacts(key=label.key, ontology_terms=label.ontology_terms)
+        for label in sorted(label_list.labels, key=lambda label: label.key)
+        if label.key in used
+    )
+
+
+def _time(text: str | None) -> datetime | None:
+    return datetime.fromisoformat(text) if text is not None else None

@@ -47,6 +47,9 @@ export const ROUTE_PATTERNS = {
   reviews: "/reviews",
   review: "/reviews/:changeSetId",
   item: "/items/:itemReference",
+  data: "/data",
+  dataset: "/data/datasets/:datasetId",
+  extraction: "/data/extractions/:threadId/:entry",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -102,6 +105,12 @@ export const appPaths = {
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** Any project item at one exact version: `<item id>@<version>`. */
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
+  /** Knowledge data: datasets and extraction results (knowledge-data.md). */
+  data: () => ROUTE_PATTERNS.data,
+  dataset: (datasetId: string) => `${ROUTE_PATTERNS.data}/datasets/${encodePathSegment(datasetId)}`,
+  /** An extraction result, named by the Thread entry that holds its output. */
+  extraction: (threadId: string, entry: number) =>
+    `${ROUTE_PATTERNS.data}/extractions/${encodePathSegment(threadId)}/${String(entry)}`,
 } as const;
 
 /** The entry number in a Thread page's fragment (`#12`), or `null`. */

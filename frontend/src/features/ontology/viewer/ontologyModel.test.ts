@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import type { OntologyTermListing, TermCard } from "../../../api/content/ontologyApi";
+import { buildOntologyViewerModel, orderedLabels } from "./ontologyModel";
+import { ONTOLOGY_ROOT_IRIS } from "./types";
+
+const EX = "http://example.invalid/fictional#";
+
+function card(name: string, kind: TermCard["kind"], parents: string[] = []): TermCard {
+  return {
+    iri: `${EX}${name}`,
+    kind,
+    labels: [{ text: name, language: "en" }],
+    definition: null,
+    parents: parents.map((parent) => `${EX}${parent}`),
+    domain: [],
+    range: [],
+    module: "m@1",
+  };
+}
+
+function listing(terms: TermCard[]): OntologyTermListing {
+  return { version: "c@1", modules: [], terms };
+}
+
+const childrenOf = (entities: { iri: string; children: string[] }[], iri: string) =>
+  entities.find((entity) => entity.iri === iri)?.children.toSorted();
+
+describe("buildOntologyViewerModel", () => {
+  it("hangs each term below its declared parents of the same kind, the rest below the root", () => {
+    const model = buildOntologyViewerModel(
+      listing([
+        card("Person", "class"),
+        card("Monk", "class", ["Person", "External"]),
+        card("Abbot", "class", ["Monk"]),
+        card("livesIn", "object_property", ["Person"]),
+        card("gerold", "individual"),
+      ]),
+      "en",
+    );
+    const classes = model.entitiesByType.classes;
+
+    expect(classes[0]?.iri).toBe(ONTOLOGY_ROOT_IRIS.classes);
+    expect(childrenOf(classes, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Person`]);
+    expect(childrenOf(classes, `${EX}Person`)).toEqual([`${EX}Monk`]);
+    expect(classes.find((entity) => entity.iri === `${EX}Monk`)?.parents).toEqual([`${EX}Person`]);
+    expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([`${EX}livesIn`]);
+    expect(childrenOf(model.entitiesByType.individuals, ONTOLOGY_ROOT_IRIS.individuals)).toEqual([`${EX}gerold`]);
+    expect(model.entitiesByType.dataProperties.map((entity) => entity.iri)).toEqual([ONTOLOGY_ROOT_IRIS.dataProperties]);
+  });
+
+  it("keeps terms in a cycle of parents reachable from the root", () => {
+    const model = buildOntologyViewerModel(listing([card("A", "class", ["B"]), card("B", "class", ["A"])]), "en");
+    const rootChildren = childrenOf(model.entitiesByType.classes, ONTOLOGY_ROOT_IRIS.classes) ?? [];
+
+    expect(rootChildren).toHaveLength(1);
+    expect([`${EX}A`, `${EX}B`]).toContain(rootChildren[0]);
+  });
+
+  it("does not repeat an explicit owl:Thing parent or the root itself", () => {
+    const thing = ONTOLOGY_ROOT_IRIS.classes;
+    const person = { ...card("Person", "class"), parents: [thing] };
+    const model = buildOntologyViewerModel(listing([person, { ...card("Thing", "class"), iri: thing }]), "en");
+
+    expect(model.entitiesByType.classes.map((entity) => entity.iri)).toEqual([thing, `${EX}Person`]);
+    expect(childrenOf(model.entitiesByType.classes, thing)).toEqual([`${EX}Person`]);
+  });
+});
+
+describe("orderedLabels", () => {
+  it("puts the user's language first, then English, then untagged labels", () => {
+    const labels = [
+      { text: "Mönch", language: "de" },
+      { text: "Monk", language: "en-GB" },
+      { text: "monachus", language: null },
+      { text: "moine", language: "fr" },
+    ];
+
+    expect(orderedLabels(labels, "de-DE").map((label) => label.value)).toEqual(["Mönch", "Monk", "monachus", "moine"]);
+    expect(orderedLabels(labels, "fr").map((label) => label.value)).toEqual(["moine", "Monk", "monachus", "Mönch"]);
+  });
+});

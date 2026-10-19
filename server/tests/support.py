@@ -18,7 +18,11 @@ MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 
 
 def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:
-    """Settings from the real defaults file, overridden by `local_configuration` (TOML)."""
+    """Settings from the real defaults file, overridden by `local_configuration` (TOML).
+    The knowledge store goes into `tmp_path` unless the configuration places it."""
+    if "[data.knowledge]" not in local_configuration:
+        store = (tmp_path / "knowledge-store").as_posix()
+        local_configuration += f'\n[data.knowledge]\nstore_directory = "{store}"\n'
     local_configuration_file = tmp_path / "local.toml"
     local_configuration_file.write_text(local_configuration, encoding="utf-8")
     return load_settings(local_configuration_file=local_configuration_file)

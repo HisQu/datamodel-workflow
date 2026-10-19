@@ -24,6 +24,7 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
 from dmw.api.routes.content import CONTENT_ROUTERS
+from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
@@ -31,7 +32,7 @@ from dmw.api.threads_ports import (
     AccountsSessionTokens,
 )
 from dmw.content import build_content_module
-from dmw.data import open_data_module
+from dmw.data import KnowledgeIris, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -41,6 +42,7 @@ from dmw.threads import ThreadsStepCatalogue, build_threads_module
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
     from dmw.threads import ThreadsModule
 
@@ -52,10 +54,13 @@ MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
 _logger: Final = logging.getLogger(__name__)
 
 
-async def run_threads_in_background(threads: ThreadsModule, stop: asyncio.Event) -> None:
-    """Recover once MongoDB answers, then sweep until `stop` is set. Failures are logged
-    and tried again; the server stays up while MongoDB is down. Work in progress ends
-    normally on stop, so no database operation is cut off."""
+async def run_threads_in_background(
+    threads: ThreadsModule, knowledge: KnowledgeData, stop: asyncio.Event
+) -> None:
+    """Recover once MongoDB answers (knowledge data's open exports, then Threads), then
+    sweep until `stop` is set. Failures are logged and tried again; the server stays up
+    while MongoDB is down. Work in progress ends normally on stop, so no database
+    operation is cut off."""
     recovered = False
     # The first round waits one interval, so the server is up before it touches MongoDB.
     with contextlib.suppress(TimeoutError):
@@ -63,6 +68,7 @@ async def run_threads_in_background(threads: ThreadsModule, stop: asyncio.Event)
     while not stop.is_set():
         try:
             if not recovered:
+                await knowledge.recover()
                 await threads.recover()
                 recovered = True
             await threads.maintenance.sweep()
@@ -82,13 +88,19 @@ def create_app(settings: DmwSettings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[dict[str, ApplicationResources]]:
+        clock = SystemClock()
         async with (
             open_mongo_database_connection(settings.mongo) as connection,
-            # The check engine's threads run until shutdown (docs/components/checks.md).
-            open_data_module(settings.data) as data,
+            # The check engine's threads and the knowledge store run until shutdown
+            # (docs/components/checks.md, knowledge-data.md K-6).
+            open_data_module(
+                settings.data,
+                connection,
+                now=clock.now,
+                store_directory=settings.data.knowledge.store_directory,
+            ) as data,
         ):
             events = EventBus()
-            clock = SystemClock()
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
@@ -115,11 +127,15 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 identity=AccountsConnectorIdentity(accounts),
                 tokens=session_tokens,
                 participants=AccountsParticipantDirectory(accounts),
+                # Module C hands Thread outputs that are data to D (K-2).
+                knowledge=data.knowledge.extractions,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
             stop = asyncio.Event()
-            background = asyncio.create_task(run_threads_in_background(threads, stop))
+            background = asyncio.create_task(
+                run_threads_in_background(threads, data.knowledge, stop)
+            )
             try:
                 yield {
                     APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
@@ -127,6 +143,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                         accounts=accounts,
                         content=content,
                         threads=threads,
+                        knowledge=data.knowledge,
                         session_tokens=session_tokens,
                     )
                 }
@@ -144,7 +161,16 @@ def create_app(settings: DmwSettings) -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     register_framework_error_handlers(application)
     application.include_router(health_router)
-    for router in (*ACCOUNTS_ROUTERS, *CONTENT_ROUTERS, *CONNECTORS_ROUTERS, *THREADS_ROUTERS):
+    for router in (
+        *ACCOUNTS_ROUTERS,
+        *CONTENT_ROUTERS,
+        *CONNECTORS_ROUTERS,
+        *THREADS_ROUTERS,
+        *DATA_ROUTERS,
+    ):
         application.include_router(router)
+    application.include_router(
+        identifiers_router(KnowledgeIris(settings.data.identifiers.iri_base).base_path)
+    )
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
     return application

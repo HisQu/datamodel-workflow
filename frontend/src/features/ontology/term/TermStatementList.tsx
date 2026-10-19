@@ -1,0 +1,47 @@
+import { useTranslation } from "react-i18next";
+import type { TermStatement } from "../../../api/content/ontologyApi";
+import AppButton from "../../../ui/buttons/AppButton";
+import { compactIri } from "../viewer/types";
+
+interface TermStatementListProps {
+  statements: readonly TermStatement[];
+  emptyText: string;
+  /** Offered per statement when the user may propose a change. */
+  editLabel?: string | undefined;
+  onEdit?: ((statement: TermStatement) => void) | undefined;
+}
+
+/** Labels or definitions as stored, each with its language and, if not the usual one,
+ * the property that states it. */
+export default function TermStatementList({ statements, emptyText, editLabel, onEdit }: TermStatementListProps) {
+  const { t } = useTranslation();
+  if (statements.length === 0) {
+    return <p className="app-text-muted text-sm">{emptyText}</p>;
+  }
+  return (
+    <ul className="space-y-1.5">
+      {statements.map((statement) => (
+        <li key={`${statement.predicate} ${statement.language ?? ""} ${statement.text}`} className="app-text flex flex-wrap items-start gap-2 text-sm">
+          <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{statement.text}</span>
+          {statement.language !== null ? <span className="app-chip px-1.5 py-0.5 text-xs">{statement.language}</span> : null}
+          <span className="app-text-muted text-xs" title={statement.predicate}>
+            {compactIri(statement.predicate)}
+          </span>
+          {onEdit !== undefined && editLabel !== undefined ? (
+            <AppButton
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={t("ontologyViewer.proposals.editStatement", { text: statement.text })}
+              onClick={() => {
+                onEdit(statement);
+              }}
+            >
+              {editLabel}
+            </AppButton>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -7,6 +7,9 @@ import ResetPasswordPage from "../features/auth/ResetPasswordPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
+import DataIndexPage from "../features/data/DataIndexPage";
+import DatasetPage from "../features/data/datasets/DatasetPage";
+import ExtractionPage from "../features/data/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import ItemPage from "../features/items/ItemPage";
@@ -61,6 +64,9 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },
               { path: ROUTE_PATTERNS.review, element: <ReviewPage /> },
               { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
+              { path: ROUTE_PATTERNS.data, element: <DataIndexPage /> },
+              { path: ROUTE_PATTERNS.dataset, element: <DatasetPage /> },
+              { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage /> },
               {
                 element: <ProfileLayout />,
                 children: [

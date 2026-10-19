@@ -1,0 +1,135 @@
+"""The graphs of an extraction result (knowledge-data.md K-3): the same recorded facts give
+the same bytes; every extracted statement names its exact source (NFR-3); the provenance
+names the versions, the model, the host and the reviewer, and never copies model text.
+Fictional facts only."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pyoxigraph
+
+from dmw.data import ExtractionFacts, KnowledgeIris, load_provenance_mapping
+from dmw.data.knowledge.graphs.packages import extraction_graphs
+from dmw.data.knowledge.graphs.rdf import Iri, Literal, canonical_n_quads
+from dmw.data.knowledge.graphs.vocabulary import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
+from dmw.kernel.ids import UserId
+from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
+from tests.data.knowledge import fictional_facts as fictional
+
+if TYPE_CHECKING:
+    from dmw.data.knowledge.graphs.rdf import Quad, Term
+
+IRIS: Final = KnowledgeIris("http://dmw.example.invalid/id")
+MAPPING: Final = load_provenance_mapping("")
+
+
+def _objects(quads: tuple[Quad, ...], subject: Iri, predicate: Iri) -> set[Term]:
+    return {
+        quad.object for quad in quads if quad.subject == subject and quad.predicate == predicate
+    }
+
+
+def test_the_same_facts_give_the_same_bytes_also_after_a_round_trip() -> None:
+    facts = fictional.agent_facts()
+    stored = ExtractionFacts.model_validate_json(facts.model_dump_json())
+
+    first = extraction_graphs(facts, MAPPING, IRIS)
+    again = extraction_graphs(stored, MAPPING, IRIS)
+
+    assert canonical_n_quads(first.assertion) == canonical_n_quads(again.assertion)
+    assert canonical_n_quads(first.provenance) == canonical_n_quads(again.provenance)
+    assert first.digests(MAPPING) == again.digests(MAPPING)
+
+
+def test_every_extracted_statement_hangs_off_an_annotation_with_its_exact_source() -> None:
+    facts = fictional.agent_facts()
+    assertion = extraction_graphs(facts, MAPPING, IRIS).assertion
+    source = facts.source
+
+    annotations = {quad.subject for quad in assertion if quad.object == OA["Annotation"]}
+    assert len(annotations) == len(facts.annotations)
+    sourced: set[Iri] = set()
+    for number, recorded in enumerate(facts.annotations, start=1):
+        annotation = IRIS.annotation(source, number)
+        (target,) = _objects(assertion, annotation, OA["hasTarget"])
+        assert isinstance(target, Iri)
+        assert _objects(assertion, annotation, Iri(MAPPING.terms.source_property)) == {target}
+        assert _objects(assertion, target, OA["hasSource"]) == {
+            IRIS.segment(SegmentRef.parse(recorded.segment))
+        }
+        position = IRIS.position_selector(source, number)
+        assert _objects(assertion, position, OA["start"]) == {
+            Literal(str(recorded.start), XSD_NON_NEGATIVE_INTEGER)
+        }
+        sourced |= {annotation, target, position, IRIS.quote_selector(source, number)}
+    assert {quad.subject for quad in assertion} <= sourced, "no statement without its source"
+
+
+def test_provenance_names_versions_model_host_and_never_copies_model_text() -> None:
+    facts = fictional.agent_facts()
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    extraction = IRIS.extraction(facts.source)
+    (activity,) = _objects(provenance, extraction, PROV["wasGeneratedBy"])
+    assert isinstance(activity, Iri)
+    used = _objects(provenance, activity, PROV["used"])
+
+    for version in (fictional.DOCUMENT, fictional.LABEL_LIST, fictional.STEP, fictional.PROMPT):
+        assert IRIS.item_version(VersionRef.parse(version)) in used
+    assert IRIS.version_reference(fictional.CONTENT_VERSION) in used
+    associated = _objects(provenance, activity, PROV["wasAssociatedWith"])
+    model = IRIS.software_agent("agent", "fake-agent", "fictional-model-1")
+    assert {model, IRIS.user(UserId.parse(fictional.HOST))} <= associated
+    assert PROV["SoftwareAgent"] in _objects(provenance, model, RDF_TYPE)
+    text = canonical_n_quads(provenance).decode()
+    for annotation in facts.annotations:
+        assert annotation.quote not in text
+        if annotation.note:
+            assert "made-up" not in text
+
+
+def test_a_review_revises_the_reviewed_result_and_names_its_reviewer() -> None:
+    facts = fictional.human_facts(reviewed_entry=7)
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    extraction = IRIS.extraction(facts.source)
+    reviewed = IRIS.extraction(ThreadEntryRef.parse(f"{fictional.THREAD}#7"))
+
+    assert _objects(provenance, extraction, PROV["wasRevisionOf"]) == {reviewed}
+    (activity,) = _objects(provenance, extraction, PROV["wasGeneratedBy"])
+    assert isinstance(activity, Iri)
+    assert IRIS.user(UserId.parse(fictional.REVIEWER)) in _objects(
+        provenance, activity, PROV["wasAssociatedWith"]
+    )
+
+
+def test_the_core_terms_come_from_the_mapping_file(tmp_path: Path) -> None:
+    shipped = Path(__file__).parents[3] / "src/dmw/data/knowledge/graphs/provenance-mapping.toml"
+    other = shipped.read_text(encoding="utf-8").replace(
+        "https://hisqu.de/ontology#Assertion", "https://example.invalid/other#Claim"
+    )
+    mapping_file = tmp_path / "mapping.toml"
+    mapping_file.write_text(other.replace("dmw-provenance@1", "fictional-mapping@1"), "utf-8")
+    mapping = load_provenance_mapping(str(mapping_file))
+
+    assertion = extraction_graphs(fictional.agent_facts(), mapping, IRIS).assertion
+
+    types = {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
+    assert Iri("https://example.invalid/other#Claim") in types
+    assert Iri("https://hisqu.de/ontology#Assertion") not in types
+    assert mapping.digest != MAPPING.digest
+
+
+def test_the_graphs_parse_as_rdf_with_no_blank_nodes() -> None:
+    graphs = extraction_graphs(fictional.agent_facts(), MAPPING, IRIS)
+    store = pyoxigraph.Store()
+    store.load(
+        canonical_n_quads((*graphs.assertion, *graphs.provenance)), pyoxigraph.RdfFormat.N_QUADS
+    )
+
+    assert len(store) == len(set(graphs.assertion)) + len(set(graphs.provenance))
+    assert not any(
+        isinstance(term, pyoxigraph.BlankNode)
+        for quad in store
+        for term in (quad.subject, quad.object)
+    )

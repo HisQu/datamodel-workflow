@@ -12,6 +12,9 @@ import {
 import type { UiError } from "../errors/uiError";
 import type { ClosedAuthorizationState } from "../features/connectors/pairing/pairingFlow";
 import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport";
+import { RESTRICTION_AXIOMS, RESTRICTION_CONSTRAINTS, TERM_KINDS } from "../api/content/ontologyApi";
+import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
+import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../layout/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
@@ -86,7 +89,7 @@ const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
 };
 
 /** Keys the Thread views build from server enums and their own states. */
-const THREAD_KEY_GROUPS: Record<string, readonly string[]> = {
+const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.answering.policies": ["addressed_or_step_due", "every_message"],
   "threads.composer.cannotWrite": ["closed", "savedNotHost"],
   "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS),
@@ -127,11 +130,16 @@ const THREAD_KEY_GROUPS: Record<string, readonly string[]> = {
     "serverVersion",
   ],
   "threads.workflow.states": STEP_PROGRESS_STATES,
+  "ontologyViewer.termKinds": TERM_KINDS,
+  "ontologyViewer.restrictions.axioms": RESTRICTION_AXIOMS,
+  "ontologyViewer.restrictions.constraints": RESTRICTION_CONSTRAINTS,
+  "ontologyViewer.proposals.titles": TERM_EDIT_KINDS,
+  "ontologyViewer.proposals.problems": DRAFT_PROBLEMS,
 };
 
 function keysBuiltAtRunTime(): string[] {
   return [
-    ...Object.entries(THREAD_KEY_GROUPS).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
+    ...Object.entries(KEY_GROUPS_BUILT_AT_RUN_TIME).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
     ...THREAD_DISPLAY_STATUSES.flatMap((status) => [`threads.status.${status}.label`, `threads.status.${status}.explanation`]),
     ...(["hostRole", "fork"] as const).flatMap((kind) => [`threads.handOff.kinds.${kind}.title`, `threads.handOff.kinds.${kind}.description`]),
     ...PLANNED_FEATURES.flatMap((feature) => [

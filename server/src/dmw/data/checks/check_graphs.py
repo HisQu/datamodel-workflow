@@ -13,7 +13,7 @@ Every pyoxigraph and `reasonable` object of a run is created here, on the run's 
 thread, and released there: the store by `close` when the run ends, the reasoner when
 `_owl_2_rl_triples` returns. None is held at module level or in a stored exception, so no
 reference cycle can carry one to the garbage collector on another thread
-(`engine_threads.py`).
+(`native_threads.py`).
 """
 
 from __future__ import annotations

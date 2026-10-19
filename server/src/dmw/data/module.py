@@ -1,4 +1,5 @@
-"""Build knowledge data (module D) from its configuration. In M2 it holds the check engine."""
+"""Build knowledge data (module D) from its configuration: the check engine (M2) and the
+data side with its store (M6)."""
 
 from __future__ import annotations
 
@@ -8,31 +9,52 @@ from typing import TYPE_CHECKING
 
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
+from dmw.data.knowledge.module import KnowledgeData, build_knowledge_data
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Callable
+    from datetime import datetime
+    from pathlib import Path
 
     from dmw.kernel.config import CheckSettings, DataSettings
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 
 @dataclass(frozen=True, slots=True)
 class DataModule:
     check_engine: EmbeddedCheckEngine
     """Module B receives it at composition, through the kernel's check contract."""
-
-
-def build_data_module(settings: DataSettings) -> DataModule:
-    """The module over the embedded engine, not yet started. Does no I/O."""
-    return DataModule(check_engine=build_check_engine(settings.checks))
+    knowledge: KnowledgeData
+    """Extraction results, datasets and exports; module C records Thread outputs here."""
 
 
 @asynccontextmanager
-async def open_data_module(settings: DataSettings) -> AsyncIterator[DataModule]:
-    """The module with its check engine running; stopped when the context ends."""
-    module = build_data_module(settings)
+async def open_data_module(
+    settings: DataSettings,
+    connection: DatabaseConnection,
+    *,
+    now: Callable[[], datetime],
+    store_directory: Path | None,
+) -> AsyncIterator[DataModule]:
+    """The module with its check engine and knowledge store running; both stopped when the
+    context ends. The store lives in `store_directory` (the configured
+    `data.knowledge.store_directory`), or in memory for `None` (tests)."""
+    module = DataModule(
+        check_engine=build_check_engine(settings.checks),
+        knowledge=build_knowledge_data(
+            settings,
+            connection,
+            now=now,
+            store_directory=store_directory,
+        ),
+    )
     module.check_engine.start()
     try:
-        yield module
+        await module.knowledge.store.start()
+        try:
+            yield module
+        finally:
+            await module.knowledge.store.stop()
     finally:
         await module.check_engine.stop()
 

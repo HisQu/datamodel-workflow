@@ -6196,6 +6196,405 @@
         }
       }
     },
+    "/projects/{project_id}/content/ontology/terms": {
+      "get": {
+        "tags": [
+          "ontology"
+        ],
+        "summary": "Every term of a model version's ontology modules, with the modules read",
+        "operationId": "list_ontology_terms_projects__project_id__content_ontology_terms_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version; the latest if none."
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read only these ontology modules (item IDs).",
+              "title": "Module"
+            },
+            "description": "Read only these ontology modules (item IDs)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyTermListingBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/content/ontology/search": {
+      "get": {
+        "tags": [
+          "ontology"
+        ],
+        "summary": "Terms whose label or IRI contains the query, best matches first",
+        "operationId": "search_ontology_terms_projects__project_id__content_ontology_search_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "title": "Query"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version; the latest if none."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermSearchResultBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/content/ontology/term": {
+      "get": {
+        "tags": [
+          "ontology"
+        ],
+        "summary": "One term: labels and definitions as stored, children, restrictions, its Turtle, and the items that use it",
+        "operationId": "read_ontology_term_projects__project_id__content_ontology_term_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "iri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "title": "Iri"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version; the latest if none."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermDetailsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/connectors/device-authorizations": {
       "post": {
         "tags": [
@@ -9647,6 +10046,1811 @@
           }
         }
       }
+    },
+    "/projects/{project_id}/knowledge-data/extractions": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "The project's extraction results, newest first",
+        "operationId": "list_extractions_projects__project_id__knowledge_data_extractions_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CurationState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only results in this state.",
+              "title": "State"
+            },
+            "description": "Only results in this state."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionListBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-data/extractions/{thread_id}/{entry}": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "One extraction result: its statements, each with its exact source, and every recorded fact of its provenance",
+        "operationId": "read_extraction_knowledge_data_extractions__thread_id___entry__get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "Accept the result into the knowledge data, or reject it with a reason",
+        "operationId": "decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurationRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`: the caller curates not the label list."
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads/{thread_id}/entries/{entry}/knowledge-data": {
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "Record a Thread output as knowledge data again, if recording it failed",
+        "operationId": "record_thread_output_threads__thread_id__entries__entry__knowledge_data_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/knowledge-data/sparql": {
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "A read-only SPARQL query over the project's knowledge data and its provenance",
+        "operationId": "query_knowledge_data_projects__project_id__knowledge_data_sparql_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SparqlRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolutionTableBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/datasets": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "The project's datasets, most recently changed first",
+        "operationId": "list_datasets_projects__project_id__datasets_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetListBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "Create a dataset; its metadata goes into its next version",
+        "operationId": "create_dataset_projects__project_id__datasets_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetMetadataBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "A dataset with its versions, newest first",
+        "operationId": "read_dataset_datasets__dataset_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "New metadata for the dataset's next version; existing versions keep theirs",
+        "operationId": "update_dataset_datasets__dataset_id__patch",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetMetadataBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{dataset_id}/versions": {
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "Freeze exactly these accepted results into the next, immutable version",
+        "operationId": "create_dataset_version_datasets__dataset_id__versions_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{dataset_id}/versions/{number}": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "One dataset version: its exact members, metadata, decisions and mapping",
+        "operationId": "read_dataset_version_datasets__dataset_id__versions__number__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{dataset_id}/versions/{number}/package": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "The version's package as canonical N-Quads or TriG: the same bytes every time",
+        "operationId": "download_package_datasets__dataset_id__versions__number__package_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PackageFormat",
+              "default": "nquads"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The package; `ETag` is its digest.",
+            "content": {
+              "application/n-quads": {},
+              "application/trig": {}
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-data/export-targets": {
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "The targets this installation can export dataset versions to",
+        "operationId": "list_export_targets_knowledge_data_export_targets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportTargetListBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{dataset_id}/versions/{number}/exports": {
+      "post": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "Export the version to a target; the record says whether every graph arrived",
+        "operationId": "export_dataset_version_datasets__dataset_id__versions__number__exports_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportRecord"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "knowledge data"
+        ],
+        "summary": "The exports of a version, newest first",
+        "operationId": "list_exports_datasets__dataset_id__versions__number__exports_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportListBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/id/{iri_path}": {
+      "get": {
+        "tags": [
+          "identifiers"
+        ],
+        "summary": "What an IRI DMW issued names; RDF for results and dataset versions",
+        "operationId": "resolve_iri_id__iri_path__get",
+        "parameters": [
+          {
+            "name": "iri_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iri Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The description, or the RDF the Accept header asked for.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IriDescriptionBody"
+                }
+              },
+              "application/n-quads": {},
+              "application/trig": {}
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9888,6 +12092,234 @@
           "turn_id"
         ],
         "title": "AgentAuthor"
+      },
+      "AgentGeneration": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "agent_turn",
+            "title": "Kind"
+          },
+          "turn_id": {
+            "type": "string",
+            "title": "Turn Id"
+          },
+          "request_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Request Entry"
+          },
+          "result_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Result Entry"
+          },
+          "step_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Key"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "content_version": {
+            "type": "string",
+            "title": "Content Version"
+          },
+          "corpus_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus Version"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject",
+            "description": "The Thread's subject: a document `VersionRef` or a `SegmentRef`."
+          },
+          "references_read": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References Read",
+            "description": "Every version reference the turn's selectors and tools read, sorted."
+          },
+          "input_entries": {
+            "items": {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            "type": "array",
+            "title": "Input Entries"
+          },
+          "input_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Input Digest"
+          },
+          "route": {
+            "$ref": "#/components/schemas/RecordedRoute"
+          },
+          "ran": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordedAgent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "connector_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connector Id"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By",
+            "description": "The participant who asked for the turn; `None` when the runner requested it."
+          },
+          "covered_message_authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Covered Message Authors"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "server_version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Server Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "turn_id",
+          "request_entry",
+          "result_entry",
+          "step_key",
+          "workflow",
+          "step",
+          "prompt",
+          "content_version",
+          "corpus_version",
+          "subject",
+          "references_read",
+          "input_entries",
+          "input_digest",
+          "route",
+          "ran",
+          "host",
+          "connector_id",
+          "requested_by",
+          "covered_message_authors",
+          "requested_at",
+          "started_at",
+          "finished_at",
+          "server_version"
+        ],
+        "title": "AgentGeneration",
+        "description": "An agent turn produced the output."
       },
       "AgentInfo": {
         "properties": {
@@ -11901,6 +14333,76 @@
         "title": "ConnectorStatusBody",
         "description": "Presence and the latest capability report (connector-protocol.md, Pairing)."
       },
+      "CoreOntology": {
+        "properties": {
+          "iri": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Iri"
+          },
+          "version_iri": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Version Iri"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Repository"
+          },
+          "branch": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Branch"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$",
+            "title": "Commit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "iri",
+          "version_iri",
+          "repository",
+          "branch",
+          "commit"
+        ],
+        "title": "CoreOntology"
+      },
+      "CoreTerms": {
+        "properties": {
+          "assertion_class": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Assertion Class",
+            "description": "What each annotation is, besides `oa:Annotation`."
+          },
+          "source_property": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Source Property",
+            "description": "Links an annotation to the fragment of text it is about."
+          },
+          "fragment_class": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Fragment Class",
+            "description": "What an annotation's target is, besides `oa:SpecificResource`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assertion_class",
+          "source_property",
+          "fragment_class"
+        ],
+        "title": "CoreTerms"
+      },
       "CorpusBody": {
         "properties": {
           "corpus_id": {
@@ -12234,6 +14736,84 @@
         ],
         "title": "CreateItemBody"
       },
+      "CurationDecision": {
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "title": "Decision Id"
+          },
+          "extraction": {
+            "type": "string",
+            "title": "Extraction"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CurationDecisionKind"
+          },
+          "curator": {
+            "type": "string",
+            "title": "Curator"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Comment",
+            "description": "Markdown; required to reject, so a rejection always says why."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision_id",
+          "extraction",
+          "kind",
+          "curator",
+          "comment",
+          "at"
+        ],
+        "title": "CurationDecision"
+      },
+      "CurationDecisionKind": {
+        "type": "string",
+        "enum": [
+          "accept",
+          "reject"
+        ],
+        "title": "CurationDecisionKind"
+      },
+      "CurationRequestBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CurationDecisionKind"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Comment",
+            "description": "Required to reject.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CurationRequestBody"
+      },
+      "CurationState": {
+        "type": "string",
+        "enum": [
+          "proposed",
+          "accepted",
+          "rejected"
+        ],
+        "title": "CurationState"
+      },
       "CuratorAssignmentBody-Input": {
         "properties": {
           "user_id": {
@@ -12316,6 +14896,333 @@
           "assigned_at"
         ],
         "title": "CuratorAssignmentBody"
+      },
+      "DatasetBody": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/DatasetMetadata"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "latest_version": {
+            "type": "integer",
+            "title": "Latest Version"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetVersionSummaryBody"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Newest first."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "iri",
+          "project_id",
+          "metadata",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "latest_version",
+          "versions"
+        ],
+        "title": "DatasetBody"
+      },
+      "DatasetListBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetBody"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Without their versions; read one for those."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DatasetListBody"
+      },
+      "DatasetMember": {
+        "properties": {
+          "extraction": {
+            "type": "string",
+            "title": "Extraction"
+          },
+          "assertion_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Assertion Digest"
+          },
+          "provenance_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Provenance Digest"
+          },
+          "accepted_by": {
+            "type": "string",
+            "title": "Accepted By",
+            "description": "The curation decision that accepted it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction",
+          "assertion_digest",
+          "provenance_digest",
+          "accepted_by"
+        ],
+        "title": "DatasetMember"
+      },
+      "DatasetMetadata": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "licence": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z0-9][A-Za-z0-9.+-]{0,63}|https?://[^\\s<>\\\"{}|\\\\^`]{1,500})$",
+            "title": "Licence"
+          },
+          "keywords": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Keywords"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "licence",
+          "keywords"
+        ],
+        "title": "DatasetMetadata"
+      },
+      "DatasetMetadataBody": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description",
+            "default": ""
+          },
+          "licence": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Licence",
+            "description": "An SPDX licence identifier, such as CC-BY-4.0, or a licence IRI."
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Keywords"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "licence"
+        ],
+        "title": "DatasetMetadataBody"
+      },
+      "DatasetRelease": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Number"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/DatasetMetadata"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetMember"
+            },
+            "type": "array",
+            "title": "Members",
+            "description": "Sorted by extraction reference."
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/CurationDecision"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "The decisions that accepted the members, in member order."
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ProvenanceMapping"
+          },
+          "iri_base": {
+            "type": "string",
+            "title": "Iri Base"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "number",
+          "project_id",
+          "metadata",
+          "members",
+          "decisions",
+          "mapping",
+          "iri_base",
+          "created_by",
+          "created_at"
+        ],
+        "title": "DatasetRelease",
+        "description": "What a dataset version holds: everything its package is built from."
+      },
+      "DatasetVersionBody": {
+        "properties": {
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "release": {
+            "$ref": "#/components/schemas/DatasetRelease"
+          },
+          "package_digest": {
+            "type": "string",
+            "title": "Package Digest"
+          },
+          "package_quads": {
+            "type": "integer",
+            "title": "Package Quads"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "iri",
+          "release",
+          "package_digest",
+          "package_quads"
+        ],
+        "title": "DatasetVersionBody"
+      },
+      "DatasetVersionSummaryBody": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members"
+          },
+          "package_digest": {
+            "type": "string",
+            "title": "Package Digest"
+          },
+          "package_quads": {
+            "type": "integer",
+            "title": "Package Quads"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "iri",
+          "created_at",
+          "created_by",
+          "members",
+          "package_digest",
+          "package_quads"
+        ],
+        "title": "DatasetVersionSummaryBody"
       },
       "DecisionBody": {
         "properties": {
@@ -12933,6 +15840,434 @@
           }
         }
       },
+      "ExportListBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ExportListBody"
+      },
+      "ExportProblem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "details": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "detail",
+          "details"
+        ],
+        "title": "ExportProblem"
+      },
+      "ExportRecord": {
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "title": "Export Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "target_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Target Id"
+          },
+          "target_kind": {
+            "$ref": "#/components/schemas/ExportTargetKind"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ExportState"
+          },
+          "requested_by": {
+            "type": "string",
+            "title": "Requested By"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "package_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Package Digest"
+          },
+          "graphs": {
+            "items": {
+              "$ref": "#/components/schemas/GraphReceipt"
+            },
+            "type": "array",
+            "title": "Graphs"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExportProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "export_id",
+          "dataset_id",
+          "version",
+          "project_id",
+          "target_id",
+          "target_kind",
+          "state",
+          "requested_by",
+          "requested_at",
+          "finished_at",
+          "package_digest",
+          "graphs",
+          "problem"
+        ],
+        "title": "ExportRecord"
+      },
+      "ExportRequestBody": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Target Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_id"
+        ],
+        "title": "ExportRequestBody"
+      },
+      "ExportState": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "ExportState"
+      },
+      "ExportTargetBody": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "graph_store",
+              "directory"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_id",
+          "title",
+          "kind"
+        ],
+        "title": "ExportTargetBody"
+      },
+      "ExportTargetKind": {
+        "type": "string",
+        "enum": [
+          "graph_store",
+          "directory"
+        ]
+      },
+      "ExportTargetListBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportTargetBody"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ExportTargetListBody"
+      },
+      "ExtractionBody": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "provenance_graph": {
+            "type": "string",
+            "title": "Provenance Graph"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CurationState"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/ExtractionFacts",
+            "description": "Every recorded fact the provenance comes from."
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/StatementBody"
+            },
+            "type": "array",
+            "title": "Statements"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/CurationDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "mapping_version": {
+            "type": "string",
+            "title": "Mapping Version"
+          },
+          "assertion_digest": {
+            "type": "string",
+            "title": "Assertion Digest"
+          },
+          "provenance_digest": {
+            "type": "string",
+            "title": "Provenance Digest"
+          },
+          "can_decide": {
+            "type": "boolean",
+            "title": "Can Decide",
+            "description": "The caller curates the label list (FR-ACCESS-3)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "iri",
+          "provenance_graph",
+          "state",
+          "recorded_at",
+          "facts",
+          "statements",
+          "decisions",
+          "mapping_version",
+          "assertion_digest",
+          "provenance_digest",
+          "can_decide"
+        ],
+        "title": "ExtractionBody"
+      },
+      "ExtractionFacts": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "The Thread that owns the output entry."
+          },
+          "output_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Output Entry"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "The output entry's time."
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "label_list": {
+            "type": "string",
+            "title": "Label List"
+          },
+          "annotations": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedAnnotation"
+            },
+            "type": "array",
+            "title": "Annotations"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFacts"
+            },
+            "type": "array",
+            "title": "Labels",
+            "description": "The labels the annotations use, sorted by key."
+          },
+          "generation": {
+            "$ref": "#/components/schemas/Generation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_id",
+          "thread_id",
+          "output_entry",
+          "recorded_at",
+          "document",
+          "label_list",
+          "annotations",
+          "labels",
+          "generation"
+        ],
+        "title": "ExtractionFacts",
+        "description": "Everything recorded about one Thread output that is data (K-1)."
+      },
+      "ExtractionListBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractionSummaryBody"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ExtractionListBody"
+      },
+      "ExtractionSummaryBody": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The Thread entry that holds the output: `<thread>#<n>`."
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CurationState"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "label_list": {
+            "type": "string",
+            "title": "Label List"
+          },
+          "statements": {
+            "type": "integer",
+            "title": "Statements"
+          },
+          "generation": {
+            "type": "string",
+            "enum": [
+              "agent_turn",
+              "human_review"
+            ],
+            "title": "Generation"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "iri",
+          "state",
+          "document",
+          "label_list",
+          "statements",
+          "generation",
+          "recorded_at"
+        ],
+        "title": "ExtractionSummaryBody"
+      },
       "FewShotExampleContent": {
         "properties": {
           "kind": {
@@ -13305,6 +16640,64 @@
         "title": "ForkOriginPayload",
         "description": "Always the first own entry of a fork; it continues numbering after `parent`."
       },
+      "Generation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AgentGeneration"
+          },
+          {
+            "$ref": "#/components/schemas/HumanGeneration"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "agent_turn": "#/components/schemas/AgentGeneration",
+            "human_review": "#/components/schemas/HumanGeneration"
+          }
+        }
+      },
+      "GraphReceipt": {
+        "properties": {
+          "graph": {
+            "type": "string",
+            "title": "Graph"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest",
+            "description": "Of the graph's canonical N-Triples, as sent."
+          },
+          "triples": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Triples"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "The target's HTTP status; `None` for a file hand-off."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "graph",
+          "digest",
+          "triples",
+          "status"
+        ],
+        "title": "GraphReceipt",
+        "description": "What the target received of one graph, so the backward direction can tell later\nwhich graphs changed there (K-8)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -13505,6 +16898,57 @@
           "reopened_by_host"
         ],
         "title": "HostingReason"
+      },
+      "HumanGeneration": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "human_review",
+            "title": "Kind"
+          },
+          "step_request_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Step Request Entry"
+          },
+          "step_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Step Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "reviewed_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed Output",
+            "description": "The output entry the step showed, in the Thread that owns it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "step_request_entry",
+          "step_key",
+          "step",
+          "reviewer",
+          "reviewed_output"
+        ],
+        "title": "HumanGeneration",
+        "description": "A participant confirmed or edited an output in a `review_output` step (W-11)."
       },
       "HumanInputBody": {
         "properties": {
@@ -14145,6 +17589,73 @@
         ],
         "title": "InvolvedTripleBody"
       },
+      "IriDescriptionBody": {
+        "properties": {
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "The canonical reference or ID it names."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "api_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Path",
+            "description": "The API route that reads it, if any."
+          },
+          "rdf_formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rdf Formats",
+            "description": "Media types this IRI also answers with."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "iri",
+          "kind",
+          "reference",
+          "project_id",
+          "api_path",
+          "rdf_formats"
+        ],
+        "title": "IriDescriptionBody",
+        "description": "What an IRI DMW issued names, and where its content is read (K-4)."
+      },
       "IssueBody": {
         "properties": {
           "issue_id": {
@@ -14666,6 +18177,31 @@
         ],
         "title": "Label"
       },
+      "LabelFacts": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "ontology_terms": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+            },
+            "type": "array",
+            "title": "Ontology Terms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "ontology_terms"
+        ],
+        "title": "LabelFacts",
+        "description": "A label of the label list version, with the ontology terms that version links."
+      },
       "LabelListContent": {
         "properties": {
           "kind": {
@@ -15118,6 +18654,30 @@
         ],
         "title": "OfferedModel"
       },
+      "OntologyModuleBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "item_id",
+          "name"
+        ],
+        "title": "OntologyModuleBody"
+      },
       "OntologyModuleContent": {
         "properties": {
           "kind": {
@@ -15161,6 +18721,39 @@
           "individual"
         ],
         "title": "OntologyTermKind"
+      },
+      "OntologyTermListingBody": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Model version reference: <collection id>@<commit>."
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/OntologyModuleBody"
+            },
+            "type": "array",
+            "title": "Modules",
+            "description": "The modules read, in listing order."
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/TermCardBody"
+            },
+            "type": "array",
+            "title": "Terms",
+            "description": "By kind, then IRI."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "modules",
+          "terms"
+        ],
+        "title": "OntologyTermListingBody"
       },
       "OntologyTermRendering": {
         "type": "string",
@@ -15371,6 +18964,14 @@
           "choice"
         ],
         "title": "OutputPartName"
+      },
+      "PackageFormat": {
+        "type": "string",
+        "enum": [
+          "nquads",
+          "trig"
+        ],
+        "title": "PackageFormat"
       },
       "PartKind": {
         "type": "string",
@@ -15700,7 +19301,12 @@
               "no_active_turn",
               "tool_not_allowed",
               "tool_call_limit_exceeded",
-              "rate_limited"
+              "rate_limited",
+              "dataset_version_conflict",
+              "dataset_member_invalid",
+              "export_target_failed",
+              "export_interrupted",
+              "stored_data_invalid"
             ],
             "title": "Code"
           },
@@ -16166,6 +19772,29 @@
         ],
         "title": "PromptContent"
       },
+      "ProvenanceMapping": {
+        "properties": {
+          "mapping_version": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,62}@[1-9][0-9]{0,5}$",
+            "title": "Mapping Version"
+          },
+          "core_ontology": {
+            "$ref": "#/components/schemas/CoreOntology"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/CoreTerms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mapping_version",
+          "core_ontology",
+          "terms"
+        ],
+        "title": "ProvenanceMapping"
+      },
       "ProviderContact": {
         "type": "string",
         "enum": [
@@ -16228,6 +19857,97 @@
         ],
         "title": "ReadinessReport"
       },
+      "RecordedAgent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "model"
+        ],
+        "title": "RecordedAgent",
+        "description": "What the connector reported actually ran."
+      },
+      "RecordedAnnotation": {
+        "properties": {
+          "segment": {
+            "type": "string",
+            "title": "Segment"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Quote"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment",
+          "start",
+          "end",
+          "quote",
+          "label",
+          "note"
+        ],
+        "title": "RecordedAnnotation",
+        "description": "One annotation as the log holds it: half-open code-point offsets into the text of\nthe document version the segment belongs to."
+      },
       "RecordedProblem": {
         "properties": {
           "code": {
@@ -16265,6 +19985,48 @@
         ],
         "title": "RecordedProblem",
         "description": "A problem as the log keeps it: the kernel's problem details without the request\nthey first appeared in (NFR-5)."
+      },
+      "RecordedRoute": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "api_key"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "The agent ID or the API route ID on the host's PC."
+          },
+          "requested_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Model",
+            "description": "`None` keeps the agent's default model."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "requested_model"
+        ],
+        "title": "RecordedRoute",
+        "description": "How the host ran the turn: through an agent CLI or an API key on their PC."
       },
       "RemoveItemBody": {
         "properties": {
@@ -16434,6 +20196,27 @@
           "minimum_context_tokens"
         ],
         "title": "RequiredCapabilities"
+      },
+      "RestrictionAxiom": {
+        "type": "string",
+        "enum": [
+          "subclass_of",
+          "equivalent_class"
+        ],
+        "title": "RestrictionAxiom",
+        "description": "How a restriction relates to the term."
+      },
+      "RestrictionConstraint": {
+        "type": "string",
+        "enum": [
+          "some_values_from",
+          "all_values_from",
+          "has_value",
+          "min_cardinality",
+          "max_cardinality",
+          "exact_cardinality"
+        ],
+        "title": "RestrictionConstraint"
       },
       "ReviewDecisionKind": {
         "type": "string",
@@ -17184,6 +20967,47 @@
         ],
         "title": "ShapesContent"
       },
+      "SolutionTableBody": {
+        "properties": {
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Values in N-Triples form; null if unbound."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "variables",
+          "rows",
+          "truncated"
+        ],
+        "title": "SolutionTableBody"
+      },
       "SolutionsExpectedResult": {
         "properties": {
           "kind": {
@@ -17226,6 +21050,22 @@
         ],
         "title": "SolutionsExpectedResult",
         "description": "The exact multiset of solutions; terms in N-Triples syntax, `null` for unbound."
+      },
+      "SparqlRequestBody": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query",
+            "description": "A read-only SELECT or ASK query."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SparqlRequestBody"
       },
       "SplitRule": {
         "properties": {
@@ -17341,6 +21181,76 @@
           "session_token"
         ],
         "title": "StartedSessionBody"
+      },
+      "StatementBody": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "Its place in the result, counting from 1."
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "segment": {
+            "type": "string",
+            "title": "Segment",
+            "description": "The segment version: `<item id>@<blob id>#<path>`."
+          },
+          "segment_iri": {
+            "type": "string",
+            "title": "Segment Iri"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "label_iri": {
+            "type": "string",
+            "title": "Label Iri"
+          },
+          "ontology_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ontology Terms"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "iri",
+          "segment",
+          "segment_iri",
+          "start",
+          "end",
+          "quote",
+          "label",
+          "label_iri",
+          "ontology_terms",
+          "note"
+        ],
+        "title": "StatementBody",
+        "description": "One extracted statement (an annotation) with its exact source (NFR-3)."
       },
       "StepContent": {
         "properties": {
@@ -17557,6 +21467,75 @@
         "maxLength": 100,
         "minLength": 1
       },
+      "TermCardBody": {
+        "properties": {
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OntologyTermKind"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/TermLabelBody"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition"
+          },
+          "parents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parents",
+            "description": "Named superclasses or superproperties."
+          },
+          "domain": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domain"
+          },
+          "range": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Range"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module",
+            "description": "The first module declaring the term (VersionRef)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "iri",
+          "kind",
+          "labels",
+          "definition",
+          "parents",
+          "domain",
+          "range",
+          "module"
+        ],
+        "title": "TermCardBody"
+      },
       "TermChangeBody": {
         "properties": {
           "iri": {
@@ -17612,6 +21591,282 @@
           "other_changed"
         ],
         "title": "TermChangeKind"
+      },
+      "TermDetailsBody": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "term": {
+            "$ref": "#/components/schemas/TermCardBody"
+          },
+          "declared_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Declared In",
+            "description": "The modules declaring the term (VersionRefs)."
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/TermStatementBody"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "definitions": {
+            "items": {
+              "$ref": "#/components/schemas/TermStatementBody"
+            },
+            "type": "array",
+            "title": "Definitions"
+          },
+          "children": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Children",
+            "description": "Named direct subclasses or subproperties."
+          },
+          "restrictions": {
+            "items": {
+              "$ref": "#/components/schemas/TermRestrictionBody"
+            },
+            "type": "array",
+            "title": "Restrictions"
+          },
+          "turtle": {
+            "type": "string",
+            "title": "Turtle",
+            "description": "The term's own triples with the axioms they reach."
+          },
+          "triple_count": {
+            "type": "integer",
+            "title": "Triple Count"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/TermUsageBody"
+            },
+            "type": "array",
+            "title": "Usage",
+            "description": "Items at this version that use the term, except its declaring modules."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "term",
+          "declared_in",
+          "labels",
+          "definitions",
+          "children",
+          "restrictions",
+          "turtle",
+          "triple_count",
+          "usage"
+        ],
+        "title": "TermDetailsBody"
+      },
+      "TermLabelBody": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "language"
+        ],
+        "title": "TermLabelBody"
+      },
+      "TermRestrictionBody": {
+        "properties": {
+          "axiom": {
+            "$ref": "#/components/schemas/RestrictionAxiom"
+          },
+          "on_property": {
+            "type": "string",
+            "title": "On Property"
+          },
+          "constraint": {
+            "$ref": "#/components/schemas/RestrictionConstraint"
+          },
+          "filler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filler",
+            "description": "Class, individual or literal text; null for a nested class expression."
+          },
+          "filler_is_iri": {
+            "type": "boolean",
+            "title": "Filler Is Iri"
+          },
+          "cardinality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cardinality"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "axiom",
+          "on_property",
+          "constraint",
+          "filler",
+          "filler_is_iri",
+          "cardinality"
+        ],
+        "title": "TermRestrictionBody"
+      },
+      "TermSearchResultBody": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/TermCardBody"
+            },
+            "type": "array",
+            "title": "Terms",
+            "description": "Best matches first."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "terms"
+        ],
+        "title": "TermSearchResultBody"
+      },
+      "TermStatementBody": {
+        "properties": {
+          "predicate": {
+            "type": "string",
+            "title": "Predicate"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "datatype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datatype",
+            "description": "Null for plain and language strings."
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modules",
+            "description": "The modules holding the triple (VersionRefs)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "predicate",
+          "text",
+          "language",
+          "datatype",
+          "modules"
+        ],
+        "title": "TermStatementBody",
+        "description": "One label or definition triple, exactly as stored: what an edit replaces."
+      },
+      "TermUsageBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via",
+            "description": "For steps and Workflows: the pinned version that uses the term."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "item_id",
+          "name",
+          "reference",
+          "via"
+        ],
+        "title": "TermUsageBody"
       },
       "TextOutput": {
         "properties": {
@@ -19167,6 +23422,32 @@
       "VariableName": {
         "type": "string",
         "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+      },
+      "VersionRequestBody": {
+        "properties": {
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Members",
+            "description": "Accepted extraction results, as `<thread>#<n>`."
+          },
+          "expected_latest_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Latest Version",
+            "description": "0 before the first version."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "members",
+          "expected_latest_version"
+        ],
+        "title": "VersionRequestBody"
       },
       "VersionsUsed": {
         "properties": {

@@ -1,0 +1,86 @@
+"""Curation of extraction results (K-1): a curator accepts a proposal into the knowledge
+data or rejects it. Decisions are append-only; the state follows the machine."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum, unique
+from typing import Annotated, Final, Self
+
+from pydantic import StringConstraints, model_validator
+
+from dmw.data.knowledge.model.facts import ExtractionFacts
+from dmw.data.knowledge.model.values import CurationDecisionIdText, Digest, KnowledgeModel
+from dmw.kernel.reference_texts import ThreadEntryRefText, UserIdText
+from dmw.kernel.state_machine import StateMachine, Transition
+
+MAXIMUM_CURATION_COMMENT: Final = 10_000
+
+
+@unique
+class CurationState(StrEnum):
+    PROPOSED = "proposed"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+@unique
+class CurationDecisionKind(StrEnum):
+    ACCEPT = "accept"
+    REJECT = "reject"
+
+
+CURATION_STATE_MACHINE: Final = StateMachine(
+    name="extraction_curation",
+    transitions=[
+        Transition(CurationState.PROPOSED, CurationDecisionKind.ACCEPT, CurationState.ACCEPTED),
+        Transition(CurationState.PROPOSED, CurationDecisionKind.REJECT, CurationState.REJECTED),
+    ],
+)
+
+
+class CurationDecision(KnowledgeModel):
+    decision_id: CurationDecisionIdText
+    extraction: ThreadEntryRefText
+    kind: CurationDecisionKind
+    curator: UserIdText
+    comment: Annotated[str, StringConstraints(max_length=MAXIMUM_CURATION_COMMENT)]
+    """Markdown; required to reject, so a rejection always says why."""
+    at: datetime
+
+    @model_validator(mode="after")
+    def _rejection_says_why(self) -> Self:
+        if self.kind is CurationDecisionKind.REJECT and not self.comment.strip():
+            message = "a rejection needs a comment"
+            raise ValueError(message)
+        return self
+
+
+class GraphDigests(KnowledgeModel):
+    """The digests of a result's two graphs under one mapping and IRI base."""
+
+    mapping_version: str
+    assertion: Digest
+    provenance: Digest
+    quads: int
+
+
+class ExtractionRecord(KnowledgeModel):
+    """One extraction result: its facts, never changed, its curation state and the
+    decisions that moved it. A decision and its state change are one write."""
+
+    facts: ExtractionFacts
+    state: CurationState
+    digests: GraphDigests
+    """As recorded, with the mapping and IRI base then in force."""
+    recorded_at: datetime
+    """When module D recorded it."""
+    decisions: tuple[CurationDecision, ...]
+    """Append-only, oldest first."""
+
+    @property
+    def acceptance(self) -> CurationDecision | None:
+        """The decision that accepted it, while it is accepted."""
+        if self.state is not CurationState.ACCEPTED:
+            return None
+        return next(d for d in reversed(self.decisions) if d.kind is CurationDecisionKind.ACCEPT)

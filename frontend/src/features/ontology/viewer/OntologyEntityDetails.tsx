@@ -1,119 +1,33 @@
-import React from "react";
-import type {
-  OntologyEntity,
-  OntologyEntityType,
-} from "./types";
-import {
-  compactIri,
-  entityDisplayName,
-} from "./types";
+import { useTranslation } from "react-i18next";
+import { DetailSection, EntityHeader, EntityChipList, type EntityLookup } from "./detailParts";
+import type { OntologyEntity } from "./types";
+import { entityDisplayName } from "./types";
 
 interface OntologyEntityDetailsProps {
   entity: OntologyEntity | null;
-  entitiesByIri: Map<string, OntologyEntity>;
-  entityTypeByIri: Map<string, OntologyEntityType>;
-  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType) => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  lookup: EntityLookup;
 }
 
-function LocalizedList({
-  values,
-  emptyText,
-}: {
-  values: OntologyEntity["label"];
-  emptyText: string;
-}) {
+function LocalizedList({ values, emptyText }: { values: OntologyEntity["label"]; emptyText: string }) {
   if (values.length === 0) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
   }
-
   return (
     <div className="space-y-1">
       {values.map((item, index) => (
-        <div key={`${item.value}-${item.language || "none"}-${index}`} className="app-text text-sm">
+        <div key={`${item.value}-${item.language ?? "none"}-${String(index)}`} className="app-text text-sm">
           <span>{item.value}</span>
-          {item.language ? (
-            <span className="app-chip ml-2 px-1.5 py-0.5 text-xs">{item.language}</span>
-          ) : null}
+          {item.language ? <span className="app-chip ml-2 px-1.5 py-0.5 text-xs">{item.language}</span> : null}
         </div>
       ))}
     </div>
   );
 }
 
-function IriList({
-  values,
-  entitiesByIri,
-  entityTypeByIri,
-  emptyText,
-  onSelectRelatedEntity,
-  t,
-}: {
-  values: string[];
-  entitiesByIri: Map<string, OntologyEntity>;
-  entityTypeByIri: Map<string, OntologyEntityType>;
-  emptyText: string;
-  onSelectRelatedEntity: (iri: string, entityType: OntologyEntityType) => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
-  if (values.length === 0) {
-    return <p className="app-text-muted text-sm">{emptyText}</p>;
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {values.map((iri) => {
-        const related = entitiesByIri.get(iri);
-        const relatedType = entityTypeByIri.get(iri);
-        const label = related ? entityDisplayName(related) : compactIri(iri);
-
-        if (related && relatedType) {
-          return (
-            <button
-              key={iri}
-              type="button"
-              className="app-chip app-action-link max-w-full cursor-pointer px-2 py-1 text-left text-xs hover:underline"
-              title={iri}
-              aria-label={t("ontologyViewer.openEntity", { name: label })}
-              onClick={() => { onSelectRelatedEntity(iri, relatedType); }}
-            >
-              {label}
-            </button>
-          );
-        }
-
-        return (
-          <span key={iri} className="app-chip max-w-full px-2 py-1 text-xs" title={iri}>
-            {label}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-function DetailSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="app-divider-top pt-4">
-      <h4 className="app-title mb-2 text-sm font-semibold">{title}</h4>
-      {children}
-    </section>
-  );
-}
-
-export default function OntologyEntityDetails({
-  entity,
-  entitiesByIri,
-  entityTypeByIri,
-  onSelectRelatedEntity,
-  t,
-}: OntologyEntityDetailsProps) {
+/** What the viewer's model knows about an entry: used for the roots of the trees, which
+ * are no terms of the version and so have no term details. */
+export default function OntologyEntityDetails({ entity, lookup }: OntologyEntityDetailsProps) {
+  const { t } = useTranslation();
   if (!entity) {
     return (
       <div className="flex min-h-[360px] items-center justify-center">
@@ -124,63 +38,18 @@ export default function OntologyEntityDetails({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="app-title break-words text-xl font-semibold">
-          {entityDisplayName(entity)}
-        </h3>
-        <p className="app-text-muted mt-1 break-all font-mono text-xs">{entity.iri}</p>
-      </div>
-
+      <EntityHeader name={entityDisplayName(entity)} iri={entity.iri} />
       <DetailSection title={t("ontologyViewer.labels")}>
         <LocalizedList values={entity.label} emptyText={t("ontologyViewer.noLabels")} />
       </DetailSection>
-
       <DetailSection title={t("ontologyViewer.definitions")}>
         <LocalizedList values={entity.definition} emptyText={t("ontologyViewer.noDefinitions")} />
       </DetailSection>
-
       <DetailSection title={t("ontologyViewer.parents")}>
-        <IriList
-          values={entity.parents}
-          entitiesByIri={entitiesByIri}
-          entityTypeByIri={entityTypeByIri}
-          emptyText={t("ontologyViewer.noParents")}
-          onSelectRelatedEntity={onSelectRelatedEntity}
-          t={t}
-        />
+        <EntityChipList values={entity.parents} lookup={lookup} emptyText={t("ontologyViewer.noParents")} />
       </DetailSection>
-
       <DetailSection title={t("ontologyViewer.children")}>
-        <IriList
-          values={entity.children}
-          entitiesByIri={entitiesByIri}
-          entityTypeByIri={entityTypeByIri}
-          emptyText={t("ontologyViewer.noChildren")}
-          onSelectRelatedEntity={onSelectRelatedEntity}
-          t={t}
-        />
-      </DetailSection>
-
-      <DetailSection title={t("ontologyViewer.domain")}>
-        <IriList
-          values={entity.domain}
-          entitiesByIri={entitiesByIri}
-          entityTypeByIri={entityTypeByIri}
-          emptyText={t("ontologyViewer.noDomain")}
-          onSelectRelatedEntity={onSelectRelatedEntity}
-          t={t}
-        />
-      </DetailSection>
-
-      <DetailSection title={t("ontologyViewer.range")}>
-        <IriList
-          values={entity.range}
-          entitiesByIri={entitiesByIri}
-          entityTypeByIri={entityTypeByIri}
-          emptyText={t("ontologyViewer.noRange")}
-          onSelectRelatedEntity={onSelectRelatedEntity}
-          t={t}
-        />
+        <EntityChipList values={entity.children} lookup={lookup} emptyText={t("ontologyViewer.noChildren")} />
       </DetailSection>
     </div>
   );

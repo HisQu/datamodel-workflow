@@ -103,6 +103,7 @@ runtime-evaluated-base-classes = [
     "dmw.threads.connector_hub.protocol.values.ProtocolModel",
     "dmw.threads.connector_hub.protocol.envelope.ProtocolMessage",
     "dmw.threads.domain.values.ThreadsModel",
+    "dmw.data.knowledge.model.values.KnowledgeModel",
 ]
 
 # ---------------------------------------------------------------- mypy
@@ -275,7 +276,7 @@ ignore_imports = [
 
 [[tool.importlinter.contracts]]
 id = "pyoxigraph-behind-rdf-ports"
-name = "pyoxigraph is used only by content's RDF syntax adapter and data's check engine"
+name = "pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
 forbidden_modules = ["pyoxigraph"]
@@ -283,6 +284,7 @@ allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.rdf.oxigraph_syntax -> pyoxigraph",
     "dmw.data.checks.* -> pyoxigraph",
+    "dmw.data.knowledge.store.oxigraph_store -> pyoxigraph",
 ]
 
 [[tool.importlinter.contracts]]

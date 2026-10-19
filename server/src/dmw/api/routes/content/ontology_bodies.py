@@ -1,0 +1,197 @@
+"""Response bodies of the ontology reads: term listings, term search and term details.
+
+Every body names the model version it was read at (NFR-16); references are in their
+canonical text forms.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.content import (
+    OntologyTermKind,
+    ProjectItemKind,
+    RestrictionAxiom,
+    RestrictionConstraint,
+)
+
+if TYPE_CHECKING:
+    from dmw.content import (
+        ItemUsage,
+        OntologyTerm,
+        OntologyTermDetails,
+        OntologyTermListing,
+        TermRestriction,
+        TermSearchResult,
+        TermStatement,
+    )
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class TermLabelBody(_Body):
+    text: str
+    language: str | None
+
+
+class TermCardBody(_Body):
+    iri: str
+    kind: OntologyTermKind
+    labels: list[TermLabelBody]
+    definition: str | None
+    parents: list[str] = Field(description="Named superclasses or superproperties.")
+    domain: list[str]
+    range: list[str]
+    module: str = Field(description="The first module declaring the term (VersionRef).")
+
+    @classmethod
+    def of(cls, term: OntologyTerm) -> Self:
+        return cls(
+            iri=term.iri,
+            kind=term.kind,
+            labels=[
+                TermLabelBody(text=label.text, language=label.language) for label in term.labels
+            ],
+            definition=term.definition,
+            parents=list(term.parents),
+            domain=list(term.domain),
+            range=list(term.range),
+            module=str(term.module),
+        )
+
+
+class OntologyModuleBody(_Body):
+    reference: str
+    item_id: str
+    name: str
+
+
+class OntologyTermListingBody(_Body):
+    version: str = Field(description="Model version reference: <collection id>@<commit>.")
+    modules: list[OntologyModuleBody] = Field(description="The modules read, in listing order.")
+    terms: list[TermCardBody] = Field(description="By kind, then IRI.")
+
+    @classmethod
+    def of(cls, listing: OntologyTermListing) -> Self:
+        return cls(
+            version=str(listing.content_version),
+            modules=[
+                OntologyModuleBody(
+                    reference=str(module.reference),
+                    item_id=str(module.reference.item_id),
+                    name=module.name,
+                )
+                for module in listing.modules
+            ],
+            terms=[TermCardBody.of(term) for term in listing.terms],
+        )
+
+
+class TermSearchResultBody(_Body):
+    version: str
+    terms: list[TermCardBody] = Field(description="Best matches first.")
+
+    @classmethod
+    def of(cls, result: TermSearchResult) -> Self:
+        return cls(
+            version=str(result.content_version),
+            terms=[TermCardBody.of(term) for term in result.terms],
+        )
+
+
+class TermStatementBody(_Body):
+    """One label or definition triple, exactly as stored: what an edit replaces."""
+
+    predicate: str
+    text: str
+    language: str | None
+    datatype: str | None = Field(description="Null for plain and language strings.")
+    modules: list[str] = Field(description="The modules holding the triple (VersionRefs).")
+
+    @classmethod
+    def of(cls, statement: TermStatement) -> Self:
+        return cls(
+            predicate=statement.predicate,
+            text=statement.text,
+            language=statement.language,
+            datatype=statement.datatype,
+            modules=[str(module) for module in statement.modules],
+        )
+
+
+class TermRestrictionBody(_Body):
+    axiom: RestrictionAxiom
+    on_property: str
+    constraint: RestrictionConstraint
+    filler: str | None = Field(
+        description="Class, individual or literal text; null for a nested class expression."
+    )
+    filler_is_iri: bool
+    cardinality: int | None
+
+    @classmethod
+    def of(cls, restriction: TermRestriction) -> Self:
+        return cls(
+            axiom=restriction.axiom,
+            on_property=restriction.on_property,
+            constraint=restriction.constraint,
+            filler=restriction.filler,
+            filler_is_iri=restriction.filler_is_iri,
+            cardinality=restriction.cardinality,
+        )
+
+
+class TermUsageBody(_Body):
+    kind: ProjectItemKind
+    item_id: str
+    name: str
+    reference: str
+    via: str | None = Field(
+        description="For steps and Workflows: the pinned version that uses the term."
+    )
+
+    @classmethod
+    def of(cls, usage: ItemUsage, iri: str) -> Self:
+        via = usage.via.get(iri)
+        return cls(
+            kind=usage.item.kind,
+            item_id=str(usage.item.item_id),
+            name=usage.item.name,
+            reference=str(usage.item.reference),
+            via=str(via) if via is not None else None,
+        )
+
+
+class TermDetailsBody(_Body):
+    version: str
+    term: TermCardBody
+    declared_in: list[str] = Field(description="The modules declaring the term (VersionRefs).")
+    labels: list[TermStatementBody]
+    definitions: list[TermStatementBody]
+    children: list[str] = Field(description="Named direct subclasses or subproperties.")
+    restrictions: list[TermRestrictionBody]
+    turtle: str = Field(description="The term's own triples with the axioms they reach.")
+    triple_count: int
+    usage: list[TermUsageBody] = Field(
+        description="Items at this version that use the term, except its declaring modules."
+    )
+
+    @classmethod
+    def of(cls, read: OntologyTermDetails) -> Self:
+        details = read.details
+        return cls(
+            version=str(read.content_version),
+            term=TermCardBody.of(details.term),
+            declared_in=[str(module) for module in details.declared_in],
+            labels=[TermStatementBody.of(statement) for statement in details.labels],
+            definitions=[TermStatementBody.of(statement) for statement in details.definitions],
+            children=list(details.children),
+            restrictions=[TermRestrictionBody.of(r) for r in details.restrictions],
+            turtle=details.turtle,
+            triple_count=details.triple_count,
+            usage=[TermUsageBody.of(usage, details.term.iri) for usage in read.usage],
+        )

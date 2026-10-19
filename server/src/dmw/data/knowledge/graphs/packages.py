@@ -1,0 +1,147 @@
+"""Graphs of an extraction result, the metadata graph of a dataset version, and the export
+package of that version (K-3, K-5). All pure: the same records give the same bytes.
+
+The package is built from the recorded facts, never read back from the store, because
+Oxigraph canonicalises typed literals (`xsd:nonNegativeInteger` came back as `xsd:integer`).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum, unique
+from typing import TYPE_CHECKING
+
+from dmw.data.knowledge.graphs.assertions import assertion_quads
+from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+from dmw.data.knowledge.graphs.provenance import provenance_quads
+from dmw.data.knowledge.graphs.rdf import (
+    Iri,
+    Literal,
+    Quad,
+    canonical_n_quads,
+    canonical_trig,
+    sha256_digest,
+)
+from dmw.data.knowledge.graphs.vocabulary import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
+from dmw.data.knowledge.model.curation import GraphDigests
+from dmw.data.knowledge.model.datasets import licence_iri
+from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
+from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.refs import ThreadEntryRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+    from dmw.data.knowledge.model.datasets import DatasetRelease
+    from dmw.data.knowledge.model.facts import ExtractionFacts
+
+
+@unique
+class PackageFormat(StrEnum):
+    N_QUADS = "nquads"
+    TRIG = "trig"
+
+    @property
+    def media_type(self) -> str:
+        return "application/n-quads" if self is PackageFormat.N_QUADS else "application/trig"
+
+    @property
+    def file_extension(self) -> str:
+        return "nq" if self is PackageFormat.N_QUADS else "trig"
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractionGraphs:
+    """The two graphs of one extraction result."""
+
+    assertion: tuple[Quad, ...]
+    provenance: tuple[Quad, ...]
+
+    def digests(self, mapping: ProvenanceMapping) -> GraphDigests:
+        return GraphDigests(
+            mapping_version=mapping.mapping_version,
+            assertion=sha256_digest(canonical_n_quads(self.assertion)),
+            provenance=sha256_digest(canonical_n_quads(self.provenance)),
+            quads=len(set(self.assertion)) + len(set(self.provenance)),
+        )
+
+
+def extraction_graphs(
+    facts: ExtractionFacts, mapping: ProvenanceMapping, iris: KnowledgeIris
+) -> ExtractionGraphs:
+    return ExtractionGraphs(
+        assertion=tuple(assertion_quads(facts, mapping, iris)),
+        provenance=tuple(provenance_quads(facts, iris)),
+    )
+
+
+def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
+    """The metadata graph of a dataset version: DCAT and Dublin Core metadata, its members'
+    graphs, and the curation decisions that accepted them, as PROV activities."""
+    iris = KnowledgeIris(release.iri_base)
+    dataset_id = DatasetId.parse(release.dataset_id)
+    graph = iris.dataset_version(dataset_id, release.number)
+    quads: list[Quad] = []
+
+    def add(subject: Iri, predicate: Iri, value: Iri | Literal) -> None:
+        quads.append(Quad(subject, predicate, value, graph))
+
+    metadata = release.metadata
+    add(graph, RDF_TYPE, DCAT["Dataset"])
+    add(graph, RDF_TYPE, PROV["Entity"])
+    add(graph, DCTERMS["title"], Literal(metadata.title))
+    if metadata.description:
+        add(graph, DCTERMS["description"], Literal(metadata.description))
+    add(graph, DCTERMS["license"], Iri(licence_iri(metadata.licence)))
+    for keyword in metadata.keywords:
+        add(graph, DCAT["keyword"], Literal(keyword))
+    add(graph, DCTERMS["issued"], date_time_literal(release.created_at))
+    creator = iris.user(UserId.parse(release.created_by))
+    add(graph, DCTERMS["creator"], creator)
+    add(creator, RDF_TYPE, PROV["Person"])
+    add(graph, DCTERMS["isVersionOf"], iris.dataset(dataset_id))
+    add(graph, DCAT["version"], Literal(str(release.number)))
+    add(graph, DCTERMS["isPartOf"], iris.project(ProjectId.parse(release.project_id)))
+    if release.number > 1:
+        add(graph, PROV["wasRevisionOf"], iris.dataset_version(dataset_id, release.number - 1))
+    add(graph, DCTERMS["conformsTo"], Iri(release.mapping.core_ontology.version_iri))
+    add(graph, iris.term("provenanceMapping"), Literal(release.mapping.mapping_version))
+    for member in release.members:
+        source = ThreadEntryRef.parse(member.extraction)
+        add(graph, DCTERMS["hasPart"], iris.extraction(source))
+        add(graph, DCTERMS["hasPart"], iris.provenance_graph(source))
+        add(graph, PROV["wasDerivedFrom"], iris.extraction(source))
+    for decision in release.decisions:
+        activity = iris.curation_decision(CurationDecisionId.parse(decision.decision_id))
+        curator = iris.user(UserId.parse(decision.curator))
+        add(activity, RDF_TYPE, PROV["Activity"])
+        add(activity, DCTERMS["type"], iris.term("Acceptance"))
+        add(activity, PROV["used"], iris.extraction(ThreadEntryRef.parse(decision.extraction)))
+        add(activity, PROV["endedAtTime"], date_time_literal(decision.at))
+        add(activity, PROV["wasAssociatedWith"], curator)
+        add(curator, RDF_TYPE, PROV["Person"])
+        association = activity.child("associations", "curator", str(decision.curator))
+        add(activity, PROV["qualifiedAssociation"], association)
+        add(association, RDF_TYPE, PROV["Association"])
+        add(association, PROV["agent"], curator)
+        add(association, PROV["hadRole"], iris.term("curator"))
+    return quads
+
+
+def package_quads(release: DatasetRelease, members: Sequence[ExtractionFacts]) -> list[Quad]:
+    """Every quad of the version's package: each member's two graphs, built with the
+    version's mapping and IRI base, and the version's metadata graph."""
+    iris = KnowledgeIris(release.iri_base)
+    quads = version_metadata_quads(release)
+    for facts in members:
+        graphs = extraction_graphs(facts, release.mapping, iris)
+        quads.extend(graphs.assertion)
+        quads.extend(graphs.provenance)
+    return quads
+
+
+def serialise_package(quads: Sequence[Quad], package_format: PackageFormat) -> bytes:
+    if package_format is PackageFormat.N_QUADS:
+        return canonical_n_quads(quads)
+    return canonical_trig(quads)

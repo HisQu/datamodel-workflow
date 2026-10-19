@@ -1,9 +1,9 @@
-"""Ontology reads at one model version: term search, term cards and slices.
+"""Ontology reads at one model version: term search, term cards, slices and term details.
 
 What agents (through the MCP endpoint) and selectors (through module C) read instead of
-whole modules. Every result names the model version and the modules it read (NFR-16).
-Model versions are immutable, so the parsed modules of the few most recent versions are
-kept in memory.
+whole modules, and what the ontology browser shows about one term. Every result names
+the model version and the modules it read (NFR-16). Model versions are immutable, so the
+parsed modules of the few most recent versions are kept in memory.
 """
 
 from __future__ import annotations
@@ -13,9 +13,11 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.model.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.ontology.term_details import term_details
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.services.context import in_worker_thread
@@ -25,8 +27,10 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
     from dmw.content.ontology.reads import SliceContent
+    from dmw.content.ontology.term_details import TermDetails
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ItemId
@@ -43,10 +47,29 @@ class TermSearchResult:
 
 
 @dataclass(frozen=True, slots=True)
+class OntologyModuleSummary:
+    reference: VersionRef
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class OntologyTermListing:
     content_version: CollectionVersionRef
-    modules_read: tuple[VersionRef, ...]
+    modules: tuple[OntologyModuleSummary, ...]
+    """The modules read, in listing order."""
     terms: tuple[OntologyTerm, ...]
+
+    @property
+    def modules_read(self) -> tuple[VersionRef, ...]:
+        return tuple(module.reference for module in self.modules)
+
+
+@dataclass(frozen=True, slots=True)
+class OntologyTermDetails:
+    content_version: CollectionVersionRef
+    details: TermDetails
+    usage: tuple[ItemUsage, ...]
+    """The items at the version that use the term, other than the modules declaring it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +126,10 @@ class OntologyService:
         model = await self._model(content_version, modules)
         return OntologyTermListing(
             content_version=content_version,
-            modules_read=tuple(module.reference for module in model.modules),
+            modules=tuple(
+                OntologyModuleSummary(reference=module.reference, name=module.name)
+                for module in model.modules
+            ),
             terms=tuple(term for term in model.terms.values() if term.kind in term_kinds),
         )
 
@@ -129,6 +155,38 @@ class OntologyService:
             depth=depth,
             content=content,
         )
+
+    async def term_details(
+        self, content_version: CollectionVersionRef, iri: str
+    ) -> OntologyTermDetails:
+        """One declared term read from every module, and the items that use it (by the
+        same reading as the conflict check's connected items, reviews.md R-5)."""
+        model = await self._model(content_version, None)
+        details = term_details(model, iri)
+        if details is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The model version declares no term with this IRI.",
+                details={"resource_kind": "ontology_term", "iri": iri},
+            )
+        context = self._context
+
+        def read_usage() -> list[ItemUsage]:
+            return connected_item_usages(
+                context.open_store(content_version.collection_id),
+                content_version.commit,
+                codec=context.item_files,
+                changed_terms=frozenset({iri}),
+                own_changes={},
+            )
+
+        declaring = set(details.declared_in)
+        usage = tuple(
+            item_usage
+            for item_usage in await in_worker_thread(read_usage)
+            if item_usage.item.reference not in declaring
+        )
+        return OntologyTermDetails(content_version=content_version, details=details, usage=usage)
 
     async def model_graph(self, content_version: CollectionVersionRef) -> ModelGraph:
         """Every ontology module of the version as one graph (the conflict check's input)."""

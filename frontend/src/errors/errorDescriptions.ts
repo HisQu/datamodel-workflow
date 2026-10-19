@@ -39,6 +39,10 @@ export const DESCRIBED_PROBLEM_CODES = [
   "review_decision_stale",
   "review_approvals_missing",
   "review_acknowledgement_required",
+  "dataset_version_conflict",
+  "dataset_member_invalid",
+  "export_target_failed",
+  "stored_data_invalid",
   "thread_log_conflict",
   "idempotency_key_conflict",
   "thread_not_live",
@@ -72,7 +76,7 @@ type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
  * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
  * general one ("check the link") does not say what to do.
  */
-export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer"] as const;
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term"] as const;
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of

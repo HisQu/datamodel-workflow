@@ -521,6 +521,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | review, decisions (approve, request changes, scrap), merge, conflict checks, comments and issues | see [reviews.md](reviews.md#provided-interface); deciding needs `review_change` on a touched item, and a merge needs every touched item's curator (R-2) |
 | `GET /corpora/{corpus}/search?query=&version=&segment_type=&limit=` | `read_project` in the corpus's project |
 | `GET /projects/{project}/content/workflows?version=&query=` (the library) | `read_project` |
+| `GET /projects/{project}/content/ontology/terms?version=&module=` (every term card and the modules read) · `…/ontology/search?query=&version=` · `…/ontology/term?iri=&version=` (one term: labels and definitions as stored with their modules, children, restrictions, its Turtle, and the items that use it, read as the conflict check reads connected items) | `read_project` |
 
 Change-set edits take the operations `create`, `replace` (optional `based_on`),
 `patch_rdf` and `remove` (optional `based_on`); `GET /content/items/{version ref}` returns

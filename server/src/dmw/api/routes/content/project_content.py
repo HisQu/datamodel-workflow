@@ -17,7 +17,7 @@ from dmw.api.routes.content.project_bodies import (
     ProjectItemListingBody,
 )
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+from dmw.kernel.refs import VersionRef
 
 DEFAULT_PAGE_SIZE: Final = 50
 
@@ -71,18 +71,10 @@ async def list_items(
 ) -> ProjectItemListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    service = caller.content.project_content
-    if version is None:
-        model_version = await service.latest_version(project)
-    else:
-        record = await service.project_content(project)
-        resolved = await caller.content.collection_versions.resolve_version(
-            record.collection_id, GitObjectId.parse(version)
-        )
-        model_version = CollectionVersionRef(
-            collection_id=record.collection_id, commit=resolved.reference.commit
-        )
-    listing = await service.list_items(model_version, offset=offset, limit=limit)
+    model_version = await caller.model_version(project, version)
+    listing = await caller.content.project_content.list_items(
+        model_version, offset=offset, limit=limit
+    )
     return ProjectItemListingBody.of(listing)
 
 

@@ -269,6 +269,22 @@ class ErrorCode(Enum):
     RATE_LIMITED = ErrorCodeSpecification(
         "rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Rate limited"
     )
+    # Knowledge data (module D, docs/components/knowledge-data.md).
+    DATASET_VERSION_CONFLICT = ErrorCodeSpecification(
+        "dataset_version_conflict", HTTPStatus.CONFLICT, "Dataset version conflict"
+    )
+    DATASET_MEMBER_INVALID = ErrorCodeSpecification(
+        "dataset_member_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid dataset member"
+    )
+    EXPORT_TARGET_FAILED = ErrorCodeSpecification(
+        "export_target_failed", HTTPStatus.BAD_GATEWAY, "Export target failed"
+    )
+    EXPORT_INTERRUPTED = ErrorCodeSpecification(
+        "export_interrupted", HTTPStatus.INTERNAL_SERVER_ERROR, "Export interrupted"
+    )
+    STORED_DATA_INVALID = ErrorCodeSpecification(
+        "stored_data_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Stored data invalid"
+    )
 
     @property
     def identifier(self) -> str:

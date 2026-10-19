@@ -2,7 +2,8 @@ export type OntologyEntityType =
   | "classes"
   | "objectProperties"
   | "dataProperties"
-  | "annotationProperties";
+  | "annotationProperties"
+  | "individuals";
 
 export type OntologyDisplayMode = "structured" | "raw";
 
@@ -25,10 +26,8 @@ export interface OntologyEntity {
 }
 
 export interface OntologyViewerSource {
+  /** The model version shown: `<project content id>@<commit>`. */
   version: string;
-  ttlSha256: string;
-  classification: "explicit_normalized" | "inferred" | "failed";
-  warnings: string[];
 }
 
 export interface OntologyViewerModel {
@@ -41,6 +40,7 @@ export const ONTOLOGY_ENTITY_TYPES: OntologyEntityType[] = [
   "objectProperties",
   "dataProperties",
   "annotationProperties",
+  "individuals",
 ];
 
 export const ONTOLOGY_VIEWER_PANES: OntologyViewerPane[] = [
@@ -48,12 +48,27 @@ export const ONTOLOGY_VIEWER_PANES: OntologyViewerPane[] = [
   "relations",
 ];
 
+/** The root of each tree. The class and property roots are OWL's own; the annotation
+ * property and individual roots only group their entries. */
 export const ONTOLOGY_ROOT_IRIS: Record<OntologyEntityType, string> = {
   classes: "http://www.w3.org/2002/07/owl#Thing",
   objectProperties: "http://www.w3.org/2002/07/owl#topObjectProperty",
   dataProperties: "http://www.w3.org/2002/07/owl#topDataProperty",
   annotationProperties: "urn:datamodel-workflow:ontology-viewer:topAnnotationProperty",
+  individuals: "urn:datamodel-workflow:ontology-viewer:individuals",
 };
+
+const ROOT_NAMES: Record<string, string> = {
+  [ONTOLOGY_ROOT_IRIS.classes]: "owl:Thing",
+  [ONTOLOGY_ROOT_IRIS.objectProperties]: "owl:topObjectProperty",
+  [ONTOLOGY_ROOT_IRIS.dataProperties]: "owl:topDataProperty",
+  [ONTOLOGY_ROOT_IRIS.annotationProperties]: "Annotation Properties",
+  [ONTOLOGY_ROOT_IRIS.individuals]: "Individuals",
+};
+
+export function isOntologyRootIri(iri: string): boolean {
+  return iri in ROOT_NAMES;
+}
 
 export function isOntologyEntityType(value: string | null): value is OntologyEntityType {
   return ONTOLOGY_ENTITY_TYPES.includes(value as OntologyEntityType);
@@ -68,19 +83,10 @@ export function isOntologyDisplayMode(value: string | null): value is OntologyDi
 }
 
 export function compactIri(iri: string): string {
-  if (iri === ONTOLOGY_ROOT_IRIS.classes) {
-    return "owl:Thing";
+  const rootName = ROOT_NAMES[iri];
+  if (rootName !== undefined) {
+    return rootName;
   }
-  if (iri === ONTOLOGY_ROOT_IRIS.objectProperties) {
-    return "owl:topObjectProperty";
-  }
-  if (iri === ONTOLOGY_ROOT_IRIS.dataProperties) {
-    return "owl:topDataProperty";
-  }
-  if (iri === ONTOLOGY_ROOT_IRIS.annotationProperties) {
-    return "Annotation Properties";
-  }
-
   const hashIndex = iri.lastIndexOf("#");
   const slashIndex = iri.lastIndexOf("/");
   const separatorIndex = Math.max(hashIndex, slashIndex);

@@ -1,4 +1,5 @@
-"""Knowledge data (module D). Specs: docs/components/checks.md (built in M2).
+"""Knowledge data (module D). Specs: docs/components/checks.md (M2) and
+docs/components/knowledge-data.md (M6).
 
 Owns extracted graphs with their provenance, check reports and exports. Stores a step's
 extracted data, runs SHACL and competency-question checks, and exports datasets.
@@ -7,21 +8,110 @@ Built in M2: the embedded check engine behind the kernel's check contract
 (`dmw.kernel.checks`): SHACL with pySHACL, OWL 2 RL closure with `reasonable`, competency
 questions and consistency rules as SPARQL on Oxigraph, all within configured limits.
 
+Built in M6: extraction results from Thread outputs with PROV-O provenance from recorded
+facts, their curation, immutable dataset versions with byte-stable packages, IRIs under
+one configured base, and the forward export to Graph Store endpoints and directories.
+
 May import project content (B) and the kernel. Other modules and the API use only what
 this package exports.
 """
 
 from dmw.data.checks.engine import EmbeddedCheckEngine
-from dmw.data.checks.engine_threads import CheckEngineUnavailableError, EngineThreadsState
 from dmw.data.checks.outcomes import CheckLimits
+from dmw.data.knowledge.graphs.identifiers import (
+    AgentIri,
+    CollectionVersionIri,
+    CurationDecisionIri,
+    DatasetIri,
+    ExtractionIri,
+    ItemVersionIri,
+    KnowledgeIris,
+    ProjectIri,
+    ResolvedIri,
+    TermsIri,
+    ThreadIri,
+)
+from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
+from dmw.data.knowledge.graphs.packages import PackageFormat
+from dmw.data.knowledge.model.curation import (
+    CurationDecision,
+    CurationDecisionKind,
+    CurationState,
+    ExtractionRecord,
+    GraphDigests,
+)
+from dmw.data.knowledge.model.datasets import (
+    DatasetMember,
+    DatasetMetadata,
+    DatasetRecord,
+    DatasetRelease,
+    DatasetVersion,
+)
+from dmw.data.knowledge.model.exports import ExportRecord, ExportState, GraphReceipt
+from dmw.data.knowledge.model.facts import (
+    AgentGeneration,
+    ExtractionFacts,
+    HumanGeneration,
+    LabelFacts,
+    RecordedAgent,
+    RecordedAnnotation,
+    RecordedRoute,
+)
+from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId, ExportId
+from dmw.data.knowledge.module import KnowledgeData
+from dmw.data.knowledge.services.datasets import DatasetView
+from dmw.data.knowledge.services.extractions import RecordedExtraction
+from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
+from dmw.data.native_threads import NativeComponentUnavailableError, NativeThreadsState
 
 __all__ = [
-    "CheckEngineUnavailableError",
+    "AgentGeneration",
+    "AgentIri",
     "CheckLimits",
+    "CollectionVersionIri",
+    "CurationDecision",
+    "CurationDecisionId",
+    "CurationDecisionIri",
+    "CurationDecisionKind",
+    "CurationState",
     "DataModule",
+    "DatasetId",
+    "DatasetIri",
+    "DatasetMember",
+    "DatasetMetadata",
+    "DatasetRecord",
+    "DatasetRelease",
+    "DatasetVersion",
+    "DatasetView",
     "EmbeddedCheckEngine",
-    "EngineThreadsState",
+    "ExportId",
+    "ExportRecord",
+    "ExportState",
+    "ExtractionFacts",
+    "ExtractionIri",
+    "ExtractionRecord",
+    "GraphDigests",
+    "GraphReceipt",
+    "HumanGeneration",
+    "ItemVersionIri",
+    "KnowledgeData",
+    "KnowledgeIris",
+    "LabelFacts",
+    "NativeComponentUnavailableError",
+    "NativeThreadsState",
+    "PackageFormat",
+    "ProjectIri",
+    "ProvenanceMapping",
+    "RecordedAgent",
+    "RecordedAnnotation",
+    "RecordedExtraction",
+    "RecordedRoute",
+    "ResolvedIri",
+    "SolutionTable",
+    "TermsIri",
+    "ThreadIri",
     "build_check_engine",
+    "load_provenance_mapping",
     "open_data_module",
 ]

@@ -1,0 +1,381 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readStringList } from "../content/contentDecoders";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
+
+/**
+ * Knowledge data as the server sends it (`server/src/dmw/api/routes/data/bodies.py`,
+ * `docs/components/knowledge-data.md`): extraction results with every recorded fact of
+ * their provenance, datasets, their immutable versions, and exports.
+ */
+
+export type CurationState = ApiSchema<"CurationState">;
+export type CurationDecisionKind = ApiSchema<"CurationDecisionKind">;
+export type ExportState = ApiSchema<"ExportState">;
+export type PackageFormat = ApiSchema<"PackageFormat">;
+export type GenerationKind = ExtractionSummary["generation"];
+
+export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true });
+export const EXPORT_STATES = enumMembers<ExportState>({ requested: true, running: true, succeeded: true, failed: true });
+export const PACKAGE_FORMATS = enumMembers<PackageFormat>({ nquads: true, trig: true });
+const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true });
+const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review"];
+const TARGET_KINDS: readonly ExportTarget["kind"][] = ["graph_store", "directory"];
+const ROUTE_KINDS: readonly RecordedRoute["kind"][] = ["agent", "api_key"];
+
+export interface ExtractionSummary {
+  /** The Thread entry that holds the output: `<thread>#<n>`. */
+  readonly source: string;
+  readonly iri: string;
+  readonly state: CurationState;
+  readonly document: string;
+  readonly labelList: string;
+  readonly statements: number;
+  readonly generation: "agent_turn" | "human_review";
+  readonly recordedAt: string;
+}
+
+export interface Statement {
+  readonly number: number;
+  readonly iri: string;
+  readonly segment: string;
+  readonly segmentIri: string;
+  readonly start: number;
+  readonly end: number;
+  readonly quote: string;
+  readonly label: string;
+  readonly labelIri: string;
+  readonly ontologyTerms: readonly string[];
+  readonly note: string;
+}
+
+export interface RecordedRoute {
+  readonly kind: "agent" | "api_key";
+  readonly name: string;
+  readonly requestedModel: string | null;
+}
+
+export interface AgentGeneration {
+  readonly kind: "agent_turn";
+  readonly turnId: string;
+  readonly requestEntry: number;
+  readonly resultEntry: number;
+  readonly stepKey: string | null;
+  readonly workflow: string | null;
+  readonly step: string | null;
+  readonly prompt: string | null;
+  readonly contentVersion: string;
+  readonly corpusVersion: string | null;
+  readonly referencesRead: readonly string[];
+  readonly inputDigest: string;
+  readonly route: RecordedRoute;
+  readonly ran: { readonly name: string; readonly version: string | null; readonly model: string | null } | null;
+  readonly host: string;
+  readonly connectorId: string | null;
+  readonly requestedBy: string | null;
+  readonly startedAt: string | null;
+  readonly finishedAt: string | null;
+  readonly serverVersion: string;
+}
+
+export interface HumanGeneration {
+  readonly kind: "human_review";
+  readonly stepRequestEntry: number;
+  readonly stepKey: string;
+  readonly step: string;
+  readonly reviewer: string;
+  /** `<thread>#<n>` of the output the participant reviewed. */
+  readonly reviewedOutput: string | null;
+}
+
+export interface CurationDecision {
+  readonly decisionId: string;
+  readonly kind: CurationDecisionKind;
+  readonly curator: string;
+  readonly comment: string;
+  readonly at: string;
+}
+
+export interface Extraction {
+  readonly source: string;
+  readonly iri: string;
+  readonly provenanceGraph: string;
+  readonly state: CurationState;
+  readonly recordedAt: string;
+  readonly projectId: string;
+  readonly threadId: string;
+  readonly outputEntry: number;
+  readonly document: string;
+  readonly labelList: string;
+  readonly generation: AgentGeneration | HumanGeneration;
+  readonly statements: readonly Statement[];
+  readonly decisions: readonly CurationDecision[];
+  readonly mappingVersion: string;
+  readonly assertionDigest: string;
+  readonly provenanceDigest: string;
+  readonly canDecide: boolean;
+}
+
+export interface DatasetMetadata {
+  readonly title: string;
+  readonly description: string;
+  readonly licence: string;
+  readonly keywords: readonly string[];
+}
+
+export interface DatasetVersionSummary {
+  readonly number: number;
+  readonly iri: string;
+  readonly createdAt: string;
+  readonly createdBy: string;
+  readonly members: number;
+  readonly packageDigest: string;
+  readonly packageQuads: number;
+}
+
+export interface Dataset {
+  readonly datasetId: string;
+  readonly iri: string;
+  readonly projectId: string;
+  readonly metadata: DatasetMetadata;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly latestVersion: number;
+  readonly versions: readonly DatasetVersionSummary[];
+}
+
+export interface DatasetVersion {
+  readonly iri: string;
+  readonly datasetId: string;
+  readonly number: number;
+  readonly metadata: DatasetMetadata;
+  readonly members: readonly string[];
+  readonly mappingVersion: string;
+  readonly coreOntologyVersion: string;
+  readonly coreOntologyCommit: string;
+  readonly iriBase: string;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly packageDigest: string;
+  readonly packageQuads: number;
+}
+
+export interface ExportTarget {
+  readonly targetId: string;
+  readonly title: string;
+  readonly kind: "graph_store" | "directory";
+}
+
+export interface ExportRecord {
+  readonly exportId: string;
+  readonly targetId: string;
+  readonly state: ExportState;
+  readonly requestedBy: string;
+  readonly requestedAt: string;
+  readonly finishedAt: string | null;
+  readonly graphs: readonly { readonly graph: string; readonly triples: number; readonly status: number | null }[];
+  readonly problem: { readonly code: string; readonly detail: string } | null;
+}
+
+export function readExtractionSummary(value: unknown): ExtractionSummary {
+  const body = readObject(value, "extraction summary");
+  return {
+    source: readString(body, "source"),
+    iri: readString(body, "iri"),
+    state: readOneOf(body, "state", CURATION_STATES),
+    document: readString(body, "document"),
+    labelList: readString(body, "label_list"),
+    statements: readInteger(body, "statements"),
+    generation: readOneOf(body, "generation", GENERATION_KINDS),
+    recordedAt: readString(body, "recorded_at"),
+  };
+}
+
+export function readExtraction(value: unknown): Extraction {
+  const body = readObject(value, "extraction");
+  const facts = readObject(body["facts"], "facts");
+  return {
+    source: readString(body, "source"),
+    iri: readString(body, "iri"),
+    provenanceGraph: readString(body, "provenance_graph"),
+    state: readOneOf(body, "state", CURATION_STATES),
+    recordedAt: readString(body, "recorded_at"),
+    projectId: readString(facts, "project_id"),
+    threadId: readString(facts, "thread_id"),
+    outputEntry: readInteger(facts, "output_entry"),
+    document: readString(facts, "document"),
+    labelList: readString(facts, "label_list"),
+    generation: readGeneration(readObject(facts["generation"], "generation")),
+    statements: readArray(body["statements"], "statements", readStatement),
+    decisions: readArray(body["decisions"], "decisions", readDecision),
+    mappingVersion: readString(body, "mapping_version"),
+    assertionDigest: readString(body, "assertion_digest"),
+    provenanceDigest: readString(body, "provenance_digest"),
+    canDecide: readBoolean(body, "can_decide"),
+  };
+}
+
+function readStatement(value: unknown): Statement {
+  const body = readObject(value, "statement");
+  return {
+    number: readInteger(body, "number"),
+    iri: readString(body, "iri"),
+    segment: readString(body, "segment"),
+    segmentIri: readString(body, "segment_iri"),
+    start: readInteger(body, "start"),
+    end: readInteger(body, "end"),
+    quote: readString(body, "quote"),
+    label: readString(body, "label"),
+    labelIri: readString(body, "label_iri"),
+    ontologyTerms: readStringList(body, "ontology_terms"),
+    note: readString(body, "note"),
+  };
+}
+
+function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration {
+  if (readOneOf(body, "kind", GENERATION_KINDS) === "human_review") {
+    return {
+      kind: "human_review",
+      stepRequestEntry: readInteger(body, "step_request_entry"),
+      stepKey: readString(body, "step_key"),
+      step: readString(body, "step"),
+      reviewer: readString(body, "reviewer"),
+      reviewedOutput: readNullableString(body, "reviewed_output"),
+    };
+  }
+  const route = readObject(body["route"], "route");
+  const ran = body["ran"] === null ? null : readObject(body["ran"], "ran");
+  return {
+    kind: "agent_turn",
+    turnId: readString(body, "turn_id"),
+    requestEntry: readInteger(body, "request_entry"),
+    resultEntry: readInteger(body, "result_entry"),
+    stepKey: readNullableString(body, "step_key"),
+    workflow: readNullableString(body, "workflow"),
+    step: readNullableString(body, "step"),
+    prompt: readNullableString(body, "prompt"),
+    contentVersion: readString(body, "content_version"),
+    corpusVersion: readNullableString(body, "corpus_version"),
+    referencesRead: readStringList(body, "references_read"),
+    inputDigest: readString(body, "input_digest"),
+    route: {
+      kind: readOneOf(route, "kind", ROUTE_KINDS),
+      name: readString(route, "name"),
+      requestedModel: readNullableString(route, "requested_model"),
+    },
+    ran:
+      ran === null
+        ? null
+        : { name: readString(ran, "name"), version: readNullableString(ran, "version"), model: readNullableString(ran, "model") },
+    host: readString(body, "host"),
+    connectorId: readNullableString(body, "connector_id"),
+    requestedBy: readNullableString(body, "requested_by"),
+    startedAt: readNullableString(body, "started_at"),
+    finishedAt: readNullableString(body, "finished_at"),
+    serverVersion: readString(body, "server_version"),
+  };
+}
+
+function readDecision(value: unknown): CurationDecision {
+  const body = readObject(value, "curation decision");
+  return {
+    decisionId: readString(body, "decision_id"),
+    kind: readOneOf(body, "kind", DECISION_KINDS),
+    curator: readString(body, "curator"),
+    comment: readString(body, "comment"),
+    at: readString(body, "at"),
+  };
+}
+
+function readMetadata(value: unknown): DatasetMetadata {
+  const body = readObject(value, "dataset metadata");
+  return {
+    title: readString(body, "title"),
+    description: readString(body, "description"),
+    licence: readString(body, "licence"),
+    keywords: readStringList(body, "keywords"),
+  };
+}
+
+export function readDataset(value: unknown): Dataset {
+  const body = readObject(value, "dataset");
+  return {
+    datasetId: readString(body, "dataset_id"),
+    iri: readString(body, "iri"),
+    projectId: readString(body, "project_id"),
+    metadata: readMetadata(body["metadata"]),
+    createdBy: readString(body, "created_by"),
+    createdAt: readString(body, "created_at"),
+    latestVersion: readInteger(body, "latest_version"),
+    versions: readArray(body["versions"], "dataset versions", (item) => {
+      const version = readObject(item, "dataset version summary");
+      return {
+        number: readInteger(version, "number"),
+        iri: readString(version, "iri"),
+        createdAt: readString(version, "created_at"),
+        createdBy: readString(version, "created_by"),
+        members: readInteger(version, "members"),
+        packageDigest: readString(version, "package_digest"),
+        packageQuads: readInteger(version, "package_quads"),
+      };
+    }),
+  };
+}
+
+export function readDatasetVersion(value: unknown): DatasetVersion {
+  const body = readObject(value, "dataset version");
+  const release = readObject(body["release"], "release");
+  const mapping = readObject(release["mapping"], "mapping");
+  const core = readObject(mapping["core_ontology"], "core ontology");
+  return {
+    iri: readString(body, "iri"),
+    datasetId: readString(release, "dataset_id"),
+    number: readInteger(release, "number"),
+    metadata: readMetadata(release["metadata"]),
+    members: readArray(release["members"], "members", (item) => readString(readObject(item, "member"), "extraction")),
+    mappingVersion: readString(mapping, "mapping_version"),
+    coreOntologyVersion: readString(core, "version_iri"),
+    coreOntologyCommit: readString(core, "commit"),
+    iriBase: readString(release, "iri_base"),
+    createdBy: readString(release, "created_by"),
+    createdAt: readString(release, "created_at"),
+    packageDigest: readString(body, "package_digest"),
+    packageQuads: readInteger(body, "package_quads"),
+  };
+}
+
+export function readExportTarget(value: unknown): ExportTarget {
+  const body = readObject(value, "export target");
+  return {
+    targetId: readString(body, "target_id"),
+    title: readString(body, "title"),
+    kind: readOneOf(body, "kind", TARGET_KINDS),
+  };
+}
+
+export function readExportRecord(value: unknown): ExportRecord {
+  const body = readObject(value, "export");
+  const problem = body["problem"] === null ? null : readObject(body["problem"], "export problem");
+  return {
+    exportId: readString(body, "export_id"),
+    targetId: readString(body, "target_id"),
+    state: readOneOf(body, "state", EXPORT_STATES),
+    requestedBy: readString(body, "requested_by"),
+    requestedAt: readString(body, "requested_at"),
+    finishedAt: readNullableString(body, "finished_at"),
+    graphs: readArray(body["graphs"], "export graphs", (item) => {
+      const graph = readObject(item, "export graph");
+      return { graph: readString(graph, "graph"), triples: readInteger(graph, "triples"), status: readNullableInteger(graph, "status") };
+    }),
+    problem: problem === null ? null : { code: readString(problem, "code"), detail: readString(problem, "detail") },
+  };
+}

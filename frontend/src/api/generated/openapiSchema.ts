@@ -864,6 +864,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/content/ontology/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every term of a model version's ontology modules, with the modules read */
+        get: operations["list_ontology_terms_projects__project_id__content_ontology_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/content/ontology/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Terms whose label or IRI contains the query, best matches first */
+        get: operations["search_ontology_terms_projects__project_id__content_ontology_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/content/ontology/term": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One term: labels and definitions as stored, children, restrictions, its Turtle, and the items that use it */
+        get: operations["read_ontology_term_projects__project_id__content_ontology_term_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connectors/device-authorizations": {
         parameters: {
             query?: never;
@@ -1417,6 +1468,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/knowledge-data/extractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's extraction results, newest first */
+        get: operations["list_extractions_projects__project_id__knowledge_data_extractions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-data/extractions/{thread_id}/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One extraction result: its statements, each with its exact source, and every recorded fact of its provenance */
+        get: operations["read_extraction_knowledge_data_extractions__thread_id___entry__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the result into the knowledge data, or reject it with a reason */
+        post: operations["decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/entries/{entry}/knowledge-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a Thread output as knowledge data again, if recording it failed */
+        post: operations["record_thread_output_threads__thread_id__entries__entry__knowledge_data_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/knowledge-data/sparql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A read-only SPARQL query over the project's knowledge data and its provenance */
+        post: operations["query_knowledge_data_projects__project_id__knowledge_data_sparql_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's datasets, most recently changed first */
+        get: operations["list_datasets_projects__project_id__datasets_get"];
+        put?: never;
+        /** Create a dataset; its metadata goes into its next version */
+        post: operations["create_dataset_projects__project_id__datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasets/{dataset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dataset with its versions, newest first */
+        get: operations["read_dataset_datasets__dataset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** New metadata for the dataset's next version; existing versions keep theirs */
+        patch: operations["update_dataset_datasets__dataset_id__patch"];
+        trace?: never;
+    };
+    "/datasets/{dataset_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freeze exactly these accepted results into the next, immutable version */
+        post: operations["create_dataset_version_datasets__dataset_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasets/{dataset_id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One dataset version: its exact members, metadata, decisions and mapping */
+        get: operations["read_dataset_version_datasets__dataset_id__versions__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasets/{dataset_id}/versions/{number}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The version's package as canonical N-Quads or TriG: the same bytes every time */
+        get: operations["download_package_datasets__dataset_id__versions__number__package_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge-data/export-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The targets this installation can export dataset versions to */
+        get: operations["list_export_targets_knowledge_data_export_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasets/{dataset_id}/versions/{number}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exports of a version, newest first */
+        get: operations["list_exports_datasets__dataset_id__versions__number__exports_get"];
+        put?: never;
+        /** Export the version to a target; the record says whether every graph arrived */
+        post: operations["export_dataset_version_datasets__dataset_id__versions__number__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/id/{iri_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an IRI DMW issued names; RDF for results and dataset versions */
+        get: operations["resolve_iri_id__iri_path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1505,6 +1780,73 @@ export interface components {
             kind: "agent";
             /** Turn Id */
             turn_id: string;
+        };
+        /**
+         * AgentGeneration
+         * @description An agent turn produced the output.
+         */
+        AgentGeneration: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_turn";
+            /** Turn Id */
+            turn_id: string;
+            /** Request Entry */
+            request_entry: number;
+            /** Result Entry */
+            result_entry: number;
+            /** Step Key */
+            step_key: string | null;
+            /** Workflow */
+            workflow: string | null;
+            /** Step */
+            step: string | null;
+            /** Prompt */
+            prompt: string | null;
+            /** Content Version */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string | null;
+            /**
+             * Subject
+             * @description The Thread's subject: a document `VersionRef` or a `SegmentRef`.
+             */
+            subject: string | null;
+            /**
+             * References Read
+             * @description Every version reference the turn's selectors and tools read, sorted.
+             */
+            references_read: string[];
+            /** Input Entries */
+            input_entries: number[];
+            /** Input Digest */
+            input_digest: string;
+            route: components["schemas"]["RecordedRoute"];
+            ran: components["schemas"]["RecordedAgent"] | null;
+            /** Host */
+            host: string;
+            /** Connector Id */
+            connector_id: string | null;
+            /**
+             * Requested By
+             * @description The participant who asked for the turn; `None` when the runner requested it.
+             */
+            requested_by: string | null;
+            /** Covered Message Authors */
+            covered_message_authors: string[];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Server Version */
+            server_version: string;
         };
         /**
          * AgentInfo
@@ -2250,6 +2592,37 @@ export interface components {
             report_received_at: string | null;
             report: components["schemas"]["CapabilityReport"] | null;
         };
+        /** CoreOntology */
+        CoreOntology: {
+            /** Iri */
+            iri: string;
+            /** Version Iri */
+            version_iri: string;
+            /** Repository */
+            repository: string;
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+        };
+        /** CoreTerms */
+        CoreTerms: {
+            /**
+             * Assertion Class
+             * @description What each annotation is, besides `oa:Annotation`.
+             */
+            assertion_class: string;
+            /**
+             * Source Property
+             * @description Links an annotation to the fragment of text it is about.
+             */
+            source_property: string;
+            /**
+             * Fragment Class
+             * @description What an annotation's target is, besides `oa:SpecificResource`.
+             */
+            fragment_class: string;
+        };
         /** CorpusBody */
         CorpusBody: {
             /** Corpus Id */
@@ -2379,6 +2752,46 @@ export interface components {
             operation: "create";
             content: components["schemas"]["ItemContent"];
         };
+        /** CurationDecision */
+        CurationDecision: {
+            /** Decision Id */
+            decision_id: string;
+            /** Extraction */
+            extraction: string;
+            kind: components["schemas"]["CurationDecisionKind"];
+            /** Curator */
+            curator: string;
+            /**
+             * Comment
+             * @description Markdown; required to reject, so a rejection always says why.
+             */
+            comment: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * CurationDecisionKind
+         * @enum {string}
+         */
+        CurationDecisionKind: "accept" | "reject";
+        /** CurationRequestBody */
+        CurationRequestBody: {
+            kind: components["schemas"]["CurationDecisionKind"];
+            /**
+             * Comment
+             * @description Required to reject.
+             * @default
+             */
+            comment: string;
+        };
+        /**
+         * CurationState
+         * @enum {string}
+         */
+        CurationState: "proposed" | "accepted" | "rejected";
         /** CuratorAssignmentBody */
         "CuratorAssignmentBody-Input": {
             /** User Id */
@@ -2407,6 +2820,148 @@ export interface components {
              * Format: date-time
              */
             assigned_at: string;
+        };
+        /** DatasetBody */
+        DatasetBody: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Iri */
+            iri: string;
+            /** Project Id */
+            project_id: string;
+            metadata: components["schemas"]["DatasetMetadata"];
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Latest Version */
+            latest_version: number;
+            /**
+             * Versions
+             * @description Newest first.
+             */
+            versions: components["schemas"]["DatasetVersionSummaryBody"][];
+        };
+        /** DatasetListBody */
+        DatasetListBody: {
+            /**
+             * Items
+             * @description Without their versions; read one for those.
+             */
+            items: components["schemas"]["DatasetBody"][];
+        };
+        /** DatasetMember */
+        DatasetMember: {
+            /** Extraction */
+            extraction: string;
+            /** Assertion Digest */
+            assertion_digest: string;
+            /** Provenance Digest */
+            provenance_digest: string;
+            /**
+             * Accepted By
+             * @description The curation decision that accepted it.
+             */
+            accepted_by: string;
+        };
+        /** DatasetMetadata */
+        DatasetMetadata: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Licence */
+            licence: string;
+            /** Keywords */
+            keywords: string[];
+        };
+        /** DatasetMetadataBody */
+        DatasetMetadataBody: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Licence
+             * @description An SPDX licence identifier, such as CC-BY-4.0, or a licence IRI.
+             */
+            licence: string;
+            /** Keywords */
+            keywords?: string[];
+        };
+        /**
+         * DatasetRelease
+         * @description What a dataset version holds: everything its package is built from.
+         */
+        DatasetRelease: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Number */
+            number: number;
+            /** Project Id */
+            project_id: string;
+            metadata: components["schemas"]["DatasetMetadata"];
+            /**
+             * Members
+             * @description Sorted by extraction reference.
+             */
+            members: components["schemas"]["DatasetMember"][];
+            /**
+             * Decisions
+             * @description The decisions that accepted the members, in member order.
+             */
+            decisions: components["schemas"]["CurationDecision"][];
+            mapping: components["schemas"]["ProvenanceMapping"];
+            /** Iri Base */
+            iri_base: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DatasetVersionBody */
+        DatasetVersionBody: {
+            /** Iri */
+            iri: string;
+            release: components["schemas"]["DatasetRelease"];
+            /** Package Digest */
+            package_digest: string;
+            /** Package Quads */
+            package_quads: number;
+        };
+        /** DatasetVersionSummaryBody */
+        DatasetVersionSummaryBody: {
+            /** Number */
+            number: number;
+            /** Iri */
+            iri: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Members */
+            members: number;
+            /** Package Digest */
+            package_digest: string;
+            /** Package Quads */
+            package_quads: number;
         };
         /** DecisionBody */
         DecisionBody: {
@@ -2657,6 +3212,177 @@ export interface components {
             allowed_item_kinds: string[];
         };
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
+        /** ExportListBody */
+        ExportListBody: {
+            /** Items */
+            items: components["schemas"]["ExportRecord"][];
+        };
+        /** ExportProblem */
+        ExportProblem: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Details */
+            details: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** ExportRecord */
+        ExportRecord: {
+            /** Export Id */
+            export_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Version */
+            version: number;
+            /** Project Id */
+            project_id: string;
+            /** Target Id */
+            target_id: string;
+            target_kind: components["schemas"]["ExportTargetKind"];
+            state: components["schemas"]["ExportState"];
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Package Digest */
+            package_digest: string;
+            /** Graphs */
+            graphs: components["schemas"]["GraphReceipt"][];
+            problem: components["schemas"]["ExportProblem"] | null;
+        };
+        /** ExportRequestBody */
+        ExportRequestBody: {
+            /** Target Id */
+            target_id: string;
+        };
+        /**
+         * ExportState
+         * @enum {string}
+         */
+        ExportState: "requested" | "running" | "succeeded" | "failed";
+        /** ExportTargetBody */
+        ExportTargetBody: {
+            /** Target Id */
+            target_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "graph_store" | "directory";
+        };
+        /** @enum {string} */
+        ExportTargetKind: "graph_store" | "directory";
+        /** ExportTargetListBody */
+        ExportTargetListBody: {
+            /** Items */
+            items: components["schemas"]["ExportTargetBody"][];
+        };
+        /** ExtractionBody */
+        ExtractionBody: {
+            /** Source */
+            source: string;
+            /** Iri */
+            iri: string;
+            /** Provenance Graph */
+            provenance_graph: string;
+            state: components["schemas"]["CurationState"];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** @description Every recorded fact the provenance comes from. */
+            facts: components["schemas"]["ExtractionFacts"];
+            /** Statements */
+            statements: components["schemas"]["StatementBody"][];
+            /** Decisions */
+            decisions: components["schemas"]["CurationDecision"][];
+            /** Mapping Version */
+            mapping_version: string;
+            /** Assertion Digest */
+            assertion_digest: string;
+            /** Provenance Digest */
+            provenance_digest: string;
+            /**
+             * Can Decide
+             * @description The caller curates the label list (FR-ACCESS-3).
+             */
+            can_decide: boolean;
+        };
+        /**
+         * ExtractionFacts
+         * @description Everything recorded about one Thread output that is data (K-1).
+         */
+        ExtractionFacts: {
+            /** Project Id */
+            project_id: string;
+            /**
+             * Thread Id
+             * @description The Thread that owns the output entry.
+             */
+            thread_id: string;
+            /** Output Entry */
+            output_entry: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description The output entry's time.
+             */
+            recorded_at: string;
+            /** Document */
+            document: string;
+            /** Label List */
+            label_list: string;
+            /** Annotations */
+            annotations: components["schemas"]["RecordedAnnotation"][];
+            /**
+             * Labels
+             * @description The labels the annotations use, sorted by key.
+             */
+            labels: components["schemas"]["LabelFacts"][];
+            generation: components["schemas"]["Generation"];
+        };
+        /** ExtractionListBody */
+        ExtractionListBody: {
+            /** Items */
+            items: components["schemas"]["ExtractionSummaryBody"][];
+        };
+        /** ExtractionSummaryBody */
+        ExtractionSummaryBody: {
+            /**
+             * Source
+             * @description The Thread entry that holds the output: `<thread>#<n>`.
+             */
+            source: string;
+            /** Iri */
+            iri: string;
+            state: components["schemas"]["CurationState"];
+            /** Document */
+            document: string;
+            /** Label List */
+            label_list: string;
+            /** Statements */
+            statements: number;
+            /**
+             * Generation
+             * @enum {string}
+             */
+            generation: "agent_turn" | "human_review";
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
         /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
@@ -2813,6 +3539,28 @@ export interface components {
              */
             offer_entry: number | null;
         };
+        Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"];
+        /**
+         * GraphReceipt
+         * @description What the target received of one graph, so the backward direction can tell later
+         *     which graphs changed there (K-8).
+         */
+        GraphReceipt: {
+            /** Graph */
+            graph: string;
+            /**
+             * Digest
+             * @description Of the graph's canonical N-Triples, as sent.
+             */
+            digest: string;
+            /** Triples */
+            triples: number;
+            /**
+             * Status
+             * @description The target's HTTP status; `None` for a file hand-off.
+             */
+            status: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2899,6 +3647,30 @@ export interface components {
          * @enum {string}
          */
         HostingReason: "attached" | "detached" | "connector_offline" | "connector_returned" | "connector_revoked" | "hand_off" | "closed_by_participant" | "reopened_by_host";
+        /**
+         * HumanGeneration
+         * @description A participant confirmed or edited an output in a `review_output` step (W-11).
+         */
+        HumanGeneration: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "human_review";
+            /** Step Request Entry */
+            step_request_entry: number;
+            /** Step Key */
+            step_key: string;
+            /** Step */
+            step: string;
+            /** Reviewer */
+            reviewer: string;
+            /**
+             * Reviewed Output
+             * @description The output entry the step showed, in the Thread that owns it.
+             */
+            reviewed_output: string | null;
+        };
         /** HumanInputBody */
         HumanInputBody: {
             /** Answers Entry */
@@ -3132,6 +3904,33 @@ export interface components {
              */
             asserted: boolean;
         };
+        /**
+         * IriDescriptionBody
+         * @description What an IRI DMW issued names, and where its content is read (K-4).
+         */
+        IriDescriptionBody: {
+            /** Iri */
+            iri: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Reference
+             * @description The canonical reference or ID it names.
+             */
+            reference: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /**
+             * Api Path
+             * @description The API route that reads it, if any.
+             */
+            api_path: string | null;
+            /**
+             * Rdf Formats
+             * @description Media types this IRI also answers with.
+             */
+            rdf_formats: string[];
+        };
         /** IssueBody */
         IssueBody: {
             /** Issue Id */
@@ -3284,6 +4083,16 @@ export interface components {
             guidelines: string;
             /** Examples */
             examples: string[];
+            /** Ontology Terms */
+            ontology_terms: string[];
+        };
+        /**
+         * LabelFacts
+         * @description A label of the label list version, with the ontology terms that version links.
+         */
+        LabelFacts: {
+            /** Key */
+            key: string;
             /** Ontology Terms */
             ontology_terms: string[];
         };
@@ -3461,6 +4270,15 @@ export interface components {
             /** Display Name */
             display_name: string;
         };
+        /** OntologyModuleBody */
+        OntologyModuleBody: {
+            /** Reference */
+            reference: string;
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+        };
         /** OntologyModuleContent */
         OntologyModuleContent: {
             /**
@@ -3485,6 +4303,24 @@ export interface components {
          * @enum {string}
          */
         OntologyTermKind: "class" | "object_property" | "datatype_property" | "annotation_property" | "individual";
+        /** OntologyTermListingBody */
+        OntologyTermListingBody: {
+            /**
+             * Version
+             * @description Model version reference: <collection id>@<commit>.
+             */
+            version: string;
+            /**
+             * Modules
+             * @description The modules read, in listing order.
+             */
+            modules: components["schemas"]["OntologyModuleBody"][];
+            /**
+             * Terms
+             * @description By kind, then IRI.
+             */
+            terms: components["schemas"]["TermCardBody"][];
+        };
         /**
          * OntologyTermRendering
          * @enum {string}
@@ -3551,6 +4387,11 @@ export interface components {
          * @enum {string}
          */
         OutputPartName: "answer" | "result" | "comment" | "choice";
+        /**
+         * PackageFormat
+         * @enum {string}
+         */
+        PackageFormat: "nquads" | "trig";
         /**
          * PartKind
          * @description Kinds of step output parts and of what input slots accept (W-6).
@@ -3672,7 +4513,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
             /** Request Id */
             request_id: string;
             /** Details */
@@ -3865,6 +4706,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ProvenanceMapping */
+        ProvenanceMapping: {
+            /** Mapping Version */
+            mapping_version: string;
+            core_ontology: components["schemas"]["CoreOntology"];
+            terms: components["schemas"]["CoreTerms"];
+        };
         /**
          * ProviderContact
          * @description Whether a provider may have been reached, and so may have charged (T-11).
@@ -3893,6 +4741,37 @@ export interface components {
             status: "ready";
         };
         /**
+         * RecordedAgent
+         * @description What the connector reported actually ran.
+         */
+        RecordedAgent: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string | null;
+            /** Model */
+            model: string | null;
+        };
+        /**
+         * RecordedAnnotation
+         * @description One annotation as the log holds it: half-open code-point offsets into the text of
+         *     the document version the segment belongs to.
+         */
+        RecordedAnnotation: {
+            /** Segment */
+            segment: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+        };
+        /**
          * RecordedProblem
          * @description A problem as the log keeps it: the kernel's problem details without the request
          *     they first appeared in (NFR-5).
@@ -3910,6 +4789,27 @@ export interface components {
             details: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+        };
+        /**
+         * RecordedRoute
+         * @description How the host ran the turn: through an agent CLI or an API key on their PC.
+         */
+        RecordedRoute: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "api_key";
+            /**
+             * Name
+             * @description The agent ID or the API route ID on the host's PC.
+             */
+            name: string;
+            /**
+             * Requested Model
+             * @description `None` keeps the agent's default model.
+             */
+            requested_model: string | null;
         };
         /** RemoveItemBody */
         RemoveItemBody: {
@@ -3972,6 +4872,17 @@ export interface components {
             /** Minimum Context Tokens */
             minimum_context_tokens: number | null;
         };
+        /**
+         * RestrictionAxiom
+         * @description How a restriction relates to the term.
+         * @enum {string}
+         */
+        RestrictionAxiom: "subclass_of" | "equivalent_class";
+        /**
+         * RestrictionConstraint
+         * @enum {string}
+         */
+        RestrictionConstraint: "some_values_from" | "all_values_from" | "has_value" | "min_cardinality" | "max_cardinality" | "exact_cardinality";
         /**
          * ReviewDecisionKind
          * @enum {string}
@@ -4259,6 +5170,18 @@ export interface components {
              */
             inference: components["schemas"]["InferenceMode"];
         };
+        /** SolutionTableBody */
+        SolutionTableBody: {
+            /** Variables */
+            variables: string[];
+            /**
+             * Rows
+             * @description Values in N-Triples form; null if unbound.
+             */
+            rows: (string | null)[][];
+            /** Truncated */
+            truncated: boolean;
+        };
         /**
          * SolutionsExpectedResult
          * @description The exact multiset of solutions; terms in N-Triples syntax, `null` for unbound.
@@ -4273,6 +5196,14 @@ export interface components {
             variables: components["schemas"]["VariableName"][];
             /** Rows */
             rows: (string | null)[][];
+        };
+        /** SparqlRequestBody */
+        SparqlRequestBody: {
+            /**
+             * Query
+             * @description A read-only SELECT or ASK query.
+             */
+            query: string;
         };
         /**
          * SplitRule
@@ -4314,6 +5245,40 @@ export interface components {
             session: components["schemas"]["SessionBody"];
             /** Session Token */
             session_token: string | null;
+        };
+        /**
+         * StatementBody
+         * @description One extracted statement (an annotation) with its exact source (NFR-3).
+         */
+        StatementBody: {
+            /**
+             * Number
+             * @description Its place in the result, counting from 1.
+             */
+            number: number;
+            /** Iri */
+            iri: string;
+            /**
+             * Segment
+             * @description The segment version: `<item id>@<blob id>#<path>`.
+             */
+            segment: string;
+            /** Segment Iri */
+            segment_iri: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
+            /** Label */
+            label: string;
+            /** Label Iri */
+            label_iri: string;
+            /** Ontology Terms */
+            ontology_terms: string[];
+            /** Note */
+            note: string;
         };
         /**
          * StepContent
@@ -4406,6 +5371,30 @@ export interface components {
             kind: "system";
         };
         Tag: string;
+        /** TermCardBody */
+        TermCardBody: {
+            /** Iri */
+            iri: string;
+            kind: components["schemas"]["OntologyTermKind"];
+            /** Labels */
+            labels: components["schemas"]["TermLabelBody"][];
+            /** Definition */
+            definition: string | null;
+            /**
+             * Parents
+             * @description Named superclasses or superproperties.
+             */
+            parents: string[];
+            /** Domain */
+            domain: string[];
+            /** Range */
+            range: string[];
+            /**
+             * Module
+             * @description The first module declaring the term (VersionRef).
+             */
+            module: string;
+        };
         /** TermChangeBody */
         TermChangeBody: {
             /** Iri */
@@ -4422,6 +5411,110 @@ export interface components {
          * @enum {string}
          */
         TermChangeKind: "removed" | "renamed" | "added" | "signature_changed" | "hierarchy_changed" | "label_changed" | "definition_changed" | "other_changed";
+        /** TermDetailsBody */
+        TermDetailsBody: {
+            /** Version */
+            version: string;
+            term: components["schemas"]["TermCardBody"];
+            /**
+             * Declared In
+             * @description The modules declaring the term (VersionRefs).
+             */
+            declared_in: string[];
+            /** Labels */
+            labels: components["schemas"]["TermStatementBody"][];
+            /** Definitions */
+            definitions: components["schemas"]["TermStatementBody"][];
+            /**
+             * Children
+             * @description Named direct subclasses or subproperties.
+             */
+            children: string[];
+            /** Restrictions */
+            restrictions: components["schemas"]["TermRestrictionBody"][];
+            /**
+             * Turtle
+             * @description The term's own triples with the axioms they reach.
+             */
+            turtle: string;
+            /** Triple Count */
+            triple_count: number;
+            /**
+             * Usage
+             * @description Items at this version that use the term, except its declaring modules.
+             */
+            usage: components["schemas"]["TermUsageBody"][];
+        };
+        /** TermLabelBody */
+        TermLabelBody: {
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
+        };
+        /** TermRestrictionBody */
+        TermRestrictionBody: {
+            axiom: components["schemas"]["RestrictionAxiom"];
+            /** On Property */
+            on_property: string;
+            constraint: components["schemas"]["RestrictionConstraint"];
+            /**
+             * Filler
+             * @description Class, individual or literal text; null for a nested class expression.
+             */
+            filler: string | null;
+            /** Filler Is Iri */
+            filler_is_iri: boolean;
+            /** Cardinality */
+            cardinality: number | null;
+        };
+        /** TermSearchResultBody */
+        TermSearchResultBody: {
+            /** Version */
+            version: string;
+            /**
+             * Terms
+             * @description Best matches first.
+             */
+            terms: components["schemas"]["TermCardBody"][];
+        };
+        /**
+         * TermStatementBody
+         * @description One label or definition triple, exactly as stored: what an edit replaces.
+         */
+        TermStatementBody: {
+            /** Predicate */
+            predicate: string;
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
+            /**
+             * Datatype
+             * @description Null for plain and language strings.
+             */
+            datatype: string | null;
+            /**
+             * Modules
+             * @description The modules holding the triple (VersionRefs).
+             */
+            modules: string[];
+        };
+        /** TermUsageBody */
+        TermUsageBody: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Via
+             * @description For steps and Workflows: the pinned version that uses the term.
+             */
+            via: string | null;
+        };
         /** TextOutput */
         TextOutput: {
             /**
@@ -4948,6 +6041,19 @@ export interface components {
             ctx?: Record<string, never>;
         };
         VariableName: string;
+        /** VersionRequestBody */
+        VersionRequestBody: {
+            /**
+             * Members
+             * @description Accepted extraction results, as `<thread>#<n>`.
+             */
+            members: string[];
+            /**
+             * Expected Latest Version
+             * @description 0 before the first version.
+             */
+            expected_latest_version: number;
+        };
         /**
          * VersionsUsed
          * @description Every exact version a turn's input was built from (invariant 6, NFR-16).
@@ -9997,6 +11103,263 @@ export interface operations {
             };
         };
     };
+    list_ontology_terms_projects__project_id__content_ontology_terms_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+                /** @description Read only these ontology modules (item IDs). */
+                module?: string[] | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyTermListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    search_ontology_terms_projects__project_id__content_ontology_search_get: {
+        parameters: {
+            query: {
+                query: string;
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermSearchResultBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_ontology_term_projects__project_id__content_ontology_term_get: {
+        parameters: {
+            query: {
+                iri: string;
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermDetailsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     start_device_authorization_connectors_device_authorizations_post: {
         parameters: {
             query?: never;
@@ -12766,6 +14129,1454 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_extractions_projects__project_id__knowledge_data_extractions_get: {
+        parameters: {
+            query?: {
+                /** @description Only results in this state. */
+                state?: components["schemas"]["CurationState"] | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_extraction_knowledge_data_extractions__thread_id___entry__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurationRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`: the caller curates not the label list. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    record_thread_output_threads__thread_id__entries__entry__knowledge_data_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    query_knowledge_data_projects__project_id__knowledge_data_sparql_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SparqlRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolutionTableBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_datasets_projects__project_id__datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_dataset_projects__project_id__datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetMetadataBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_dataset_datasets__dataset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_dataset_datasets__dataset_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetMetadataBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_dataset_version_datasets__dataset_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_dataset_version_datasets__dataset_id__versions__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    download_package_datasets__dataset_id__versions__number__package_get: {
+        parameters: {
+            query?: {
+                format?: components["schemas"]["PackageFormat"];
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The package; `ETag` is its digest. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/n-quads": unknown;
+                    "application/trig": unknown;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_export_targets_knowledge_data_export_targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportTargetListBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_exports_datasets__dataset_id__versions__number__exports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    export_dataset_version_datasets__dataset_id__versions__number__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRecord"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resolve_iri_id__iri_path__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                iri_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The description, or the RDF the Accept header asked for. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IriDescriptionBody"];
+                    "application/n-quads": unknown;
+                    "application/trig": unknown;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

@@ -7,16 +7,21 @@ import {
 
 /**
  * What the ontology browser shows. `version` and `termIri` name the item, so they belong in
- * the path of the Ontology section; `displayMode` and `pane` are view state, so they live
- * in the query string. Beside a document, all four live in the query string.
+ * the path of the Ontology section; `displayMode`, `pane` and `module` are view state, so
+ * they live in the query string. Beside a document or a Thread, all of them live in the
+ * query string.
  */
 export interface OntologySelection {
-  /** `null`: the newest version. */
+  /** The commit of the model version; `null`: the latest. */
   readonly version: string | null;
   readonly termIri: string | null;
   readonly displayMode: OntologyDisplayMode;
   readonly pane: OntologyViewerPane;
+  /** The item ID of the one ontology module shown; `null`: all modules. */
+  readonly module: string | null;
 }
+
+type OntologyView = Pick<OntologySelection, "displayMode" | "pane" | "module">;
 
 const DEFAULT_DISPLAY_MODE: OntologyDisplayMode = "structured";
 const DEFAULT_PANE: OntologyViewerPane = "classes";
@@ -24,18 +29,18 @@ const DEFAULT_PANE: OntologyViewerPane = "classes";
 export const ONTOLOGY_QUERY_KEYS = {
   displayMode: "display",
   pane: "pane",
+  module: "module",
   version: "ontologyVersion",
   termIri: "term",
 } as const;
 
-export function readOntologyView(
-  query: URLSearchParams,
-): Pick<OntologySelection, "displayMode" | "pane"> {
+export function readOntologyView(query: URLSearchParams): OntologyView {
   const displayMode = query.get(ONTOLOGY_QUERY_KEYS.displayMode);
   const pane = query.get(ONTOLOGY_QUERY_KEYS.pane);
   return {
     displayMode: isOntologyDisplayMode(displayMode) ? displayMode : DEFAULT_DISPLAY_MODE,
     pane: isOntologyViewerPane(pane) ? pane : DEFAULT_PANE,
+    module: query.get(ONTOLOGY_QUERY_KEYS.module),
   };
 }
 
@@ -44,6 +49,7 @@ export function withOntologyView(query: URLSearchParams, selection: OntologySele
   const next = new URLSearchParams(query);
   setOrDelete(next, ONTOLOGY_QUERY_KEYS.displayMode, selection.displayMode, DEFAULT_DISPLAY_MODE);
   setOrDelete(next, ONTOLOGY_QUERY_KEYS.pane, selection.pane, DEFAULT_PANE);
+  setOrDelete(next, ONTOLOGY_QUERY_KEYS.module, selection.module, null);
   return next;
 }
 

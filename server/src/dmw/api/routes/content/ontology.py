@@ -1,0 +1,95 @@
+"""The ontology of a model version, read for the ontology browser (FR-MODEL-1): its terms,
+term search and one term's details. Reading needs `read_project` in the project.
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from typing import Annotated, Final
+
+from fastapi import APIRouter, Query
+
+from dmw.accounts import Action
+from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.ontology_bodies import (
+    OntologyTermListingBody,
+    TermDetailsBody,
+    TermSearchResultBody,
+)
+from dmw.content import OntologyTermKind
+from dmw.kernel.ids import ItemId, ProjectId
+
+DEFAULT_SEARCH_RESULTS: Final = 20
+ALL_TERM_KINDS: Final = frozenset(OntologyTermKind)
+
+ontology_router = APIRouter(tags=["ontology"])
+
+ModelVersion = Annotated[
+    str | None, Query(description="Commit ID of the model version; the latest if none.")
+]
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/ontology/terms",
+    summary="Every term of a model version's ontology modules, with the modules read",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_ontology_terms(
+    project_id: str,
+    caller: Caller,
+    version: ModelVersion = None,
+    module: Annotated[
+        list[str] | None, Query(description="Read only these ontology modules (item IDs).")
+    ] = None,
+) -> OntologyTermListingBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    listing = await caller.content.ontology.terms(
+        await caller.model_version(project, version),
+        term_kinds=ALL_TERM_KINDS,
+        modules=[ItemId.parse(item_id) for item_id in module] if module else None,
+    )
+    return OntologyTermListingBody.of(listing)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/ontology/search",
+    summary="Terms whose label or IRI contains the query, best matches first",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def search_ontology_terms(
+    project_id: str,
+    caller: Caller,
+    query: Annotated[str, Query(min_length=1, max_length=500)],
+    version: ModelVersion = None,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_SEARCH_RESULTS,
+) -> TermSearchResultBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    result = await caller.content.ontology.search_terms(
+        await caller.model_version(project, version),
+        query,
+        term_kinds=None,
+        modules=None,
+        limit=limit,
+    )
+    return TermSearchResultBody.of(result)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/ontology/term",
+    summary="One term: labels and definitions as stored, children, restrictions, its "
+    "Turtle, and the items that use it",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_ontology_term(
+    project_id: str,
+    caller: Caller,
+    iri: Annotated[str, Query(min_length=1, max_length=2000)],
+    version: ModelVersion = None,
+) -> TermDetailsBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    details = await caller.content.ontology.term_details(
+        await caller.model_version(project, version), iri
+    )
+    return TermDetailsBody.of(details)

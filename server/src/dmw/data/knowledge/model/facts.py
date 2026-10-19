@@ -1,0 +1,163 @@
+"""The recorded facts one extraction result is built from (K-2, threads.md T-14).
+
+Module C folds its log into these values and hands them to module D; D never reads the
+log. Every field is a fact the server recorded: entries, versions, route, agent, model,
+people and times. Nothing here comes from what a model wrote about its own work. The
+annotation notes are extracted data and go into the assertion graph only.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Final, Literal
+
+from pydantic import Field, StringConstraints, model_validator
+
+from dmw.data.knowledge.model.values import KeyName, KnowledgeModel, ShortText
+from dmw.kernel.ids import ThreadId
+from dmw.kernel.reference_texts import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    ProjectIdText,
+    SegmentRefText,
+    ThreadEntryRefText,
+    ThreadIdText,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
+)
+from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
+
+MAXIMUM_QUOTE: Final = 2000
+MAXIMUM_NOTE: Final = 2000
+AbsoluteIri = Annotated[
+    str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$")
+]
+EntryNumber = Annotated[int, Field(ge=1)]
+
+
+class RecordedAnnotation(KnowledgeModel):
+    """One annotation as the log holds it: half-open code-point offsets into the text of
+    the document version the segment belongs to."""
+
+    segment: SegmentRefText
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=MAXIMUM_QUOTE)]
+    label: KeyName
+    note: Annotated[str, StringConstraints(max_length=MAXIMUM_NOTE)]
+
+    @model_validator(mode="after")
+    def _span_is_ordered(self) -> RecordedAnnotation:
+        if self.end <= self.start:
+            message = "an annotation ends after it starts"
+            raise ValueError(message)
+        return self
+
+
+class LabelFacts(KnowledgeModel):
+    """A label of the label list version, with the ontology terms that version links."""
+
+    key: KeyName
+    ontology_terms: tuple[AbsoluteIri, ...]
+
+
+class RecordedRoute(KnowledgeModel):
+    """How the host ran the turn: through an agent CLI or an API key on their PC."""
+
+    kind: Literal["agent", "api_key"]
+    name: ShortText
+    """The agent ID or the API route ID on the host's PC."""
+    requested_model: ShortText | None
+    """`None` keeps the agent's default model."""
+
+
+class RecordedAgent(KnowledgeModel):
+    """What the connector reported actually ran."""
+
+    name: ShortText
+    version: ShortText | None
+    model: ShortText | None
+
+
+class AgentGeneration(KnowledgeModel):
+    """An agent turn produced the output."""
+
+    kind: Literal["agent_turn"]
+    turn_id: TurnIdText
+    request_entry: EntryNumber
+    result_entry: EntryNumber
+    step_key: KeyName | None
+    workflow: VersionRefText | None
+    step: VersionRefText | None
+    prompt: VersionRefText | None
+    content_version: CollectionVersionRefText
+    corpus_version: CollectionVersionRefText | None
+    subject: str | None
+    """The Thread's subject: a document `VersionRef` or a `SegmentRef`."""
+    references_read: tuple[str, ...]
+    """Every version reference the turn's selectors and tools read, sorted."""
+    input_entries: tuple[EntryNumber, ...]
+    input_digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+    route: RecordedRoute
+    ran: RecordedAgent | None
+    host: UserIdText
+    connector_id: ConnectorIdText | None
+    requested_by: UserIdText | None
+    """The participant who asked for the turn; `None` when the runner requested it."""
+    covered_message_authors: tuple[UserIdText, ...]
+    requested_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    server_version: ShortText
+
+
+class HumanGeneration(KnowledgeModel):
+    """A participant confirmed or edited an output in a `review_output` step (W-11)."""
+
+    kind: Literal["human_review"]
+    step_request_entry: EntryNumber
+    step_key: KeyName
+    step: VersionRefText
+    reviewer: UserIdText
+    reviewed_output: ThreadEntryRefText | None
+    """The output entry the step showed, in the Thread that owns it."""
+
+
+type Generation = Annotated[AgentGeneration | HumanGeneration, Field(discriminator="kind")]
+
+
+class ExtractionFacts(KnowledgeModel):
+    """Everything recorded about one Thread output that is data (K-1)."""
+
+    project_id: ProjectIdText
+    thread_id: ThreadIdText
+    """The Thread that owns the output entry."""
+    output_entry: EntryNumber
+    recorded_at: datetime
+    """The output entry's time."""
+    document: VersionRefText
+    label_list: VersionRefText
+    annotations: tuple[RecordedAnnotation, ...]
+    labels: tuple[LabelFacts, ...]
+    """The labels the annotations use, sorted by key."""
+    generation: Generation
+
+    @model_validator(mode="after")
+    def _annotations_fit_their_sources(self) -> ExtractionFacts:
+        document = VersionRef.parse(self.document)
+        known = {label.key for label in self.labels}
+        for annotation in self.annotations:
+            if SegmentRef.parse(annotation.segment).document != document:
+                message = "every annotation's segment belongs to the facts' document version"
+                raise ValueError(message)
+            if annotation.label not in known:
+                message = f"label '{annotation.label}' has no label facts"
+                raise ValueError(message)
+        return self
+
+    @property
+    def source(self) -> ThreadEntryRef:
+        return ThreadEntryRef(
+            thread_id=ThreadId.parse(self.thread_id), entry_number=self.output_entry
+        )

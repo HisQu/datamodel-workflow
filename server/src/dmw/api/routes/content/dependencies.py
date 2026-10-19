@@ -27,6 +27,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.content import ContentModule, ItemLocation
 from dmw.kernel.ids import ProjectId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -57,6 +58,20 @@ class ContentCaller:
     async def require(self, action: Action, project_id: ProjectId) -> None:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def model_version(
+        self, project_id: ProjectId, commit: str | None
+    ) -> CollectionVersionRef:
+        """The project's model version with this commit ID, or its latest without one;
+        `RESOURCE_NOT_FOUND` if the project content has no such commit."""
+        project_content = self.content.project_content
+        if commit is None:
+            return await project_content.latest_version(project_id)
+        record = await project_content.project_content(project_id)
+        resolved = await self.content.collection_versions.resolve_version(
+            record.collection_id, GitObjectId.parse(commit)
+        )
+        return resolved.reference
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

@@ -127,14 +127,6 @@ async def list_workflows(
 ) -> WorkflowListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    service = caller.content.project_content
-    if version is None:
-        model_version = await service.latest_version(project)
-    else:
-        record = await service.project_content(project)
-        resolved = await caller.content.collection_versions.resolve_version(
-            record.collection_id, GitObjectId.parse(version)
-        )
-        model_version = resolved.reference
+    model_version = await caller.model_version(project, version)
     listing = await caller.content.process_items.list_workflows(model_version, text_filter=query)
     return WorkflowListingBody.of(listing)

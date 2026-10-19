@@ -14,6 +14,7 @@ import DecisionPanel from "./DecisionPanel";
 import ItemCard from "./ItemCard";
 import ReviewHeader from "./ReviewHeader";
 import ReviewSummaryBar from "./ReviewSummaryBar";
+import TermDiscussionsPanel from "./TermDiscussionsPanel";
 
 /**
  * `/reviews/<change set>`: the full-page review (UX-7, UX-25). The curator sees every
@@ -84,6 +85,7 @@ export default function ReviewPage() {
           />
         ))}
       </section>
+      <TermDiscussionsPanel review={value} discussion={preloaded} onChanged={discussion.refresh} />
       <ConflictsPanel review={value} onFocusItem={focus} onChanged={reloadAll} />
       <ChecksPanel review={value} />
       <section className="app-card space-y-2 p-3" aria-labelledby="review-discussion">

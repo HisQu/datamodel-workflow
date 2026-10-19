@@ -2,7 +2,7 @@
 and pyoxigraph (docs/components/checks.md). No Java; native libraries only (Q-4, C-2).
 
 A run executes on one of the engine's own threads, from start to end, because pyoxigraph and
-`reasonable` objects may not change threads (`engine_threads.py`). The threads run between
+`reasonable` objects may not change threads (`native_threads.py`). The threads run between
 `start` and `stop`, in the app's lifespan. At most `maximum_concurrent_runs` run at once, so
 memory is bounded by that many runs; the others wait their turn. Before each check the time
 budget is checked; a check that has started cannot be stopped inside the process (Q-39).
@@ -23,9 +23,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
-from dmw.data.checks.engine_threads import EngineThreads, forget_frame_locals
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shapes import run_shapes_check
+from dmw.data.native_threads import NativeThreads, forget_frame_locals
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
     UNSATISFIABLE_CLASSES_CHECK_ID,
@@ -38,11 +38,12 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from dmw.data.checks.engine_threads import EngineThreadsState
     from dmw.data.checks.outcomes import CheckLimits
+    from dmw.data.native_threads import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/1"
+CHECK_ENGINE_COMPONENT: Final = "check-engine"
 _logger: Final = logging.getLogger(__name__)
 
 type _PlannedCheck = tuple[str, CheckKind, Callable[[CheckGraphs], CheckResult]]
@@ -61,10 +62,10 @@ class EmbeddedCheckEngine:
     ) -> None:
         self._limits = limits
         self._clock = clock
-        self._threads = EngineThreads(maximum_concurrent_runs)
+        self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
 
     @property
-    def state(self) -> EngineThreadsState:
+    def state(self) -> NativeThreadsState:
         return self._threads.state
 
     def start(self) -> None:
@@ -75,7 +76,7 @@ class EmbeddedCheckEngine:
         await self._threads.stop()
 
     async def run_checks(self, request: CheckRequest) -> CheckReport:
-        """`CheckEngineUnavailableError` unless the engine is running."""
+        """`NativeComponentUnavailableError` unless the engine is running."""
         return await self._threads.run(partial(self._run_on_engine_thread, request))
 
     def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:

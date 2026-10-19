@@ -1,0 +1,150 @@
+"""Extraction results over the document-collection port (`data_extractions`).
+
+A result's `_id` is its output entry's `ThreadEntryRef`, so recording twice finds the
+first record (K-1). Its facts and digests never change. A curation decision is appended to
+the result in the same write that moves its state, naming the state it moves from: so
+there is never a decision without its state, nor a state without its decision.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, final
+
+from pydantic import Field, JsonValue
+
+from dmw.data.knowledge.model.curation import (
+    CURATION_STATE_MACHINE,
+    CurationDecision,
+    CurationState,
+    ExtractionRecord,
+    GraphDigests,
+)
+from dmw.data.knowledge.model.facts import ExtractionFacts
+from dmw.data.knowledge.records.stored_values import stored_value
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
+    from dmw.kernel.refs import ThreadEntryRef
+
+EXTRACTIONS_COLLECTION_NAME: Final = "data_extractions"
+
+
+class _ExtractionDocument(StoredDocument):
+    id: str = Field(alias="_id")
+    project_id: uuid.UUID
+    state: CurationState
+    recorded_at: datetime
+    facts: dict[str, JsonValue]
+    digests: dict[str, JsonValue]
+    decisions: list[dict[str, JsonValue]]
+
+
+@final
+class MongoExtractionRecords:
+    __slots__ = ("_collection",)
+
+    INDEXES: Final = (
+        IndexDefinition(
+            name="project_state_recorded",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("state", SortDirection.ASCENDING),
+                ("recorded_at", SortDirection.DESCENDING),
+            ),
+        ),
+        IndexDefinition(
+            name="project_recorded",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("recorded_at", SortDirection.DESCENDING),
+            ),
+        ),
+    )
+
+    def __init__(self, collection: DocumentCollection) -> None:
+        self._collection = collection
+
+    async def ensure_ready(self) -> None:
+        await self._collection.ensure_indexes(self.INDEXES)
+
+    async def insert(self, record: ExtractionRecord) -> bool:
+        """True if written; False if a result for the same output entry exists."""
+        outcome = await self._collection.insert_one(_document(record).to_document())
+        return outcome is InsertOutcome.INSERTED
+
+    async def find(self, source: ThreadEntryRef) -> ExtractionRecord | None:
+        document = await self._collection.find_one({"_id": str(source)})
+        return _record(document) if document is not None else None
+
+    async def find_many(self, sources: Sequence[ThreadEntryRef]) -> list[ExtractionRecord]:
+        documents = await self._collection.find_many(
+            {"_id": {"$in": [str(source) for source in sources]}},
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_record(document) for document in documents]
+
+    async def list_of_project(
+        self, project_id: ProjectId, *, state: CurationState | None, limit: int | None
+    ) -> list[ExtractionRecord]:
+        query: Document = {"project_id": project_id.value}
+        if state is not None:
+            query["state"] = state.value
+        documents = await self._collection.find_many(
+            query,
+            sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=limit,
+        )
+        return [_record(document) for document in documents]
+
+    async def decide(
+        self, record: ExtractionRecord, decision: CurationDecision
+    ) -> ExtractionRecord:
+        """Apply `decision` along the curation machine and append it, in one write;
+        `illegal_state_transition` if the state moved meanwhile or allows no such event."""
+        target = CURATION_STATE_MACHINE.apply(record.state, decision.kind)
+        updated = await self._collection.find_one_and_update(
+            {"_id": str(record.facts.source), "state": record.state.value},
+            {
+                "$set": {"state": target.value},
+                "$push": {"decisions": decision.model_dump(mode="json")},
+            },
+        )
+        if updated is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Another decision on this extraction result came first; read it again.",
+                details={"state_machine": "extraction_curation", "state": record.state.value},
+            )
+        return _record(updated)
+
+
+def _document(record: ExtractionRecord) -> _ExtractionDocument:
+    return _ExtractionDocument(
+        id=str(record.facts.source),
+        project_id=uuid.UUID(record.facts.project_id),
+        state=record.state,
+        recorded_at=record.recorded_at,
+        facts=record.facts.model_dump(mode="json"),
+        digests=record.digests.model_dump(mode="json"),
+        decisions=[decision.model_dump(mode="json") for decision in record.decisions],
+    )
+
+
+def _record(document: Document) -> ExtractionRecord:
+    stored = _ExtractionDocument.from_document(document)
+    return ExtractionRecord(
+        facts=stored_value(ExtractionFacts, stored.facts),
+        state=stored.state,
+        digests=stored_value(GraphDigests, stored.digests),
+        recorded_at=stored.recorded_at,
+        decisions=tuple(stored_value(CurationDecision, decision) for decision in stored.decisions),
+    )

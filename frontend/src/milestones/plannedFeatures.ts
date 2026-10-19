@@ -15,8 +15,6 @@ export const PLANNED_FEATURE_SCHEDULES = {
   passwordReset: "unscheduled",
   /** Email verification by link; open in Q-36, no milestone yet. */
   emailVerification: "unscheduled",
-  /** The project ontology at a version (FR-MODEL-1). */
-  ontology: "M2",
   /** Comments and issues attached to items (FR-VERSION-6). */
   issueReports: "M2",
   /** Annotations of a document, as outputs of annotation steps (FR-MODEL-7). */

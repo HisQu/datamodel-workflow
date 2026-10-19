@@ -133,7 +133,12 @@ export type Code =
   | "no_active_turn"
   | "tool_not_allowed"
   | "tool_call_limit_exceeded"
-  | "rate_limited";
+  | "rate_limited"
+  | "dataset_version_conflict"
+  | "dataset_member_invalid"
+  | "export_target_failed"
+  | "export_interrupted"
+  | "stored_data_invalid";
 export type RequestId = string;
 export type JsonValue = unknown;
 export type Name = string;

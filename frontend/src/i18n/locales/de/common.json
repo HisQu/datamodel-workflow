@@ -24,7 +24,8 @@
     "workflows": "Workflows",
     "sources": "Quellen",
     "ontology": "Ontologie",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "data": "Daten"
   },
   "shell": {
     "openSidebar": "Seitenleiste öffnen",
@@ -55,10 +56,6 @@
   "milestones": {
     "comingIn": "Kommt mit Meilenstein {{milestone}}",
     "features": {
-      "ontology": {
-        "summary": "Hier lässt sich die Ontologie des Projekts in jeder ihrer Versionen ansehen.",
-        "details": "Die Ansicht zeigt Klassen, Eigenschaften und Relationen, strukturiert oder als Turtle. Importierte oder geänderte Ontologien werden zu Vorschlägen, die eine Prüfung durchlaufen."
-      },
       "issueReports": {
         "summary": "Problemmeldungen gehen dann in DMWs eigene Liste.",
         "details": "Meldungen und Kommentare lassen sich dann an jedes Element hängen: ein Dokument, einen Ontologie-Begriff, einen Thread-Eintrag oder eine Version."
@@ -160,7 +157,8 @@
           "thread": "Es gibt keinen Thread mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
           "entry": "Der Thread hat keinen Eintrag mit dieser Nummer.",
           "turn": "Diesen Zug gibt es in dem Thread nicht. Laden Sie den Thread neu.",
-          "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden."
+          "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden.",
+          "ontology_term": "Diese Version der Ontologie enthält diesen Begriff nicht. Er wurde vielleicht später hinzugefügt oder entfernt; wählen Sie eine andere Version."
         }
       },
       "resource_already_exists": {
@@ -338,6 +336,22 @@
       "review_acknowledgement_required": {
         "title": "Offene Befunde brauchen deine Bestätigung",
         "message": "In dieser Version schlagen Prüfungen fehl oder Konflikte sind offen. Setze die Bestätigung und begründe, warum das Übernehmen richtig ist."
+      },
+      "dataset_version_conflict": {
+        "title": "Eine andere Version kam zuerst",
+        "message": "Inzwischen hat jemand eine Version dieses Datensatzes angelegt. Lade ihn neu und versuche es noch einmal."
+      },
+      "dataset_member_invalid": {
+        "title": "Kein zulässiger Bestandteil",
+        "message": "Nur angenommene Extraktionsergebnisse dieses Projekts können Teil einer Datensatzversion sein."
+      },
+      "export_target_failed": {
+        "title": "Das Ziel hat die Daten nicht angenommen",
+        "message": "Das Exportziel hat die Daten abgelehnt oder war nicht erreichbar. Der Export ist als fehlgeschlagen vermerkt; versuche es noch einmal."
+      },
+      "stored_data_invalid": {
+        "title": "Gespeicherte Daten sind beschädigt",
+        "message": "DMW gibt diese Daten nicht aus, weil sie nicht mehr zu ihrer aufgezeichneten Prüfsumme passen. Melde das einer Administratorin oder einem Administrator."
       }
     },
     "technicalDetail": "Erklärung des Servers: {{detail}}"
@@ -568,15 +582,14 @@
   },
   "ontologyViewer": {
     "title": "Ontologie",
-    "source": "Version {{version}}",
     "version": "Ontologie-Version",
+    "versions": "Modellversionen",
     "chooseVersion": "Version wählen …",
     "loadingVersions": "Versionen werden geladen …",
     "loadingEditor": "Turtle-Editor wird geladen …",
     "structured": "Strukturiert",
     "raw": "Turtle (Rohtext)",
     "loading": "Ontologie wird geladen …",
-    "warnings": "Hinweise zu dieser Version",
     "noVersionTitle": "Noch keine Ontologie-Version",
     "noVersionBody": "Dieses Projekt hat noch keine Ontologie-Version.",
     "noEntities": "Keine Einträge gefunden.",
@@ -605,12 +618,102 @@
     "collapseEntity": "{{name}} zuklappen",
     "openEntity": "{{name}} öffnen",
     "resizePanels": "Hierarchie und Details in der Größe anpassen",
+    "noProjectTitle": "Zuerst ein Projekt wählen",
+    "noProjectBody": "Die Ontologie gehört zu einem Projekt. Wählen Sie eines in der oberen Leiste.",
+    "latestVersion": "Neueste Version",
+    "olderVersion": "Ältere Version, nur lesbar",
+    "exactReference": "Genaue Referenz dieser Modellversion",
+    "loadingTerm": "Begriff wird geladen …",
+    "declaredIn": "Deklariert in",
+    "termTurtle": "Turtle dieses Begriffs",
+    "termKinds": {
+      "class": "Klasse",
+      "object_property": "Beziehung (Object Property)",
+      "datatype_property": "Wert (Data Property)",
+      "annotation_property": "Hinweis (Annotation Property)",
+      "individual": "Individuum"
+    },
+    "modules": {
+      "title": "Module",
+      "all": "Alle ({{count}})",
+      "allHint": "Die Begriffe aller Module zeigen",
+      "none": "Diese Version hat kein Ontologie-Modul.",
+      "turtleOf": "Turtle des Moduls {{name}}, genaue Version"
+    },
+    "search": {
+      "label": "Begriff finden",
+      "placeholder": "Bezeichnung oder IRI",
+      "searching": "Suche läuft …",
+      "none": "Kein Begriff passt."
+    },
+    "restrictions": {
+      "title": "Einschränkungen",
+      "none": "Keine Einschränkungen.",
+      "axioms": {
+        "subclass_of": "Jede(r) {{name}} …",
+        "equivalent_class": "Etwas ist genau dann {{name}}, wenn es …"
+      },
+      "constraints": {
+        "some_values_from": "mindestens ein(e)",
+        "all_values_from": "nur",
+        "has_value": "den Wert",
+        "min_cardinality": "mindestens {{count}}",
+        "max_cardinality": "höchstens {{count}}",
+        "exact_cardinality": "genau {{count}}"
+      },
+      "values": "Werte",
+      "classExpression": "einen verschachtelten Klassenausdruck (siehe Turtle unten)"
+    },
+    "usage": {
+      "title": "Wo er verwendet wird",
+      "none": "In dieser Version verwenden keine Shapes, Fragen, Beispiele, Schritte oder anderen Module diesen Begriff.",
+      "via": "über"
+    },
+    "proposals": {
+      "addLabel": "Bezeichnung hinzufügen",
+      "rename": "Umbenennen",
+      "edit": "Bearbeiten",
+      "addDefinition": "Definition hinzufügen",
+      "addSubclass": "Unterklasse hinzufügen",
+      "editStatement": "„{{text}}“ ändern",
+      "latestOnly": "Änderungen werden auf der neuesten Version vorgeschlagen. Wechseln Sie dorthin, um eine vorzuschlagen.",
+      "sentTitle": "Vorschlag zur Prüfung gesendet",
+      "openReview": "Prüfung öffnen",
+      "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratoren prüfen ihn, bevor er in die Ontologie übernommen wird.",
+      "propose": "Vorschlagen",
+      "target": "Änderungssatz",
+      "newChangeSet": "Neuer Änderungssatz",
+      "title": "Titel des Änderungssatzes",
+      "existingChangeSet": "Zu einem meiner offenen Änderungssätze hinzufügen",
+      "noOpenChangeSets": "Sie haben in diesem Projekt keinen offenen Änderungssatz.",
+      "labelText": "Bezeichnung",
+      "definitionText": "Definition",
+      "language": "Sprache",
+      "languageHint": "Ein Sprachkürzel wie en oder de; leer lassen für keine.",
+      "languageKept": "Die Sprache bleibt, wie sie ist.",
+      "newIri": "IRI der neuen Klasse",
+      "preview": "Was sich ändert",
+      "titles": {
+        "addLabel": "Bezeichnung zu {{name}} hinzufügen",
+        "renameLabel": "Eine Bezeichnung von {{name}} umbenennen",
+        "editDefinition": "Definition von {{name}} bearbeiten",
+        "addSubclass": "Unterklasse von {{name}} hinzufügen"
+      },
+      "problems": {
+        "empty": "Geben Sie einen Text ein.",
+        "unchanged": "Der Text ist unverändert.",
+        "language": "Das ist kein gültiges Sprachkürzel.",
+        "iri": "Geben Sie eine absolute IRI ohne Leerzeichen ein, etwa http://example.org/terms#Abbot.",
+        "iriTaken": "Einen Begriff mit dieser IRI gibt es schon."
+      }
+    },
     "entityTypes": {
       "classes": "Klassen",
       "objectProperties": "Beziehungen (Object Properties)",
       "dataProperties": "Werte (Data Properties)",
       "annotationProperties": "Hinweise (Annotation Properties)",
-      "relations": "Relationsübersicht"
+      "relations": "Relationsübersicht",
+      "individuals": "Dinge und Beispiele (Individuen)"
     }
   },
   "newAccount": {
@@ -1262,7 +1365,8 @@
       "threadEntry": "Eintrag {{number}}",
       "changes_one": "{{count}} geändertes Element",
       "changes_other": "{{count}} geänderte Elemente",
-      "discussion": "Diskussion des ganzen Änderungssatzes"
+      "discussion": "Diskussion des ganzen Änderungssatzes",
+      "termDiscussions": "Kommentare und Issues zu den berührten Begriffen"
     },
     "summary": {
       "blocking_one": "{{count}} Befund braucht Aufmerksamkeit vor dem Übernehmen",
@@ -1395,5 +1499,134 @@
       "human_step": "Menschlicher Schritt"
     },
     "save": "Workflow vorschlagen"
+  },
+  "data": {
+    "states": {
+      "proposed": "Vorgeschlagen",
+      "accepted": "Angenommen",
+      "rejected": "Abgelehnt"
+    },
+    "generation": {
+      "agent_turn": "Agentenschritt",
+      "human_review": "Von einer Person geprüft"
+    },
+    "index": {
+      "intro": "Wissensdaten entstehen aus Ergebnissen in Threads. Jedes Ergebnis nennt seine genauen Textstellen und trägt Provenienz aus dem, was DMW aufgezeichnet hat. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an; angenommene Ergebnisse werden in lizenzierten, unveränderlichen Datensatzversionen veröffentlicht und nach QLever oder NRESE exportiert.",
+      "datasets": "Datensätze",
+      "newDataset": "Neuer Datensatz",
+      "createDataset": "Datensatz anlegen",
+      "noDatasets": "Noch kein Datensatz.",
+      "versions_one": "{{count}} Version",
+      "versions_other": "{{count}} Versionen",
+      "extractions": "Extraktionsergebnisse",
+      "all": "Alle",
+      "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
+      "statements_one": "{{count}} Aussage",
+      "statements_other": "{{count}} Aussagen",
+      "statementsResults_one": "{{count}} Ergebnis",
+      "statementsResults_other": "{{count}} Ergebnisse"
+    },
+    "extraction": {
+      "title": "Extraktionsergebnis",
+      "statements_one": "{{count}} extrahierte Aussage",
+      "statements_other": "{{count}} extrahierte Aussagen",
+      "pickStatement": "Wähle eine Aussage, um zu sehen, woher sie stammt.",
+      "openThread": "Im Thread öffnen"
+    },
+    "provenance": {
+      "title": "Provenienz von Aussage {{number}}",
+      "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells.",
+      "rows": {
+        "segment": "Quellsegment",
+        "span": "Zeichen",
+        "quote": "Zitat",
+        "label": "Label",
+        "ontologyTerms": "Ontologiebegriffe",
+        "threadEntry": "Thread-Eintrag",
+        "generatedBy": "Erzeugt durch",
+        "stepKey": "Schritt",
+        "workflow": "Workflow-Version",
+        "step": "Schrittversion",
+        "prompt": "Prompt-Version",
+        "contentVersion": "Inhaltsversion",
+        "corpusVersion": "Korpusversion",
+        "model": "Modell",
+        "agent": "Agent",
+        "route": "Weg",
+        "host": "Host",
+        "requestedBy": "Angefordert von",
+        "started": "Begonnen",
+        "finished": "Beendet",
+        "inputDigest": "Prüfsumme der Eingabe",
+        "referencesRead": "Gelesene Versionen",
+        "reviewer": "Prüfende Person",
+        "reviewedOutput": "Geprüftes Ergebnis",
+        "curator": "Kuratierung",
+        "mapping": "Provenienz-Abbildung"
+      }
+    },
+    "curation": {
+      "title": "Kuratierung",
+      "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
+      "by": "von {{name}}, {{time}}",
+      "kinds": {
+        "accept": "Angenommen",
+        "reject": "Abgelehnt"
+      },
+      "comment": "Kommentar (zum Ablehnen nötig)",
+      "accept": "In die Wissensdaten übernehmen",
+      "reject": "Ablehnen",
+      "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste."
+    },
+    "dataset": {
+      "metadata": "Metadaten",
+      "edit": "Bearbeiten",
+      "save": "Für die nächste Version speichern",
+      "versions": "Versionen",
+      "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter.",
+      "noVersions": "Noch keine Version.",
+      "version": "Version {{number}}",
+      "export": "Exportieren",
+      "newVersion": "Neue Version",
+      "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
+      "createVersion_one": "Version {{number}} mit {{count}} Ergebnis anlegen",
+      "createVersion_other": "Version {{number}} mit {{count}} Ergebnissen anlegen",
+      "fields": {
+        "title": "Titel",
+        "description": "Beschreibung",
+        "licence": "Lizenz",
+        "licenceHelp": "Ein SPDX-Bezeichner wie CC-BY-4.0 oder die Adresse einer Lizenz.",
+        "keywords": "Schlagwörter",
+        "keywordsHelp": "Durch Kommas getrennt."
+      }
+    },
+    "export": {
+      "title": "Version {{number}} exportieren",
+      "subtitle": "Mit der Provenienz jeder Aussage",
+      "download": "Herunterladen",
+      "formats": {
+        "nquads": "N-Quads",
+        "trig": "TriG"
+      },
+      "digest": "Prüfsumme {{digest}} · {{quads}} Quads",
+      "push": "An ein Ziel senden",
+      "target": "Ziel",
+      "kinds": {
+        "graph_store": "Graph Store",
+        "directory": "Dateien"
+      },
+      "pushAction": "Exportieren",
+      "noTargets": "Auf diesem Server ist kein Exportziel eingerichtet.",
+      "states": {
+        "requested": "Angefordert",
+        "running": "Läuft",
+        "succeeded": "Exportiert",
+        "failed": "Fehlgeschlagen"
+      },
+      "graphs_one": "{{count}} Graph",
+      "graphs_other": "{{count}} Graphen",
+      "history": "Frühere Exporte",
+      "none": "Noch nicht exportiert."
+    }
   }
 }

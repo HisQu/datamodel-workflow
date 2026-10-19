@@ -1,0 +1,172 @@
+"""Resolving the IRIs DMW issues (knowledge-data.md K-4, ADR-0012): `GET` on any of them
+answers what it names, as JSON; extraction results and dataset versions also answer as
+N-Quads or TriG when asked for by `Accept`.
+
+A description that shows more than the IRI itself (a result's state, a dataset's title)
+needs `read_project` in its project. The others restate the IRI as its canonical
+reference; reading the content behind it goes through the API path, with its own checks.
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from typing import Final
+from urllib.parse import quote
+
+from fastapi import APIRouter, Request, Response
+
+from dmw.accounts import Action
+from dmw.api.routes.data.bodies import IriDescriptionBody
+from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, DataCaller
+from dmw.data import (
+    AgentIri,
+    CollectionVersionIri,
+    CurationDecisionIri,
+    DatasetIri,
+    ExtractionIri,
+    ItemVersionIri,
+    PackageFormat,
+    ProjectIri,
+    ResolvedIri,
+    TermsIri,
+    ThreadIri,
+)
+from dmw.kernel.refs import ThreadEntryRef
+
+RDF_FORMATS: Final = [PackageFormat.N_QUADS.media_type, PackageFormat.TRIG.media_type]
+
+
+def identifiers_router(base_path: str) -> APIRouter:
+    """The resolver under the path of `data.identifiers.iri_base`, such as `/id`."""
+    router = APIRouter(tags=["identifiers"])
+
+    @router.get(
+        f"{base_path}/{{iri_path:path}}",
+        summary="What an IRI DMW issued names; RDF for results and dataset versions",
+        responses={
+            **DATA_READ_RESPONSES,
+            200: {
+                "description": "The description, or the RDF the Accept header asked for.",
+                "content": {"application/json": {}, **{media: {} for media in RDF_FORMATS}},
+            },
+        },
+        response_model=IriDescriptionBody,
+    )
+    async def resolve_iri(iri_path: str, request: Request, caller: Caller) -> Response:
+        resolved = caller.knowledge.iris.resolve(iri_path)
+        iri = f"{caller.knowledge.iris.base.value}/{iri_path}"
+        rdf_format = _requested_format(request.headers.get("accept", ""))
+        if rdf_format is not None:
+            content = await _rdf(resolved, rdf_format, caller)
+            if content is not None:
+                return Response(content=content, media_type=rdf_format.media_type)
+        description = await _description(resolved, iri, caller)
+        return Response(content=description.model_dump_json(), media_type="application/json")
+
+    return router
+
+
+def _requested_format(accept: str) -> PackageFormat | None:
+    for package_format in PackageFormat:
+        if package_format.media_type in accept:
+            return package_format
+    return None
+
+
+async def _rdf(
+    resolved: ResolvedIri, package_format: PackageFormat, caller: DataCaller
+) -> bytes | None:
+    match resolved:
+        case ExtractionIri(source=source):
+            record = await caller.extraction(source, Action.READ_PROJECT)
+            return caller.knowledge.extractions.serialise(record, package_format)
+        case DatasetIri(dataset_id=dataset_id, version=number) if number is not None:
+            await caller.dataset(dataset_id, Action.READ_PROJECT)
+            version = await caller.knowledge.datasets.version(dataset_id, number)
+            return await caller.knowledge.datasets.package(version, package_format)
+        case _:
+            return None
+
+
+async def _description(  # noqa: PLR0911 - one case per IRI form
+    resolved: ResolvedIri, iri: str, caller: DataCaller
+) -> IriDescriptionBody:
+    match resolved:
+        case ProjectIri(project_id=project_id):
+            await caller.require(Action.READ_PROJECT, project_id)
+            return _described(
+                iri, "project", str(project_id), str(project_id), f"/projects/{project_id}"
+            )
+        case ExtractionIri(source=source, part=part):
+            record = await caller.extraction(source, Action.READ_PROJECT)
+            path = f"/knowledge-data/extractions/{source.thread_id}/{source.entry_number}"
+            return _described(
+                iri, f"extraction_{part}", str(source), record.facts.project_id, path, rdf=True
+            )
+        case DatasetIri(dataset_id=dataset_id, version=None):
+            dataset = await caller.dataset(dataset_id, Action.READ_PROJECT)
+            return _described(
+                iri, "dataset", str(dataset_id), dataset.project_id, f"/datasets/{dataset_id}"
+            )
+        case DatasetIri(dataset_id=dataset_id, version=number):
+            dataset = await caller.dataset(dataset_id, Action.READ_PROJECT)
+            path = f"/datasets/{dataset_id}/versions/{number}"
+            return _described(
+                iri, "dataset_version", f"{dataset_id}/{number}", dataset.project_id, path, rdf=True
+            )
+        case CurationDecisionIri(decision_id=decision_id):
+            return _described(iri, "curation_decision", str(decision_id), None, None)
+        case ItemVersionIri(reference=reference, segment=segment, label=label):
+            return _item_description(iri, str(reference), segment, label)
+        case CollectionVersionIri(reference=reference):
+            return _described(iri, "collection_version", str(reference), None, None)
+        case ThreadIri(thread_id=thread_id, entry=entry, turn_id=turn_id):
+            return _thread_description(
+                iri, str(thread_id), entry, str(turn_id) if turn_id else None
+            )
+        case AgentIri(kind=kind, identity=identity):
+            return _described(iri, kind, "/".join(identity), None, None)
+        case TermsIri():
+            return _described(iri, "vocabulary", None, None, None)
+
+
+def _item_description(
+    iri: str, reference: str, segment: object, label: str | None
+) -> IriDescriptionBody:
+    if label is not None:
+        return _described(iri, "label", f"{reference}#{label}", None, f"/content/items/{reference}")
+    if segment is not None:
+        text = str(segment)
+        path = text.partition("#")[2]
+        api = f"/content/documents/{reference}/segments/{quote(path)}"
+        return _described(iri, "segment", text, None, api)
+    return _described(iri, "item_version", reference, None, None)
+
+
+def _thread_description(
+    iri: str, thread_id: str, entry: ThreadEntryRef | None, turn_id: str | None
+) -> IriDescriptionBody:
+    if entry is not None:
+        api = f"/threads/{thread_id}/entries?after={entry.entry_number - 1}&limit=1"
+        return _described(iri, "thread_entry", str(entry), None, api)
+    if turn_id is not None:
+        return _described(iri, "turn", turn_id, None, f"/threads/{thread_id}")
+    return _described(iri, "thread", thread_id, None, f"/threads/{thread_id}")
+
+
+def _described(  # noqa: PLR0913 - the description's fields
+    iri: str,
+    kind: str,
+    reference: str | None,
+    project_id: str | None,
+    api_path: str | None,
+    *,
+    rdf: bool = False,
+) -> IriDescriptionBody:
+    return IriDescriptionBody(
+        iri=iri,
+        kind=kind,
+        reference=reference,
+        project_id=project_id,
+        api_path=api_path,
+        rdf_formats=RDF_FORMATS if rdf else [],
+    )

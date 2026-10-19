@@ -45,6 +45,7 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import AnnotationSet, ChangeSetResult, StructuredOutput
+from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
     BrowserToServerMessage,
@@ -110,6 +111,8 @@ __all__ = [
     "EntryMention",
     "HostOfferState",
     "IssuedSessionToken",
+    "KnowledgeDataIntake",
+    "KnowledgeHandoff",
     "LiveConnection",
     "LiveErrorMessage",
     "LoadedThread",

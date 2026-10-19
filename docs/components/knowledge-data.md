@@ -1,0 +1,397 @@
+# C-D2 · Knowledge data: extraction results, provenance, datasets and export
+
+Status: draft for M6, built · Owner: module D (`dmw.data.knowledge`) · Container: DMW server ·
+Language: Python 3.13
+
+The data side of module D (architecture §4.2). The check side is [checks.md](checks.md).
+Johannes: provenance in the datamodel and a FAIR process are what must never fail
+([what must never happen](../sources/johannes-intent-2026-10-19.md#what-must-never-happen-same-day-verbatim));
+provenance comes from recorded facts only ([from v1, point 4](../sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim)).
+
+## Responsibility
+
+Turn the Thread outputs that are data into knowledge data that names its exact sources,
+attach provenance built only from recorded facts, let curators accept it, freeze accepted
+data into immutable dataset versions, and hand those versions to other systems.
+
+## Satisfies
+
+FR-DATA-3 (provenance from recorded facts, with the core ontology), FR-DATA-4 (export to
+QLever and NRESE), the forward part of FR-DATA-5 (and the seam for the backward part),
+FR-DATA-6 for its constraint (nothing hardcoded for FactGrid), FR-MODEL-7 (annotation
+output becomes data); NFR-2 (identifier, metadata and licence per dataset), NFR-3 (no
+statement without a provenance link), NFR-4 (a dataset version exports byte-identically),
+NFR-5, NFR-10 (limits), NFR-12 (Oxigraph and every target behind a port), NFR-16.
+
+## Owns
+
+| Record | Collection | Notes |
+|---|---|---|
+| Extraction result | `data_extractions` | recorded facts of one Thread output, its curation state, graph digests, and its curation decisions (append-only: accept or reject, by whom, when, why), each written in the same write as the state it moves |
+| Dataset | `data_datasets` | title, description, licence, keywords; the metadata of the next version |
+| Dataset version | `data_dataset_versions` | immutable: number, metadata snapshot, exact members, mapping, package digest |
+| Export | `data_exports` | one push of a dataset version to a target, with its state and receipt |
+
+Plus the Oxigraph store on disk (`data.knowledge.store_directory`): one named graph pair per
+extraction result. Not owned: the Thread log (module C), item and document versions
+(module B), who may curate (module A).
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Extraction result** | Knowledge data from one Thread output that is data. In the MVP: an annotation set (W-6) of one document version against one label list version. Identified by the Thread entry that holds the output. |
+| **Assertion graph** | The named graph with the extracted statements of one extraction result. |
+| **Provenance graph** | The named graph with the PROV-O account of how that result came about. |
+| **Curation** | A curator accepts a result into the knowledge data, or rejects it (Q-15: "merge it, for example into the extracted data"). Until then it is a proposal. |
+| **Dataset** | A named, licensed collection of accepted results, released in versions. |
+| **Dataset version** | An immutable release: exact members, metadata, provenance mapping and IRI base, and the digest of its export package. |
+| **Export package** | The canonical N-Quads (or TriG) of a dataset version: every member's two graphs plus the version's metadata graph. |
+| **Target** | A configured system that receives packages: a SPARQL 1.1 Graph Store, or a directory for file hand-off. |
+
+## Decisions
+
+### K-1 · Which Thread outputs are data, and what stays a proposal
+
+- **Data:** the final annotation set of a completed agent turn (`turn_finished` with outcome
+  `completed` and an `output_entry` whose output is an `AnnotationSet`), and the confirmed
+  or edited annotation set of a human `review_output` step (`human_input` with `result`).
+  Earlier `step_output` entries of the same turn were replaced by the agent and are not
+  data (W-6).
+- **Not data:** agent answers (text), change sets (they are content in module B and go
+  through review there), failed or cancelled turns.
+- Every extraction result starts as a **proposal** (`proposed`). Only `accepted` results
+  can enter a dataset. Rejected results stay, with the decision, and are never deleted.
+- Recording is idempotent by the output entry: recording the same entry twice returns the
+  existing result. The key is the entry's `ThreadEntryRef` in the Thread that owns it, so
+  a fork's review of a parent's output links to the parent's result.
+
+This is Q-43 option (b) for now: results live in D and are accepted by a D decision. If
+Johannes picks (a) or (c), acceptance moves to an `annotation_set` item in module B and D
+keeps the recorded facts and graphs unchanged (Q-43, Q-75).
+
+### K-2 · How a Thread output reaches module D
+
+Module C may call D; D never calls C (architecture §4.3). Module C's knowledge handoff
+(`dmw.threads.knowledge_handoff`) listens to `ThreadEntryAppended`. For an entry from K-1
+it folds the log into D's `ExtractionFacts` (the facts of T-14) and calls
+`knowledge.extractions.record(facts)`. A failure appends a `problem` entry to the Thread
+naming the output entry (NFR-5); `POST /threads/{t}/entries/{n}/knowledge-data` records it
+again on request, with the same idempotency.
+
+`ExtractionFacts` holds only recorded facts, never model text about provenance:
+
+| Group | Fields |
+|---|---|
+| Identity | project, owning Thread, output entry number, the entry's time |
+| Data | document `VersionRef`, label list `VersionRef`, the annotations as recorded (segment `SegmentRef`, start, end, quote, label, note) |
+| Labels | per label used: its key and the ontology term IRIs the label list version links (read from module B at that version) |
+| Agent generation | turn, request and result entries, step key; Workflow, step and prompt versions; content and corpus versions, subject; every reference read by selectors and tools; input digest; route kind and name, requested model; agent name, version and model actually used; host, connector, the participant who asked, the authors of covered messages; requested, started and finished times; DMW server version |
+| Human generation | the human input and step request entries, step version and key, the reviewer, the time, the reviewed output entry |
+
+The note in an annotation is extracted data (the agent's or reviewer's words about the
+span). It is written into the assertion graph, never into the provenance graph.
+
+### K-3 · Graphs: Web Annotation, the core ontology, and PROV-O
+
+Per extraction result two named graphs, both built by pure functions of
+`(facts, mapping, IRI base)`: the same input always gives the same quads, and they use no
+blank nodes, so the serialisation is canonical without a blank-node algorithm.
+
+**Assertion graph** `<…/extractions/{thread}/{entry}>`, per annotation *k* (1-based, in the
+recorded order):
+
+```turtle
+<…/annotations/k> a oa:Annotation, rg:Assertion ;       # core: assertion_class
+    oa:motivatedBy oa:classifying ;
+    oa:hasBody <label IRI>, <each linked ontology term> ;
+    oa:hasTarget <…/annotations/k/target> ;
+    rg:hasSource <…/annotations/k/target> ;             # core: source_property
+    rdfs:comment "note" .                               # only when not empty
+<…/annotations/k/target> a oa:SpecificResource, rg:Fragment ;   # core: fragment_class
+    oa:hasSource <segment version IRI> ;
+    oa:hasSelector <…/target/position>, <…/target/quote> .
+<…/target/position> a oa:TextPositionSelector ; oa:start 12 ; oa:end 30 .
+<…/target/quote> a oa:TextQuoteSelector ; oa:exact "quoted text" .
+```
+
+Offsets are half-open code points into the document text, as in content D-4 and v1
+(`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/provenance/assertion_evidence.py`).
+A label's IRI is `<label list version IRI>/labels/<key>`.
+
+**Provenance graph** `<…/extractions/{thread}/{entry}/provenance>`:
+
+- the assertion graph is a `prov:Entity`, `prov:wasGeneratedBy` the activity,
+  `prov:wasDerivedFrom` the document and label list versions, `prov:generatedAtTime` the
+  output entry's time, `dcterms:source` the output entry, and `prov:has_provenance` this graph;
+- an **agent turn** is a `prov:Activity` (`dcterms:type dmwt:AgentTurn`) that `prov:used`
+  every version and reference it read, the Workflow, step and prompt versions and the
+  input entries; `prov:wasAssociatedWith` the software agent (route kind, route name and
+  the model actually used; the requested model is a separate `dmwt:requestedModel`) and
+  the host, with qualified associations naming the step version as `prov:hadPlan`; the
+  software agent `prov:actedOnBehalfOf` the host; times as `prov:startedAtTime` and
+  `prov:endedAtTime`; `prov:wasInformedBy` nothing (no inferred links);
+- a **human review** is a `prov:Activity` (`dcterms:type dmwt:HumanReview`) associated with
+  the reviewer, `prov:used` the reviewed output, and the result `prov:wasRevisionOf` the
+  reviewed result's assertion graph.
+
+Approval is never inferred from generation (v1: "Activities describe the actual recorded
+action, never approval inferred from generation",
+`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/provenance/recorded_events.py`).
+Curation decisions are recorded later and so live in the dataset version's graph (K-5),
+which keeps both extraction graphs immutable.
+
+**Mapping.** The core-ontology terms (`assertion_class`, `source_property`,
+`fragment_class`) and the core ontology's identity come from a versioned mapping file
+(`data.knowledge.provenance_mapping_file`; empty: `provenance-mapping.toml` shipped next to
+the code). The shipped mapping `dmw-provenance@1` pins the `core` branch of
+`HisQu/Ontology-Development` at commit `d9cb1be622f8c9b17f4ab3dc5c88439f1d6e642d`
+(2026-06-12, version IRI `https://hisqu.de/ontology/0.1.0`): `rg:Assertion`,
+`rg:hasSource` (domain `rg:Assertion`, range `rg:Fragment`) and `rg:Fragment`
+(`rdfs:subClassOf prov:Entity`); `rgo_core.ttl` imports PROV-O. This pin is assumption
+A-5: open PR #68 on branch `coreApplied` (`0147610a`, "Fix benefice domain reference")
+does not touch these terms. Nothing names FactGrid (FR-DATA-6).
+
+### K-4 · Identifiers (proposal for Q-34)
+
+One configured base, `data.identifiers.iri_base` (default `http://127.0.0.1:8000/id` for
+development; chosen once per installation, because published IRIs must not change). Every
+IRI is a pure function of an ID or reference, so it is stable, and the server resolves
+every form under the base's path:
+
+| What | IRI |
+|---|---|
+| Project | `{base}/projects/{project}` |
+| Extraction result (assertion graph) | `{base}/extractions/{thread}/{entry}` |
+| Its provenance graph · annotation *k* · its target | `…/provenance` · `…/annotations/{k}` · `…/annotations/{k}/target` |
+| Dataset · version (also its metadata graph) | `{base}/datasets/{dataset}` · `…/versions/{n}` |
+| Curation decision | `{base}/curation-decisions/{decision}` |
+| Item version · segment · label | `{base}/items/{item}/versions/{blob}` · `…/segments/{path}` · `…/labels/{key}` |
+| Collection version | `{base}/collections/{collection}/versions/{commit}` |
+| Thread · entry · turn | `{base}/threads/{thread}` · `…/entries/{n}` · `…/turns/{turn}` |
+| User · connector | `{base}/users/{user}` · `{base}/connectors/{connector}` |
+| Software agent | `{base}/software-agents/{agent or api_key}/{route name}/{model or default}` |
+| DMW terms | `{base}/terms#{name}` (provisional vocabulary, Q-77) |
+
+IDs are global UUIDv7s and references carry their own versions, so no IRI repeats the
+project. Path segments that are not DMW IDs are percent-encoded. `GET` on an IRI answers a
+JSON description (kind, canonical reference, the API path that reads it); for extraction
+results and dataset versions it also answers `application/n-quads` and `application/trig`.
+A description that shows more than the IRI itself (a result's state, a dataset's title)
+needs `read_project` in its project; the other forms restate the IRI as its canonical
+reference, and reading the content behind it goes through the API path with its own
+checks. A result or dataset the caller may not read is not found. Users are named by ID
+only, as Git authors are (content D-3); no names or e-mail addresses enter the graphs.
+
+### K-5 · Datasets and versions
+
+- A **dataset** has a title, a description, a licence (required: an SPDX identifier such as
+  `CC-BY-4.0` or an absolute IRI; NFR-2) and keywords. Editing it changes only later
+  versions.
+- A **version** is created with an explicit member list and `expected_latest_version`
+  (optimistic concurrency, `dataset_version_conflict` otherwise). Members must be accepted
+  results of the dataset's project. The version freezes the metadata, the members with
+  their graph digests, the curation decisions that accepted them, the mapping and the IRI
+  base, and stores the digest and quad count of its N-Quads package. It never changes;
+  there is no update route.
+- The version's **metadata graph** `<{base}/datasets/{d}/versions/{n}>`: `dcat:Dataset`,
+  `dcterms:title`, `dcterms:description`, `dcterms:license`, `dcat:keyword`,
+  `dcterms:issued`, `dcterms:creator` (the user), `dcterms:isVersionOf` the dataset,
+  `dcat:version`, `prov:wasRevisionOf` the previous version, `dcterms:conformsTo` the
+  mapping and the core ontology version IRI, `dcterms:hasPart` each member's graphs, and
+  each curation decision as a `prov:Activity` (`dcterms:type dmwt:Acceptance`) that
+  `prov:used` the member and `prov:wasAssociatedWith` the curator at its time.
+- **Package**: every quad of the members' graphs and the metadata graph, as canonical
+  N-Quads: one line per quad, lines sorted by code point, `\n` line ends, UTF-8, no blank
+  nodes, literals in the RDF 1.1 canonical form. TriG groups the same quads by graph in the
+  same order. Reading a version's package always yields the bytes its digest names; a
+  mismatch is `stored_data_invalid`, never served.
+- The package is built from the recorded facts, not read back from Oxigraph: Oxigraph
+  canonicalises typed literals (a probe on 2026-10-19 stored `"7"^^xsd:nonNegativeInteger`
+  as `xsd:integer` and `.120Z` as `.12Z`), so reading back would not be byte-stable.
+
+### K-6 · Storage: Oxigraph on disk behind a port
+
+Port `KnowledgeGraphStore`: `replace_graphs(quads by graph)`, `missing_graphs`, `select`
+(a read-only SELECT or ASK query over named graphs, bounded; `SERVICE` is refused). One
+call is one SPARQL update (`DROP`, `CREATE`, `INSERT DATA`), which Oxigraph applies as one
+transaction. The adapter is pyoxigraph's on-disk
+`Store`, owned by one dedicated thread, because its objects may not change threads
+(checks.md, threading model). Every extraction result's two graphs are written when it is
+recorded; the store is the queryable copy of the knowledge data. The facts in MongoDB are
+the record: a missing graph is written again from them (`ensure_in_store`), so the store can
+be deleted and rebuilt. The project's read-only SPARQL route queries only the graphs of
+that project's results.
+
+### K-7 · Forward export: one exporter port, two adapters
+
+Port `DatasetExporter`: `export(package) → receipt`. Targets are installation
+configuration (`[[data.exports.targets]]`, id, title, kind and kind's settings):
+
+| Kind | Does | Works with |
+|---|---|---|
+| `graph_store` | `PUT {endpoint}?graph=<IRI>` per named graph, N-Triples body, optional `Authorization: Bearer` | NRESE (`/dataset/data`), QLever (`/` with `ACCESS_TOKEN` and `PERSIST_UPDATES`), Oxigraph server (`/store`), Fuseki |
+| `directory` | writes `<dataset>-v<n>.nq` and `.trig` into the target directory | QLever's index build (`qlever index` reads N-Quads), any file hand-off |
+
+- A `PUT` replaces a graph, so a repeated or retried export leaves the same state
+  (NRESE's API: "Writing the same content twice leaves the same graph"; QLever's
+  [update docs](https://docs.qlever.dev/update/): `PUT` "Replace all triples in a graph").
+- The file download (`GET …/versions/{n}/package?format=nquads|trig`) needs no target
+  and no record: it is a read of the immutable version.
+- An **export record**: `requested → running → succeeded | failed`. The receipt lists each
+  graph with its digest and the target's status code, so the backward direction can tell
+  later what the target received. A record left `running` by a stopped server becomes
+  `failed` with `export_interrupted` at startup: the target may hold some graphs, and
+  exporting again overwrites them.
+- Bearer tokens are configuration secrets: never logged, never in records or problems.
+- ResearchSpace reads its data from QLever or NRESE, so it needs no adapter of its own for
+  the forward direction. FactGrid gets nothing special (FR-DATA-6).
+
+### K-8 · The backward direction: designed, not built (FR-DATA-5)
+
+A later `DatasetImporter` port reads graphs back (`GET {endpoint}?graph=<IRI>`) for the
+graphs an export receipt names. A pure diff against the exported version's quads finds
+changed graphs; each changed graph becomes a new extraction result with
+`generation: imported` (target, export record, time, the importing user), linked by
+`prov:wasRevisionOf` to the exported result, in state `proposed`. Curators accept or
+reject it like any other result, so nothing from a target enters the data unreviewed.
+Statements a target added outside DMW's graphs are listed, never merged. Nothing in M6
+blocks this: results are keyed by origin, receipts keep per-graph digests, and the
+generation union has room for a third kind.
+
+## States and lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed: recorded from a Thread output
+  proposed --> accepted: accept (curator of the label list)
+  proposed --> rejected: reject (curator, with reason)
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> running: start
+  running --> succeeded: every graph written
+  running --> failed: a target error, or the server stopped
+  requested --> failed: target unknown or disabled
+```
+
+Dataset versions have no states: a version exists and never changes.
+
+## Provided interface
+
+Python: `dmw.data` exports `DataModule` (with `knowledge: KnowledgeData`), `ExtractionFacts`
+and its parts, and the types in their signatures. Errors are `DmwError`; not found is
+`resource_not_found` with `resource_kind` `extraction`, `dataset`, `dataset_version`,
+`export` or `export_target`.
+
+| Service · operation | Input → output | Errors | Idempotent |
+|---|---|---|---|
+| `extractions.record` | `ExtractionFacts` → `ExtractionView` | `output_invalid` | by output entry |
+| `extractions.decide` | result, accept or reject, comment, curator → `ExtractionView` | `illegal_state_transition`, `invalid_value` | no |
+| `extractions.list` · `view` | project, state filter · result | not found | yes |
+| `datasets.create` · `update` · `list` · `view` | project, metadata, actor | `invalid_value` | no |
+| `datasets.create_version` | dataset, members, expected latest, actor → version | `dataset_version_conflict`, `dataset_member_invalid`, `content_limit_exceeded` | no |
+| `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
+| `exports.push` | version, target, actor → export record | not found, `export_target_failed` | no (but repeatable) |
+| `queries.select` | project, SPARQL → solutions | `invalid_value`, `content_limit_exceeded` | yes |
+| `identifiers` | pure IRI forms and their parser | `invalid_identifier` | yes |
+
+HTTP (`dmw.api.routes.data`), behind module A's session:
+
+| Route | Needs |
+|---|---|
+| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `GET /knowledge-data/export-targets` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
+| `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
+| `POST /projects/{p}/datasets` · `PATCH /datasets/{d}` · `POST /datasets/{d}/versions` · `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
+| `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
+
+New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
+`export_target_failed` (502), `export_interrupted` (500, recorded only),
+`stored_data_invalid` (500).
+
+## Required interfaces (ports)
+
+| Port | Provider | Smallest interface |
+|---|---|---|
+| Label list versions | module B | `process_items.open_label_list(VersionRef)` |
+| `DocumentCollection` | kernel | the four collections above |
+| `KnowledgeGraphStore` | here | Oxigraph on disk, one thread |
+| `DatasetExporter` | here | one adapter per target kind |
+| `Clock` | kernel | |
+
+## Invariants
+
+1. Every statement in an assertion graph belongs to an annotation whose target names one
+   exact segment version and code-point span (NFR-3).
+2. Every assertion graph has a provenance graph with its generating activity, the versions
+   used, and the agent or person responsible; built only from recorded facts.
+3. The same facts, mapping and IRI base give the same quads, byte for byte.
+4. A dataset version never changes; its package always has the digest it was created with.
+5. Only accepted results of the dataset's project are members.
+6. An IRI, once issued, names the same thing forever and resolves on its server.
+7. No secret, no user name and no e-mail address enters a graph, a record or a log line.
+
+## Configuration
+
+Section `[data.knowledge]`: `store_directory`, `provenance_mapping_file`,
+`maximum_listed_extractions`, `maximum_members_per_version`, `maximum_package_quads`,
+`maximum_query_solutions`. `[data.identifiers]`: `iri_base`. `[data.exports]`:
+`request_timeout_seconds`, and `targets` (empty by default; the file download is always
+available).
+
+## Testing
+
+Pure: graph building is deterministic and complete (every annotation has a target with a
+segment source; every graph has its provenance); IRIs round-trip through the parser;
+packages are byte-stable for one version; the curation and export machines. Services with
+in-memory records: a version is immutable and rejects non-accepted members; decisions
+need the label list's curator (route tests). Adapters: the Graph Store push against a
+local stand-in endpoint, the Oxigraph store on a temporary directory.
+
+## Open points
+
+Q-34 (proposal in K-4), Q-43 (K-1 builds option (b) as the least committal step), new:
+Q-75 (who accepts extraction results), Q-76 (an action for datasets and exports), Q-77
+(the DMW terms namespace), Q-78 (withdrawing an accepted result), Q-79 (running the exchange
+against real QLever and NRESE).
+
+## As built in M6
+
+- **Server:** `dmw.data.knowledge` with `model/` (facts, curation, datasets, exports, IDs),
+  `graphs/` (RDF values and the canonical writer, vocabulary, the mapping and its shipped
+  `provenance-mapping.toml`, IRIs, the assertion, provenance and package builders),
+  `store/` (port and the Oxigraph adapter), `exporters/` (port, Graph Store, directory),
+  `records/` (MongoDB) and `services/`; `KnowledgeData` in `knowledge/module.py`. Module C's
+  side is `dmw.threads.knowledge_handoff` (the fold from the log in `facts.py`, the event
+  subscriber in `service.py`). Routes: `dmw.api.routes.data`.
+- **Curation decisions** live inside the extraction record, appended by the same write
+  that moves its state, so a decision and its state never part. There is no separate
+  collection.
+- **Native threads:** the check engine's thread owner became `dmw.data.native_threads`
+  (`NativeThreads`, one per component), shared by the check engine and the knowledge store.
+- **Reference text types** (`VersionRefText` and the others) moved to
+  `dmw.kernel.reference_texts`, used by modules B, C and D alike.
+- **Times** in module D are kept to milliseconds, as MongoDB stores them, so a record reads
+  back exactly as written and its graphs rebuild byte for byte.
+- **Web app:** a Data section (`/data`, `/data/datasets/<id>`,
+  `/data/extractions/<thread>/<entry>`): datasets and extraction results by state; per
+  result its statements and, for the picked one, its provenance (source segment and span,
+  Thread entry, versions, model, agent, host, curator); accept and reject for curators;
+  versions with exact members; the export dialog (download N-Quads or TriG, push to a
+  target, earlier exports). EN and DE.
+- **End to end (2026-10-19, fictional data):** a fake connector ran the annotation step on
+  the invented register entry through the MCP endpoint; the output became a proposed result;
+  accepting it was refused until the administrator curated the label list; version 1 of a
+  CC-BY-4.0 dataset had 117 quads, downloaded twice and through its IRI as identical bytes;
+  it was pushed to a pyoxigraph stand-in for a Graph Store (NRESE and QLever were not
+  installed, Q-79) and written as files for a QLever index; the downloaded file, loaded
+  into a fresh store, answered a SPARQL query joining each quote to its segment version,
+  model, Thread entry and curator.
+
+## Carry-over
+
+None. v1's symbolic PROV-O (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/provenance/`)
+is evidence for K-3 (deterministic identities, Web Annotation targets with position
+selectors, no approval inferred from generation); no code is carried.

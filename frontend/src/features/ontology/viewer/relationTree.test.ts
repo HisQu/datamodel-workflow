@@ -8,12 +8,7 @@ import {
 } from "./relationTree";
 import type { OntologyViewerModel } from "./types";
 
-const emptySource = {
-  version: "v1.0.0",
-  ttlSha256: "hash",
-  classification: "explicit_normalized" as const,
-  warnings: [],
-};
+const emptySource = { version: "content@1" };
 
 function entity(iri: string, type: keyof OntologyViewerModel["entitiesByType"], extra = {}) {
   return {
@@ -63,6 +58,7 @@ test("buildOntologyRelations projects explicit object and data property domains 
           range: ["http://www.w3.org/2000/01/rdf-schema#Literal"],
         }),
       ],
+      individuals: [],
     },
   };
 

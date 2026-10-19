@@ -4,7 +4,7 @@ Status: draft for M2 · Owner: module D (`dmw.data`) · Container: DMW server ·
 Language: Python 3.13
 
 The part of knowledge data (module D, architecture §4.2) that runs checks. The rest of D
-(extracted graphs, provenance, exports) follows in M3 and M6.
+(extracted graphs, provenance, exports) is [knowledge-data.md](knowledge-data.md) (M6).
 
 ## Responsibility
 

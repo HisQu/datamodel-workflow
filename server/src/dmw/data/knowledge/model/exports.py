@@ -1,0 +1,81 @@
+"""Exports of dataset versions to configured targets (K-7): the record of one push."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum, unique
+from typing import Annotated, Final, Literal
+
+from pydantic import Field, JsonValue
+
+from dmw.data.knowledge.model.values import (
+    DatasetIdText,
+    Digest,
+    ExportIdText,
+    KnowledgeModel,
+    ShortText,
+)
+from dmw.kernel.reference_texts import ProjectIdText, UserIdText
+from dmw.kernel.state_machine import StateMachine, Transition
+
+
+@unique
+class ExportState(StrEnum):
+    REQUESTED = "requested"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+@unique
+class ExportEvent(StrEnum):
+    START = "start"
+    SUCCEED = "succeed"
+    FAIL = "fail"
+
+
+EXPORT_STATE_MACHINE: Final = StateMachine(
+    name="dataset_export",
+    transitions=[
+        Transition(ExportState.REQUESTED, ExportEvent.START, ExportState.RUNNING),
+        Transition(ExportState.REQUESTED, ExportEvent.FAIL, ExportState.FAILED),
+        Transition(ExportState.RUNNING, ExportEvent.SUCCEED, ExportState.SUCCEEDED),
+        Transition(ExportState.RUNNING, ExportEvent.FAIL, ExportState.FAILED),
+    ],
+)
+
+type ExportTargetKind = Literal["graph_store", "directory"]
+
+
+class GraphReceipt(KnowledgeModel):
+    """What the target received of one graph, so the backward direction can tell later
+    which graphs changed there (K-8)."""
+
+    graph: str
+    digest: Digest
+    """Of the graph's canonical N-Triples, as sent."""
+    triples: Annotated[int, Field(ge=0)]
+    status: int | None
+    """The target's HTTP status; `None` for a file hand-off."""
+
+
+class ExportProblem(KnowledgeModel):
+    code: str
+    detail: str
+    details: dict[str, JsonValue]
+
+
+class ExportRecord(KnowledgeModel):
+    export_id: ExportIdText
+    dataset_id: DatasetIdText
+    version: Annotated[int, Field(ge=1)]
+    project_id: ProjectIdText
+    target_id: ShortText
+    target_kind: ExportTargetKind
+    state: ExportState
+    requested_by: UserIdText
+    requested_at: datetime
+    finished_at: datetime | None
+    package_digest: Digest
+    graphs: tuple[GraphReceipt, ...]
+    problem: ExportProblem | None

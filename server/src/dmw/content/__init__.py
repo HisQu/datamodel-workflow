@@ -19,6 +19,7 @@ Imports only the kernel. Other modules and the API use only what this package ex
 build the module with `build_content_module`, then call its services.
 """
 
+from dmw.content.conflicts.item_usage import ItemUsage
 from dmw.content.conflicts.model import (
     ConflictCheckId,
     ConflictCheckRun,
@@ -86,6 +87,13 @@ from dmw.content.model.project_items import (
 from dmw.content.model.segmentation import SEGMENTATION_FORMAT, SegmentationConfiguration, SplitRule
 from dmw.content.ontology.model_graph import OntologyTerm, TermLabel
 from dmw.content.ontology.reads import SliceContent
+from dmw.content.ontology.term_details import (
+    RestrictionAxiom,
+    RestrictionConstraint,
+    TermDetails,
+    TermRestriction,
+    TermStatement,
+)
 from dmw.content.process.catalogue import CatalogueTool, StepCatalogue
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_values import (
@@ -185,8 +193,10 @@ from dmw.content.services.module import (
     build_content_module_from_parts,
 )
 from dmw.content.services.ontology import (
+    OntologyModuleSummary,
     OntologyService,
     OntologySlice,
+    OntologyTermDetails,
     OntologyTermListing,
     TermSearchResult,
 )
@@ -284,6 +294,7 @@ __all__ = [
     "ItemEdit",
     "ItemLocation",
     "ItemSelector",
+    "ItemUsage",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -292,9 +303,11 @@ __all__ = [
     "LiteralText",
     "MergeAcknowledgement",
     "OntologyModuleContent",
+    "OntologyModuleSummary",
     "OntologyService",
     "OntologySlice",
     "OntologyTerm",
+    "OntologyTermDetails",
     "OntologyTermFilter",
     "OntologyTermKind",
     "OntologyTermListing",
@@ -323,6 +336,8 @@ __all__ = [
     "ReplaceItem",
     "RepositoryPath",
     "RequiredCapabilities",
+    "RestrictionAxiom",
+    "RestrictionConstraint",
     "ReviewDecision",
     "ReviewDecisionKind",
     "ReviewListEntry",
@@ -356,8 +371,11 @@ __all__ = [
     "TemplatePart",
     "TermChange",
     "TermChangeKind",
+    "TermDetails",
     "TermLabel",
+    "TermRestriction",
     "TermSearchResult",
+    "TermStatement",
     "TextOutput",
     "TextResponse",
     "ToolPermissions",

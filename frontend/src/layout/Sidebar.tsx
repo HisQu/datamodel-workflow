@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
 import ReviewsSidebar from "../features/reviews/list/ReviewsSidebar";
 import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
+import OntologySidebar from "../features/ontology/browse/OntologySidebar";
+import DataSidebar from "../features/data/DataSidebar";
 import ComingInMilestone from "../milestones/ComingInMilestone";
 import type { PlannedFeature } from "../milestones/plannedFeatures";
 import IconButton from "../ui/buttons/IconButton";
@@ -17,9 +19,8 @@ interface SidebarProps {
 }
 
 /** Sections whose sidebar list arrives with a later milestone. */
-const PLANNED_SIDEBAR_FEATURE: Record<Exclude<AppSectionId, "sources" | "threads" | "reviews">, PlannedFeature> = {
+const PLANNED_SIDEBAR_FEATURE: Record<Exclude<AppSectionId, "sources" | "threads" | "reviews" | "ontology" | "data">, PlannedFeature> = {
   workflows: "workflows",
-  ontology: "ontology",
 };
 
 /** The left sidebar. Its content follows the active section (UX review §4.2). */
@@ -49,7 +50,9 @@ export default function Sidebar({ open, section, onClose }: SidebarProps) {
         {section === "sources" ? <SourcesSidebar /> : null}
         {section === "threads" ? <ThreadsSidebar /> : null}
         {section === "reviews" ? <ReviewsSidebar /> : null}
-        {section !== null && section !== "sources" && section !== "threads" && section !== "reviews" ? (
+        {section === "ontology" ? <OntologySidebar /> : null}
+        {section === "data" ? <DataSidebar /> : null}
+        {section === "workflows" ? (
           <ComingInMilestone feature={PLANNED_SIDEBAR_FEATURE[section]} compact={true} className="app-text-muted px-4 py-4 text-xs" />
         ) : null}
       </div>

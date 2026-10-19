@@ -1,0 +1,38 @@
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import type { OntologyModule } from "../../../api/content/ontologyApi";
+import { getItemVersion } from "../../../api/content/itemsApi";
+import { appPaths } from "../../../app/appPaths";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useLoad } from "../../../shared/loading/useLoad";
+import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import OntologyRawPanel from "../viewer/OntologyRawPanel";
+
+/** One module's stored canonical Turtle at its exact version (content spec D-9). */
+export default function ModuleTurtle({ module }: { module: OntologyModule | null }) {
+  const { t } = useTranslation();
+  if (module === null) {
+    return <p className="app-text-muted text-sm">{t("ontologyViewer.modules.none")}</p>;
+  }
+  return <LoadedModuleTurtle key={module.reference} module={module} />;
+}
+
+function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => getItemVersion(module.reference, signal), [module.reference]);
+  const { state, reload } = useLoad(load);
+  return (
+    <div className="space-y-2">
+      <p className="app-text-muted text-xs">
+        {t("ontologyViewer.modules.turtleOf", { name: module.name })}{" "}
+        <Link className="app-action-link break-all font-mono" to={appPaths.item(module.reference)}>
+          {module.reference}
+        </Link>
+      </p>
+      {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.loading")} className="py-10" /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      {state.status === "loaded" ? <OntologyRawPanel rawTtl={state.value.text} /> : null}
+    </div>
+  );
+}

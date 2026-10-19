@@ -24,7 +24,8 @@
     "workflows": "Workflows",
     "sources": "Sources",
     "ontology": "Ontology",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "data": "Data"
   },
   "shell": {
     "openSidebar": "Open sidebar",
@@ -55,10 +56,6 @@
   "milestones": {
     "comingIn": "Coming in milestone {{milestone}}",
     "features": {
-      "ontology": {
-        "summary": "The project ontology will be browsed here, at any of its versions.",
-        "details": "The viewer shows classes, properties and relations, structured or as Turtle. Imported or changed ontologies become proposals that go through review."
-      },
       "issueReports": {
         "summary": "Problem reports will go to DMW's own issue list.",
         "details": "Issues and comments can then be attached to any item: a document, an ontology term, a Thread entry or a version."
@@ -160,7 +157,8 @@
           "thread": "No Thread has this ID, or you may not read it. Check the link or the reference.",
           "entry": "The Thread has no entry with this number.",
           "turn": "This turn does not exist in the Thread. Reload the Thread.",
-          "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again."
+          "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again.",
+          "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version."
         }
       },
       "resource_already_exists": {
@@ -338,6 +336,22 @@
       "review_acknowledgement_required": {
         "title": "Open findings need your acknowledgement",
         "message": "Checks fail or conflicts are open on this version. Tick the acknowledgement and say why merging is right."
+      },
+      "dataset_version_conflict": {
+        "title": "Another version came first",
+        "message": "Someone created a version of this dataset meanwhile. Reload it and try again."
+      },
+      "dataset_member_invalid": {
+        "title": "Not a member",
+        "message": "Only accepted extraction results of this project can be part of a dataset version."
+      },
+      "export_target_failed": {
+        "title": "The target did not take the data",
+        "message": "The export target refused the data or could not be reached. The export is recorded as failed; try again."
+      },
+      "stored_data_invalid": {
+        "title": "Stored data is damaged",
+        "message": "DMW will not serve this data, because it no longer matches its recorded digest. Report this to an administrator."
       }
     },
     "technicalDetail": "Server explanation: {{detail}}"
@@ -568,15 +582,14 @@
   },
   "ontologyViewer": {
     "title": "Ontology",
-    "source": "Version {{version}}",
     "version": "Ontology version",
+    "versions": "Model versions",
     "chooseVersion": "Choose a version…",
     "loadingVersions": "Loading versions…",
     "loadingEditor": "Loading the Turtle editor…",
     "structured": "Structured",
     "raw": "Turtle (raw)",
     "loading": "Loading ontology…",
-    "warnings": "Notes on this version",
     "noVersionTitle": "No ontology version yet",
     "noVersionBody": "This project has no ontology version yet.",
     "noEntities": "No entries found.",
@@ -605,12 +618,102 @@
     "collapseEntity": "Collapse {{name}}",
     "openEntity": "Open {{name}}",
     "resizePanels": "Resize hierarchy and details",
+    "noProjectTitle": "Choose a project first",
+    "noProjectBody": "The ontology belongs to a project. Choose one in the top bar.",
+    "latestVersion": "Latest version",
+    "olderVersion": "Older version, read only",
+    "exactReference": "Exact reference of this model version",
+    "loadingTerm": "Loading the term…",
+    "declaredIn": "Declared in",
+    "termTurtle": "Turtle of this term",
+    "termKinds": {
+      "class": "Class",
+      "object_property": "Relation (object property)",
+      "datatype_property": "Value (data property)",
+      "annotation_property": "Note (annotation property)",
+      "individual": "Individual"
+    },
+    "modules": {
+      "title": "Modules",
+      "all": "All ({{count}})",
+      "allHint": "Show the terms of every module",
+      "none": "This version has no ontology module.",
+      "turtleOf": "Turtle of the module {{name}}, exact version"
+    },
+    "search": {
+      "label": "Find a term",
+      "placeholder": "Label or IRI",
+      "searching": "Searching…",
+      "none": "No term matches."
+    },
+    "restrictions": {
+      "title": "Restrictions",
+      "none": "No restrictions.",
+      "axioms": {
+        "subclass_of": "Every {{name}} …",
+        "equivalent_class": "Something is a {{name}} exactly when it …"
+      },
+      "constraints": {
+        "some_values_from": "at least one",
+        "all_values_from": "only",
+        "has_value": "the value",
+        "min_cardinality": "at least {{count}}",
+        "max_cardinality": "at most {{count}}",
+        "exact_cardinality": "exactly {{count}}"
+      },
+      "values": "values",
+      "classExpression": "a nested class expression (see the Turtle below)"
+    },
+    "usage": {
+      "title": "Where it is used",
+      "none": "No shapes, questions, examples, steps or other modules use this term in this version.",
+      "via": "through"
+    },
+    "proposals": {
+      "addLabel": "Add label",
+      "rename": "Rename",
+      "edit": "Edit",
+      "addDefinition": "Add definition",
+      "addSubclass": "Add subclass",
+      "editStatement": "Change “{{text}}”",
+      "latestOnly": "Changes are proposed on the latest version. Switch to it to propose one.",
+      "sentTitle": "Proposal sent for review",
+      "openReview": "Open the review",
+      "subtitle": "Your change becomes part of a change set. Curators review it before it enters the ontology.",
+      "propose": "Propose",
+      "target": "Change set",
+      "newChangeSet": "New change set",
+      "title": "Title of the change set",
+      "existingChangeSet": "Add to one of my open change sets",
+      "noOpenChangeSets": "You have no open change set in this project.",
+      "labelText": "Label",
+      "definitionText": "Definition",
+      "language": "Language",
+      "languageHint": "A language tag such as en or de; leave empty for none.",
+      "languageKept": "The language stays as it is.",
+      "newIri": "IRI of the new class",
+      "preview": "What changes",
+      "titles": {
+        "addLabel": "Add a label to {{name}}",
+        "renameLabel": "Rename a label of {{name}}",
+        "editDefinition": "Edit the definition of {{name}}",
+        "addSubclass": "Add a subclass of {{name}}"
+      },
+      "problems": {
+        "empty": "Enter a text.",
+        "unchanged": "The text is unchanged.",
+        "language": "This is not a valid language tag.",
+        "iri": "Enter an absolute IRI without spaces, such as http://example.org/terms#Abbot.",
+        "iriTaken": "A term with this IRI exists already."
+      }
+    },
     "entityTypes": {
       "classes": "Classes",
       "objectProperties": "Relations between things (object properties)",
       "dataProperties": "Values of things (data properties)",
       "annotationProperties": "Notes and labels (annotation properties)",
-      "relations": "Relation map"
+      "relations": "Relation map",
+      "individuals": "Things and examples (individuals)"
     }
   },
   "newAccount": {
@@ -1262,7 +1365,8 @@
       "threadEntry": "entry {{number}}",
       "changes_one": "{{count}} changed item",
       "changes_other": "{{count}} changed items",
-      "discussion": "Discussion of the whole change set"
+      "discussion": "Discussion of the whole change set",
+      "termDiscussions": "Comments and issues on the terms it touches"
     },
     "summary": {
       "blocking_one": "{{count}} finding needs attention before merging",
@@ -1395,5 +1499,134 @@
       "human_step": "Human step"
     },
     "save": "Propose Workflow"
+  },
+  "data": {
+    "states": {
+      "proposed": "Proposed",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "generation": {
+      "agent_turn": "Agent step",
+      "human_review": "Reviewed by a participant"
+    },
+    "index": {
+      "intro": "Knowledge data comes from Thread outputs. Each result names its exact source spans and carries provenance built from what DMW recorded. A curator of the label list accepts it; accepted results are released in licensed, immutable dataset versions and exported to QLever or NRESE.",
+      "datasets": "Datasets",
+      "newDataset": "New dataset",
+      "createDataset": "Create dataset",
+      "noDatasets": "No dataset yet.",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "extractions": "Extraction results",
+      "all": "All",
+      "noExtractions": "No extraction results here.",
+      "statements_one": "{{count}} statement",
+      "statements_other": "{{count}} statements",
+      "statementsResults_one": "{{count}} result",
+      "statementsResults_other": "{{count}} results"
+    },
+    "extraction": {
+      "title": "Extraction result",
+      "statements_one": "{{count}} extracted statement",
+      "statements_other": "{{count}} extracted statements",
+      "pickStatement": "Pick a statement to see where it comes from.",
+      "openThread": "Open in the Thread"
+    },
+    "provenance": {
+      "title": "Provenance of statement {{number}}",
+      "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",
+      "rows": {
+        "segment": "Source segment",
+        "span": "Characters",
+        "quote": "Quote",
+        "label": "Label",
+        "ontologyTerms": "Ontology terms",
+        "threadEntry": "Thread entry",
+        "generatedBy": "Produced by",
+        "stepKey": "Step",
+        "workflow": "Workflow version",
+        "step": "Step version",
+        "prompt": "Prompt version",
+        "contentVersion": "Content version",
+        "corpusVersion": "Corpus version",
+        "model": "Model",
+        "agent": "Agent",
+        "route": "Route",
+        "host": "Host",
+        "requestedBy": "Requested by",
+        "started": "Started",
+        "finished": "Finished",
+        "inputDigest": "Input digest",
+        "referencesRead": "Versions read",
+        "reviewer": "Reviewer",
+        "reviewedOutput": "Reviewed output",
+        "curator": "Curator",
+        "mapping": "Provenance mapping"
+      }
+    },
+    "curation": {
+      "title": "Curation",
+      "none": "No decision yet: this result is a proposal.",
+      "by": "by {{name}}, {{time}}",
+      "kinds": {
+        "accept": "Accepted",
+        "reject": "Rejected"
+      },
+      "comment": "Comment (needed to reject)",
+      "accept": "Accept into the knowledge data",
+      "reject": "Reject",
+      "notCurator": "A curator of this result's label list decides on it."
+    },
+    "dataset": {
+      "metadata": "Metadata",
+      "edit": "Edit",
+      "save": "Save for the next version",
+      "versions": "Versions",
+      "versionsImmutable": "A version never changes: it downloads as the same bytes every time.",
+      "noVersions": "No version yet.",
+      "version": "Version {{number}}",
+      "export": "Export",
+      "newVersion": "New version",
+      "noAccepted": "No accepted results yet. Accept results first.",
+      "createVersion_one": "Create version {{number}} with {{count}} result",
+      "createVersion_other": "Create version {{number}} with {{count}} results",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "licence": "Licence",
+        "licenceHelp": "An SPDX identifier, such as CC-BY-4.0, or the address of a licence.",
+        "keywords": "Keywords",
+        "keywordsHelp": "Separated by commas."
+      }
+    },
+    "export": {
+      "title": "Export version {{number}}",
+      "subtitle": "With every statement's provenance",
+      "download": "Download",
+      "formats": {
+        "nquads": "N-Quads",
+        "trig": "TriG"
+      },
+      "digest": "Digest {{digest}} · {{quads}} quads",
+      "push": "Send to a target",
+      "target": "Target",
+      "kinds": {
+        "graph_store": "Graph Store",
+        "directory": "files"
+      },
+      "pushAction": "Export",
+      "noTargets": "No export target is configured on this server.",
+      "states": {
+        "requested": "Requested",
+        "running": "Running",
+        "succeeded": "Exported",
+        "failed": "Failed"
+      },
+      "graphs_one": "{{count}} graph",
+      "graphs_other": "{{count}} graphs",
+      "history": "Earlier exports",
+      "none": "Not exported yet."
+    }
   }
 }

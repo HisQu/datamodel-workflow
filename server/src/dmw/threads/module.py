@@ -25,6 +25,7 @@ from dmw.threads.events import (
     ThreadStateChanged,
     TurnProgressed,
 )
+from dmw.threads.knowledge_handoff.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.capabilities import load_capability_manifest
@@ -56,6 +57,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake
     from dmw.threads.ports import ConnectorIdentity, ParticipantDirectory, SessionTokens
 
 TURN_MARGIN: Final = timedelta(minutes=5)
@@ -90,6 +92,8 @@ class ThreadsModule:
     runner: Runner
     results: TurnResults
     workflow_saving: WorkflowSaving
+    knowledge_handoff: KnowledgeHandoff
+    """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
@@ -119,6 +123,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     identity: ConnectorIdentity,
     tokens: SessionTokens,
     participants: ParticipantDirectory,
+    knowledge: KnowledgeDataIntake,
     now: Callable[[], datetime],
     server_version: str,
 ) -> ThreadsModule:
@@ -235,6 +240,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
+    knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
+    events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
     return ThreadsModule(
         settings=settings,
         storage=storage,
@@ -267,4 +274,5 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         runner=runner,
         results=results,
         workflow_saving=WorkflowSaving(context),
+        knowledge_handoff=knowledge_handoff,
     )

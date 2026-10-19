@@ -1,5 +1,6 @@
 """HTTP routes of project content (module B): corpora, references to exact versions, the
-project's content, its change sets, their reviews, and comments and issues."""
+project's content and its ontology, its change sets, their reviews, and comments and
+issues."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from dmw.api.routes.content.change_sets import change_sets_router
 from dmw.api.routes.content.content_reads import content_reads_router
 from dmw.api.routes.content.corpora import corpora_router
 from dmw.api.routes.content.discussions import discussions_router
+from dmw.api.routes.content.ontology import ontology_router
 from dmw.api.routes.content.project_content import project_content_router
 from dmw.api.routes.content.references import references_router
 from dmw.api.routes.content.reviews import reviews_router
@@ -23,6 +25,7 @@ CONTENT_ROUTERS: Final = (
     discussions_router,
     workflow_saves_router,
     content_reads_router,
+    ontology_router,
 )
 
 __all__ = ["CONTENT_ROUTERS"]

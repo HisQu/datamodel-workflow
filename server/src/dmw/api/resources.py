@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
     from dmw.api.threads_ports import AccountsSessionTokens
     from dmw.content import ContentModule
+    from dmw.data import KnowledgeData
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads import ThreadsModule
 
@@ -29,6 +30,7 @@ class ApplicationResources:
     accounts: AccountsModule
     content: ContentModule
     threads: ThreadsModule
+    knowledge: KnowledgeData
     session_tokens: AccountsSessionTokens
 
 

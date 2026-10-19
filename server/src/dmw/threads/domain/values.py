@@ -7,24 +7,44 @@ changes (invariant 2), and a stored entry that does not match its schema is a de
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Final
+from typing import Annotated, Final
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from dmw.kernel.errors import DmwError
-from dmw.kernel.ids import (
-    AgentSessionKey,
-    ConnectorId,
-    HostOfferId,
-    ProjectId,
-    ThreadId,
-    TurnId,
-    UserId,
+from dmw.kernel.reference_texts import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    HostOfferIdText,
+    ProjectIdText,
+    SegmentRefText,
+    SessionKeyText,
+    ThreadEntryRefText,
+    ThreadIdText,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
 )
-from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
+__all__ = [
+    "KEY_NAME_PATTERN",
+    "LOCAL_NAME_PATTERN",
+    "CollectionVersionRefText",
+    "ConnectorIdText",
+    "EntryNumber",
+    "HostOfferIdText",
+    "KeyName",
+    "LocalName",
+    "ProjectIdText",
+    "SegmentRefText",
+    "SessionKeyText",
+    "ThreadEntryRefText",
+    "ThreadIdText",
+    "ThreadsModel",
+    "Title",
+    "TurnIdText",
+    "UserIdText",
+    "VersionRefText",
+]
 
 KEY_NAME_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}$"
 LOCAL_NAME_PATTERN: Final = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
@@ -35,32 +55,6 @@ class ThreadsModel(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
 
-
-def _parsed_by(parse: Callable[[str], object]) -> AfterValidator:
-    def check(text: str) -> str:
-        try:
-            parse(text)
-        except DmwError as error:
-            raise ValueError(error.message) from error
-        return text
-
-    return AfterValidator(check)
-
-
-UserIdText = Annotated[str, _parsed_by(UserId.parse)]
-ProjectIdText = Annotated[str, _parsed_by(ProjectId.parse)]
-ThreadIdText = Annotated[str, _parsed_by(ThreadId.parse)]
-TurnIdText = Annotated[str, _parsed_by(TurnId.parse)]
-SessionKeyText = Annotated[str, _parsed_by(AgentSessionKey.parse)]
-ConnectorIdText = Annotated[str, _parsed_by(ConnectorId.parse)]
-HostOfferIdText = Annotated[str, _parsed_by(HostOfferId.parse)]
-VersionRefText = Annotated[str, _parsed_by(VersionRef.parse)]
-"""`<item id>@<blob id>`."""
-SegmentRefText = Annotated[str, _parsed_by(SegmentRef.parse)]
-CollectionVersionRefText = Annotated[str, _parsed_by(CollectionVersionRef.parse)]
-"""`<collection id>@<commit id>`."""
-ThreadEntryRefText = Annotated[str, _parsed_by(ThreadEntryRef.parse)]
-"""`<thread id>#<entry number>`."""
 
 KeyName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
 """A step key, placeholder, slot or tool name."""

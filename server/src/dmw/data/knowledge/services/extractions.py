@@ -1,0 +1,166 @@
+"""Extraction results: recording a Thread output that is data, curating it, reading it
+(K-1, K-2, K-6)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.data.knowledge.graphs.packages import (
+    ExtractionGraphs,
+    PackageFormat,
+    extraction_graphs,
+    serialise_package,
+)
+from dmw.data.knowledge.model.curation import (
+    CurationDecision,
+    CurationDecisionKind,
+    CurationState,
+    ExtractionRecord,
+)
+from dmw.data.knowledge.model.values import CurationDecisionId
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.data.knowledge.graphs.rdf import Iri, Quad
+    from dmw.data.knowledge.model.facts import ExtractionFacts
+    from dmw.data.knowledge.services.context import KnowledgeContext
+    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.refs import ThreadEntryRef
+
+RESOURCE_KIND: Final = "extraction"
+
+
+@dataclass(frozen=True, slots=True)
+class RecordedExtraction:
+    record: ExtractionRecord
+    created: bool
+    """False when the output had been recorded before."""
+
+
+@final
+class Extractions:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: KnowledgeContext) -> None:
+        self._context = context
+
+    async def record(self, facts: ExtractionFacts) -> RecordedExtraction:
+        """Record the facts of one output; the same output again returns the first record.
+        The same output with other facts is `idempotency_key_conflict`: the log never
+        changes, so that would be a defect worth seeing."""
+        context = self._context
+        existing = await context.records.extractions.find(facts.source)
+        if existing is not None:
+            return RecordedExtraction(_same_facts(existing, facts), created=False)
+        graphs = self._graphs(facts)
+        record = ExtractionRecord(
+            facts=facts,
+            state=CurationState.PROPOSED,
+            digests=graphs.digests(context.mapping),
+            recorded_at=context.now(),
+            decisions=(),
+        )
+        # The record is the commit point; the store is its queryable copy (K-6).
+        if not await context.records.extractions.insert(record):
+            raced = await self.view(facts.source)
+            return RecordedExtraction(_same_facts(raced, facts), created=False)
+        await context.store.replace_graphs(self._graph_quads(facts.source, graphs))
+        return RecordedExtraction(record, created=True)
+
+    async def decide(
+        self,
+        source: ThreadEntryRef,
+        *,
+        kind: CurationDecisionKind,
+        comment: str,
+        curator: UserId,
+    ) -> ExtractionRecord:
+        """Accept or reject a proposal. The caller has checked that `curator` curates the
+        result's label list (FR-ACCESS-3)."""
+        record = await self.view(source)
+        try:
+            decision = CurationDecision(
+                decision_id=str(CurationDecisionId.generate()),
+                extraction=str(source),
+                kind=kind,
+                curator=str(curator),
+                comment=comment,
+                at=self._context.now(),
+            )
+        except ValueError as error:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A rejection needs a comment that says why.",
+                details={"field": "comment"},
+            ) from error
+        return await self._context.records.extractions.decide(record, decision)
+
+    async def view(self, source: ThreadEntryRef) -> ExtractionRecord:
+        record = await self._context.records.extractions.find(source)
+        if record is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No extraction result comes from this Thread entry.",
+                details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
+            )
+        return record
+
+    async def list_of_project(
+        self, project_id: ProjectId, *, state: CurationState | None
+    ) -> list[ExtractionRecord]:
+        return await self._context.records.extractions.list_of_project(
+            project_id, state=state, limit=self._context.policy.maximum_listed_extractions
+        )
+
+    def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:
+        """The result's graphs under the mapping and IRI base in force."""
+        return self._graphs(record.facts)
+
+    def serialise(self, record: ExtractionRecord, package_format: PackageFormat) -> bytes:
+        """The result's two graphs, canonically serialised."""
+        graphs = self._graphs(record.facts)
+        return serialise_package([*graphs.assertion, *graphs.provenance], package_format)
+
+    async def ensure_in_store(self, records: Sequence[ExtractionRecord]) -> None:
+        """Write again the graphs the store lost; it is rebuilt from the records (K-6)."""
+        iris = self._context.iris
+        names = [
+            name
+            for record in records
+            for name in (
+                iris.extraction(record.facts.source),
+                iris.provenance_graph(record.facts.source),
+            )
+        ]
+        missing = await self._context.store.missing_graphs(names)
+        for record in records:
+            source = record.facts.source
+            if {iris.extraction(source), iris.provenance_graph(source)} & missing:
+                await self._context.store.replace_graphs(
+                    self._graph_quads(source, self._graphs(record.facts))
+                )
+
+    def _graphs(self, facts: ExtractionFacts) -> ExtractionGraphs:
+        return extraction_graphs(facts, self._context.mapping, self._context.iris)
+
+    def _graph_quads(
+        self, source: ThreadEntryRef, graphs: ExtractionGraphs
+    ) -> dict[Iri, Sequence[Quad]]:
+        iris = self._context.iris
+        return {
+            iris.extraction(source): graphs.assertion,
+            iris.provenance_graph(source): graphs.provenance,
+        }
+
+
+def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionRecord:
+    if record.facts.model_dump(mode="json") != facts.model_dump(mode="json"):
+        raise DmwError(
+            ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
+            "This Thread output was recorded as knowledge data with other facts.",
+            details={"resource_kind": RESOURCE_KIND, "extraction": str(facts.source)},
+        )
+    return record

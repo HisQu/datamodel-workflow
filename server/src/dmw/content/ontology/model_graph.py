@@ -40,8 +40,8 @@ RDFS_SUBCLASS_OF: Final = Iri(f"{RDFS_NAMESPACE}subClassOf")
 RDFS_SUBPROPERTY_OF: Final = Iri(f"{RDFS_NAMESPACE}subPropertyOf")
 RDFS_DOMAIN: Final = Iri(f"{RDFS_NAMESPACE}domain")
 RDFS_RANGE: Final = Iri(f"{RDFS_NAMESPACE}range")
-_LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{_SKOS_NAMESPACE}prefLabel"))
-_DEFINITION_PREDICATES: Final = (
+LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{_SKOS_NAMESPACE}prefLabel"))
+DEFINITION_PREDICATES: Final = (
     Iri(f"{_SKOS_NAMESPACE}definition"),
     Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
     RDFS_COMMENT,
@@ -162,7 +162,7 @@ def _term_card(
     labels = sorted(
         {
             TermLabel(text=value.lexical_form, language=value.language)
-            for predicate in _LABEL_PREDICATES
+            for predicate in LABEL_PREDICATES
             for value in objects.get(predicate, [])
             if isinstance(value, Literal)
         },
@@ -181,7 +181,7 @@ def _term_card(
 
 
 def _definition(objects: Mapping[Iri, list[Iri | Literal]]) -> str | None:
-    for predicate in _DEFINITION_PREDICATES:
+    for predicate in DEFINITION_PREDICATES:
         candidates = sorted(
             (value for value in objects.get(predicate, []) if isinstance(value, Literal)),
             key=lambda value: (

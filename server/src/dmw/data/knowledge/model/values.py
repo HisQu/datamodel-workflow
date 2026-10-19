@@ -1,0 +1,46 @@
+"""Value types of knowledge data (docs/components/knowledge-data.md): the base model and
+the IDs module D issues. Extraction results need no ID of their own: the Thread entry that
+holds the output names them (K-1)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Final, final
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
+
+from dmw.kernel.ids import TypedIdentifier
+from dmw.kernel.reference_texts import parsed_by
+
+KEY_NAME_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}$"
+DIGEST_PATTERN: Final = r"^sha256:[0-9a-f]{64}$"
+
+
+class KnowledgeModel(BaseModel):
+    """Base of every value and record of knowledge data: immutable, unknown fields are
+    errors, so a stored record that does not match its schema is a defect."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
+
+
+@final
+class DatasetId(TypedIdentifier):
+    __slots__ = ()
+
+
+@final
+class CurationDecisionId(TypedIdentifier):
+    __slots__ = ()
+
+
+@final
+class ExportId(TypedIdentifier):
+    __slots__ = ()
+
+
+DatasetIdText = Annotated[str, parsed_by(DatasetId.parse)]
+CurationDecisionIdText = Annotated[str, parsed_by(CurationDecisionId.parse)]
+ExportIdText = Annotated[str, parsed_by(ExportId.parse)]
+KeyName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
+Digest = Annotated[str, StringConstraints(pattern=DIGEST_PATTERN)]
+"""`sha256:` and 64 lowercase hexadecimal characters."""
+ShortText = Annotated[str, StringConstraints(min_length=1, max_length=200)]

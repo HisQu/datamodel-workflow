@@ -21,7 +21,14 @@ from dmw.content import (
     build_content_module_from_parts,
 )
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
-from dmw.data import build_check_engine
+from dmw.data import (
+    CurationState,
+    ExtractionFacts,
+    ExtractionRecord,
+    GraphDigests,
+    RecordedExtraction,
+    build_check_engine,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import (
@@ -166,6 +173,31 @@ class FakeParticipants:
         return {str(user_id): f"Fictional user {str(user_id)[-4:]}" for user_id in user_ids}
 
 
+@dataclass
+class FakeKnowledgeIntake:
+    """Module D's extraction results: notes the facts module C hands over (K-2)."""
+
+    recorded: list[ExtractionFacts] = field(default_factory=list)
+
+    async def record(self, facts: ExtractionFacts) -> RecordedExtraction:
+        self.recorded.append(facts)
+        return RecordedExtraction(
+            record=ExtractionRecord(
+                facts=facts,
+                state=CurationState.PROPOSED,
+                digests=GraphDigests(
+                    mapping_version="dmw-provenance@1",
+                    assertion="sha256:" + "0" * 64,
+                    provenance="sha256:" + "0" * 64,
+                    quads=0,
+                ),
+                recorded_at=facts.recorded_at,
+                decisions=(),
+            ),
+            created=True,
+        )
+
+
 class FakeConnectorSocket:
     """The hub's socket port, driven by a test: frames in through a queue, out to a list."""
 
@@ -242,6 +274,7 @@ class World:
     clock: FakeClock
     identity: FakeIdentity
     tokens: FakeTokens
+    knowledge: FakeKnowledgeIntake
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -262,6 +295,7 @@ class World:
             identity=self.identity,
             tokens=self.tokens,
             participants=FakeParticipants(),
+            knowledge=self.knowledge,
             now=self.clock.now,
             server_version="0.1.0-test",
         )
@@ -345,6 +379,7 @@ async def build_world(
     clock = FakeClock()
     identity = FakeIdentity()
     tokens = FakeTokens()
+    knowledge = FakeKnowledgeIntake()
     connector_id = ConnectorId.generate()
     identity.connectors[connector_id] = host
     threads = build_threads_module(
@@ -355,6 +390,7 @@ async def build_world(
         identity=identity,
         tokens=tokens,
         participants=FakeParticipants(),
+        knowledge=knowledge,
         now=clock.now,
         server_version="0.1.0-test",
     )
@@ -366,6 +402,7 @@ async def build_world(
         clock=clock,
         identity=identity,
         tokens=tokens,
+        knowledge=knowledge,
         project_id=project_id,
         host=host,
         connector_id=connector_id,

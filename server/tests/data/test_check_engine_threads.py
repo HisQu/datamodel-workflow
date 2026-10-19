@@ -11,6 +11,7 @@ import logging
 import sys
 import threading
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, override
 
 import pyoxigraph
@@ -19,14 +20,14 @@ import pytest_asyncio
 
 import dmw.data.checks.engine as engine_module
 from dmw.data import (
-    CheckEngineUnavailableError,
     CheckLimits,
     EmbeddedCheckEngine,
-    EngineThreadsState,
+    NativeComponentUnavailableError,
+    NativeThreadsState,
     open_data_module,
 )
 from dmw.data.checks.competency_questions import run_competency_question_check
-from dmw.data.checks.engine_threads import ENGINE_THREAD_NAME_PREFIX
+from dmw.data.native_threads import native_thread_name_prefix
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckRequest,
@@ -37,6 +38,7 @@ from dmw.kernel.checks import (
     ShapesCheck,
 )
 from dmw.kernel.errors import ErrorCode
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.fictional_ontologies import (
     CLASS_LABEL_SHAPES_TURTLE,
@@ -113,7 +115,7 @@ async def start_engine() -> AsyncIterator[Callable[[CheckLimits], EmbeddedCheckE
 
     yield start
     for engine in engines:
-        if engine.state is EngineThreadsState.RUNNING:
+        if engine.state is NativeThreadsState.RUNNING:
             await engine.stop()
 
 
@@ -240,7 +242,7 @@ async def test_every_run_executes_on_the_one_engine_thread(
 
     assert len(threads) == 5
     assert len(set(threads)) == 1
-    assert threads[0].name.startswith(ENGINE_THREAD_NAME_PREFIX)
+    assert threads[0].name.startswith(native_thread_name_prefix("check-engine"))
     assert threads[0] is not threading.current_thread()
 
 
@@ -248,15 +250,15 @@ async def test_an_engine_that_is_not_running_refuses_work() -> None:
     engine = EmbeddedCheckEngine(LIMITS, maximum_concurrent_runs=1)
     request = _request(PERSONS_QUERY)
 
-    with pytest.raises(CheckEngineUnavailableError) as not_started:
+    with pytest.raises(NativeComponentUnavailableError) as not_started:
         await engine.run_checks(request)
     engine.start()
     await engine.stop()
-    with pytest.raises(CheckEngineUnavailableError) as stopped:
+    with pytest.raises(NativeComponentUnavailableError) as stopped:
         await engine.run_checks(request)
 
-    assert not_started.value.state is EngineThreadsState.NOT_STARTED
-    assert stopped.value.state is EngineThreadsState.STOPPED
+    assert not_started.value.state is NativeThreadsState.NOT_STARTED
+    assert stopped.value.state is NativeThreadsState.STOPPED
     assert stopped.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
 
 
@@ -281,17 +283,25 @@ async def test_stopping_lets_the_accepted_runs_finish() -> None:
 
     assert report.results
     assert CheckStatus.CANNOT_RUN not in {result.status for result in report.results}
-    assert engine.state is EngineThreadsState.STOPPED
+    assert engine.state is NativeThreadsState.STOPPED
 
 
 async def test_the_data_module_runs_its_engine_while_it_is_open(tmp_path: Path) -> None:
     settings = settings_with_local_configuration(tmp_path, "")
 
-    async with open_data_module(settings.data) as data:
+    async with (
+        open_mongo_database_connection(settings.mongo) as connection,
+        open_data_module(
+            settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
+        ) as data,
+    ):
         state_while_open = data.check_engine.state
+        store_while_open = data.knowledge.store.state
     state_after = data.check_engine.state
 
-    assert (state_while_open, state_after) == (
-        EngineThreadsState.RUNNING,
-        EngineThreadsState.STOPPED,
+    assert (state_while_open, store_while_open, state_after, data.knowledge.store.state) == (
+        NativeThreadsState.RUNNING,
+        NativeThreadsState.RUNNING,
+        NativeThreadsState.STOPPED,
+        NativeThreadsState.STOPPED,
     )

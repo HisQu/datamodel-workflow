@@ -1,0 +1,134 @@
+"""FastAPI dependencies of the knowledge-data routes, and their permission checks
+(knowledge-data.md, Provided interface).
+
+Module D checks no permissions; these routes ask module A first. A result or dataset in a
+project the caller may not read is reported as not found. Accepting or rejecting a result
+needs `review_change` on its label list item: its curator decides (FR-ACCESS-3, Q-75).
+
+No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
+"""
+
+from dataclasses import dataclass
+from typing import Annotated, Final
+
+from fastapi import Depends, Request
+
+from dmw.accounts import (
+    AccountsModule,
+    Action,
+    ItemKindName,
+    ItemResource,
+    Principal,
+    ProjectResource,
+)
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.resources import application_resources
+from dmw.api.routes.accounts.dependencies import (
+    AUTHENTICATED_ROUTE_RESPONSES,
+    Accounts,
+    CurrentPrincipal,
+)
+from dmw.data import DatasetId, DatasetRecord, ExtractionRecord, KnowledgeData
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads import ThreadsModule
+
+LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
+
+DATA_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **AUTHENTICATED_ROUTE_RESPONSES,
+    400: problem_response_documentation("`invalid_identifier` or `invalid_version_reference`."),
+    404: problem_response_documentation(
+        "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+    ),
+}
+DATA_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **DATA_READ_RESPONSES,
+    409: problem_response_documentation(
+        "`illegal_state_transition`, `dataset_version_conflict` (with "
+        "`details.latest_version`) or `idempotency_key_conflict`."
+    ),
+    413: problem_response_documentation("`content_limit_exceeded`."),
+    422: problem_response_documentation(
+        "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or "
+        "`output_invalid`."
+    ),
+}
+
+
+async def knowledge_data(request: Request) -> KnowledgeData:
+    return application_resources(request).knowledge
+
+
+Knowledge = Annotated[KnowledgeData, Depends(knowledge_data)]
+
+
+@dataclass(frozen=True, slots=True)
+class DataCaller:
+    """Who calls, what they may do, and knowledge data."""
+
+    principal: Principal
+    accounts: AccountsModule
+    knowledge: KnowledgeData
+    threads: ThreadsModule
+    """For the facts of a Thread output recorded again on request (K-2)."""
+
+    async def require(self, action: Action, project_id: ProjectId) -> None:
+        await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def may(self, action: Action, project_id: ProjectId) -> bool:
+        return await self.accounts.access.can(self.principal, action, ProjectResource(project_id))
+
+    async def extraction(self, source: ThreadEntryRef, action: Action) -> ExtractionRecord:
+        """The result, if the caller may take `action` in its project."""
+        record = await self.knowledge.extractions.view(source)
+        project_id = ProjectId.parse(record.facts.project_id)
+        if not await self.may(Action.READ_PROJECT, project_id):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No extraction result comes from this Thread entry.",
+                details={"resource_kind": "extraction", "extraction": str(source)},
+            )
+        await self.require(action, project_id)
+        return record
+
+    async def curates(self, record: ExtractionRecord) -> bool:
+        """Whether the caller curates the result's label list, and so decides on it."""
+        label_list = VersionRef.parse(record.facts.label_list)
+        return await self.accounts.access.can(
+            self.principal,
+            Action.REVIEW_CHANGE,
+            ItemResource(
+                project_id=ProjectId.parse(record.facts.project_id),
+                item_kind=LABEL_LIST_ITEM_KIND,
+                item_id=label_list.item_id,
+            ),
+        )
+
+    async def dataset(self, dataset_id: DatasetId, action: Action) -> DatasetRecord:
+        """The dataset, if the caller may take `action` in its project."""
+        record = await self.knowledge.datasets.record(dataset_id)
+        project_id = ProjectId.parse(record.project_id)
+        if not await self.may(Action.READ_PROJECT, project_id):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No dataset has this ID.",
+                details={"resource_kind": "dataset", "dataset_id": str(dataset_id)},
+            )
+        await self.require(action, project_id)
+        return record
+
+
+async def data_caller(
+    request: Request, principal: CurrentPrincipal, accounts: Accounts, knowledge: Knowledge
+) -> DataCaller:
+    return DataCaller(
+        principal=principal,
+        accounts=accounts,
+        knowledge=knowledge,
+        threads=application_resources(request).threads,
+    )
+
+
+Caller = Annotated[DataCaller, Depends(data_caller)]

@@ -718,7 +718,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 
 - **Context:** Every version needs a resolvable IRI for FAIR access (architecture §7). Its exact form waits for the FAIR details in Q-27 (content spec, P-5).
 - **Options:** Decided together with Q-27.
-- **Proposal:** —
+- **Proposal (M6):** HTTP IRIs under one configured base, one path form per kind, resolved by the server: [ADR-0012](adr/0012-iris-under-one-configured-base.md), [knowledge-data.md K-4](components/knowledge-data.md#k-4--identifiers-proposal-for-q-34). A w3id.org redirect can sit in front later.
 - **Status:** open
 
 ### Q-35 · Where the web app is served, and the API's path
@@ -788,6 +788,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a new item kind `annotation_set` (one per document and label list) in project content, accepted through a change set like any item; (b) RDF graphs in module D (Web Annotation), accepted by a review record; (c) both: curated as items in B, exported to D as RDF.
 - **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
 - **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
+- **As built (M6):** option (b) as the least committal step, since no `annotation_set` item kind exists yet: results live in module D, a curator of the label list accepts them, and they export as Web Annotation RDF with PROV-O ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). Moving to (c) keeps the recorded facts and graphs; only where acceptance happens changes (Q-75).
 - **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the datamodel and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-44 · What a DMW skill is
@@ -1020,4 +1021,44 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** `GET /projects/{project}/content/ontology/terms` returns every term card of a model version in one response, and the browser builds its trees from it. That suits project ontologies of hundreds to a few thousand terms. A large standard module added as an item (FR-MODEL-8) could hold tens of thousands.
 - **Options:** (a) one response (as built); (b) page the listing and load subtrees on demand (children of a term); (c) a size limit with a message, choosing a module first.
 - **Proposal:** (a) for the MVP; (b) when a project adds a large standard module.
+- **Status:** open
+
+### Q-75 · Who accepts extraction results into the knowledge data
+
+- **Context:** a Thread output that is data becomes an extraction result in state `proposed`; only accepted results enter a dataset version ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). Q-15 makes curation a review; Q-29 makes curators per item.
+- **Options:** (a) a curator of the result's label list (`review_change` on that item); (b) a curator of the Workflow that produced it; (c) a new action `curate_data` per project.
+- **Input:** (a) needs no new concept: every annotation set names exactly one label list version, and whoever curates the labels judges whether they were applied well. (b) fails for ad-hoc runs without a Workflow.
+- **As built (M6):** (a).
+- **Proposal:** (a); revisit with Q-43 if accepted annotations become `annotation_set` items.
+- **Status:** open
+
+### Q-76 · Which action creates datasets, versions and exports
+
+- **Context:** creating a dataset version releases data under a licence; an export sends it to another system ([knowledge-data.md, Provided interface](components/knowledge-data.md#provided-interface)). Module A has no action for either.
+- **Options:** (a) `propose_change` (contributors), since only accepted results enter a version; (b) project administrators only; (c) a new action `publish_data`, assignable like curators.
+- **Input:** a version cannot hold anything a curator did not accept, and every version and export records who made it. An export to a shared QLever or NRESE is outward-facing, which argues for (c) once teams share targets.
+- **As built (M6):** (a), the least committal option.
+- **Proposal:** (a) for the MVP; (c) when a target is shared beyond the team.
+- **Status:** open
+
+### Q-77 · The namespace of DMW's own terms in exported data
+
+- **Context:** provenance needs a few terms PROV-O and Dublin Core lack: roles (`host`, `model`, `connector`, `reviewer`, `curator`), activity types (`AgentTurn`, `HumanReview`, `Acceptance`) and recorded values (`inputDigest`, `requestedModel`, `routeKind`, `stepKey`). As built they live at `{iri_base}/terms#…`, which the server resolves ([ADR-0012](adr/0012-iris-under-one-configured-base.md)).
+- **Options:** (a) keep them under each installation's base; (b) one fixed namespace for every installation, such as a w3id.org address registered for DMW; (c) add them to the core ontology (`HisQu/Ontology-Development`).
+- **Input:** (a) gives two installations different IRIs for the same term, which hurts FAIR interoperability (I2). (b) needs a registration; (c) mixes tool terms into the domain ontology.
+- **Proposal:** (b) before the first export leaves the team; (a) until then.
+- **Status:** open
+
+### Q-78 · Withdrawing an accepted extraction result
+
+- **Context:** curation is `proposed → accepted | rejected`, final in both directions ([knowledge-data.md, States](components/knowledge-data.md#states-and-lifecycle)). A result accepted by mistake stays accepted; dataset versions that hold it never change (NFR-4).
+- **Options:** (a) no withdrawal; a later dataset version simply leaves it out; (b) `accepted → withdrawn` with a reason, so it cannot enter new versions; (c) (b) plus a mark on the versions that hold it.
+- **Proposal:** (b) when the first team asks; (a) holds until then, since membership is explicit per version.
+- **Status:** open
+
+### Q-79 · Running the exchange against real QLever and NRESE
+
+- **Context:** the M6 end-to-end run pushed a dataset version through the Graph Store Protocol to a local pyoxigraph stand-in and wrote the QLever file hand-off, because neither QLever nor NRESE was installed. QLever's documentation describes `PUT ?graph=` with an access token and `PERSIST_UPDATES`; NRESE serves `/dataset/data` ([ADR-0014](adr/0014-exchange-through-graph-store-and-files.md)).
+- **Open:** which QLever and NRESE instances the team uses for the acceptance run of FR-DATA-4, and whether ResearchSpace reads from QLever with named graphs as exported or needs them merged into the default graph.
+- **Proposal:** run the same end-to-end script against a local NRESE (Docker) and a QLever with `PERSIST_UPDATES` as part of Q-27's acceptance scenarios.
 - **Status:** open
