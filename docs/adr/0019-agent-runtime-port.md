@@ -1,6 +1,6 @@
 # ADR-0019: The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-CONN-1, FR-CONN-5, FR-CONN-7, C-3, NFR-11, NFR-12, NFR-14, NFR-15.
@@ -80,3 +80,26 @@ Option 4.
   the T3 runtime once the conditions hold; the server and the protocol do not change.
 - T3 Code stays evidence for designs (capability probing without sessions, scoped MCP
   credentials, stdio MCP bridges, profile isolation, replay fixtures), as in CN-1.
+
+## Acceptance and provider scope (2026-10-20)
+
+Accepted by Johannes
+([verbatim](../sources/johannes-intent-2026-10-20.md#on-adr-0019-and-the-provider-scope-same-day-verbatim)).
+The T3 Code runtime is deferred without a date: no decision on whether, when or how. The
+port only has to keep the runtime replaceable.
+
+Providers and agents, behind the same port and the same capability discovery:
+
+| Scope | Provider or agent | Route |
+|---|---|---|
+| Now | OpenAI | API key (OpenAI-compatible) and Codex through ACP |
+| Now | Google Gemini | API key; Gemini CLI through ACP where available |
+| Now | Anthropic Claude | API key and Claude Code through ACP |
+| Now | KISSKI (academiccloud) | API key, OpenAI-compatible endpoint |
+| After the MVP | OpenCode | through ACP |
+| Later, as needed | Grok, Muse and others | added as one adapter each behind the port |
+
+"An agent without an ACP adapter" means a provider that is reached only as a plain
+model API, not as an agent program on the PC. Those run on the API-key route, which is
+already part of the connector. Adding a provider or agent must mean adding one adapter
+and its capability discovery, never changing the server or the Thread model.

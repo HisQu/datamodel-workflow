@@ -125,3 +125,15 @@ reports of about 500 pages) and that information is linked across different part
 report, both quantitative figures and a great deal of qualitative text. Johannes's view in
 that chat: the data modelling is the real challenge; once the model exists, filling it with
 LLMs is quick.
+
+## On ADR-0019 and the provider scope, same day, verbatim
+
+Quoting the summary of ADR-0019 (agent runtime port; ACP the default runtime; T3 Code a later candidate behind it; no change for tomorrow):
+
+That sounds good to me!
+
+I am unsure what you mean by no ACP adapter strictly, it must support Kisski and APIs but for now we should just focus on Open AI, Gemini, Claude, Kisski and maybe OpenCode (jsut put that in the spec for after the MVP the OpenCode one)
+
+we probably will integrate whats necessary on top, like grok, muse and so on, but we ll jsut need a design that is flexible enough to have those accepted and be scaleable whiel staying mainatainable
+
+We will push the T3 integration off to later and we don't need to decide now if and when and how that happens, jsut that it should be considered for our setup so its modualr enough to be replaced if we find its better goign forward
