@@ -372,7 +372,10 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** first build is one Workflow (annotate, feedback, propose) on a small
   fictional corpus, two users, the connector, Thread forking, and an ontology change
   checked with SHACL. Export and sync come next.
-- **Status:** open
+- **Since then:** Johannes wants an MVP soon. Proposed scope in
+  [requirements §11](requirements.md#11-mvp-target), build order in
+  [architecture §9](architecture.md#9-mvp-build-order).
+- **Status:** proposal awaiting confirmation with the architecture.
 
 ### Q-17 · Safe storage of per-user API keys
 
