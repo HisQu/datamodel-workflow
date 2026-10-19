@@ -1,6 +1,6 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedModel, ReportedProfile } from "../../../api/connectorStatus";
-import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+import type { AgentRoute, ApiKeyRoute, ThreadSettings } from "../../../api/threads/liveMessages";
 import type { CapabilityGap, RouteOption } from "../../../api/threads/routeOptions";
 
 /**
@@ -20,10 +20,46 @@ export interface RouteChoice {
   readonly unavailableBecause: "not_installed" | "not_logged_in" | "failed" | "no_key" | null;
 }
 
+export type TurnRoute = AgentRoute | ApiKeyRoute;
+
 export interface HostingChoice {
   readonly connectorId: string;
-  readonly route: AgentRoute | ApiKeyRoute;
+  readonly route: TurnRoute;
   readonly permissionProfile: string;
+  /** Routes a turn may fall back to, in order, when its own has a refused key or no credit (Q-93, Q-96). */
+  readonly fallbackRoutes: readonly TurnRoute[];
+}
+
+/** The server's limit on fallback routes (`MAXIMUM_FALLBACK_ROUTES`). */
+export const MAXIMUM_FALLBACK_ROUTES = 8;
+
+/** The Thread's settings with the host's choice, or `null` when the choice changes none of them. */
+export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoice): ThreadSettings | null {
+  const fallbackRoutes = [...choice.fallbackRoutes];
+  const unchanged =
+    sameRoute(settings.route, choice.route) &&
+    settings.permission_profile === choice.permissionProfile &&
+    JSON.stringify(settings.fallback_routes ?? []) === JSON.stringify(fallbackRoutes);
+  // The generated type spells the server's limit as tuples; `withFallback` keeps within it.
+  return unchanged ? null : { ...settings, route: choice.route, permission_profile: choice.permissionProfile, fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"] };
+}
+
+/** Add a fallback at the end, unless it is the Thread's own route, already listed, or the list is full. */
+export function withFallback(fallbacks: readonly TurnRoute[], own: TurnRoute | null, added: TurnRoute): readonly TurnRoute[] {
+  if (fallbacks.length >= MAXIMUM_FALLBACK_ROUTES || sameRoute(own, added) || fallbacks.some((route) => sameRoute(route, added))) {
+    return fallbacks;
+  }
+  return [...fallbacks, added];
+}
+
+/** Move one fallback up (`-1`) or down (`+1`); the order is the order they are tried in. */
+export function movedFallback(fallbacks: readonly TurnRoute[], index: number, step: -1 | 1): readonly TurnRoute[] {
+  const target = index + step;
+  if (index < 0 || index >= fallbacks.length || target < 0 || target >= fallbacks.length) return fallbacks;
+  const moved = [...fallbacks];
+  const [route] = moved.splice(index, 1);
+  if (route !== undefined) moved.splice(target, 0, route);
+  return moved;
 }
 
 export function onlineConnectors(connectors: readonly ListedConnector[]): ListedConnector[] {
@@ -52,7 +88,7 @@ export function routeChoicesOf(connector: ListedConnector): RouteChoice[] {
 }
 
 /** The route to store; an agent may keep its own default model (`null`), an API may not. */
-export function routeOf(choice: RouteChoice, modelId: string | null): AgentRoute | ApiKeyRoute | null {
+export function routeOf(choice: RouteChoice, modelId: string | null): TurnRoute | null {
   if (choice.kind === "agent") {
     return { kind: "agent", agent_id: choice.id, model_id: modelId };
   }

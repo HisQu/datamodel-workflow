@@ -11,7 +11,7 @@ import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import { hostOfferDecided } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
-import { sameRoute, type HostingChoice } from "./routeChoices";
+import { settingsWithChoice, type HostingChoice } from "./routeChoices";
 
 interface HostOfferPanelProps {
   offerId: string;
@@ -41,8 +41,9 @@ export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPa
     submit(async () => {
       const taken = await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber);
       hostOfferDecided(offerId);
-      if (!sameRoute(taken.settings.route, choice.route) || taken.settings.permission_profile !== choice.permissionProfile) {
-        await changeThreadSettings(threadId, taken.lastEntryNumber, { ...taken.settings, route: choice.route, permission_profile: choice.permissionProfile }, taken.bindings);
+      const changed = settingsWithChoice(taken.settings, choice);
+      if (changed !== null) {
+        await changeThreadSettings(threadId, taken.lastEntryNumber, changed, taken.bindings);
       }
       leave();
     });
@@ -56,7 +57,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPa
         {accepting ? (
           <HostingChoiceForm
             threadId={threadId}
-            current={{ route: overview.settings.route, permissionProfile: overview.settings.permission_profile, connectorId: null }}
+            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
             submitLabel={t("threads.hostOffer.accept")}
             submitting={state.status === "submitting"}
             onSubmit={accept}

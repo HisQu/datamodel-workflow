@@ -7,7 +7,7 @@ import ModalShell from "../../../ui/overlays/ModalShell";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import HostingChoiceForm from "./HostingChoiceForm";
-import { sameRoute, type HostingChoice } from "./routeChoices";
+import { settingsWithChoice, type HostingChoice } from "./routeChoices";
 
 interface AttachConnectorDialogProps {
   lastEntryNumber: number;
@@ -25,9 +25,9 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
 
   const apply = (choice: HostingChoice) => {
     submit(async () => {
-      const { settings, bindings } = overview;
-      if (!sameRoute(settings.route, choice.route) || settings.permission_profile !== choice.permissionProfile) {
-        await changeThreadSettings(threadId, lastEntryNumber, { ...settings, route: choice.route, permission_profile: choice.permissionProfile }, bindings);
+      const changed = settingsWithChoice(overview.settings, choice);
+      if (changed !== null) {
+        await changeThreadSettings(threadId, lastEntryNumber, changed, overview.bindings);
       }
       if (overview.attachedConnector !== choice.connectorId || overview.state !== "live") {
         await attachConnector(threadId, choice.connectorId);
@@ -42,7 +42,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <HostingChoiceForm
           threadId={threadId}
-          current={{ route: overview.settings.route, permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
+          current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
           submitLabel={t("threads.hosting.attach")}
           submitting={state.status === "submitting"}
           onSubmit={apply}

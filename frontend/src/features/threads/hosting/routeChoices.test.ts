@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RouteOption } from "../../../api/threads/routeOptions";
-import { routeFitOf, suggestedProfile } from "./routeChoices";
+import type { ThreadSettings } from "../../../api/threads/liveMessages";
+import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeFitOf, settingsWithChoice, suggestedProfile, withFallback, type TurnRoute } from "./routeChoices";
 
 const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
@@ -79,5 +80,37 @@ describe("the permission profile Go live… suggests (Q-81)", () => {
 
   it("falls back to the first offered profile when the Thread's is not on this connector", () => {
     expect(suggestedProfile(profiles, "gone", [])).toBe("dmw_tools_only");
+  });
+});
+
+describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
+  const claude: TurnRoute = { kind: "agent", agent_id: "claude-code", model_id: null };
+  const codex: TurnRoute = { kind: "agent", agent_id: "codex", model_id: null };
+  const kisski: TurnRoute = { kind: "api_key", route_id: "kisski", model_id: "fictional-model" };
+
+  it("adds a route at the end, never the Thread's own, twice, or beyond the server's limit", () => {
+    expect(withFallback([], claude, codex)).toEqual([codex]);
+    expect(withFallback([codex], claude, kisski)).toEqual([codex, kisski]);
+    expect(withFallback([codex], claude, claude)).toEqual([codex]);
+    expect(withFallback([codex], claude, { ...codex })).toEqual([codex]);
+    const full = Array.from({ length: MAXIMUM_FALLBACK_ROUTES }, (_, index): TurnRoute => ({ kind: "api_key", route_id: "kisski", model_id: `m${String(index)}` }));
+    expect(withFallback(full, claude, codex)).toBe(full);
+  });
+
+  it("moves a route up or down, and leaves the ends alone", () => {
+    expect(movedFallback([codex, kisski], 1, -1)).toEqual([kisski, codex]);
+    expect(movedFallback([codex, kisski], 0, 1)).toEqual([kisski, codex]);
+    const routes = [codex, kisski];
+    expect(movedFallback(routes, 0, -1)).toBe(routes);
+    expect(movedFallback(routes, 1, 1)).toBe(routes);
+  });
+
+  it("changes the settings only when the route, profile or fallbacks differ", () => {
+    const settings = { route: claude, permission_profile: "dmw_tools_only", fallback_routes: [] } as unknown as ThreadSettings;
+    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [] })).toBeNull();
+    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [codex, kisski] })).toMatchObject({
+      route: claude,
+      fallback_routes: [codex, kisski],
+    });
   });
 });

@@ -1284,8 +1284,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
      probed first.
   2. **Fallback routes are a Thread setting.** "The next route the Thread allows" needs an
      order the host chose, since another route can bill another account. `fallback_routes`
-     is an ordered list in the Thread's settings, empty by default; the API takes it, the
-     **Go live…** form does not offer it yet.
+     is an ordered list in the Thread's settings, empty by default. **Go live…** offers it
+     as an ordered picker (2026-10-19).
   3. **OpenAI strict tool schemas.** 16 of DMW's 18 MCP tool schemas have optional
      properties and so fail OpenAI's strict rules; the Responses API makes them required
      when it can normalize them. GTA's `ToolDefinition` has no `strict` field. Proposed GTA

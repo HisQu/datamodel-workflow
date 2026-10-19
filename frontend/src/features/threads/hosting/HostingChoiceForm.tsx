@@ -12,16 +12,17 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import PairCommand from "../../connectors/PairCommand";
+import FallbackRoutesField from "./FallbackRoutesField";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
-import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, suggestedProfile, type HostingChoice } from "./routeChoices";
+import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
-  /** The route and profile the Thread has now, preselected where the connector offers them. */
-  current: { route: AgentRoute | ApiKeyRoute | null; permissionProfile: string; connectorId: string | null };
+  /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
+  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
   submitLabel: string;
   submitting: boolean;
   onSubmit: (choice: HostingChoice) => void;
@@ -115,6 +116,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
   const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
   const fit = routeFitOf(options, route);
+  const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
     <>
@@ -164,6 +166,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       ) : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       <RouteCapabilityDetails option={optionOf(options, route)} />
+      <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton
@@ -171,7 +174,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
           size="sm"
           disabled={submitting || route === null || fit.kind === "lacks"}
           onClick={() => {
-            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile });
+            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)) });
           }}
         >
           {submitLabel}

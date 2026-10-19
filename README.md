@@ -367,8 +367,8 @@ again. Native tool calls are used where the probe saw one; otherwise GTA emulate
   item, [capabilities.md](docs/components/capabilities.md#as-built)).
 
 A route whose key was refused or whose credit is used up is skipped: the Thread's turns
-run on its next allowed route (its fallback routes, in order). A turn whose credit runs out
-mid-way fails and names that next route.
+run on its next allowed route (its fallback routes, which **Go live…** lets you add and
+order). A turn whose credit runs out mid-way fails and names that next route.
 
 #### Check an API key route with your key
 
