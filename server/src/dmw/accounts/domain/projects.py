@@ -1,0 +1,70 @@
+"""Projects, their members with roles, and who curates which kind of item."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId
+    from dmw.accounts.domain.users import User
+    from dmw.accounts.domain.values import ItemKindName, ProjectName
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+
+class ProjectRole(StrEnum):
+    READER = "reader"
+    CONTRIBUTOR = "contributor"
+    PROJECT_ADMINISTRATOR = "project_administrator"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Project:
+    id: ProjectId
+    name: ProjectName
+    created_by: UserId
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Membership:
+    """A user's place in a project. It has no status: it exists or it does not."""
+
+    project_id: ProjectId
+    user_id: UserId
+    role: ProjectRole
+    added_by: UserId
+    added_at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectMember:
+    """A membership with the user it belongs to, for member lists."""
+
+    user: User
+    role: ProjectRole
+
+
+@dataclass(frozen=True, slots=True)
+class CurationScope:
+    """What a curator reviews: every item of a kind (`item_id` None), or one item."""
+
+    item_kind: ItemKindName
+    item_id: ItemId | None
+
+    def covers(self, item_kind: ItemKindName, item_id: ItemId) -> bool:
+        """Scopes add up: a kind-wide scope covers every item of the kind (Q-29)."""
+        return self.item_kind == item_kind and (self.item_id is None or self.item_id == item_id)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CuratorAssignment:
+    id: CuratorAssignmentId
+    project_id: ProjectId
+    user_id: UserId
+    scope: CurationScope
+    assigned_by: UserId
+    assigned_at: datetime

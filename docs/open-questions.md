@@ -658,3 +658,65 @@ Format: context · options · input (evidence from v1 or practice) · status.
   look stays. Files are kept under about 500 lines and folders organised, and code may be
   condensed where functionality is kept.
 - **Status:** answered.
+
+### Q-29 · Who counts as the curator of an item
+
+- **Context:** FR-ACCESS-3: admins decide who reviews what, and two Workflows with
+  different curators each accept reviews only from their own. The
+  [accounts spec](components/accounts.md#concepts) stores a curator assignment as a
+  project, a user, an item kind and optionally one item.
+- **Options:**
+  - (a) *Additive:* a kind-wide curator curates every item of that kind; an item curator
+    curates only that item. Both may review an item that has both.
+  - (b) *Most specific wins:* if an item has its own curators, only they review it;
+    kind-wide curators cover only items without their own.
+  - Separately: do project or account administrators curate everything implicitly, or
+    only where assigned?
+  - Separately: is "outputs of Workflow X" (for example annotations a Workflow
+    produced) a scope of its own, or are those reviewed by the curators of their item
+    kind?
+- **Input:** (a) is simple to explain and to check; FR-ACCESS-3's criterion holds as long
+  as no one is a kind-wide Workflow curator. (b) lets one person curate "everything
+  else" without overruling item curators. v1 has project-wide reviewer and curator
+  roles only (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py`).
+- **Proposal:** (a); administrators are not implicit curators (they can assign
+  themselves); outputs are reviewed by the curators of their own item kind until a
+  Workflow-specific scope is needed. This is what module A builds now. Changing the rule
+  later touches only the pure permission function, but stored assignments would need
+  review.
+- **Status:** open
+
+### Q-30 · Corpus re-imports through review
+
+- **Context:** Today a corpus import or re-import commits straight to `main` of the corpus repository ([content spec](components/content.md), open point P-1). Should a re-import of an existing corpus become a change set that goes through review, like other versioned items (FR-VERSION-3)?
+- **Options:** (a) imports commit directly, as now; (b) the first import commits directly, re-imports become change sets; (c) every import is a change set.
+- **Proposal:** (b): a first import has nothing to review against, but a changed corpus can affect annotations, examples and extracted data.
+- **Status:** open
+
+### Q-31 · Pre-split input documents
+
+- **Context:** v1 delivered documents already split into sections. The v2 import splits documents with declarative rules (content spec, P-2). Should pre-split input also be accepted?
+- **Options:** (a) only rule-based splitting; (b) also accept input that already carries its segments.
+- **Proposal:** (b), because some corpora arrive segmented and re-splitting them risks errors.
+- **Status:** open
+
+### Q-32 · Safe split patterns
+
+- **Context:** Segment boundary rules are regular expressions run with Python `re`, which has no timeout, so a badly written pattern could hang the server (content spec, P-3).
+- **Options:** (a) limit patterns to a safe subset checked on save; (b) run them with a linear-time engine such as the `re2` family; (c) run them in a bounded worker with a timeout.
+- **Proposal:** (b) if a maintained, lightweight binding is available; otherwise (a). Claude will settle this in a follow-up, as it is a safety fix, not a design choice.
+- **Status:** open
+
+### Q-33 · Segment count rules
+
+- **Context:** Should a segmentation configuration be able to require counts, such as "exactly one head per entry", and flag documents that break them (content spec, P-4)?
+- **Options:** (a) no counts; (b) optional min/max counts per segment type, reported as import findings.
+- **Proposal:** (b): it catches source errors early without blocking the import.
+- **Status:** open
+
+### Q-34 · IRI form of references
+
+- **Context:** Every version needs a resolvable IRI for FAIR access (architecture §7). Its exact form waits for the FAIR details in Q-27 (content spec, P-5).
+- **Options:** Decided together with Q-27.
+- **Proposal:** —
+- **Status:** open

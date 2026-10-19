@@ -1,0 +1,154 @@
+"""Helpers for accounts tests. All people, emails and names are fictional."""
+
+from __future__ import annotations
+
+import os
+import uuid
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Final
+
+from pymongo import MongoClient
+
+from dmw.accounts import (
+    AccountRole,
+    DisplayName,
+    EmailAddress,
+    InvitationTerms,
+    InvitedMembership,
+    Password,
+    PasswordCredentials,
+    Principal,
+    ProjectName,
+    ProjectRole,
+    SecretToken,
+    SessionTransport,
+)
+from tests.support import settings_with_local_configuration
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from dmw.accounts import AccountsModule, Project, User
+    from dmw.kernel.config import DmwSettings
+
+TEST_MONGO_URL: Final = os.environ.get("DMW_TEST_MONGO_URL")
+"""Read at import, before the autouse fixture clears every DMW_ variable."""
+
+TEST_DATABASE_PREFIX: Final = "test_accounts_"
+SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
+PASSWORD: Final = Password("correct horse battery staple")
+"""A fictional password that meets the default policy."""
+
+FAST_HASHING_CONFIGURATION: Final = """
+[accounts.password_hashing]
+time_cost = 1
+memory_cost_kibibytes = 8192
+parallelism = 1
+"""
+
+
+class ControlledClock:
+    """A `Clock` that moves only when told to."""
+
+    def __init__(self) -> None:
+        self._now = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
+
+    def now(self) -> datetime:
+        return self._now
+
+    def advance(self, duration: timedelta) -> None:
+        self._now += duration
+
+
+@contextmanager
+def disposable_test_database() -> Iterator[str]:
+    """The name of a fresh test database, dropped afterwards."""
+    name = f"{TEST_DATABASE_PREFIX}{uuid.uuid4().hex[:12]}"
+    try:
+        yield name
+    finally:
+        if TEST_MONGO_URL is not None:
+            client: MongoClient[dict[str, object]]
+            with MongoClient(TEST_MONGO_URL) as client:
+                client.drop_database(name)
+
+
+def accounts_test_settings(
+    tmp_path: Path,
+    *,
+    database_name: str,
+    extra_configuration: str = "",
+) -> DmwSettings:
+    """Settings for the test MongoDB, with fast hashing and a setup token."""
+    if TEST_MONGO_URL is None:
+        message = "This helper needs DMW_TEST_MONGO_URL; mark the test mongo_integration."
+        raise RuntimeError(message)
+    return settings_with_local_configuration(
+        tmp_path,
+        f"""
+        [mongo]
+        connection_url = "{TEST_MONGO_URL}"
+        database_name = "{database_name}"
+
+        [accounts]
+        first_administrator_setup_token = "{SETUP_TOKEN}"
+        {extra_configuration}
+        {FAST_HASHING_CONFIGURATION}
+        """,
+    )
+
+
+def email(local_part: str) -> EmailAddress:
+    return EmailAddress(f"{local_part}@example.org")
+
+
+async def set_up_administrator(accounts: AccountsModule) -> User:
+    return await accounts.first_administrator.set_up(
+        SecretToken(SETUP_TOKEN),
+        email=email("ada.admin"),
+        password=PASSWORD,
+        display_name=DisplayName("Ada Admin"),
+    )
+
+
+def principal_of(user: User) -> Principal:
+    return Principal(user_id=user.id, account_role=user.account_role)
+
+
+async def invite_and_accept(
+    accounts: AccountsModule,
+    inviter: User,
+    local_part: str,
+    *,
+    project: Project | None = None,
+    role: ProjectRole = ProjectRole.CONTRIBUTOR,
+) -> User:
+    issued = await accounts.invitations.invite(
+        principal_of(inviter),
+        InvitationTerms(
+            email=email(local_part),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, role) if project is not None else None,
+        ),
+    )
+    accepted = await accounts.invitations.accept(
+        issued.acceptance_token,
+        password=PASSWORD,
+        display_name=DisplayName(local_part.replace(".", " ").title()),
+    )
+    return accepted.user
+
+
+async def create_project(accounts: AccountsModule, administrator: User, name: str) -> Project:
+    return await accounts.projects.create(principal_of(administrator), ProjectName(name))
+
+
+async def log_in(
+    accounts: AccountsModule, user: User, transport: SessionTransport = SessionTransport.BEARER
+) -> SecretToken:
+    started = await accounts.sessions.log_in_with_password(
+        PasswordCredentials(email=user.email, password=PASSWORD), transport
+    )
+    return started.token

@@ -10,6 +10,8 @@ from fastapi import Request  # noqa: TC002 - FastAPI reads the dependency signat
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from dmw.accounts import AccountsModule
+    from dmw.content import ContentModule
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 APPLICATION_RESOURCES_STATE_KEY: Final = "application_resources"
@@ -20,6 +22,8 @@ class ApplicationResources:
     """Opened by the lifespan at startup and closed at shutdown. Routes see only ports."""
 
     database_connection: DatabaseConnection
+    accounts: AccountsModule
+    content: ContentModule
 
 
 def application_resources(request: Request) -> ApplicationResources:

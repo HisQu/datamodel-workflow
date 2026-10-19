@@ -40,6 +40,9 @@ Override them, later winning:
 2. Environment variables `DMW_<SECTION>__<SETTING>`, for example `DMW_SERVER__PORT=8100`
    or `DMW_MONGO__CONNECTION_URL=mongodb://db.example:27017`.
 
+An unknown `DMW_*` environment variable stops startup with an error naming it, so a typo
+never passes silently.
+
 Unknown or invalid settings stop the server with exit code 2 and a log line naming each
 bad setting.
 

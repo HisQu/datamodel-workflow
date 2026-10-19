@@ -1,0 +1,171 @@
+"""The pure permission function `can`, table-driven (FR-ACCESS-3)."""
+
+from __future__ import annotations
+
+from typing import Final
+
+import pytest
+
+from dmw.accounts import (
+    AccountRole,
+    Action,
+    CurationScope,
+    InstallationResource,
+    ItemKindName,
+    ItemResource,
+    Principal,
+    ProjectAccess,
+    ProjectResource,
+    ProjectRole,
+    Resource,
+    can,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+USER: Final = UserId.generate()
+PROJECT: Final = ProjectId.generate()
+WORKFLOW_KIND: Final = ItemKindName("workflow")
+ONTOLOGY_KIND: Final = ItemKindName("ontology_module")
+ANNOTATION_WORKFLOW: Final = ItemId.generate()
+EXTRACTION_WORKFLOW: Final = ItemId.generate()
+
+ADMINISTRATOR: Final = Principal(user_id=USER, account_role=AccountRole.ADMINISTRATOR)
+MEMBER: Final = Principal(user_id=USER, account_role=AccountRole.MEMBER)
+
+INSTALLATION: Final = InstallationResource()
+THE_PROJECT: Final = ProjectResource(PROJECT)
+ANNOTATION_ITEM: Final = ItemResource(PROJECT, WORKFLOW_KIND, ANNOTATION_WORKFLOW)
+EXTRACTION_ITEM: Final = ItemResource(PROJECT, WORKFLOW_KIND, EXTRACTION_WORKFLOW)
+ONTOLOGY_ITEM: Final = ItemResource(PROJECT, ONTOLOGY_KIND, ItemId.generate())
+
+CURATES_ANNOTATION_WORKFLOW: Final = CurationScope(WORKFLOW_KIND, ANNOTATION_WORKFLOW)
+CURATES_EVERY_WORKFLOW: Final = CurationScope(WORKFLOW_KIND, None)
+
+
+def access(
+    role: ProjectRole | None, *scopes: CurationScope, project_id: ProjectId = PROJECT
+) -> ProjectAccess:
+    return ProjectAccess(
+        project_id=project_id, user_id=USER, role=role, curation_scopes=frozenset(scopes)
+    )
+
+
+NON_MEMBER: Final = access(None)
+READER: Final = access(ProjectRole.READER)
+CONTRIBUTOR: Final = access(ProjectRole.CONTRIBUTOR)
+PROJECT_ADMINISTRATOR: Final = access(ProjectRole.PROJECT_ADMINISTRATOR)
+
+
+@pytest.mark.parametrize(
+    ("principal", "action", "resource", "project_access", "expected"),
+    [
+        # The installation: administrators only.
+        (ADMINISTRATOR, Action.CREATE_PROJECT, INSTALLATION, None, True),
+        (ADMINISTRATOR, Action.MANAGE_ACCOUNTS, INSTALLATION, None, True),
+        (MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, False),
+        (MEMBER, Action.MANAGE_ACCOUNTS, INSTALLATION, None, False),
+        # A project, by project role.
+        (MEMBER, Action.READ_PROJECT, THE_PROJECT, NON_MEMBER, False),
+        (MEMBER, Action.READ_PROJECT, THE_PROJECT, READER, True),
+        (MEMBER, Action.COMMENT, THE_PROJECT, READER, True),
+        (MEMBER, Action.PROPOSE_CHANGE, THE_PROJECT, READER, False),
+        (MEMBER, Action.PROPOSE_CHANGE, THE_PROJECT, CONTRIBUTOR, True),
+        (MEMBER, Action.MANAGE_MEMBERS, THE_PROJECT, CONTRIBUTOR, False),
+        (MEMBER, Action.MANAGE_MEMBERS, THE_PROJECT, PROJECT_ADMINISTRATOR, True),
+        (MEMBER, Action.MANAGE_CURATORS, THE_PROJECT, PROJECT_ADMINISTRATOR, True),
+        # Administrators manage and read every project, but content work needs a membership.
+        (ADMINISTRATOR, Action.READ_PROJECT, THE_PROJECT, NON_MEMBER, True),
+        (ADMINISTRATOR, Action.MANAGE_MEMBERS, THE_PROJECT, NON_MEMBER, True),
+        (ADMINISTRATOR, Action.MANAGE_CURATORS, THE_PROJECT, NON_MEMBER, True),
+        (ADMINISTRATOR, Action.PROPOSE_CHANGE, THE_PROJECT, NON_MEMBER, False),
+        (ADMINISTRATOR, Action.COMMENT, THE_PROJECT, NON_MEMBER, False),
+        (ADMINISTRATOR, Action.PROPOSE_CHANGE, THE_PROJECT, CONTRIBUTOR, True),
+        # Reviewing an item needs a covering curation scope, whatever the role.
+        (MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, PROJECT_ADMINISTRATOR, False),
+        (ADMINISTRATOR, Action.REVIEW_CHANGE, ANNOTATION_ITEM, NON_MEMBER, False),
+        (
+            MEMBER,
+            Action.REVIEW_CHANGE,
+            ANNOTATION_ITEM,
+            access(None, CURATES_EVERY_WORKFLOW),
+            False,
+        ),
+        (
+            MEMBER,
+            Action.REVIEW_CHANGE,
+            ANNOTATION_ITEM,
+            access(ProjectRole.READER, CURATES_ANNOTATION_WORKFLOW),
+            True,
+        ),
+        (
+            MEMBER,
+            Action.REVIEW_CHANGE,
+            EXTRACTION_ITEM,
+            access(ProjectRole.READER, CURATES_ANNOTATION_WORKFLOW),
+            False,
+        ),
+        (
+            MEMBER,
+            Action.REVIEW_CHANGE,
+            EXTRACTION_ITEM,
+            access(ProjectRole.READER, CURATES_EVERY_WORKFLOW),
+            True,
+        ),
+        (
+            MEMBER,
+            Action.REVIEW_CHANGE,
+            ONTOLOGY_ITEM,
+            access(ProjectRole.READER, CURATES_EVERY_WORKFLOW),
+            False,
+        ),
+    ],
+)
+def test_can(
+    principal: Principal,
+    action: Action,
+    resource: Resource,
+    project_access: ProjectAccess | None,
+    *,
+    expected: bool,
+) -> None:
+    assert can(principal, action, resource, project_access) is expected
+
+
+def test_two_workflows_accept_reviews_only_from_their_own_curators() -> None:
+    """FR-ACCESS-3's acceptance criterion."""
+    annotation_curator = access(ProjectRole.CONTRIBUTOR, CURATES_ANNOTATION_WORKFLOW)
+    extraction_curator = access(
+        ProjectRole.CONTRIBUTOR, CurationScope(WORKFLOW_KIND, EXTRACTION_WORKFLOW)
+    )
+
+    assert can(MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, annotation_curator)
+    assert not can(MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, extraction_curator)
+    assert can(MEMBER, Action.REVIEW_CHANGE, EXTRACTION_ITEM, extraction_curator)
+    assert not can(MEMBER, Action.REVIEW_CHANGE, EXTRACTION_ITEM, annotation_curator)
+
+
+@pytest.mark.parametrize(
+    ("action", "resource", "project_access"),
+    [
+        pytest.param(
+            Action.CREATE_PROJECT, THE_PROJECT, READER, id="installation action on a project"
+        ),
+        pytest.param(Action.REVIEW_CHANGE, THE_PROJECT, READER, id="item action on a project"),
+        pytest.param(Action.READ_PROJECT, THE_PROJECT, None, id="project without access"),
+        pytest.param(Action.CREATE_PROJECT, INSTALLATION, READER, id="access outside a project"),
+        pytest.param(
+            Action.READ_PROJECT,
+            THE_PROJECT,
+            access(ProjectRole.READER, project_id=ProjectId.generate()),
+            id="access of another project",
+        ),
+    ],
+)
+def test_a_misused_question_raises_instead_of_answering(
+    action: Action, resource: Resource, project_access: ProjectAccess | None
+) -> None:
+    with pytest.raises(DmwError) as raised:
+        can(MEMBER, action, resource, project_access)
+
+    assert raised.value.code is ErrorCode.INTERNAL_ERROR

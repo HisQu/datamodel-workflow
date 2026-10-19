@@ -1,0 +1,243 @@
+"""Response bodies of the accounts routes, built from domain records.
+
+Identifiers are canonical strings; states are the states observed now, so an invitation
+past its expiry shows as `expired` even before that is stored.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from pydantic import BaseModel, ConfigDict
+
+from dmw.accounts import (
+    AccountRole,
+    AccountState,
+    Action,
+    InvitationState,
+    ProjectRole,
+    SessionTransport,
+    csrf_token_for,
+)
+
+if TYPE_CHECKING:
+    from dmw.accounts import (
+        AcceptedInvitation,
+        CuratorAssignment,
+        Invitation,
+        IssuedInvitation,
+        Project,
+        ProjectMember,
+        ProjectOverview,
+        SecretToken,
+        Session,
+        StartedSession,
+        User,
+    )
+
+
+class ResponseBody(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class UserBody(ResponseBody):
+    id: str
+    email: str
+    display_name: str
+    account_role: AccountRole
+    state: AccountState
+    created_at: datetime
+
+    @classmethod
+    def of(cls, user: User) -> UserBody:
+        return cls(
+            id=str(user.id),
+            email=str(user.email),
+            display_name=str(user.display_name),
+            account_role=user.account_role,
+            state=user.state,
+            created_at=user.created_at,
+        )
+
+
+class FirstAdministratorStatusBody(ResponseBody):
+    setup_open: bool
+
+
+class SessionBody(ResponseBody):
+    user: UserBody
+    transport: SessionTransport
+    started_at: datetime
+    expires_at: datetime
+    csrf_token: str | None
+    """For cookie sessions: send it as `X-CSRF-Token` on every unsafe request."""
+
+    @classmethod
+    def of(cls, session: Session, user: User, token: SecretToken) -> SessionBody:
+        return cls(
+            user=UserBody.of(user),
+            transport=session.transport,
+            started_at=session.started_at,
+            expires_at=session.expires_at,
+            csrf_token=(
+                csrf_token_for(token) if session.transport is SessionTransport.COOKIE else None
+            ),
+        )
+
+
+class StartedSessionBody(ResponseBody):
+    session: SessionBody
+    session_token: str | None
+    """For bearer sessions only, shown once. Cookie sessions get it as an HttpOnly cookie."""
+
+    @classmethod
+    def of(cls, started: StartedSession) -> StartedSessionBody:
+        is_bearer = started.session.transport is SessionTransport.BEARER
+        return cls(
+            session=SessionBody.of(started.session, started.user, started.token),
+            session_token=started.token.value if is_bearer else None,
+        )
+
+
+class InvitedMembershipResponseBody(ResponseBody):
+    project_id: str
+    role: ProjectRole
+
+
+class InvitationResponseBody(ResponseBody):
+    id: str
+    email: str
+    account_role: AccountRole
+    membership: InvitedMembershipResponseBody | None
+    state: InvitationState
+    invited_by: str
+    invited_at: datetime
+    expires_at: datetime
+    finished_at: datetime | None
+
+    @classmethod
+    def of(cls, invitation: Invitation, *, now: datetime) -> InvitationResponseBody:
+        membership = invitation.membership
+        return cls(
+            id=str(invitation.id),
+            email=str(invitation.email),
+            account_role=invitation.account_role,
+            membership=(
+                InvitedMembershipResponseBody(
+                    project_id=str(membership.project_id), role=membership.role
+                )
+                if membership is not None
+                else None
+            ),
+            state=invitation.observed_state(now),
+            invited_by=str(invitation.invited_by),
+            invited_at=invitation.invited_at,
+            expires_at=invitation.expires_at,
+            finished_at=invitation.finished_at,
+        )
+
+
+class IssuedInvitationBody(ResponseBody):
+    invitation: InvitationResponseBody
+    acceptance_token: str
+    """Shown once. Pass it to the invitee; DMW sends no email in the MVP."""
+
+    @classmethod
+    def of(cls, issued: IssuedInvitation, *, now: datetime) -> IssuedInvitationBody:
+        return cls(
+            invitation=InvitationResponseBody.of(issued.invitation, now=now),
+            acceptance_token=issued.acceptance_token.value,
+        )
+
+
+class AcceptedInvitationBody(ResponseBody):
+    user: UserBody
+    membership: InvitedMembershipResponseBody | None
+
+    @classmethod
+    def of(cls, accepted: AcceptedInvitation) -> AcceptedInvitationBody:
+        membership = accepted.membership
+        return cls(
+            user=UserBody.of(accepted.user),
+            membership=(
+                InvitedMembershipResponseBody(
+                    project_id=str(membership.project_id), role=membership.role
+                )
+                if membership is not None
+                else None
+            ),
+        )
+
+
+class ProjectBody(ResponseBody):
+    id: str
+    name: str
+    created_by: str
+    created_at: datetime
+
+    @classmethod
+    def of(cls, project: Project) -> ProjectBody:
+        return cls(
+            id=str(project.id),
+            name=str(project.name),
+            created_by=str(project.created_by),
+            created_at=project.created_at,
+        )
+
+
+class ProjectOverviewBody(ResponseBody):
+    project: ProjectBody
+    permitted_actions: list[Action]
+    """The project actions the caller may take, for showing or hiding controls."""
+
+    @classmethod
+    def of(cls, overview: ProjectOverview) -> ProjectOverviewBody:
+        return cls(
+            project=ProjectBody.of(overview.project),
+            permitted_actions=sorted(overview.permitted_actions),
+        )
+
+
+class MemberUserBody(ResponseBody):
+    id: str
+    email: str
+    display_name: str
+
+
+class ProjectMemberBody(ResponseBody):
+    user: MemberUserBody
+    role: ProjectRole
+
+    @classmethod
+    def of(cls, member: ProjectMember) -> ProjectMemberBody:
+        return cls(
+            user=MemberUserBody(
+                id=str(member.user.id),
+                email=str(member.user.email),
+                display_name=str(member.user.display_name),
+            ),
+            role=member.role,
+        )
+
+
+class CuratorAssignmentBody(ResponseBody):
+    id: str
+    project_id: str
+    user_id: str
+    item_kind: str
+    item_id: str | None
+    assigned_by: str
+    assigned_at: datetime
+
+    @classmethod
+    def of(cls, assignment: CuratorAssignment) -> CuratorAssignmentBody:
+        return cls(
+            id=str(assignment.id),
+            project_id=str(assignment.project_id),
+            user_id=str(assignment.user_id),
+            item_kind=str(assignment.scope.item_kind),
+            item_id=str(assignment.scope.item_id) if assignment.scope.item_id is not None else None,
+            assigned_by=str(assignment.assigned_by),
+            assigned_at=assignment.assigned_at,
+        )

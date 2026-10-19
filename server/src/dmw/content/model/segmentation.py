@@ -1,0 +1,156 @@
+"""Segmentation configuration `dmw-segmentation/1`: how documents split into segments (D-6).
+
+Declarative data, not code. It is stored in each corpus version's `corpus.json`, so a
+corpus version fixes its segmentation too. The structure rules (names, references, no
+cycles, patterns compile) are checked by the model itself; the size limits from the
+`content` configuration by `check_segmentation_limits`.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+SEGMENTATION_FORMAT: Final = "dmw-segmentation/1"
+
+type SegmentTypeName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
+"""A segment type: what users name in segment paths, such as `head` or `subentry`."""
+
+
+class SplitRule(BaseModel):
+    """How a segment of one type splits into children.
+
+    Each match of `boundary_pattern` starts a child of `repeated_segment_type`, which runs
+    to the next match or the parent's end. Text before the first match becomes the child
+    `leading_segment_type` if one is declared; otherwise it belongs to the parent only.
+    With `trim_whitespace`, children exclude surrounding whitespace. Empty children are
+    dropped.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    boundary_pattern: str = Field(
+        min_length=1, description="A Python regular expression; each match starts a child."
+    )
+    leading_segment_type: SegmentTypeName | None = Field(
+        description="Type of the child before the first match, or null to keep that text "
+        "in the parent only."
+    )
+    repeated_segment_type: SegmentTypeName = Field(
+        description="Type of the children that each start at a match."
+    )
+    trim_whitespace: bool
+
+    @field_validator("boundary_pattern", mode="after")
+    @classmethod
+    def _boundary_pattern_compiles(cls, boundary_pattern: str) -> str:
+        try:
+            re.compile(boundary_pattern)
+        except re.error as error:
+            message = f"is not a valid regular expression: {error}"
+            raise ValueError(message) from error
+        return boundary_pattern
+
+    @model_validator(mode="after")
+    def _child_types_differ(self) -> Self:
+        if self.leading_segment_type == self.repeated_segment_type:
+            message = "leading_segment_type and repeated_segment_type must differ"
+            raise ValueError(message)
+        return self
+
+    def child_types(self) -> tuple[str, ...]:
+        if self.leading_segment_type is None:
+            return (self.repeated_segment_type,)
+        return (self.leading_segment_type, self.repeated_segment_type)
+
+
+class SegmentationConfiguration(BaseModel):
+    """A corpus's segment types, from the document down. Types without a rule are leaves."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    format: Literal["dmw-segmentation/1"]
+    document_segment_type: SegmentTypeName = Field(
+        description="Type of the segment that is the whole document, such as `entry`."
+    )
+    rules: dict[SegmentTypeName, SplitRule] = Field(
+        description="Split rule per segment type. Empty for a flat corpus."
+    )
+
+    @model_validator(mode="after")
+    def _rules_form_a_tree_from_the_document(self) -> Self:
+        depths = _segment_type_depths(self.document_segment_type, self.rules)
+        unreachable = sorted(set(self.rules) - set(depths))
+        if unreachable:
+            message = f"rules for segment types that no document contains: {unreachable}"
+            raise ValueError(message)
+        return self
+
+    def depth(self) -> int:
+        """How many levels a document has: 1 for a flat corpus."""
+        return max(_segment_type_depths(self.document_segment_type, self.rules).values())
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentationLimits:
+    maximum_segment_depth: int
+    maximum_boundary_pattern_length: int
+
+
+def check_segmentation_limits(
+    configuration: SegmentationConfiguration, limits: SegmentationLimits
+) -> None:
+    """Raise `SEGMENTATION_CONFIGURATION_INVALID` if the configuration is too large."""
+    if configuration.depth() > limits.maximum_segment_depth:
+        raise DmwError(
+            ErrorCode.SEGMENTATION_CONFIGURATION_INVALID,
+            f"Documents may have at most {limits.maximum_segment_depth} levels of segments.",
+            details={"maximum_segment_depth": limits.maximum_segment_depth},
+        )
+    for segment_type, rule in sorted(configuration.rules.items()):
+        if len(rule.boundary_pattern) > limits.maximum_boundary_pattern_length:
+            raise DmwError(
+                ErrorCode.SEGMENTATION_CONFIGURATION_INVALID,
+                f"The boundary pattern of '{segment_type}' is longer than "
+                f"{limits.maximum_boundary_pattern_length} characters.",
+                details={
+                    "segment_type": segment_type,
+                    "maximum_boundary_pattern_length": limits.maximum_boundary_pattern_length,
+                },
+            )
+
+
+def _segment_type_depths(
+    document_segment_type: str, rules: Mapping[str, SplitRule]
+) -> dict[str, int]:
+    """Depth of every type reachable from the document; a type reached twice is an error,
+    so the types form a tree and no document can nest without end."""
+    depths = {document_segment_type: 1}
+    pending = [document_segment_type]
+    while pending:
+        parent_type = pending.pop()
+        rule = rules.get(parent_type)
+        if rule is None:
+            continue
+        for child_type in rule.child_types():
+            if child_type in depths:
+                message = f"segment type '{child_type}' occurs at more than one place"
+                raise ValueError(message)
+            depths[child_type] = depths[parent_type] + 1
+            pending.append(child_type)
+    return depths

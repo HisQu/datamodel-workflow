@@ -1,0 +1,208 @@
+"""Who may do what: one pure permission function over typed values (FR-ACCESS-3).
+
+`can(principal, action, resource, project_access)` reads no database and no clock.
+`AccessControl` in the service layer looks up `project_access` and calls it. Each action
+applies to exactly one kind of resource; asking about any other kind is a defect and
+raises, so a wrong question never quietly yields an answer.
+
+Account administrators manage every project's members and curators and read every
+project, but propose, comment and review only where their membership and curator
+assignments allow it, like everyone else.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
+
+from dmw.accounts.domain.projects import ProjectRole
+from dmw.accounts.domain.users import AccountRole
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.accounts.domain.projects import CurationScope
+    from dmw.accounts.domain.values import ItemKindName
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+
+class Action(StrEnum):
+    CREATE_PROJECT = "create_project"
+    MANAGE_ACCOUNTS = "manage_accounts"
+    """Invite to the installation, invite administrators, list, disable and enable users."""
+    READ_PROJECT = "read_project"
+    COMMENT = "comment"
+    PROPOSE_CHANGE = "propose_change"
+    MANAGE_MEMBERS = "manage_members"
+    """Add, remove and change members; invite into the project; revoke those invitations."""
+    MANAGE_CURATORS = "manage_curators"
+    REVIEW_CHANGE = "review_change"
+    """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
+
+
+class ResourceKind(StrEnum):
+    INSTALLATION = "installation"
+    PROJECT = "project"
+    ITEM = "item"
+
+
+@dataclass(frozen=True, slots=True)
+class InstallationResource:
+    """The DMW installation as a whole."""
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectResource:
+    project_id: ProjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ItemResource:
+    """A versioned item in a project, named by its kind and ID (owned by module B)."""
+
+    project_id: ProjectId
+    item_kind: ItemKindName
+    item_id: ItemId
+
+
+type Resource = InstallationResource | ProjectResource | ItemResource
+
+
+@dataclass(frozen=True, slots=True)
+class Principal:
+    """An authenticated, active user."""
+
+    user_id: UserId
+    account_role: AccountRole
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectAccess:
+    """What a principal holds in one project: a role if a member, and curation scopes."""
+
+    project_id: ProjectId
+    user_id: UserId
+    role: ProjectRole | None
+    curation_scopes: frozenset[CurationScope]
+
+
+ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
+    {
+        Action.CREATE_PROJECT: ResourceKind.INSTALLATION,
+        Action.MANAGE_ACCOUNTS: ResourceKind.INSTALLATION,
+        Action.READ_PROJECT: ResourceKind.PROJECT,
+        Action.COMMENT: ResourceKind.PROJECT,
+        Action.PROPOSE_CHANGE: ResourceKind.PROJECT,
+        Action.MANAGE_MEMBERS: ResourceKind.PROJECT,
+        Action.MANAGE_CURATORS: ResourceKind.PROJECT,
+        Action.REVIEW_CHANGE: ResourceKind.ITEM,
+    }
+)
+
+_READER_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.COMMENT})
+_CONTRIBUTOR_ACTIONS: Final = _READER_ACTIONS | {Action.PROPOSE_CHANGE}
+PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingProxyType(
+    {
+        ProjectRole.READER: _READER_ACTIONS,
+        ProjectRole.CONTRIBUTOR: _CONTRIBUTOR_ACTIONS,
+        ProjectRole.PROJECT_ADMINISTRATOR: _CONTRIBUTOR_ACTIONS
+        | {Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS},
+    }
+)
+"""Project actions by project role. Reviewing is not a role: it needs a curation scope."""
+
+ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
+    {Action.READ_PROJECT, Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS}
+)
+"""Project actions an account administrator may take in every project."""
+
+
+def resource_kind_of(resource: Resource) -> ResourceKind:
+    match resource:
+        case InstallationResource():
+            return ResourceKind.INSTALLATION
+        case ProjectResource():
+            return ResourceKind.PROJECT
+        case ItemResource():
+            return ResourceKind.ITEM
+
+
+def project_id_of(resource: Resource) -> ProjectId | None:
+    match resource:
+        case InstallationResource():
+            return None
+        case ProjectResource(project_id=project_id) | ItemResource(project_id=project_id):
+            return project_id
+
+
+def can(
+    principal: Principal,
+    action: Action,
+    resource: Resource,
+    project_access: ProjectAccess | None,
+) -> bool:
+    """Whether `principal` may take `action` on `resource`.
+
+    `project_access` is the principal's access in the resource's project, and None
+    exactly when the resource belongs to no project.
+    """
+    _check_question(principal, action, resource, project_access)
+    is_administrator = principal.account_role is AccountRole.ADMINISTRATOR
+    match resource:
+        case InstallationResource():
+            return is_administrator
+        case ProjectResource():
+            if is_administrator and action in ADMINISTRATOR_PROJECT_ACTIONS:
+                return True
+            role = project_access.role if project_access is not None else None
+            return role is not None and action in PROJECT_ROLE_ACTIONS[role]
+        case ItemResource(item_kind=item_kind, item_id=item_id):
+            return (
+                project_access is not None
+                and project_access.role is not None
+                and any(
+                    scope.covers(item_kind, item_id) for scope in project_access.curation_scopes
+                )
+            )
+
+
+def permitted_actions(
+    principal: Principal, resource: Resource, project_access: ProjectAccess | None
+) -> frozenset[Action]:
+    """Every action that applies to `resource`'s kind and that `principal` may take."""
+    kind = resource_kind_of(resource)
+    return frozenset(
+        action
+        for action, action_kind in ACTION_RESOURCE_KINDS.items()
+        if action_kind is kind and can(principal, action, resource, project_access)
+    )
+
+
+def _check_question(
+    principal: Principal,
+    action: Action,
+    resource: Resource,
+    project_access: ProjectAccess | None,
+) -> None:
+    expected_kind = ACTION_RESOURCE_KINDS[action]
+    actual_kind = resource_kind_of(resource)
+    if actual_kind is not expected_kind:
+        raise _defect(
+            reason=f"Action '{action}' applies to a {expected_kind}, not a {actual_kind}."
+        )
+    project_id = project_id_of(resource)
+    if project_id is None:
+        if project_access is not None:
+            raise _defect(reason="Project access was given for a resource outside any project.")
+        return
+    if project_access is None:
+        raise _defect(reason="A project resource needs the principal's project access.")
+    if project_access.project_id != project_id or project_access.user_id != principal.user_id:
+        raise _defect(reason="The project access belongs to another project or user.")
+
+
+def _defect(*, reason: str) -> DmwError:
+    return DmwError(ErrorCode.INTERNAL_ERROR, f"Permission check misused: {reason}")

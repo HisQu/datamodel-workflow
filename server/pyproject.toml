@@ -213,3 +213,12 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["pymongo", "bson"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
+
+[[tool.importlinter.contracts]]
+id = "argon2-behind-password-hasher-port"
+name = "argon2-cffi is used only by the accounts password hasher adapter"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["argon2"]
+allow_indirect_imports = true
+ignore_imports = ["dmw.accounts.adapters.argon2_password_hasher -> argon2"]

@@ -1,0 +1,98 @@
+"""Document collections: the port through which modules store their app records.
+
+A module asks the `DatabaseConnection` for a `DocumentCollection` by name and builds its
+own repositories on top; no module reads another module's collections (architecture
+§4.3). Collection names start with the owning module's name, for example
+`accounts_users`.
+
+Documents are plain dictionaries of BSON-compatible values: `str`, `int`, `float`,
+`bool`, `None`, timezone-aware `datetime` (stored with millisecond precision),
+`uuid.UUID`, lists and nested dictionaries. Queries and updates use MongoDB's query and
+update language, the one the MVP adapter speaks; another database would need an adapter
+that interprets it.
+
+Driver failures leave the port as `DmwError`: `DEPENDENCY_UNAVAILABLE` when the database
+cannot be reached, `INTERNAL_ERROR` otherwise, both caused by the driver's error. A
+unique-index violation on insert is not a failure but an `InsertOutcome`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum, IntEnum
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+type Document = dict[str, object]
+
+
+class SortDirection(IntEnum):
+    ASCENDING = 1
+    DESCENDING = -1
+
+
+type SortSpecification = Sequence[tuple[str, SortDirection]]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IndexDefinition:
+    """An index a repository needs. Created by `DocumentCollection.ensure_indexes`.
+
+    `partial_filter` limits the index (and its uniqueness) to matching documents.
+    `expire_after_seconds` makes it a TTL index: the database deletes a document that long
+    after the date in its single key field. Deletion is lazy (about once a minute), so
+    code never relies on it for correctness.
+    """
+
+    name: str
+    keys: tuple[tuple[str, SortDirection], ...]
+    unique: bool = False
+    partial_filter: Document | None = None
+    expire_after_seconds: int | None = None
+
+
+class InsertOutcome(Enum):
+    INSERTED = "inserted"
+    DUPLICATE_KEY = "duplicate_key"
+    """A unique index already holds a document with the same key; nothing was written."""
+
+
+class DocumentCollection(Protocol):
+    """One collection of documents. Every write is atomic for its one document."""
+
+    @property
+    def name(self) -> str: ...
+
+    async def ensure_indexes(self, indexes: Sequence[IndexDefinition]) -> None:
+        """Create the indexes that do not exist yet. An existing index with the same name
+        but other options is an error, never silently replaced."""
+        ...
+
+    async def insert_one(self, document: Document) -> InsertOutcome: ...
+
+    async def find_one(self, query: Document) -> Document | None: ...
+
+    async def find_many(
+        self, query: Document, *, sort: SortSpecification, limit: int | None
+    ) -> list[Document]: ...
+
+    async def count(self, query: Document) -> int: ...
+
+    async def update_one(self, query: Document, update: Document) -> bool:
+        """Apply `update` to the first document matching `query`. True if one matched."""
+        ...
+
+    async def update_many(self, query: Document, update: Document) -> int:
+        """Apply `update` to every matching document; return how many matched."""
+        ...
+
+    async def find_one_and_update(self, query: Document, update: Document) -> Document | None:
+        """Atomically update the first match and return it as updated, or None if nothing
+        matched. The way to make a write conditional on the current state."""
+        ...
+
+    async def delete_one(self, query: Document) -> bool: ...
+
+    async def delete_many(self, query: Document) -> int: ...

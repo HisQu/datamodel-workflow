@@ -1,0 +1,214 @@
+"""Branch operations of project content, each ending in one atomic ref update (D-5).
+
+Every function writes its objects first (invisible) and then makes them visible with a
+single `update_references` call that names the value each ref must still hold. So each
+operation happens completely or not at all, and of two concurrent writers expecting the
+same value exactly one wins. Synchronous; callers run them in a worker thread.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.versioning.item_merge import merge_item_changes
+from dmw.content.versioning.ports import CommitDescription, NewCommit, ReferenceUpdate
+from dmw.content.versioning.repository_layout import (
+    ChangeSetArchiveOutcome,
+    change_set_archive_reference,
+    change_set_branch_reference,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content.versioning.ports import ReferenceName, TreeChange, VersionStore
+    from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import GitObjectId
+
+CHANGE_SET_TRAILER: Final = "DMW-Change-Set"
+MERGE_COMMIT_SEARCH_LIMIT: Final = 10_000
+"""How far back along `main` a lagging change-set record looks for its merge commit."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetMerge:
+    """A completed merge: the change-set head that was merged and the merge commit."""
+
+    change_set_head: GitObjectId
+    merge_commit: GitObjectId
+
+
+def commit_on_branch(
+    store: VersionStore,
+    *,
+    branch: ReferenceName,
+    expected_head: GitObjectId | None,
+    changes: Sequence[TreeChange],
+    description: CommitDescription,
+) -> GitObjectId:
+    """Commit `changes` on top of `expected_head` and move `branch` there, or conflict.
+
+    `expected_head` `None` creates the branch with a first commit.
+    """
+    parents = (expected_head,) if expected_head is not None else ()
+    commit = store.write_commit(
+        NewCommit(
+            parents=parents,
+            tree_base=expected_head,
+            changes=tuple(changes),
+            description=description,
+        )
+    )
+    store.update_references([ReferenceUpdate(name=branch, expected=expected_head, new=commit)])
+    return commit
+
+
+def start_change_set_branch(
+    store: VersionStore, *, change_set_id: ChangeSetId, target_branch: ReferenceName
+) -> GitObjectId:
+    """Create the change set's branch at the target's head; return that base commit."""
+    base_commit = _required_head(store, target_branch)
+    store.update_references(
+        [
+            ReferenceUpdate(
+                name=change_set_branch_reference(change_set_id), expected=None, new=base_commit
+            )
+        ]
+    )
+    return base_commit
+
+
+def merge_change_set_branch(
+    store: VersionStore,
+    *,
+    change_set_id: ChangeSetId,
+    target_branch: ReferenceName,
+    expected_change_set_head: GitObjectId,
+    description: CommitDescription,
+) -> ChangeSetMerge:
+    """Merge the change set into the target, all items or none.
+
+    `expected_change_set_head` is the head the reviewer saw: anything else is a conflict,
+    so nothing unreviewed is merged. In one ref transaction the target moves to the merge
+    commit, the change-set branch is deleted (later commits to it fail) and the archive
+    ref `merged` records the merged head.
+    """
+    change_set_branch = change_set_branch_reference(change_set_id)
+    change_set_head = store.read_reference(change_set_branch)
+    if change_set_head != expected_change_set_head:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The change set has changed since it was reviewed; nothing was merged.",
+            details={
+                "change_set_id": str(change_set_id),
+                "expected_head": str(expected_change_set_head),
+                "current_head": str(change_set_head) if change_set_head is not None else None,
+            },
+        )
+    target_head = _required_head(store, target_branch)
+    merge_base = store.merge_base(target_head, expected_change_set_head)
+    outcome = merge_item_changes(
+        target_changes=store.changed_files(merge_base, target_head),
+        change_set_changes=store.changed_files(merge_base, expected_change_set_head),
+    )
+    if outcome.conflicts:
+        conflicting_items: list[JsonValue] = [
+            {
+                "path": conflict.path.text,
+                "target_change": conflict.target_change.value,
+                "change_set_change": conflict.change_set_change.value,
+            }
+            for conflict in outcome.conflicts
+        ]
+        raise DmwError(
+            ErrorCode.CHANGE_SET_MERGE_CONFLICT,
+            f"{len(outcome.conflicts)} item(s) were changed both in the change set and in the "
+            "target since the change set started; nothing was merged.",
+            details={"change_set_id": str(change_set_id), "conflicting_items": conflicting_items},
+        )
+    merge_commit = store.write_commit(
+        NewCommit(
+            parents=(target_head, expected_change_set_head),
+            tree_base=target_head,
+            changes=outcome.changes_onto_target,
+            description=CommitDescription(
+                message=f"{description.message}\n\n{CHANGE_SET_TRAILER}: {change_set_id}\n",
+                author=description.author,
+            ),
+        )
+    )
+    store.update_references(
+        [
+            ReferenceUpdate(name=target_branch, expected=target_head, new=merge_commit),
+            ReferenceUpdate(name=change_set_branch, expected=expected_change_set_head, new=None),
+            ReferenceUpdate(
+                name=change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.MERGED),
+                expected=None,
+                new=expected_change_set_head,
+            ),
+        ]
+    )
+    return ChangeSetMerge(change_set_head=expected_change_set_head, merge_commit=merge_commit)
+
+
+def find_completed_merge(
+    store: VersionStore, *, change_set_id: ChangeSetId, target_branch: ReferenceName
+) -> ChangeSetMerge | None:
+    """The merge of this change set if Git has one, for a record that lags behind Git."""
+    merged_head = store.read_reference(
+        change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.MERGED)
+    )
+    if merged_head is None:
+        return None
+    for summary in store.first_parent_history(
+        _required_head(store, target_branch), MERGE_COMMIT_SEARCH_LIMIT
+    ):
+        if summary.parents[1:2] == (merged_head,):
+            return ChangeSetMerge(change_set_head=merged_head, merge_commit=summary.commit)
+    raise DmwError(
+        ErrorCode.CONTENT_STORE_FAILED,
+        "The change set is archived as merged, but no merge commit was found.",
+        details={"change_set_id": str(change_set_id), "merged_head": str(merged_head)},
+    )
+
+
+def close_change_set_branch_as_scrapped(
+    store: VersionStore, *, change_set_id: ChangeSetId
+) -> GitObjectId:
+    """Delete the branch and keep its head under the `scrapped` archive ref; return it."""
+    change_set_branch = change_set_branch_reference(change_set_id)
+    archive = change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
+    head = _required_head(store, change_set_branch)
+    store.update_references(
+        [
+            ReferenceUpdate(name=change_set_branch, expected=head, new=None),
+            ReferenceUpdate(name=archive, expected=store.read_reference(archive), new=head),
+        ]
+    )
+    return head
+
+
+def reopen_change_set_branch(store: VersionStore, *, change_set_id: ChangeSetId) -> GitObjectId:
+    """Recreate a scrapped change set's branch at its archived head; return it."""
+    head = _required_head(
+        store, change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
+    )
+    store.update_references(
+        [ReferenceUpdate(name=change_set_branch_reference(change_set_id), expected=None, new=head)]
+    )
+    return head
+
+
+def _required_head(store: VersionStore, branch: ReferenceName) -> GitObjectId:
+    head = store.read_reference(branch)
+    if head is None:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            f"The reference '{branch}' does not exist (any more).",
+            details={"reference_name": str(branch)},
+        )
+    return head

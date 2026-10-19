@@ -1,0 +1,77 @@
+"""Curator assignments: who reviews which kind of item, or which item (FR-ACCESS-3)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.identifiers import CuratorAssignmentId
+from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.domain.projects import CuratorAssignment
+from dmw.accounts.service.failures import (
+    ResourceKindName,
+    already_exists,
+    existing_project,
+    not_found,
+)
+from dmw.kernel.persistence.documents import InsertOutcome
+
+if TYPE_CHECKING:
+    from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.projects import CurationScope
+    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.ports import Clock
+    from dmw.accounts.service.access_control import AccessControl
+    from dmw.kernel.ids import ProjectId, UserId
+
+
+@final
+class CuratorService:
+    __slots__ = ("_access", "_clock", "_storage")
+
+    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+        self._storage = storage
+        self._access = access
+        self._clock = clock
+
+    async def list_assignments(
+        self, principal: Principal, project_id: ProjectId
+    ) -> list[CuratorAssignment]:
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        return await self._storage.curator_assignments.list_for(project_id)
+
+    async def assign(
+        self, principal: Principal, project_id: ProjectId, user_id: UserId, scope: CurationScope
+    ) -> CuratorAssignment:
+        """Make a project member a curator of `scope`."""
+        await self._access.require(principal, Action.MANAGE_CURATORS, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        if await self._storage.memberships.find(project_id, user_id) is None:
+            raise not_found(
+                ResourceKindName.MEMBERSHIP, "Only members of the project can be its curators."
+            )
+        assignment = CuratorAssignment(
+            id=CuratorAssignmentId.generate(),
+            project_id=project_id,
+            user_id=user_id,
+            scope=scope,
+            assigned_by=principal.user_id,
+            assigned_at=self._clock.now(),
+        )
+        if (
+            await self._storage.curator_assignments.insert(assignment)
+            is InsertOutcome.DUPLICATE_KEY
+        ):
+            raise already_exists(
+                ResourceKindName.CURATOR_ASSIGNMENT, "This member curates this scope already."
+            )
+        return assignment
+
+    async def remove(
+        self, principal: Principal, project_id: ProjectId, assignment_id: CuratorAssignmentId
+    ) -> None:
+        await self._access.require(principal, Action.MANAGE_CURATORS, ProjectResource(project_id))
+        if not await self._storage.curator_assignments.delete(project_id, assignment_id):
+            raise not_found(
+                ResourceKindName.CURATOR_ASSIGNMENT, "The project has no such curator assignment."
+            )

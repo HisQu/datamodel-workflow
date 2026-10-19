@@ -1,33 +1,79 @@
-"""Version references: an item at one exact version (NFR-16, architecture §7).
+"""Version references: versioned content at one exact version (NFR-16, architecture §7).
 
-A `VersionRef` is the only way one record links to versioned content. Following it always
-gives the exact version it pointed to when the link was made. Its canonical text form is
+References are the only way one record links to versioned content. Following one always
+gives the exact version it pointed to when the link was made. Three kinds, each with one
+canonical text form, so text equality is reference equality:
 
-    <item id>@<git object id>
-
-for example `0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@3b18e512dba79e4c8300dd08aeb37f8e728b8dad`.
-Each reference has exactly one text form, so text equality is reference equality.
+- `VersionRef`, one item version: `<item id>@<blob id>`, for example
+  `0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@3b18e512dba79e4c8300dd08aeb37f8e728b8dad`.
+  The version is the Git blob ID of the item's file, the hash of its exact bytes, so equal
+  content has an equal reference in every collection version.
+- `SegmentRef`, one segment of a document version: `<item id>@<blob id>#<segment path>`,
+  for example `…@3b18…8dad#subentry.2`.
+- `CollectionVersionRef`, a whole collection (a corpus, or a project's content) at one
+  commit: `<collection id>@<commit id>`.
 
 Content versions are Git object IDs, because project content lives in Git repositories
-(ADR-0003). Whether a reference names the commit or the blob of an item is decided by the
-project content specification; this type accepts any Git object ID.
+(ADR-0003). Why items name blobs and collections name commits: `docs/components/content.md`
+D-2.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Final, Self, override
+from typing import TYPE_CHECKING, Final, Self, override
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId
+from dmw.kernel.ids import CollectionId, ItemId
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import TypedIdentifier
 
 VERSION_SEPARATOR: Final = "@"
+SEGMENT_SEPARATOR: Final = "#"
+SEGMENT_STEP_SEPARATOR: Final = "/"
+SEGMENT_ORDINAL_SEPARATOR: Final = "."
 
 _GIT_OBJECT_ID_PATTERN: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 """SHA-1 (40 hex characters) or SHA-256 (64) object IDs, lowercase."""
 
-_VERSION_REFERENCE_FORM: Final = "<item id>@<git object id>"
+_SEGMENT_REFERENCE_FORM: Final = "<item id>@<blob id>#<segment path>"
+_SEGMENT_STEP_FORM: Final = "<segment type>[.<ordinal>]"
+
+_SEGMENT_TYPE_PATTERN: Final = re.compile(r"[a-z][a-z0-9_]{0,62}")
+_SEGMENT_STEP_PATTERN: Final = re.compile(
+    r"(?P<segment_type>[a-z][a-z0-9_]{0,62})(?:\.(?P<ordinal>[1-9][0-9]{0,8}))?"
+)
+MAXIMUM_SEGMENT_ORDINAL: Final = 999_999_999
+MAXIMUM_SEGMENT_PATH_STEPS: Final = 32
+
+
+@dataclass(frozen=True, slots=True)
+class _IdentifierAtObjectIdForm:
+    """How one kind of `<identifier>@<object id>` reference is named in error messages."""
+
+    reference_kind: str
+    expected_form: str
+    identifier_label: str
+    identifier_part: str
+    object_id_part: str
+
+
+_VERSION_REFERENCE: Final = _IdentifierAtObjectIdForm(
+    reference_kind="version reference",
+    expected_form="<item id>@<git object id>",
+    identifier_label="item ID",
+    identifier_part="item_id",
+    object_id_part="version",
+)
+_COLLECTION_VERSION_REFERENCE: Final = _IdentifierAtObjectIdForm(
+    reference_kind="collection version reference",
+    expected_form="<collection id>@<commit id>",
+    identifier_label="collection ID",
+    identifier_part="collection_id",
+    object_id_part="commit",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +108,7 @@ class GitObjectId:
 
 @dataclass(frozen=True, slots=True)
 class VersionRef:
-    """An item at one exact version. Immutable and hashable."""
+    """An item at one exact version: the blob of its file. Immutable and hashable."""
 
     item_id: ItemId
     version: GitObjectId
@@ -70,34 +116,160 @@ class VersionRef:
     @classmethod
     def parse(cls, text: str) -> Self:
         """Parse the canonical form `<item id>@<git object id>`; anything else is rejected."""
-        item_text, separator, version_text = text.partition(VERSION_SEPARATOR)
-        if separator == "" or VERSION_SEPARATOR in version_text:
-            raise DmwError(
-                ErrorCode.INVALID_VERSION_REFERENCE,
-                f"A version reference must have the form '{_VERSION_REFERENCE_FORM}' "
-                f"with exactly one '{VERSION_SEPARATOR}'.",
-                details={"expected_form": _VERSION_REFERENCE_FORM},
-            )
-        try:
-            item_id = ItemId.parse(item_text)
-        except DmwError as error:
-            raise DmwError(
-                ErrorCode.INVALID_VERSION_REFERENCE,
-                f"The item ID of a version reference is invalid: {error.message}",
-                details={"expected_form": _VERSION_REFERENCE_FORM, "invalid_part": "item_id"},
-                cause=error,
-            ) from error
-        try:
-            version = GitObjectId.parse(version_text)
-        except DmwError as error:
-            raise DmwError(
-                ErrorCode.INVALID_VERSION_REFERENCE,
-                f"The version of a version reference is invalid: {error.message}",
-                details={"expected_form": _VERSION_REFERENCE_FORM, "invalid_part": "version"},
-                cause=error,
-            ) from error
+        item_id, version = _parse_identifier_at_object_id(text, ItemId, _VERSION_REFERENCE)
         return cls(item_id=item_id, version=version)
 
     @override
     def __str__(self) -> str:
         return f"{self.item_id}{VERSION_SEPARATOR}{self.version}"
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionVersionRef:
+    """A whole collection (one Git repository) at one exact commit."""
+
+    collection_id: CollectionId
+    commit: GitObjectId
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        """Parse the canonical form `<collection id>@<commit id>`; anything else is rejected."""
+        collection_id, commit = _parse_identifier_at_object_id(
+            text, CollectionId, _COLLECTION_VERSION_REFERENCE
+        )
+        return cls(collection_id=collection_id, commit=commit)
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.collection_id}{VERSION_SEPARATOR}{self.commit}"
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentStep:
+    """One step of a segment path: a segment type, and its ordinal if the type repeats."""
+
+    segment_type: str
+    ordinal: int | None
+
+    def __post_init__(self) -> None:
+        if _SEGMENT_TYPE_PATTERN.fullmatch(self.segment_type) is None:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                "A segment type is 1 to 63 characters: a lowercase letter, then lowercase "
+                "letters, digits or underscores.",
+                details={"invalid_part": "segment_path"},
+            )
+        if self.ordinal is not None and not 1 <= self.ordinal <= MAXIMUM_SEGMENT_ORDINAL:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                f"A segment ordinal counts from 1 to {MAXIMUM_SEGMENT_ORDINAL}.",
+                details={"invalid_part": "segment_path"},
+            )
+
+    @override
+    def __str__(self) -> str:
+        if self.ordinal is None:
+            return self.segment_type
+        return f"{self.segment_type}{SEGMENT_ORDINAL_SEPARATOR}{self.ordinal}"
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentPath:
+    """Where a segment sits in its document, from the document down: `subentry.2/sentence.1`.
+
+    The document itself is not a step. A step without an ordinal names a segment type that
+    occurs once in its parent; repeated types count from 1.
+    """
+
+    steps: tuple[SegmentStep, ...]
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.steps) <= MAXIMUM_SEGMENT_PATH_STEPS:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                f"A segment path has 1 to {MAXIMUM_SEGMENT_PATH_STEPS} steps.",
+                details={"invalid_part": "segment_path"},
+            )
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        steps: list[SegmentStep] = []
+        for step_text in text.split(SEGMENT_STEP_SEPARATOR):
+            match = _SEGMENT_STEP_PATTERN.fullmatch(step_text)
+            if match is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VERSION_REFERENCE,
+                    "Each step of a segment path is '<segment type>' or "
+                    "'<segment type>.<ordinal>', with the ordinal counting from 1.",
+                    details={"invalid_part": "segment_path", "expected_form": _SEGMENT_STEP_FORM},
+                )
+            ordinal_text = match.group("ordinal")
+            steps.append(
+                SegmentStep(
+                    segment_type=match.group("segment_type"),
+                    ordinal=int(ordinal_text) if ordinal_text is not None else None,
+                )
+            )
+        return cls(tuple(steps))
+
+    @override
+    def __str__(self) -> str:
+        return SEGMENT_STEP_SEPARATOR.join(str(step) for step in self.steps)
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentRef:
+    """One segment of one exact document version."""
+
+    document: VersionRef
+    segment_path: SegmentPath
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        """Parse `<item id>@<blob id>#<segment path>`; anything else is rejected."""
+        document_text, separator, path_text = text.partition(SEGMENT_SEPARATOR)
+        if separator == "":
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                f"A segment reference must have the form '{_SEGMENT_REFERENCE_FORM}'.",
+                details={"expected_form": _SEGMENT_REFERENCE_FORM},
+            )
+        return cls(
+            document=VersionRef.parse(document_text), segment_path=SegmentPath.parse(path_text)
+        )
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.document}{SEGMENT_SEPARATOR}{self.segment_path}"
+
+
+def _parse_identifier_at_object_id[IdentifierT: TypedIdentifier](
+    text: str, identifier_type: type[IdentifierT], form: _IdentifierAtObjectIdForm
+) -> tuple[IdentifierT, GitObjectId]:
+    identifier_text, separator, object_id_text = text.partition(VERSION_SEPARATOR)
+    if separator == "" or VERSION_SEPARATOR in object_id_text:
+        raise DmwError(
+            ErrorCode.INVALID_VERSION_REFERENCE,
+            f"A {form.reference_kind} must have the form '{form.expected_form}' "
+            f"with exactly one '{VERSION_SEPARATOR}'.",
+            details={"expected_form": form.expected_form},
+        )
+    try:
+        identifier = identifier_type.parse(identifier_text)
+    except DmwError as error:
+        raise DmwError(
+            ErrorCode.INVALID_VERSION_REFERENCE,
+            f"The {form.identifier_label} of a {form.reference_kind} is invalid: {error.message}",
+            details={"expected_form": form.expected_form, "invalid_part": form.identifier_part},
+            cause=error,
+        ) from error
+    try:
+        object_id = GitObjectId.parse(object_id_text)
+    except DmwError as error:
+        raise DmwError(
+            ErrorCode.INVALID_VERSION_REFERENCE,
+            f"The {form.object_id_part} of a {form.reference_kind} is invalid: {error.message}",
+            details={"expected_form": form.expected_form, "invalid_part": form.object_id_part},
+            cause=error,
+        ) from error
+    return identifier, object_id

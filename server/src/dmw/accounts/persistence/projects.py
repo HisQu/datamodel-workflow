@@ -1,0 +1,161 @@
+"""Projects and memberships collections."""
+
+from __future__ import annotations
+
+import uuid  # noqa: TC003 - pydantic resolves field types at runtime
+from datetime import datetime  # noqa: TC003 - pydantic resolves field types at runtime
+from typing import TYPE_CHECKING, Final
+
+from pydantic import Field
+
+from dmw.accounts.domain.identifiers import MembershipId
+from dmw.accounts.domain.projects import Membership, Project, ProjectRole
+from dmw.accounts.domain.values import ProjectName
+from dmw.accounts.persistence.stored_documents import StoredDocument
+from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+
+PROJECTS_COLLECTION_NAME: Final = "accounts_projects"
+MEMBERSHIPS_COLLECTION_NAME: Final = "accounts_memberships"
+
+PROJECT_INDEXES: Final = (
+    IndexDefinition(name="created_at", keys=(("created_at", SortDirection.ASCENDING),)),
+)
+MEMBERSHIP_INDEXES: Final = (
+    IndexDefinition(
+        name="project_user_unique",
+        keys=(("project_id", SortDirection.ASCENDING), ("user_id", SortDirection.ASCENDING)),
+        unique=True,
+    ),
+    IndexDefinition(name="user", keys=(("user_id", SortDirection.ASCENDING),)),
+)
+
+
+class _ProjectDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
+    name: str
+    created_by: uuid.UUID
+    created_at: datetime
+
+
+class _MembershipDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
+    project_id: uuid.UUID
+    user_id: uuid.UUID
+    role: ProjectRole
+    added_by: uuid.UUID
+    added_at: datetime
+
+
+def _project_from(document: Document) -> Project:
+    stored = _ProjectDocument.from_document(document)
+    return Project(
+        id=ProjectId(stored.id),
+        name=ProjectName(stored.name),
+        created_by=UserId(stored.created_by),
+        created_at=stored.created_at,
+    )
+
+
+def _membership_from(document: Document) -> Membership:
+    stored = _MembershipDocument.from_document(document)
+    return Membership(
+        project_id=ProjectId(stored.project_id),
+        user_id=UserId(stored.user_id),
+        role=stored.role,
+        added_by=UserId(stored.added_by),
+        added_at=stored.added_at,
+    )
+
+
+class ProjectRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, collection: DocumentCollection) -> None:
+        self._collection = collection
+
+    async def insert(self, project: Project) -> InsertOutcome:
+        document = _ProjectDocument(
+            id=project.id.value,
+            name=project.name.text,
+            created_by=project.created_by.value,
+            created_at=project.created_at,
+        )
+        return await self._collection.insert_one(document.to_document())
+
+    async def find_by_id(self, project_id: ProjectId) -> Project | None:
+        document = await self._collection.find_one({"_id": project_id.value})
+        return _project_from(document) if document is not None else None
+
+    async def list_by_ids(self, project_ids: Iterable[ProjectId] | None) -> list[Project]:
+        """Projects in creation order: those in `project_ids`, or all if None."""
+        query: Document = (
+            {}
+            if project_ids is None
+            else {"_id": {"$in": [project_id.value for project_id in project_ids]}}
+        )
+        documents = await self._collection.find_many(
+            query, sort=(("created_at", SortDirection.ASCENDING),), limit=None
+        )
+        return [_project_from(document) for document in documents]
+
+
+class MembershipRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, collection: DocumentCollection) -> None:
+        self._collection = collection
+
+    async def insert(self, membership: Membership) -> InsertOutcome:
+        """`DUPLICATE_KEY` if the user is a member already."""
+        document = _MembershipDocument(
+            id=MembershipId.generate().value,
+            project_id=membership.project_id.value,
+            user_id=membership.user_id.value,
+            role=membership.role,
+            added_by=membership.added_by.value,
+            added_at=membership.added_at,
+        )
+        return await self._collection.insert_one(document.to_document())
+
+    async def find(self, project_id: ProjectId, user_id: UserId) -> Membership | None:
+        document = await self._collection.find_one(
+            {"project_id": project_id.value, "user_id": user_id.value}
+        )
+        return _membership_from(document) if document is not None else None
+
+    async def list_for_project(self, project_id: ProjectId) -> list[Membership]:
+        documents = await self._collection.find_many(
+            {"project_id": project_id.value},
+            sort=(("added_at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_membership_from(document) for document in documents]
+
+    async def project_ids_of(self, user_id: UserId) -> list[ProjectId]:
+        documents = await self._collection.find_many(
+            {"user_id": user_id.value}, sort=(), limit=None
+        )
+        return [_membership_from(document).project_id for document in documents]
+
+    async def count_with_role(self, project_id: ProjectId, role: ProjectRole) -> int:
+        return await self._collection.count({"project_id": project_id.value, "role": role.value})
+
+    async def change_role(
+        self, project_id: ProjectId, user_id: UserId, role: ProjectRole
+    ) -> Membership | None:
+        document = await self._collection.find_one_and_update(
+            {"project_id": project_id.value, "user_id": user_id.value},
+            {"$set": {"role": role.value}},
+        )
+        return _membership_from(document) if document is not None else None
+
+    async def delete(self, project_id: ProjectId, user_id: UserId) -> bool:
+        return await self._collection.delete_one(
+            {"project_id": project_id.value, "user_id": user_id.value}
+        )

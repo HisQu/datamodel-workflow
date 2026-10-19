@@ -1,0 +1,105 @@
+"""Corpus documents and their segments, as typed values (D-4, D-6).
+
+A document stores its text once. Its segments are a tree of half-open spans over that
+text, in Unicode code points: every child's span lies inside its parent's, and siblings do
+not overlap.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.kernel.refs import SegmentPath, SegmentStep
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """One segment: its type, its ordinal among repeated siblings, and its span."""
+
+    segment_type: str
+    ordinal: int | None
+    start: int
+    end: int
+    children: tuple[Segment, ...]
+
+    @property
+    def step(self) -> SegmentStep:
+        return SegmentStep(segment_type=self.segment_type, ordinal=self.ordinal)
+
+    def descendant(self, path: SegmentPath) -> Segment | None:
+        """The segment at `path` below this one, or `None`."""
+        segment = self
+        for step in path.steps:
+            found = next((child for child in segment.children if child.step == step), None)
+            if found is None:
+                return None
+            segment = found
+        return segment
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusDocument:
+    """One document: stable item ID, the user's key (its display name), text and segments."""
+
+    item_id: ItemId
+    key: str
+    metadata: Mapping[str, str]
+    text: str
+    root_segment: Segment
+
+    def text_of(self, segment: Segment) -> str:
+        return self.text[segment.start : segment.end]
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentVersion:
+    """A document at one exact version, with the reference that names it."""
+
+    reference: VersionRef
+    document: CorpusDocument
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentVersion:
+    """A segment of one exact document version, with its exact text."""
+
+    reference: SegmentRef
+    segment: Segment
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentListing:
+    """One page of the documents in a corpus version, in creation order (by item ID, a
+    UUIDv7). Listing reads only the page's files, never the whole corpus."""
+
+    corpus_version: CollectionVersionRef
+    documents: tuple[DocumentListingEntry, ...]
+    total_document_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentListingEntry:
+    key: str
+    reference: VersionRef
+
+
+def segment_paths(root_segment: Segment) -> list[SegmentPath]:
+    """Every segment path below the document, depth first, in text order."""
+    paths: list[SegmentPath] = []
+
+    def collect(segment: Segment, prefix: tuple[SegmentStep, ...]) -> None:
+        for child in segment.children:
+            child_steps = (*prefix, child.step)
+            paths.append(SegmentPath(child_steps))
+            collect(child, child_steps)
+
+    collect(root_segment, ())
+    return paths

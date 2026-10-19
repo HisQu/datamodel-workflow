@@ -1,0 +1,90 @@
+"""Helpers for project content tests. All content is fictional."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
+from dmw.kernel.ids import CollectionId
+
+if TYPE_CHECKING:
+    import threading
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from dmw.content.versioning.ports import (
+        CommitSummary,
+        FileChange,
+        NewCommit,
+        ReferenceName,
+        ReferenceUpdate,
+        RepositoryPath,
+        StoredFile,
+        VersionStore,
+    )
+    from dmw.kernel.refs import GitObjectId
+
+MAIN_BRANCH_NAME: Final = "main"
+TEST_COMMITTER: Final = CommitterIdentity(name="DMW test", email="dmw-test@dmw.invalid")
+
+
+def version_store_provider(root_directory: Path) -> Pygit2VersionStoreProvider:
+    return Pygit2VersionStoreProvider(
+        root_directory=root_directory,
+        main_branch_name=MAIN_BRANCH_NAME,
+        committer=TEST_COMMITTER,
+        synchronise_writes_to_disk=False,
+    )
+
+
+def new_collection_id() -> CollectionId:
+    return CollectionId.generate()
+
+
+class StoreWithBarrierBeforeMerges:
+    """Delegates to a real store, but holds every multi-ref update (a merge) at a barrier.
+
+    Racing merges then compute against the same target head before either moves it, so the
+    race happens every run instead of by chance.
+    """
+
+    def __init__(self, store: VersionStore, barrier: threading.Barrier) -> None:
+        self._store = store
+        self._barrier = barrier
+
+    def blob_id_of(self, content: bytes) -> GitObjectId:
+        return self._store.blob_id_of(content)
+
+    def write_commit(self, new_commit: NewCommit) -> GitObjectId:
+        return self._store.write_commit(new_commit)
+
+    def update_references(self, updates: Sequence[ReferenceUpdate]) -> None:
+        if len(updates) > 1:
+            self._barrier.wait()
+        self._store.update_references(updates)
+
+    def read_reference(self, name: ReferenceName) -> GitObjectId | None:
+        return self._store.read_reference(name)
+
+    def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None:
+        return self._store.read_file(commit, path)
+
+    def read_blob(self, blob: GitObjectId) -> bytes | None:
+        return self._store.read_blob(blob)
+
+    def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
+        return self._store.list_files(commit, directory)
+
+    def changed_files(
+        self, from_commit: GitObjectId | None, to_commit: GitObjectId
+    ) -> list[FileChange]:
+        return self._store.changed_files(from_commit, to_commit)
+
+    def merge_base(self, first: GitObjectId, second: GitObjectId) -> GitObjectId | None:
+        return self._store.merge_base(first, second)
+
+    def commit_summary(self, commit: GitObjectId) -> CommitSummary | None:
+        return self._store.commit_summary(commit)
+
+    def first_parent_history(self, start: GitObjectId, limit: int) -> list[CommitSummary]:
+        return self._store.first_parent_history(start, limit)

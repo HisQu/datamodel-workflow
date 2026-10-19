@@ -1,0 +1,101 @@
+"""Change sets: one proposal branch, reviewed and merged as a whole (D-5, FR-VERSION-4).
+
+The state machine is the only way a change set's state changes. Every transition is kept
+in the record's history with who, when and why; M5's review decisions are these entries.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.state_machine import StateMachine, Transition
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+class ChangeSetState(StrEnum):
+    OPEN = "open"
+    """Waiting for review; takes commits."""
+    SENT_BACK = "sent_back"
+    """Returned with feedback; takes commits until resubmitted."""
+    MERGED = "merged"
+    """Final: its items are new fixed versions."""
+    SCRAPPED = "scrapped"
+    """Closed as redundant or outdated; its commits are kept and it can be reopened."""
+
+
+class ChangeSetEvent(StrEnum):
+    SEND_BACK = "send_back"
+    RESUBMIT = "resubmit"
+    MERGE = "merge"
+    SCRAP = "scrap"
+    REOPEN = "reopen"
+
+
+CHANGE_SET_STATE_MACHINE: Final = StateMachine(
+    name="change_set",
+    transitions=[
+        Transition(ChangeSetState.OPEN, ChangeSetEvent.SEND_BACK, ChangeSetState.SENT_BACK),
+        Transition(ChangeSetState.SENT_BACK, ChangeSetEvent.RESUBMIT, ChangeSetState.OPEN),
+        Transition(ChangeSetState.OPEN, ChangeSetEvent.MERGE, ChangeSetState.MERGED),
+        Transition(ChangeSetState.OPEN, ChangeSetEvent.SCRAP, ChangeSetState.SCRAPPED),
+        Transition(ChangeSetState.SENT_BACK, ChangeSetEvent.SCRAP, ChangeSetState.SCRAPPED),
+        Transition(ChangeSetState.SCRAPPED, ChangeSetEvent.REOPEN, ChangeSetState.OPEN),
+    ],
+)
+
+STATES_THAT_TAKE_COMMITS: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetHistoryEntry:
+    """One transition: which event, by whom, when, and the reason given."""
+
+    event: ChangeSetEvent
+    actor: UserId
+    at: datetime
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetMergeFacts:
+    """What was merged: the reviewed head and the merge commit on the target."""
+
+    change_set_head: GitObjectId
+    merge_commit: GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetRecord:
+    """A change set as stored. `revision` counts writes; each write expects the last one."""
+
+    change_set_id: ChangeSetId
+    collection_id: CollectionId
+    title: str
+    target_branch_name: str
+    base_commit: GitObjectId
+    state: ChangeSetState
+    revision: int
+    opened_by: UserId
+    opened_at: datetime
+    merge: ChangeSetMergeFacts | None
+    history: tuple[ChangeSetHistoryEntry, ...]
+
+    def after(
+        self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None
+    ) -> ChangeSetRecord:
+        """The record after `entry`'s event, through the state machine; a transition it
+        does not allow raises `IllegalStateTransitionError`."""
+        return replace(
+            self,
+            state=CHANGE_SET_STATE_MACHINE.apply(self.state, entry.event),
+            revision=self.revision + 1,
+            merge=merge if merge is not None else self.merge,
+            history=(*self.history, entry),
+        )

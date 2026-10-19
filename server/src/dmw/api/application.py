@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from fastapi import FastAPI
 
+from dmw.accounts import SystemClock, build_accounts_module
 from dmw.api.health import health_router
 from dmw.api.problem_responses import (
     problem_response_documentation,
@@ -15,6 +16,9 @@ from dmw.api.problem_responses import (
 )
 from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
+from dmw.api.routes.content import CONTENT_ROUTERS
+from dmw.content import build_content_module
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 
 if TYPE_CHECKING:
@@ -32,7 +36,13 @@ def create_app(settings: DmwSettings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[dict[str, ApplicationResources]]:
         async with open_mongo_database_connection(settings.mongo) as connection:
-            yield {APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(connection)}
+            accounts = build_accounts_module(connection, settings.accounts, clock=SystemClock())
+            content = build_content_module(settings.content, connection)
+            yield {
+                APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
+                    database_connection=connection, accounts=accounts, content=content
+                )
+            }
 
     application = FastAPI(
         title=API_TITLE,
@@ -43,4 +53,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     register_framework_error_handlers(application)
     application.include_router(health_router)
+    for accounts_router in ACCOUNTS_ROUTERS:
+        application.include_router(accounts_router)
+    for content_router in CONTENT_ROUTERS:
+        application.include_router(content_router)
     return application

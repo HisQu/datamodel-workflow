@@ -1,0 +1,199 @@
+"""Login with a password, sessions, and turning a presented token into a principal."""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.credentials import Password, SecretToken, TokenPurpose
+from dmw.accounts.domain.identifiers import SessionId
+from dmw.accounts.domain.permissions import Principal
+from dmw.accounts.domain.sessions import (
+    SESSION_STATE_MACHINE,
+    Authentication,
+    AuthenticationMethod,
+    Session,
+    SessionEvent,
+    SessionState,
+)
+from dmw.accounts.domain.users import AccountState
+from dmw.accounts.service.failures import (
+    ResourceKindName,
+    lost_transition_error,
+    not_found,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from datetime import timedelta
+
+    from dmw.accounts.domain.credentials import PasswordHash
+    from dmw.accounts.domain.sessions import SessionTransport
+    from dmw.accounts.domain.users import User
+    from dmw.accounts.domain.values import EmailAddress
+    from dmw.accounts.persistence.sessions import SessionRepository
+    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.ports import Clock, IdentityProvider, PasswordHasher
+    from dmw.kernel.ids import UserId
+
+
+@dataclass(frozen=True, slots=True)
+class PasswordCredentials:
+    email: EmailAddress
+    password: Password
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StartedSession:
+    """A new session and its token. The token is shown once and never stored."""
+
+    session: Session
+    user: User
+    token: SecretToken
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AuthenticatedSession:
+    """The session a request presented, with its active user."""
+
+    session: Session
+    user: User
+
+    @property
+    def principal(self) -> Principal:
+        return Principal(user_id=self.user.id, account_role=self.user.account_role)
+
+
+def _invalid_credentials() -> DmwError:
+    # One message for an unknown email and a wrong password, so neither is revealed.
+    return DmwError(ErrorCode.INVALID_CREDENTIALS, "The email or the password is wrong.")
+
+
+def _authentication_required() -> DmwError:
+    # One message for a missing, unknown, expired, ended or misused token.
+    return DmwError(
+        ErrorCode.AUTHENTICATION_REQUIRED, "Log in first; the session is missing or has ended."
+    )
+
+
+@final
+class PasswordIdentityProvider:
+    """`IdentityProvider[PasswordCredentials]`: DMW's own email-and-password login."""
+
+    __slots__ = ("_decoy_hash", "_hasher", "_users")
+
+    def __init__(self, users: UserRepository, hasher: PasswordHasher) -> None:
+        self._users = users
+        self._hasher = hasher
+        self._decoy_hash: PasswordHash | None = None
+
+    async def authenticate(self, credentials: PasswordCredentials) -> Authentication:
+        found = await self._users.find_credentials_by_email(credentials.email)
+        if found is None:
+            await self._spend_one_verification(credentials.password)
+            raise _invalid_credentials()
+        if not await self._hasher.verify(found.password_hash, credentials.password):
+            raise _invalid_credentials()
+        if found.user.state is not AccountState.ACTIVE:
+            # Said only to someone who knows the password.
+            raise DmwError(ErrorCode.ACCOUNT_DISABLED, "This account is disabled.")
+        if self._hasher.needs_rehash(found.password_hash):
+            # The hashing parameters changed. A concurrent change of the hash wins.
+            await self._users.replace_password_hash(
+                found.user.id,
+                expected=found.password_hash,
+                replacement=await self._hasher.hash(credentials.password),
+            )
+        return Authentication(user_id=found.user.id, method=AuthenticationMethod.PASSWORD)
+
+    async def _spend_one_verification(self, password: Password) -> None:
+        """Verify against a decoy hash, so an unknown email takes as long as a known one."""
+        if self._decoy_hash is None:
+            self._decoy_hash = await self._hasher.hash(Password(secrets.token_urlsafe(16)))
+        await self._hasher.verify(self._decoy_hash, password)
+
+
+@final
+class SessionService:
+    __slots__ = ("_clock", "_lifetime", "_password_provider", "_sessions", "_users")
+
+    def __init__(
+        self,
+        *,
+        sessions: SessionRepository,
+        users: UserRepository,
+        password_provider: IdentityProvider[PasswordCredentials],
+        clock: Clock,
+        lifetime: timedelta,
+    ) -> None:
+        self._sessions = sessions
+        self._users = users
+        self._password_provider = password_provider
+        self._clock = clock
+        self._lifetime = lifetime
+
+    async def log_in_with_password(
+        self, credentials: PasswordCredentials, transport: SessionTransport
+    ) -> StartedSession:
+        return await self.start(await self._password_provider.authenticate(credentials), transport)
+
+    async def start(
+        self, authentication: Authentication, transport: SessionTransport
+    ) -> StartedSession:
+        """Start a session for an authenticated user, whichever provider proved them."""
+        user = await self._users.find_by_id(authentication.user_id)
+        if user is None or user.state is not AccountState.ACTIVE:
+            raise _authentication_required()
+        now = self._clock.now()
+        token = SecretToken.issue(TokenPurpose.SESSION)
+        session = Session(
+            id=SessionId.generate(),
+            user_id=user.id,
+            transport=transport,
+            authentication_method=authentication.method,
+            stored_state=SessionState.ACTIVE,
+            started_at=now,
+            expires_at=now + self._lifetime,
+            finished_at=None,
+        )
+        await self._sessions.insert(session, token.digest())
+        return StartedSession(session=session, user=user, token=token)
+
+    async def authenticate(
+        self, token: SecretToken, transport: SessionTransport
+    ) -> AuthenticatedSession:
+        """The active session and user for `token` on `transport`, or
+        `AUTHENTICATION_REQUIRED`."""
+        session = await self._sessions.find_by_token_digest(token.digest())
+        if (
+            session is None
+            or session.transport is not transport
+            or session.observed_state(self._clock.now()) is not SessionState.ACTIVE
+        ):
+            raise _authentication_required()
+        user = await self._users.find_by_id(session.user_id)
+        if user is None or user.state is not AccountState.ACTIVE:
+            raise _authentication_required()
+        return AuthenticatedSession(session=session, user=user)
+
+    async def log_out(self, session_id: SessionId) -> Session:
+        return await self._finish(session_id, SessionEvent.LOG_OUT)
+
+    async def revoke_all_of(self, user_id: UserId) -> int:
+        """Revoke every active session of a user; return how many."""
+        target = SESSION_STATE_MACHINE.apply(SessionState.ACTIVE, SessionEvent.REVOKE)
+        return await self._sessions.finish_all_of_user(
+            user_id, target=target, now=self._clock.now()
+        )
+
+    async def _finish(self, session_id: SessionId, event: SessionEvent) -> Session:
+        now = self._clock.now()
+        target = SESSION_STATE_MACHINE.apply(SessionState.ACTIVE, event)
+        finished = await self._sessions.finish(session_id, target=target, now=now)
+        if finished is not None:
+            return finished
+        current = await self._sessions.find_by_id(session_id)
+        if current is None:
+            raise not_found(ResourceKindName.SESSION, "No session has this ID.")
+        raise lost_transition_error(SESSION_STATE_MACHINE, current.observed_state(now), event)

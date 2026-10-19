@@ -3,7 +3,9 @@
 # Override any value, in increasing precedence:
 #   1. a local TOML file with the same layout, named by DMW_LOCAL_CONFIGURATION_FILE;
 #   2. environment variables DMW_<SECTION>__<SETTING>, for example DMW_SERVER__PORT=8100.
-# Unknown sections or settings are rejected at startup.
+#      Nested tables add a level: DMW_ACCOUNTS__SESSION_COOKIE__SECURE=false.
+# Unknown sections or settings, and DMW_ variables that name no setting, are rejected at
+# startup.
 
 [server]
 # Interface the HTTP server listens on. Containers set 0.0.0.0.
@@ -22,10 +24,58 @@ connect_timeout_milliseconds = 2000
 # One of: debug, info, warning, error.
 level = "info"
 
-# One section per module. They have no settings yet; each milestone adds its own here.
-[accounts]
+# One section per module. Each milestone adds its own settings here.
 
+# Accounts and projects (module A). See docs/components/accounts.md.
+[accounts]
+# Secret that lets the first administrator be created once, through
+# POST /accounts/first-administrator. Empty: setup is closed. Otherwise at least 32
+# characters; set it only until the first administrator exists. Never logged.
+first_administrator_setup_token = ""
+# A session ends this long after login (absolute; no idle timeout). 10080 = 7 days.
+session_lifetime_minutes = 10080
+# An invitation can be accepted for this long. 168 = 7 days.
+invitation_lifetime_hours = 168
+password_minimum_length = 12
+# Bounds the work of hashing an attacker-chosen password.
+password_maximum_length = 1024
+
+[accounts.session_cookie]
+name = "dmw_session"
+# Send the cookie over HTTPS only. Browsers treat http://localhost as secure; set false
+# only for plain HTTP on another host name.
+secure = true
+# One of: strict, lax.
+same_site = "strict"
+
+[accounts.password_hashing]
+# Argon2id. OWASP's minimum profile, chosen for low memory. A change rehashes each
+# password at its owner's next login.
+time_cost = 2
+memory_cost_kibibytes = 19456
+parallelism = 1
+
+# Project content (module B). See docs/components/content.md.
 [content]
+# One bare Git repository per corpus, and per project's content, as <collection id>.git.
+# Relative paths are relative to the server's working directory. Keep it short on
+# Windows: libgit2 there fails on paths over 260 characters.
+repositories_root_directory = "data/content-repositories"
+main_branch_name = "main"
+# Who commits. Authors are written as user IDs only, never names or e-mail addresses.
+committer_name = "DMW"
+committer_email = "dmw@dmw.invalid"
+# fsync Git objects and refs before a write returns. Off only for tests.
+synchronise_writes_to_disk = true
+# Bounds of one corpus import. 67108864 = 64 MiB.
+maximum_import_bytes = 67108864
+maximum_documents_per_import = 100000
+maximum_document_characters = 1000000
+# Bounds of a segmentation configuration.
+maximum_segment_depth = 8
+maximum_boundary_pattern_length = 500
+# Largest page of versions or documents one request returns.
+maximum_listed_items = 500
 
 [threads]
 

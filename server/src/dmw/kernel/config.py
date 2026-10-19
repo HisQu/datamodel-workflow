@@ -10,15 +10,19 @@ file. Values are layered, later layers winning:
 3. environment variables `DMW_<SECTION>__<SETTING>`, for example `DMW_MONGO__DATABASE_NAME`.
 
 Any invalid, unknown or missing value stops startup with `ErrorCode.CONFIGURATION_INVALID`,
-naming each offending setting. Values themselves are never echoed, since some are secret.
+naming each offending setting. So does a `DMW_` environment variable that names no setting
+and is not one of `NON_SETTING_ENVIRONMENT_VARIABLES`. Values themselves are never echoed,
+since some are secret.
 """
 
 from __future__ import annotations
 
+import os
+import pathlib
 import tomllib
 from enum import StrEnum
 from importlib import resources
-from typing import TYPE_CHECKING, Final, override
+from typing import TYPE_CHECKING, Final, Self, override
 
 from pydantic import (
     BaseModel,
@@ -28,13 +32,14 @@ from pydantic import (
     SecretStr,
     ValidationError,
     field_validator,
+    model_validator,
 )
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -42,6 +47,12 @@ if TYPE_CHECKING:
 ENVIRONMENT_VARIABLE_PREFIX: Final = "DMW_"
 ENVIRONMENT_VARIABLE_NESTED_DELIMITER: Final = "__"
 LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE: Final = "DMW_LOCAL_CONFIGURATION_FILE"
+TEST_MONGO_URL_ENVIRONMENT_VARIABLE: Final = "DMW_TEST_MONGO_URL"
+"""Read only by the test suite: the disposable MongoDB its integration tests use."""
+NON_SETTING_ENVIRONMENT_VARIABLES: Final = frozenset(
+    {LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, TEST_MONGO_URL_ENVIRONMENT_VARIABLE}
+)
+"""`DMW_` variables that are not settings but are known, so they are not rejected."""
 DEFAULTS_FILE_NAME: Final = "configuration_defaults.toml"
 _DEFAULTS_FILE_PACKAGE: Final = "dmw.kernel"
 
@@ -87,12 +98,73 @@ class LoggingSettings(SettingsSection):
     level: LogLevel
 
 
+class CookieSameSite(StrEnum):
+    STRICT = "strict"
+    LAX = "lax"
+
+
+class SessionCookieSettings(SettingsSection):
+    name: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    secure: bool
+    same_site: CookieSameSite
+
+
+class PasswordHashingSettings(SettingsSection):
+    """Argon2id parameters. Changing them rehashes each password at its next login."""
+
+    time_cost: PositiveInt
+    memory_cost_kibibytes: int = Field(ge=8192)
+    parallelism: PositiveInt
+
+
+_FIRST_ADMINISTRATOR_SETUP_TOKEN_MINIMUM_LENGTH: Final = 32
+
+
 class AccountsSettings(SettingsSection):
-    """Accounts and projects (module A). No settings yet."""
+    """Accounts and projects (module A)."""
+
+    first_administrator_setup_token: SecretStr
+    session_lifetime_minutes: PositiveInt
+    invitation_lifetime_hours: PositiveInt
+    password_minimum_length: int = Field(ge=8)
+    password_maximum_length: int = Field(le=4096)
+    session_cookie: SessionCookieSettings
+    password_hashing: PasswordHashingSettings
+
+    @field_validator("first_administrator_setup_token", mode="after")
+    @classmethod
+    def _setup_token_is_empty_or_long(cls, setup_token: SecretStr) -> SecretStr:
+        length = len(setup_token.get_secret_value())
+        if 0 < length < _FIRST_ADMINISTRATOR_SETUP_TOKEN_MINIMUM_LENGTH:
+            message = (
+                f"must be empty (setup closed) or at least "
+                f"{_FIRST_ADMINISTRATOR_SETUP_TOKEN_MINIMUM_LENGTH} characters"
+            )
+            raise ValueError(message)
+        return setup_token
+
+    @model_validator(mode="after")
+    def _password_length_bounds_are_ordered(self) -> Self:
+        if self.password_maximum_length < self.password_minimum_length:
+            message = "password_maximum_length must not be below password_minimum_length"
+            raise ValueError(message)
+        return self
 
 
 class ContentSettings(SettingsSection):
-    """Project content (module B). No settings yet."""
+    """Project content (module B). See docs/components/content.md, Configuration."""
+
+    repositories_root_directory: pathlib.Path
+    main_branch_name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
+    committer_name: str = Field(min_length=1, max_length=200)
+    committer_email: str = Field(min_length=3, max_length=200, pattern=r"^[^<>\s]+@[^<>\s]+$")
+    synchronise_writes_to_disk: bool
+    maximum_import_bytes: PositiveInt
+    maximum_documents_per_import: PositiveInt
+    maximum_document_characters: PositiveInt
+    maximum_segment_depth: int = Field(ge=1, le=32)
+    maximum_boundary_pattern_length: PositiveInt
+    maximum_listed_items: PositiveInt
 
 
 class ThreadsSettings(SettingsSection):
@@ -137,6 +209,7 @@ class DmwSettings(BaseSettings):
 
 def load_settings(*, local_configuration_file: Path | None) -> DmwSettings:
     """Load and validate the configuration, or raise `ErrorCode.CONFIGURATION_INVALID`."""
+    _reject_unknown_environment_variables(os.environ)
     default_values = _parse_toml(
         resources.files(_DEFAULTS_FILE_PACKAGE)
         .joinpath(DEFAULTS_FILE_NAME)
@@ -168,6 +241,53 @@ def merge_configuration_values(
         else:
             merged[key] = override_value
     return merged
+
+
+def known_environment_variable_names() -> frozenset[str]:
+    """Every `DMW_` name DMW reads: one per section and setting, plus the non-settings."""
+    names: set[str] = set(NON_SETTING_ENVIRONMENT_VARIABLES)
+
+    def add_fields_of(model: type[BaseModel], parent_path: tuple[str, ...]) -> None:
+        for field_name, field in model.model_fields.items():
+            field_path = (*parent_path, field_name)
+            names.add(_environment_variable_for(field_path))
+            annotation = field.annotation
+            if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+                add_fields_of(annotation, field_path)
+
+    add_fields_of(DmwSettings, ())
+    return frozenset(names)
+
+
+def _reject_unknown_environment_variables(environment: Mapping[str, str]) -> None:
+    # pydantic-settings silently ignores a `DMW_` variable that matches no setting, so a
+    # misspelt override would leave the default in force. It is an error instead.
+    known_names = known_environment_variable_names()
+    unknown_names = sorted(
+        name
+        for name in environment
+        if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX) and name.upper() not in known_names
+    )
+    if not unknown_names:
+        return
+    problems: list[JsonValue] = [
+        {"environment_variable": name, "problem": "matches no setting"} for name in unknown_names
+    ]
+    raise DmwError(
+        ErrorCode.CONFIGURATION_INVALID,
+        f"Unknown environment variables: {', '.join(unknown_names)}. Each "
+        f"{ENVIRONMENT_VARIABLE_PREFIX} variable must name a setting in {DEFAULTS_FILE_NAME} "
+        f"as {ENVIRONMENT_VARIABLE_PREFIX}<SECTION>{ENVIRONMENT_VARIABLE_NESTED_DELIMITER}"
+        f"<SETTING>.",
+        details={"problems": problems},
+    )
+
+
+def _environment_variable_for(setting_path: Sequence[str]) -> str:
+    return (
+        ENVIRONMENT_VARIABLE_PREFIX
+        + ENVIRONMENT_VARIABLE_NESTED_DELIMITER.join(setting_path).upper()
+    )
 
 
 def _read_local_configuration_file(path: Path) -> ConfigurationValues:
@@ -206,8 +326,7 @@ def _configuration_error_from(error: ValidationError) -> DmwError:
         problems.append(
             {
                 "setting": setting,
-                "environment_variable": ENVIRONMENT_VARIABLE_PREFIX
-                + ENVIRONMENT_VARIABLE_NESTED_DELIMITER.join(setting_path).upper(),
+                "environment_variable": _environment_variable_for(setting_path),
                 "problem": validation_problem["msg"],
             }
         )

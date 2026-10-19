@@ -1,0 +1,144 @@
+"""The MongoDB adapters of the content records, and the whole module over a real database."""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content import (
+    ChangeSetEvent,
+    ChangeSetHistoryEntry,
+    ChangeSetMergeFacts,
+    ChangeSetRecord,
+    ChangeSetState,
+    CollectionKind,
+    CollectionRecord,
+    CorpusImportRequest,
+    ImportMode,
+    build_content_module,
+)
+from dmw.content.records.mongo import MongoContentRecords
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
+from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+COMMIT = GitObjectId("3b18e512dba79e4c8300dd08aeb37f8e728b8dad")
+ACTOR = UserId.generate()
+
+
+def _now() -> datetime:
+    now = datetime.now(UTC)
+    return now.replace(microsecond=now.microsecond // 1000 * 1000)
+
+
+def _change_set(collection_id: CollectionId) -> ChangeSetRecord:
+    return ChangeSetRecord(
+        change_set_id=ChangeSetId.generate(),
+        collection_id=collection_id,
+        title="Fictional change",
+        target_branch_name="main",
+        base_commit=COMMIT,
+        state=ChangeSetState.OPEN,
+        revision=1,
+        opened_by=ACTOR,
+        opened_at=_now(),
+        merge=None,
+        history=(),
+    )
+
+
+async def test_collection_and_item_location_records_round_trip(tmp_path: Path) -> None:
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        record = CollectionRecord(
+            collection_id=CollectionId.generate(),
+            project_id=ProjectId.generate(),
+            kind=CollectionKind.CORPUS,
+            name="Fictional register",
+            created_by=ACTOR,
+            created_at=_now(),
+        )
+        await records.collections.insert(record)
+        item_ids = [ItemId.generate() for _ in range(130)]
+        await records.item_locations.register(record.collection_id, item_ids)
+        await records.item_locations.register(record.collection_id, item_ids[:3])  # again
+
+        assert await records.collections.find(record.collection_id) == record
+        assert await records.collections.list_for_project(
+            record.project_id, CollectionKind.CORPUS
+        ) == [record]
+        with pytest.raises(DmwError) as raised:
+            await records.collections.insert(record)
+        assert raised.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        assert await records.item_locations.collection_of(item_ids[-1]) == record.collection_id
+        assert await records.item_locations.collection_of(ItemId.generate()) is None
+
+
+async def test_change_set_record_replace_expects_the_previous_revision(tmp_path: Path) -> None:
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        record = _change_set(CollectionId.generate())
+        await records.change_sets.insert(record)
+        entry = ChangeSetHistoryEntry(
+            event=ChangeSetEvent.MERGE, actor=ACTOR, at=_now(), reason="Fine"
+        )
+        merged = record.after(entry, merge=ChangeSetMergeFacts(COMMIT, COMMIT))
+        sent_back = record.after(
+            ChangeSetHistoryEntry(
+                event=ChangeSetEvent.SEND_BACK, actor=ACTOR, at=_now(), reason="No"
+            )
+        )
+
+        outcomes = await asyncio.gather(
+            records.change_sets.replace(merged),
+            records.change_sets.replace(sent_back),
+            return_exceptions=True,
+        )
+
+        failures = [outcome for outcome in outcomes if isinstance(outcome, DmwError)]
+        assert len(failures) == 1, "two writers on one revision: exactly one wins"
+        assert failures[0].code is ErrorCode.CONTENT_VERSION_CONFLICT
+        stored = await records.change_sets.find(record.change_set_id)
+        assert stored in (merged, sent_back)
+
+
+async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path)
+    async with mongo_test_connection(settings) as connection:
+        content = build_content_module(settings.content, connection)
+        corpus = await content.corpora.create_corpus(
+            project_id=ProjectId.generate(),
+            name="Fictional register",
+            segmentation=REGISTER_SEGMENTATION,
+            actor=ACTOR,
+        )
+        result = await content.corpora.import_documents(
+            corpus_id=corpus.record.collection_id,
+            request=CorpusImportRequest(
+                records=REGISTER_RECORDS, mode=ImportMode.REPLACE_ALL, segmentation=None
+            ),
+            expected_version=None,
+            actor=ACTOR,
+        )
+        listing = await content.corpora.list_documents(result.version, offset=0, limit=10)
+        first = listing.documents[0]
+
+        segment = await content.corpora.open_segment(
+            SegmentRef(first.reference, SegmentPath.parse("subentry.1"))
+        )
+
+        assert [entry.key for entry in listing.documents] == ["1/1", "1/2", "1/3"]
+        assert segment.text == "1. Asks for a benefice in Sonstwo; granted."
+        assert (await content.corpora.corpus_of_item(first.reference.item_id)) == corpus.record

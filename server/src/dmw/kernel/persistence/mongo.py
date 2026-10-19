@@ -2,20 +2,27 @@
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Final, final
 
-from pymongo import AsyncMongoClient
-from pymongo.errors import ConfigurationError, PyMongoError
+from pymongo import AsyncMongoClient, IndexModel, ReturnDocument
+from pymongo.errors import ConfigurationError, ConnectionFailure, DuplicateKeyError, PyMongoError
 
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
+from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Iterator, Sequence
 
+    from pymongo.asynchronous.collection import AsyncCollection
     from pymongo.asynchronous.database import AsyncDatabase
 
     from dmw.kernel.config import MongoSettings
+    from dmw.kernel.persistence.documents import (
+        Document,
+        IndexDefinition,
+        SortSpecification,
+    )
 
 type MongoDocument = dict[str, object]
 
@@ -36,12 +43,116 @@ class MongoDatabaseConnection:
         try:
             await self._database.command("ping")
         except PyMongoError as error:
+            raise _unavailable_error(error) from error
+
+    def document_collection(self, name: str) -> MongoDocumentCollection:
+        return MongoDocumentCollection(self._database[name])
+
+
+@final
+class MongoDocumentCollection:
+    """`DocumentCollection` backed by one MongoDB collection."""
+
+    __slots__ = ("_collection",)
+
+    def __init__(self, collection: AsyncCollection[MongoDocument]) -> None:
+        self._collection = collection
+
+    @property
+    def name(self) -> str:
+        return self._collection.name
+
+    async def ensure_indexes(self, indexes: Sequence[IndexDefinition]) -> None:
+        if not indexes:
+            return
+        with self._driver_errors_translated("ensure_indexes"):
+            await self._collection.create_indexes([_index_model(index) for index in indexes])
+
+    async def insert_one(self, document: Document) -> InsertOutcome:
+        with self._driver_errors_translated("insert_one"):
+            try:
+                # The driver adds `_id` to the dictionary it is given, so it gets a copy.
+                await self._collection.insert_one(dict(document))
+            except DuplicateKeyError:
+                return InsertOutcome.DUPLICATE_KEY
+        return InsertOutcome.INSERTED
+
+    async def find_one(self, query: Document) -> Document | None:
+        with self._driver_errors_translated("find_one"):
+            return await self._collection.find_one(query)
+
+    async def find_many(
+        self, query: Document, *, sort: SortSpecification, limit: int | None
+    ) -> list[Document]:
+        with self._driver_errors_translated("find_many"):
+            cursor = self._collection.find(query)
+            if sort:
+                cursor = cursor.sort([(field, int(direction)) for field, direction in sort])
+            if limit is not None:
+                cursor = cursor.limit(limit)
+            return await cursor.to_list()
+
+    async def count(self, query: Document) -> int:
+        with self._driver_errors_translated("count"):
+            return await self._collection.count_documents(query)
+
+    async def update_one(self, query: Document, update: Document) -> bool:
+        with self._driver_errors_translated("update_one"):
+            result = await self._collection.update_one(query, update)
+        return result.matched_count == 1
+
+    async def update_many(self, query: Document, update: Document) -> int:
+        with self._driver_errors_translated("update_many"):
+            result = await self._collection.update_many(query, update)
+        return result.matched_count
+
+    async def find_one_and_update(self, query: Document, update: Document) -> Document | None:
+        with self._driver_errors_translated("find_one_and_update"):
+            return await self._collection.find_one_and_update(
+                query, update, return_document=ReturnDocument.AFTER
+            )
+
+    async def delete_one(self, query: Document) -> bool:
+        with self._driver_errors_translated("delete_one"):
+            result = await self._collection.delete_one(query)
+        return result.deleted_count == 1
+
+    async def delete_many(self, query: Document) -> int:
+        with self._driver_errors_translated("delete_many"):
+            result = await self._collection.delete_many(query)
+        return result.deleted_count
+
+    @contextmanager
+    def _driver_errors_translated(self, operation: str) -> Iterator[None]:
+        try:
+            yield
+        except ConnectionFailure as error:
+            raise _unavailable_error(error) from error
+        except PyMongoError as error:
             raise DmwError(
-                ErrorCode.DEPENDENCY_UNAVAILABLE,
-                "MongoDB is not reachable.",
-                details={"dependency": "mongodb"},
+                ErrorCode.INTERNAL_ERROR,
+                INTERNAL_ERROR_MESSAGE,
+                details={"collection": self._collection.name, "operation": operation},
                 cause=error,
             ) from error
+
+
+def _unavailable_error(error: PyMongoError) -> DmwError:
+    return DmwError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        "MongoDB is not reachable.",
+        details={"dependency": "mongodb"},
+        cause=error,
+    )
+
+
+def _index_model(index: IndexDefinition) -> IndexModel:
+    options: dict[str, object] = {"name": index.name, "unique": index.unique}
+    if index.partial_filter is not None:
+        options["partialFilterExpression"] = index.partial_filter
+    if index.expire_after_seconds is not None:
+        options["expireAfterSeconds"] = index.expire_after_seconds
+    return IndexModel([(field, int(direction)) for field, direction in index.keys], **options)
 
 
 @asynccontextmanager

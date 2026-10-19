@@ -1,0 +1,199 @@
+"""Request and response bodies of the content routes.
+
+References travel in their canonical text forms (`docs/components/content.md` D-2), so
+clients can store and compare them as strings.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.content import (
+    CorpusImportRecord,
+    ImportMode,
+    SegmentationConfiguration,
+)
+
+if TYPE_CHECKING:
+    from dmw.content import (
+        CollectionVersion,
+        CorpusImportResult,
+        CorpusOverview,
+        DocumentListing,
+        DocumentVersion,
+        Segment,
+        SegmentVersion,
+    )
+    from dmw.kernel.refs import SegmentStep
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class CorpusCreationBody(_Body):
+    name: str = Field(min_length=1, max_length=200)
+    segmentation: SegmentationConfiguration
+
+
+class CorpusImportBody(_Body):
+    mode: ImportMode
+    expected_version: str | None = Field(
+        description="Commit ID of the corpus version this import was prepared for; null for "
+        "the latest. A newer version makes the import fail with content_version_conflict."
+    )
+    segmentation: SegmentationConfiguration | None = Field(
+        description="A new segmentation configuration, or null to keep the current one."
+    )
+    documents: list[CorpusImportRecord]
+
+
+class CorpusBody(_Body):
+    corpus_id: str
+    project_id: str
+    name: str
+    created_by: str
+    created_at: datetime
+    latest_version: str = Field(description="Collection version reference: <corpus id>@<commit>.")
+
+    @classmethod
+    def of(cls, overview: CorpusOverview) -> Self:
+        record = overview.record
+        return cls(
+            corpus_id=str(record.collection_id),
+            project_id=str(record.project_id),
+            name=record.name,
+            created_by=str(record.created_by),
+            created_at=record.created_at,
+            latest_version=str(overview.latest_version),
+        )
+
+
+class CorpusVersionBody(_Body):
+    reference: str
+    commit: str
+    parents: list[str]
+    message: str
+    author: str | None = Field(description="User ID of the author; null for the server.")
+    committed_at: datetime
+
+    @classmethod
+    def of(cls, version: CollectionVersion) -> Self:
+        return cls(
+            reference=str(version.reference),
+            commit=str(version.reference.commit),
+            parents=[str(parent) for parent in version.parents],
+            message=version.message,
+            author=str(version.author) if version.author is not None else None,
+            committed_at=version.committed_at,
+        )
+
+
+class CorpusImportResultBody(_Body):
+    version: str
+    created_version: bool = Field(description="False if nothing changed; `version` is current.")
+    added_item_ids: list[str]
+    modified_item_ids: list[str]
+    removed_item_ids: list[str]
+    unchanged_item_ids: list[str]
+    segmentation_changed: bool
+
+    @classmethod
+    def of(cls, result: CorpusImportResult) -> Self:
+        return cls(
+            version=str(result.version),
+            created_version=result.created_version,
+            added_item_ids=[str(item_id) for item_id in result.added_item_ids],
+            modified_item_ids=[str(item_id) for item_id in result.modified_item_ids],
+            removed_item_ids=[str(item_id) for item_id in result.removed_item_ids],
+            unchanged_item_ids=[str(item_id) for item_id in result.unchanged_item_ids],
+            segmentation_changed=result.segmentation_changed,
+        )
+
+
+class DocumentListingEntryBody(_Body):
+    key: str
+    reference: str
+
+
+class DocumentListingBody(_Body):
+    corpus_version: str
+    total_document_count: int
+    documents: list[DocumentListingEntryBody]
+
+    @classmethod
+    def of(cls, listing: DocumentListing) -> Self:
+        return cls(
+            corpus_version=str(listing.corpus_version),
+            total_document_count=listing.total_document_count,
+            documents=[
+                DocumentListingEntryBody(key=entry.key, reference=str(entry.reference))
+                for entry in listing.documents
+            ],
+        )
+
+
+class SegmentBody(_Body):
+    segment_type: str
+    ordinal: int | None
+    path: str = Field(description="Segment path from the document down; empty for the document.")
+    start: int = Field(description="Start offset in Unicode code points, inclusive.")
+    end: int = Field(description="End offset in Unicode code points, exclusive.")
+    children: list[SegmentBody]
+
+    @classmethod
+    def of(cls, segment: Segment, *, parent_steps: tuple[SegmentStep, ...] | None) -> Self:
+        steps = () if parent_steps is None else (*parent_steps, segment.step)
+        return cls(
+            segment_type=segment.segment_type,
+            ordinal=segment.ordinal,
+            path="/".join(str(step) for step in steps),
+            start=segment.start,
+            end=segment.end,
+            children=[cls.of(child, parent_steps=steps) for child in segment.children],
+        )
+
+
+class DocumentBody(_Body):
+    reference: str
+    item_id: str
+    key: str
+    metadata: dict[str, str]
+    text: str
+    segments: SegmentBody
+
+    @classmethod
+    def of(cls, document_version: DocumentVersion) -> Self:
+        document = document_version.document
+        return cls(
+            reference=str(document_version.reference),
+            item_id=str(document.item_id),
+            key=document.key,
+            metadata=dict(document.metadata),
+            text=document.text,
+            segments=SegmentBody.of(document.root_segment, parent_steps=None),
+        )
+
+
+class SegmentVersionBody(_Body):
+    reference: str
+    segment_type: str
+    ordinal: int | None
+    start: int
+    end: int
+    text: str
+
+    @classmethod
+    def of(cls, segment_version: SegmentVersion) -> Self:
+        segment = segment_version.segment
+        return cls(
+            reference=str(segment_version.reference),
+            segment_type=segment.segment_type,
+            ordinal=segment.ordinal,
+            start=segment.start,
+            end=segment.end,
+            text=segment_version.text,
+        )

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from dmw.kernel.persistence.documents import DocumentCollection
 
 
 class DatabaseConnection(Protocol):
@@ -16,4 +19,8 @@ class DatabaseConnection(Protocol):
     async def verify_reachable(self) -> None:
         """Return if the database answers; otherwise raise a `DmwError` with code
         `DEPENDENCY_UNAVAILABLE`, caused by the driver's error."""
+        ...
+
+    def document_collection(self, name: str) -> DocumentCollection:
+        """The collection `name`. No I/O; the collection is created on first write."""
         ...

@@ -1,0 +1,108 @@
+"""Projects, members and curators: the stored side of FR-ACCESS-3."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.accounts import (
+    Action,
+    CurationScope,
+    ItemKindName,
+    ItemResource,
+    ProjectResource,
+    ProjectRole,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
+from tests.accounts.support import (
+    create_project,
+    invite_and_accept,
+    principal_of,
+    set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from dmw.accounts import AccountsModule
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+async def test_the_last_project_administrator_cannot_leave_or_be_demoted(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional chronicles")
+    member = await invite_and_accept(accounts, administrator, "lea.reader", project=project)
+    acting = principal_of(administrator)
+
+    for attempt in (
+        accounts.members.change_role(acting, project.id, administrator.id, ProjectRole.READER),
+        accounts.members.remove(acting, project.id, administrator.id),
+    ):
+        with pytest.raises(DmwError) as raised:
+            await attempt
+        assert raised.value.code is ErrorCode.LAST_PROJECT_ADMINISTRATOR
+
+    await accounts.members.change_role(
+        acting, project.id, member.id, ProjectRole.PROJECT_ADMINISTRATOR
+    )
+    await accounts.members.remove(acting, project.id, administrator.id)
+    remaining = await accounts.members.list_members(principal_of(member), project.id)
+    assert [(entry.user.id, entry.role) for entry in remaining] == [
+        (member.id, ProjectRole.PROJECT_ADMINISTRATOR)
+    ]
+
+
+async def test_curators_review_only_their_scope_and_lose_it_when_removed(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional sermons")
+    curator = await invite_and_accept(accounts, administrator, "max.curator", project=project)
+    workflow_kind = ItemKindName("workflow")
+    curated_workflow = ItemResource(project.id, workflow_kind, ItemId.generate())
+    other_workflow = ItemResource(project.id, workflow_kind, ItemId.generate())
+    await accounts.curators.assign(
+        principal_of(administrator),
+        project.id,
+        curator.id,
+        CurationScope(workflow_kind, curated_workflow.item_id),
+    )
+
+    assert await accounts.access.can(principal_of(curator), Action.REVIEW_CHANGE, curated_workflow)
+    assert not await accounts.access.can(
+        principal_of(curator), Action.REVIEW_CHANGE, other_workflow
+    )
+    assert not await accounts.access.can(
+        principal_of(administrator), Action.REVIEW_CHANGE, curated_workflow
+    ), "administrators review only where assigned"
+
+    await accounts.members.remove(principal_of(administrator), project.id, curator.id)
+    await accounts.members.add(
+        principal_of(administrator), project.id, email=curator.email, role=ProjectRole.READER
+    )
+    assert not await accounts.access.can(
+        principal_of(curator), Action.REVIEW_CHANGE, curated_workflow
+    ), "rejoining does not bring an old assignment back"
+    assert await accounts.curators.list_assignments(principal_of(administrator), project.id) == []
+
+
+async def test_non_members_see_neither_the_project_nor_its_members(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional herbals")
+    outsider = await invite_and_accept(accounts, administrator, "ned.outsider")
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.members.list_members(principal_of(outsider), project.id)
+
+    assert raised.value.code is ErrorCode.PERMISSION_DENIED
+    assert await accounts.projects.list_visible(principal_of(outsider)) == []
+    overview = await accounts.projects.get(principal_of(administrator), project.id)
+    assert Action.MANAGE_CURATORS in overview.permitted_actions
+    assert not await accounts.access.can(
+        principal_of(outsider), Action.READ_PROJECT, ProjectResource(project.id)
+    )

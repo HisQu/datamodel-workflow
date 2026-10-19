@@ -1,0 +1,102 @@
+"""All collections of accounts and projects, their repositories and their indexes.
+
+Indexes carry invariants (unique emails, one pending invitation per email, one first
+administrator), so nothing reads or writes before they exist. `ensure_ready` creates them
+once; the API calls it before every accounts request, and it does nothing once done.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.accounts.persistence.curators import (
+    CURATOR_ASSIGNMENT_INDEXES,
+    CURATOR_ASSIGNMENTS_COLLECTION_NAME,
+    CuratorAssignmentRepository,
+)
+from dmw.accounts.persistence.invitations import (
+    INVITATION_INDEXES,
+    INVITATIONS_COLLECTION_NAME,
+    InvitationRepository,
+)
+from dmw.accounts.persistence.projects import (
+    MEMBERSHIP_INDEXES,
+    MEMBERSHIPS_COLLECTION_NAME,
+    PROJECT_INDEXES,
+    PROJECTS_COLLECTION_NAME,
+    MembershipRepository,
+    ProjectRepository,
+)
+from dmw.accounts.persistence.sessions import (
+    SESSION_INDEXES,
+    SESSIONS_COLLECTION_NAME,
+    SessionRepository,
+)
+from dmw.accounts.persistence.users import USER_INDEXES, USERS_COLLECTION_NAME, UserRepository
+
+if TYPE_CHECKING:
+    from dmw.kernel.persistence.documents import DocumentCollection, IndexDefinition
+    from dmw.kernel.persistence.ports import DatabaseConnection
+
+_COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] = (
+    (USERS_COLLECTION_NAME, USER_INDEXES),
+    (SESSIONS_COLLECTION_NAME, SESSION_INDEXES),
+    (INVITATIONS_COLLECTION_NAME, INVITATION_INDEXES),
+    (PROJECTS_COLLECTION_NAME, PROJECT_INDEXES),
+    (MEMBERSHIPS_COLLECTION_NAME, MEMBERSHIP_INDEXES),
+    (CURATOR_ASSIGNMENTS_COLLECTION_NAME, CURATOR_ASSIGNMENT_INDEXES),
+)
+
+ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
+
+
+@final
+class AccountsStorage:
+    """The repositories, built without I/O, and the one-time index setup."""
+
+    __slots__ = (
+        "_collections",
+        "_ready",
+        "_ready_lock",
+        "curator_assignments",
+        "invitations",
+        "memberships",
+        "projects",
+        "sessions",
+        "users",
+    )
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collections: Final[dict[str, DocumentCollection]] = {
+            name: connection.document_collection(name) for name in ACCOUNTS_COLLECTION_NAMES
+        }
+        self.users: Final = UserRepository(self._collections[USERS_COLLECTION_NAME])
+        self.sessions: Final = SessionRepository(self._collections[SESSIONS_COLLECTION_NAME])
+        self.invitations: Final = InvitationRepository(
+            self._collections[INVITATIONS_COLLECTION_NAME]
+        )
+        self.projects: Final = ProjectRepository(self._collections[PROJECTS_COLLECTION_NAME])
+        self.memberships: Final = MembershipRepository(
+            self._collections[MEMBERSHIPS_COLLECTION_NAME]
+        )
+        self.curator_assignments: Final = CuratorAssignmentRepository(
+            self._collections[CURATOR_ASSIGNMENTS_COLLECTION_NAME]
+        )
+        self._ready = False
+        self._ready_lock: Final = asyncio.Lock()
+
+    @property
+    def is_ready(self) -> bool:
+        return self._ready
+
+    async def ensure_ready(self) -> None:
+        """Create every index once. Raises the database's `DmwError` while it is down."""
+        # An uncontended lock costs next to nothing; it keeps concurrent first requests
+        # from creating the indexes twice.
+        async with self._ready_lock:
+            if self._ready:
+                return
+            for name, indexes in _COLLECTION_INDEXES:
+                await self._collections[name].ensure_indexes(indexes)
+            self._ready = True

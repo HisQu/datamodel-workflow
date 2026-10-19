@@ -1,0 +1,171 @@
+"""Projects, their members and their curators.
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from http import HTTPStatus
+
+from fastapi import APIRouter
+
+from dmw.accounts import CuratorAssignmentId, EmailAddress
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.dependencies import (
+    AUTHENTICATED_ROUTE_RESPONSES,
+    Accounts,
+    CurrentPrincipal,
+)
+from dmw.api.routes.accounts.requests import (
+    CuratorAssignmentBody,
+    MemberAdditionBody,
+    MemberRoleBody,
+    ProjectCreationBody,
+)
+from dmw.api.routes.accounts.responses import (
+    CuratorAssignmentBody as CuratorAssignmentResponseBody,
+)
+from dmw.api.routes.accounts.responses import (
+    ProjectBody,
+    ProjectMemberBody,
+    ProjectOverviewBody,
+)
+from dmw.kernel.ids import ProjectId, UserId
+
+projects_router = APIRouter(prefix="/projects", tags=["projects"])
+
+_PROJECT_RESPONSES: dict[int | str, dict[str, object]] = {
+    **AUTHENTICATED_ROUTE_RESPONSES,
+    404: problem_response_documentation("`resource_not_found`: project, account or member."),
+}
+_CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
+    **_PROJECT_RESPONSES,
+    409: problem_response_documentation(
+        "`resource_already_exists`, or `last_project_administrator`."
+    ),
+}
+
+
+@projects_router.post(
+    "",
+    summary="Create a project; its creator becomes its project administrator",
+    status_code=HTTPStatus.CREATED,
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def create_project(
+    body: ProjectCreationBody, principal: CurrentPrincipal, accounts: Accounts
+) -> ProjectBody:
+    return ProjectBody.of(await accounts.projects.create(principal, body.project_name()))
+
+
+@projects_router.get(
+    "", summary="The projects the caller can see", responses=AUTHENTICATED_ROUTE_RESPONSES
+)
+async def list_projects(principal: CurrentPrincipal, accounts: Accounts) -> list[ProjectBody]:
+    return [ProjectBody.of(project) for project in await accounts.projects.list_visible(principal)]
+
+
+@projects_router.get(
+    "/{project_id}",
+    summary="A project and what the caller may do in it",
+    responses=_PROJECT_RESPONSES,
+)
+async def read_project(
+    project_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> ProjectOverviewBody:
+    overview = await accounts.projects.get(principal, ProjectId.parse(project_id))
+    return ProjectOverviewBody.of(overview)
+
+
+@projects_router.get(
+    "/{project_id}/members", summary="The project's members", responses=_PROJECT_RESPONSES
+)
+async def list_members(
+    project_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> list[ProjectMemberBody]:
+    members = await accounts.members.list_members(principal, ProjectId.parse(project_id))
+    return [ProjectMemberBody.of(member) for member in members]
+
+
+@projects_router.post(
+    "/{project_id}/members",
+    summary="Add an existing account as a member",
+    status_code=HTTPStatus.CREATED,
+    responses=_CHANGING_RESPONSES,
+)
+async def add_member(
+    project_id: str, body: MemberAdditionBody, principal: CurrentPrincipal, accounts: Accounts
+) -> ProjectMemberBody:
+    member = await accounts.members.add(
+        principal, ProjectId.parse(project_id), email=EmailAddress.parse(body.email), role=body.role
+    )
+    return ProjectMemberBody.of(member)
+
+
+@projects_router.put(
+    "/{project_id}/members/{user_id}",
+    summary="Change a member's role",
+    responses=_CHANGING_RESPONSES,
+)
+async def change_member_role(
+    project_id: str,
+    user_id: str,
+    body: MemberRoleBody,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+) -> ProjectMemberBody:
+    member = await accounts.members.change_role(
+        principal, ProjectId.parse(project_id), UserId.parse(user_id), body.role
+    )
+    return ProjectMemberBody.of(member)
+
+
+@projects_router.delete(
+    "/{project_id}/members/{user_id}",
+    summary="Remove a member and their curator assignments",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=_CHANGING_RESPONSES,
+)
+async def remove_member(
+    project_id: str, user_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> None:
+    await accounts.members.remove(principal, ProjectId.parse(project_id), UserId.parse(user_id))
+
+
+@projects_router.get(
+    "/{project_id}/curators",
+    summary="Who curates which kind of item, or which item",
+    responses=_PROJECT_RESPONSES,
+)
+async def list_curators(
+    project_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> list[CuratorAssignmentResponseBody]:
+    assignments = await accounts.curators.list_assignments(principal, ProjectId.parse(project_id))
+    return [CuratorAssignmentResponseBody.of(assignment) for assignment in assignments]
+
+
+@projects_router.post(
+    "/{project_id}/curators",
+    summary="Make a member a curator of an item kind, or of one item",
+    status_code=HTTPStatus.CREATED,
+    responses=_CHANGING_RESPONSES,
+)
+async def assign_curator(
+    project_id: str, body: CuratorAssignmentBody, principal: CurrentPrincipal, accounts: Accounts
+) -> CuratorAssignmentResponseBody:
+    assignment = await accounts.curators.assign(
+        principal, ProjectId.parse(project_id), UserId.parse(body.user_id), body.scope()
+    )
+    return CuratorAssignmentResponseBody.of(assignment)
+
+
+@projects_router.delete(
+    "/{project_id}/curators/{assignment_id}",
+    summary="Remove a curator assignment",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=_PROJECT_RESPONSES,
+)
+async def remove_curator(
+    project_id: str, assignment_id: str, principal: CurrentPrincipal, accounts: Accounts
+) -> None:
+    await accounts.curators.remove(
+        principal, ProjectId.parse(project_id), CuratorAssignmentId.parse(assignment_id)
+    )

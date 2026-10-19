@@ -89,6 +89,64 @@ class ErrorCode(Enum):
     METHOD_NOT_ALLOWED = ErrorCodeSpecification(
         "method_not_allowed", HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed"
     )
+    # Records in general. `details.resource_kind` names the kind of record.
+    RESOURCE_NOT_FOUND = ErrorCodeSpecification(
+        "resource_not_found", HTTPStatus.NOT_FOUND, "Resource not found"
+    )
+    RESOURCE_ALREADY_EXISTS = ErrorCodeSpecification(
+        "resource_already_exists", HTTPStatus.CONFLICT, "Resource already exists"
+    )
+    INVALID_VALUE = ErrorCodeSpecification(
+        "invalid_value", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid value"
+    )
+    # Accounts and projects (module A).
+    AUTHENTICATION_REQUIRED = ErrorCodeSpecification(
+        "authentication_required", HTTPStatus.UNAUTHORIZED, "Authentication required"
+    )
+    INVALID_CREDENTIALS = ErrorCodeSpecification(
+        "invalid_credentials", HTTPStatus.UNAUTHORIZED, "Invalid credentials"
+    )
+    ACCOUNT_DISABLED = ErrorCodeSpecification(
+        "account_disabled", HTTPStatus.FORBIDDEN, "Account disabled"
+    )
+    PERMISSION_DENIED = ErrorCodeSpecification(
+        "permission_denied", HTTPStatus.FORBIDDEN, "Permission denied"
+    )
+    CSRF_TOKEN_INVALID = ErrorCodeSpecification(
+        "csrf_token_invalid", HTTPStatus.FORBIDDEN, "CSRF token missing or invalid"
+    )
+    LAST_PROJECT_ADMINISTRATOR = ErrorCodeSpecification(
+        "last_project_administrator", HTTPStatus.CONFLICT, "Last project administrator"
+    )
+    FIRST_ADMINISTRATOR_SETUP_CLOSED = ErrorCodeSpecification(
+        "first_administrator_setup_closed",
+        HTTPStatus.CONFLICT,
+        "First-administrator setup closed",
+    )
+    # Project content (module B).
+    CONTENT_VERSION_CONFLICT = ErrorCodeSpecification(
+        "content_version_conflict", HTTPStatus.CONFLICT, "Content version conflict"
+    )
+    CHANGE_SET_MERGE_CONFLICT = ErrorCodeSpecification(
+        "change_set_merge_conflict", HTTPStatus.CONFLICT, "Change set merge conflict"
+    )
+    CORPUS_IMPORT_INVALID = ErrorCodeSpecification(
+        "corpus_import_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid corpus import"
+    )
+    SEGMENTATION_CONFIGURATION_INVALID = ErrorCodeSpecification(
+        "segmentation_configuration_invalid",
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        "Invalid segmentation configuration",
+    )
+    CONTENT_LIMIT_EXCEEDED = ErrorCodeSpecification(
+        "content_limit_exceeded", HTTPStatus.CONTENT_TOO_LARGE, "Content limit exceeded"
+    )
+    STORED_CONTENT_INVALID = ErrorCodeSpecification(
+        "stored_content_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Stored content invalid"
+    )
+    CONTENT_STORE_FAILED = ErrorCodeSpecification(
+        "content_store_failed", HTTPStatus.INTERNAL_SERVER_ERROR, "Content store failed"
+    )
 
     @property
     def identifier(self) -> str:

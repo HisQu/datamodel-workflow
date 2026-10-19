@@ -1,0 +1,88 @@
+"""Configuration: a `DMW_` variable that names no setting stops startup; known ones do not."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.config import (
+    LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
+    TEST_MONGO_URL_ENVIRONMENT_VARIABLE,
+    load_settings,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from tests.support import settings_with_local_configuration
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.mark.parametrize(
+    "variable",
+    [
+        pytest.param("DMW_SEVER__PORT", id="misspelt section"),
+        pytest.param("DMW_SERVER__PROT", id="misspelt setting"),
+        pytest.param("DMW_ACCOUNTS__SESSION_COOKIE__SECURED", id="misspelt nested setting"),
+        pytest.param("DMW_DEBUG", id="no such setting"),
+        pytest.param("dmw_server__prot", id="lowercase"),
+    ],
+)
+def test_unknown_dmw_variable_stops_startup_naming_it_but_not_its_value(
+    monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    monkeypatch.setenv(variable, "fictional-value-4417")
+
+    with pytest.raises(DmwError) as raised:
+        load_settings(local_configuration_file=None)
+
+    error = raised.value
+    assert error.code is ErrorCode.CONFIGURATION_INVALID
+    assert variable.upper() in error.message.upper()
+    assert "fictional-value-4417" not in str(error)
+    assert "fictional-value-4417" not in str(error.details)
+
+
+def test_known_variables_are_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    local_file = tmp_path / "local.toml"
+    monkeypatch.setenv(LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE, str(local_file))
+    monkeypatch.setenv(TEST_MONGO_URL_ENVIRONMENT_VARIABLE, "mongodb://127.0.0.1:27018")
+    monkeypatch.setenv("DMW_ACCOUNTS__SESSION_COOKIE__SECURE", "false")
+    monkeypatch.setenv("DMW_SERVER", '{"host": "127.0.0.1", "port": 8103}')
+    monkeypatch.setenv("OTHER_TOOL_SETTING", "not DMW's business")
+
+    settings = settings_with_local_configuration(tmp_path, "")
+
+    assert settings.accounts.session_cookie.secure is False
+    assert settings.server.port == 8103
+
+
+@pytest.mark.parametrize(
+    ("local_configuration", "named_setting"),
+    [
+        pytest.param(
+            '[accounts]\nfirst_administrator_setup_token = "too-short"\n',
+            "accounts.first_administrator_setup_token",
+            id="short setup token",
+        ),
+        pytest.param(
+            "[accounts]\npassword_minimum_length = 40\npassword_maximum_length = 30\n",
+            "accounts",
+            id="password bounds out of order",
+        ),
+        pytest.param(
+            "[accounts.password_hashing]\nmemory_cost_kibibytes = 1024\n",
+            "accounts.password_hashing.memory_cost_kibibytes",
+            id="too little hashing memory",
+        ),
+    ],
+)
+def test_invalid_accounts_settings_stop_startup(
+    tmp_path: Path, local_configuration: str, named_setting: str
+) -> None:
+    with pytest.raises(DmwError) as raised:
+        settings_with_local_configuration(tmp_path, local_configuration)
+
+    assert raised.value.code is ErrorCode.CONFIGURATION_INVALID
+    assert named_setting in raised.value.message
+    assert "too-short" not in str(raised.value)

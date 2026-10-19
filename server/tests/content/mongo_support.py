@@ -1,0 +1,75 @@
+"""A disposable MongoDB database per test, named `test_content_<random>` and dropped after.
+
+Only for tests marked `mongo_integration`; they are skipped without DMW_TEST_MONGO_URL.
+"""
+
+from __future__ import annotations
+
+import os
+import uuid
+from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING, Final
+
+from pymongo import MongoClient
+
+from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from tests.support import settings_with_local_configuration
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+    from pathlib import Path
+
+    from dmw.kernel.config import DmwSettings
+    from dmw.kernel.persistence.ports import DatabaseConnection
+
+TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
+"""Read at import, before the autouse fixture clears every DMW_ variable."""
+TEST_DATABASE_PREFIX: Final = "test_content_"
+SETUP_TOKEN: Final = "fictional-content-setup-token-0123456789"  # noqa: S105 - fictional
+
+
+def mongo_test_settings(tmp_path: Path) -> DmwSettings:
+    """Settings for a fresh test database, a repository root in `tmp_path`, and an open
+    first-administrator setup."""
+    if TEST_MONGO_URL is None:
+        message = "Use Mongo test settings only in tests marked mongo_integration."
+        raise RuntimeError(message)
+    repositories = (tmp_path / "repositories").as_posix()
+    return settings_with_local_configuration(
+        tmp_path,
+        f"""
+        [mongo]
+        connection_url = "{TEST_MONGO_URL}"
+        database_name = "{TEST_DATABASE_PREFIX}{uuid.uuid4().hex}"
+
+        [accounts]
+        first_administrator_setup_token = "{SETUP_TOKEN}"
+
+        [content]
+        repositories_root_directory = "{repositories}"
+        synchronise_writes_to_disk = false
+        """,
+    )
+
+
+@asynccontextmanager
+async def mongo_test_connection(settings: DmwSettings) -> AsyncIterator[DatabaseConnection]:
+    """A connection to the settings' test database, which is dropped afterwards."""
+    try:
+        async with open_mongo_database_connection(settings.mongo) as connection:
+            yield connection
+    finally:
+        drop_test_database(settings)
+
+
+def drop_test_database(settings: DmwSettings) -> None:
+    database_name = settings.mongo.database_name
+    if not database_name.startswith(TEST_DATABASE_PREFIX):
+        message = f"Refusing to drop '{database_name}': not a content test database."
+        raise RuntimeError(message)
+    client: MongoClient[dict[str, object]] = MongoClient(
+        settings.mongo.connection_url.get_secret_value()
+    )
+    with client:
+        client.drop_database(database_name)

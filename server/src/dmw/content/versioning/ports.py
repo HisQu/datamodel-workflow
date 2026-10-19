@@ -1,0 +1,225 @@
+"""The version store port: what project content needs from Git, and nothing more.
+
+Everything here is synchronous: libgit2 blocks on disk. Async callers run it in a worker
+thread. A `VersionStore` is one open repository and is used by one thread at a time.
+
+Writes come in two steps. `write_commit` stores objects that nothing points at yet, so it
+has no visible effect. `update_references` then makes them visible: one atomic
+compare-and-swap over any number of refs (`docs/components/content.md` D-5).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final, Protocol, override
+
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from datetime import datetime
+
+    from dmw.kernel.ids import CollectionId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+_PATH_SEGMENT_PATTERN: Final = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}")
+_REFERENCE_NAME_PATTERN: Final = re.compile(r"refs/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+")
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class RepositoryPath:
+    """A file's path inside a commit's tree: relative, `/`-separated, no `.` or `..`."""
+
+    text: str
+
+    def __post_init__(self) -> None:
+        segments = self.text.split("/")
+        if not all(
+            _PATH_SEGMENT_PATTERN.fullmatch(segment) is not None and segment not in {".", ".."}
+            for segment in segments
+        ):
+            raise DmwError(
+                ErrorCode.INTERNAL_ERROR,
+                "A repository path must be relative, '/'-separated and made of plain names.",
+                details={"repository_path": self.text},
+            )
+
+    @property
+    def segments(self) -> tuple[str, ...]:
+        return tuple(self.text.split("/"))
+
+    @override
+    def __str__(self) -> str:
+        return self.text
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class ReferenceName:
+    """A full Git ref name, such as `refs/heads/main`."""
+
+    text: str
+
+    def __post_init__(self) -> None:
+        if _REFERENCE_NAME_PATTERN.fullmatch(self.text) is None or ".." in self.text:
+            raise DmwError(
+                ErrorCode.INTERNAL_ERROR,
+                "A reference name must start with 'refs/' and contain only plain names.",
+                details={"reference_name": self.text},
+            )
+
+    @override
+    def __str__(self) -> str:
+        return self.text
+
+
+@dataclass(frozen=True, slots=True)
+class WriteFile:
+    """Store `content` as a new blob at `path`, replacing what was there."""
+
+    path: RepositoryPath
+    content: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceBlob:
+    """Put an existing blob at `path`, replacing what was there. Used by merges."""
+
+    path: RepositoryPath
+    blob: GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class RemoveFile:
+    """Remove the file at `path`; it must exist."""
+
+    path: RepositoryPath
+
+
+type TreeChange = WriteFile | PlaceBlob | RemoveFile
+
+
+@dataclass(frozen=True, slots=True)
+class CommitDescription:
+    """Why a commit was made and by whom. `author` `None` means the server itself.
+
+    Only the user ID is written, never a name or e-mail address, so repositories hold no
+    personal data.
+    """
+
+    message: str
+    author: UserId | None
+
+
+@dataclass(frozen=True, slots=True)
+class NewCommit:
+    """A commit to write: the tree of `tree_base` (or an empty tree) with `changes` applied."""
+
+    parents: tuple[GitObjectId, ...]
+    tree_base: GitObjectId | None
+    changes: tuple[TreeChange, ...]
+    description: CommitDescription
+
+
+@dataclass(frozen=True, slots=True)
+class StoredFile:
+    """A file in a commit's tree."""
+
+    path: RepositoryPath
+    blob: GitObjectId
+
+
+class FileChangeKind(StrEnum):
+    ADDED = "added"
+    MODIFIED = "modified"
+    REMOVED = "removed"
+
+
+@dataclass(frozen=True, slots=True)
+class FileChange:
+    """How one file differs between two commits."""
+
+    path: RepositoryPath
+    kind: FileChangeKind
+    old_blob: GitObjectId | None
+    new_blob: GitObjectId | None
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceUpdate:
+    """Move `name` from `expected` to `new`. `None` as expected: the ref must not exist;
+    `None` as new: delete it."""
+
+    name: ReferenceName
+    expected: GitObjectId | None
+    new: GitObjectId | None
+
+
+@dataclass(frozen=True, slots=True)
+class CommitSummary:
+    """What the history shows about one commit."""
+
+    commit: GitObjectId
+    parents: tuple[GitObjectId, ...]
+    message: str
+    author: UserId | None
+    committed_at: datetime
+
+
+class VersionStore(Protocol):
+    """One open Git repository."""
+
+    def blob_id_of(self, content: bytes) -> GitObjectId:
+        """The blob ID `content` would get, without storing it."""
+        ...
+
+    def write_commit(self, new_commit: NewCommit) -> GitObjectId:
+        """Store the commit and its new trees and blobs. Nothing points at it yet."""
+        ...
+
+    def update_references(self, updates: Sequence[ReferenceUpdate]) -> None:
+        """Apply all updates atomically if every ref holds its expected value; otherwise
+        apply none and raise `CONTENT_VERSION_CONFLICT`. A ref locked by another writer is
+        the same conflict."""
+        ...
+
+    def read_reference(self, name: ReferenceName) -> GitObjectId | None: ...
+
+    def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None: ...
+
+    def read_blob(self, blob: GitObjectId) -> bytes | None:
+        """The blob's exact bytes, or `None` if no blob has this ID."""
+        ...
+
+    def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
+        """Every file under `directory` (the whole tree for `None`), sorted by path."""
+        ...
+
+    def changed_files(
+        self, from_commit: GitObjectId | None, to_commit: GitObjectId
+    ) -> list[FileChange]:
+        """How `to_commit`'s tree differs from `from_commit`'s (or an empty tree), by path."""
+        ...
+
+    def merge_base(self, first: GitObjectId, second: GitObjectId) -> GitObjectId | None: ...
+
+    def commit_summary(self, commit: GitObjectId) -> CommitSummary | None:
+        """`None` if no commit has this ID."""
+        ...
+
+    def first_parent_history(self, start: GitObjectId, limit: int) -> list[CommitSummary]:
+        """`start` and its first-parent ancestors, newest first, at most `limit`."""
+        ...
+
+
+class VersionStoreProvider(Protocol):
+    """Creates and opens repositories. Every call returns a fresh `VersionStore`."""
+
+    def create(self, collection_id: CollectionId) -> VersionStore:
+        """Create an empty repository; `CONTENT_STORE_FAILED` if one already exists."""
+        ...
+
+    def open(self, collection_id: CollectionId) -> VersionStore:
+        """Open an existing repository; `RESOURCE_NOT_FOUND` if there is none."""
+        ...

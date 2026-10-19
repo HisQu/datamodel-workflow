@@ -157,6 +157,20 @@ class ItemId(TypedIdentifier):
 
 
 @final
+class CollectionId(TypedIdentifier):
+    """A versioned collection: one Git repository, such as a corpus or a project's content."""
+
+    __slots__ = ()
+
+
+@final
+class ChangeSetId(TypedIdentifier):
+    """A change set: one proposal branch in a collection, reviewed and merged as a whole."""
+
+    __slots__ = ()
+
+
+@final
 class RequestId(TypedIdentifier):
     """One HTTP request. It correlates the response, problem details and every log line."""
 

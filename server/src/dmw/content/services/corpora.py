@@ -1,0 +1,302 @@
+"""Corpora: create, import, list versions and documents, and open exact versions.
+
+Git work runs in a worker thread; records go through the record ports. Every write to
+Git is one compare-and-swap, so concurrent imports never lose each other's changes: the
+later one gets `CONTENT_VERSION_CONFLICT` and retries on the new version.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.corpus.corpus_repository import (
+    commit_corpus_import,
+    create_corpus_repository,
+    list_documents,
+    read_corpus_state,
+    read_document_in_version,
+    read_document_version,
+)
+from dmw.content.corpus.import_input import check_import_records, parse_json_lines
+from dmw.content.corpus.import_planning import plan_corpus_import
+from dmw.content.model.collections import CollectionKind, CollectionRecord, CorpusImportResult
+from dmw.content.model.documents import SegmentVersion
+from dmw.content.model.segmentation import check_segmentation_limits
+from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.corpus.import_input import CorpusImportRecord
+    from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
+    from dmw.content.model.documents import DocumentListing, DocumentVersion
+    from dmw.content.model.segmentation import SegmentationConfiguration
+    from dmw.content.services.context import ContentContext
+    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
+
+CORPUS_NAME_MAXIMUM_LENGTH: Final = 200
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusOverview:
+    """A corpus's record and its latest version."""
+
+    record: CollectionRecord
+    latest_version: CollectionVersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class _PlannedImport:
+    expected_head: GitObjectId
+    plan: CorpusImportPlan
+
+
+@final
+class CorpusService:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ContentContext) -> None:
+        self._context = context
+
+    async def create_corpus(
+        self,
+        *,
+        project_id: ProjectId,
+        name: str,
+        segmentation: SegmentationConfiguration,
+        actor: UserId,
+    ) -> CorpusOverview:
+        """Create the corpus repository with its first version, then its record."""
+        _check_corpus_name(name)
+        check_segmentation_limits(segmentation, self._context.segmentation_limits)
+        await self._context.records.ensure_ready()
+        collection_id = CollectionId.generate()
+        description = CommitDescription(message=f"Create corpus '{name}'", author=actor)
+        first_version = await in_worker_thread(
+            lambda: create_corpus_repository(
+                self._context.provider,
+                collection_id=collection_id,
+                main_branch=self._context.main_branch,
+                segmentation=segmentation,
+                description=description,
+            )
+        )
+        # Git first: a crash before the record leaves an unused repository, never a record
+        # without one.
+        record = CollectionRecord(
+            collection_id=collection_id,
+            project_id=project_id,
+            kind=CollectionKind.CORPUS,
+            name=name,
+            created_by=actor,
+            created_at=self._context.now(),
+        )
+        await self._context.records.collections.insert(record)
+        return CorpusOverview(
+            record=record,
+            latest_version=CollectionVersionRef(collection_id=collection_id, commit=first_version),
+        )
+
+    async def list_corpora(self, project_id: ProjectId) -> list[CollectionRecord]:
+        await self._context.records.ensure_ready()
+        return await self._context.records.collections.list_for_project(
+            project_id, CollectionKind.CORPUS
+        )
+
+    async def corpus(self, corpus_id: CollectionId) -> CollectionRecord:
+        """The corpus's record; `RESOURCE_NOT_FOUND` if there is no such corpus."""
+        return await self._context.collection(corpus_id, CollectionKind.CORPUS)
+
+    async def corpus_overview(self, corpus_id: CollectionId) -> CorpusOverview:
+        record = await self._context.collection(corpus_id, CollectionKind.CORPUS)
+        return CorpusOverview(record=record, latest_version=await self.latest_version(corpus_id))
+
+    async def latest_version(self, corpus_id: CollectionId) -> CollectionVersionRef:
+        await self._context.collection(corpus_id, CollectionKind.CORPUS)
+        head = await in_worker_thread(
+            lambda: self._context.open_store(corpus_id).read_reference(self._context.main_branch)
+        )
+        if head is None:
+            raise DmwError(
+                ErrorCode.STORED_CONTENT_INVALID,
+                "The corpus repository has no main branch.",
+                details={"collection_id": str(corpus_id)},
+            )
+        return CollectionVersionRef(collection_id=corpus_id, commit=head)
+
+    async def import_documents(
+        self,
+        *,
+        corpus_id: CollectionId,
+        request: CorpusImportRequest,
+        expected_version: GitObjectId | None,
+        actor: UserId,
+    ) -> CorpusImportResult:
+        """Import documents as one new corpus version, or none if nothing changed.
+
+        `expected_version` makes the import conditional on the corpus version it was
+        prepared against; `None` takes the latest. Either way the commit is a
+        compare-and-swap on that version.
+        """
+        await self._context.collection(corpus_id, CollectionKind.CORPUS)
+        check_import_records(request.records, self._context.import_limits)
+        if request.segmentation is not None:
+            check_segmentation_limits(request.segmentation, self._context.segmentation_limits)
+        planned = await in_worker_thread(
+            lambda: self._plan_import(corpus_id, request, expected_version)
+        )
+        plan = planned.plan
+        version = planned.expected_head
+        if plan.has_changes:
+            # Locations first: every committed item can be found by its bare reference.
+            await self._context.records.item_locations.register(corpus_id, plan.added_item_ids)
+            description = CommitDescription(message=_import_message(plan), author=actor)
+            version = await in_worker_thread(
+                lambda: commit_corpus_import(
+                    self._context.open_store(corpus_id),
+                    main_branch=self._context.main_branch,
+                    expected_head=planned.expected_head,
+                    plan=plan,
+                    description=description,
+                )
+            )
+        return CorpusImportResult(
+            version=CollectionVersionRef(collection_id=corpus_id, commit=version),
+            created_version=plan.has_changes,
+            added_item_ids=plan.added_item_ids,
+            modified_item_ids=plan.modified_item_ids,
+            removed_item_ids=plan.removed_item_ids,
+            unchanged_item_ids=plan.unchanged_item_ids,
+            segmentation_changed=plan.segmentation_changed,
+        )
+
+    @property
+    def maximum_import_bytes(self) -> int:
+        """Callers stop reading an import body beyond this; it is rejected anyway."""
+        return self._context.import_limits.maximum_import_bytes
+
+    async def corpus_of_item(self, item_id: ItemId) -> CollectionRecord:
+        """The corpus a document item lives in, for checking who may read it."""
+        await self._context.records.ensure_ready()
+        collection_id = await self._context.records.item_locations.collection_of(item_id)
+        if collection_id is None:
+            raise _item_version_not_found(reference=str(item_id))
+        return await self._context.collection(collection_id, CollectionKind.CORPUS)
+
+    def parse_json_lines_import(self, content: bytes) -> tuple[CorpusImportRecord, ...]:
+        """Parse a JSON Lines import (D-7) within the configured limits."""
+        return tuple(parse_json_lines(content, self._context.import_limits))
+
+    async def list_documents(
+        self, corpus_version: CollectionVersionRef, *, offset: int, limit: int
+    ) -> DocumentListing:
+        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+        page_size = self._context.checked_page_size(limit)
+        return await in_worker_thread(
+            lambda: list_documents(
+                self._context.open_store(corpus_version.collection_id),
+                corpus_version=corpus_version,
+                offset=max(offset, 0),
+                limit=page_size,
+            )
+        )
+
+    async def open_document(self, reference: VersionRef) -> DocumentVersion:
+        """The exact document version a reference names (FR-CORPUS-4, NFR-16)."""
+        await self._context.records.ensure_ready()
+        collection_id = await self._context.records.item_locations.collection_of(reference.item_id)
+        document_version = (
+            None
+            if collection_id is None
+            else await in_worker_thread(
+                lambda: read_document_version(self._context.open_store(collection_id), reference)
+            )
+        )
+        if document_version is None:
+            raise _item_version_not_found(reference=str(reference))
+        return document_version
+
+    async def open_document_in_version(
+        self, corpus_version: CollectionVersionRef, item_id: ItemId
+    ) -> DocumentVersion:
+        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+        document_version = await in_worker_thread(
+            lambda: read_document_in_version(
+                self._context.open_store(corpus_version.collection_id),
+                commit=corpus_version.commit,
+                item_id=item_id,
+            )
+        )
+        if document_version is None:
+            raise _item_version_not_found(reference=f"{item_id} in {corpus_version}")
+        return document_version
+
+    async def open_segment(self, reference: SegmentRef) -> SegmentVersion:
+        document_version = await self.open_document(reference.document)
+        segment = document_version.document.root_segment.descendant(reference.segment_path)
+        if segment is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The document version has no segment at this path.",
+                details={"resource_kind": "segment", "reference": str(reference)},
+            )
+        return SegmentVersion(
+            reference=reference,
+            segment=segment,
+            text=document_version.document.text_of(segment),
+        )
+
+    def _plan_import(
+        self,
+        corpus_id: CollectionId,
+        request: CorpusImportRequest,
+        expected_version: GitObjectId | None,
+    ) -> _PlannedImport:
+        store = self._context.open_store(corpus_id)
+        head = store.read_reference(self._context.main_branch)
+        if head is None or (expected_version is not None and head != expected_version):
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "The corpus has a newer version than the one this import was prepared for.",
+                details={
+                    "expected_version": str(expected_version) if expected_version else None,
+                    "current_version": str(head) if head else None,
+                },
+            )
+        plan = plan_corpus_import(
+            read_corpus_state(store, head),
+            request,
+            blob_id_of=store.blob_id_of,
+            new_item_id=ItemId.generate,
+        )
+        return _PlannedImport(expected_head=head, plan=plan)
+
+
+def _check_corpus_name(name: str) -> None:
+    if not name.strip() or len(name) > CORPUS_NAME_MAXIMUM_LENGTH or name != name.strip():
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"A corpus name has 1 to {CORPUS_NAME_MAXIMUM_LENGTH} characters and no "
+            "surrounding whitespace.",
+            details={"field": "name"},
+        )
+
+
+def _import_message(plan: CorpusImportPlan) -> str:
+    message = (
+        f"Import documents: {len(plan.added_item_ids)} added, "
+        f"{len(plan.modified_item_ids)} modified, {len(plan.removed_item_ids)} removed"
+    )
+    return f"{message}; segmentation changed" if plan.segmentation_changed else message
+
+
+def _item_version_not_found(*, reference: str) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No document version matches this reference.",
+        details={"resource_kind": "item_version", "reference": reference},
+    )
