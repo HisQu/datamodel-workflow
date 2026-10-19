@@ -2030,7 +2030,7 @@
         "steps": "Neuer Schritt",
         "prompts": "Neuer Prompt mit dem Agenten…",
         "tools": "Neues Werkzeug mit dem Agenten…",
-        "skills": "Neuer Skill mit dem Agenten…",
+        "skills": "Neuer Skill",
         "artifacts": "Neues Artefakt",
         "capabilities": "Neue Capability-Overrides"
       }
@@ -2393,6 +2393,43 @@
         "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Label-Liste. Als Suchbegriff behalten oder das Label im selben Änderungspaket vorschlagen.",
         "noLabel": "„{{key}}“ hat noch kein Label.",
         "labelsWithoutTerm": "Labels ohne Begriff: {{labels}}"
+      }
+    },
+    "skill": {
+      "newTitle": "Neuer Skill",
+      "intro": "Ein Skill ist eine geprüfte Anleitung, die ein Agent lädt, wenn ihre Beschreibung zur Aufgabe passt, mit Dateien, die er lesen darf: geprüften Werkzeugen und Artefakten. Schritte bieten ihrem Agenten Skills an; Kuratorinnen und Kuratoren von Skills prüfen den Text, bevor Agenten ihn nutzen.",
+      "withAgent": "Den Agenten fragen",
+      "about": "Allgemein",
+      "name": "Name",
+      "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: report-navigation.",
+      "description": "Beschreibung",
+      "descriptionHelp": "Eine Zeile, die dem Agenten sagt, wann er den Skill nutzen soll. Bis er ihn lädt, liest er nur diese.",
+      "body": "Anleitung (SKILL.md)",
+      "bodyHelp": "Markdown: wann der Skill passt, die Schritte, wann Schluss ist. Nennen Sie mitgelieferte Dateien mit ihrem Pfad.",
+      "files": "Mitgelieferte Dateien",
+      "filesHelp": "Optional. Ein Werkzeug wird in seiner geprüften Version mitgeliefert; ein Artefakt wird in der Inhaltsversion des jeweiligen Threads gelesen.",
+      "noFiles": "Keine Dateien.",
+      "filePath": "Pfad der Datei {{position}}",
+      "source": {
+        "tool": "Werkzeug",
+        "artifact": "Artefakt"
+      },
+      "chooseItem": "Werkzeug oder Artefakt wählen…",
+      "addFile": "Datei hinzufügen",
+      "remove": "Entfernen",
+      "removeFile": "Datei {{position}} entfernen",
+      "unnamed": "ohne Namen",
+      "addTitle": "Skill hinzufügen: {{name}}",
+      "newNotice": "Kuratorinnen und Kuratoren von Skills prüfen ihn. Nach dem Zusammenführen ist er Version 1; Schritte können ihn dann ihrem Agenten anbieten.",
+      "problems": {
+        "name_missing": "Geben Sie dem Skill einen Namen.",
+        "name_form": "Der Name besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen, höchstens 64 Zeichen.",
+        "description_missing": "Sagen Sie in einer Zeile, wann der Agent ihn nutzen soll.",
+        "description_one_line": "Die Beschreibung ist eine Zeile.",
+        "body_missing": "Schreiben Sie die Anleitung.",
+        "file_path": "Ein Dateipfad beginnt mit scripts/, references/ oder assets/ und nutzt Buchstaben, Ziffern, '_', '.', '-'.",
+        "file_duplicate": "Zwei Dateien haben denselben Pfad.",
+        "file_item": "Jede Datei nennt ein Werkzeug oder ein Artefakt."
       }
     },
     "artifactPage": {

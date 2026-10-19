@@ -2030,7 +2030,7 @@
         "steps": "New step",
         "prompts": "New prompt with the agent…",
         "tools": "New tool with the agent…",
-        "skills": "New skill with the agent…",
+        "skills": "New skill",
         "artifacts": "New artifact",
         "capabilities": "New capability overrides"
       }
@@ -2393,6 +2393,43 @@
         "unknownLabel": "“{{key}}”: the label “{{label}}” is not in the label list. Keep it as a search term, or propose the label in the same change set.",
         "noLabel": "“{{key}}” has no label yet.",
         "labelsWithoutTerm": "Labels without a term: {{labels}}"
+      }
+    },
+    "skill": {
+      "newTitle": "New skill",
+      "intro": "A skill is a reviewed set of instructions an agent loads when its description fits the task, with files it may read: reviewed tools and artifacts. Steps offer skills to their agent; curators of skills review the text before agents use it.",
+      "withAgent": "Ask the agent",
+      "about": "About",
+      "name": "Name",
+      "nameHelp": "Lowercase words joined by hyphens, as the agent sees it: report-navigation.",
+      "description": "Description",
+      "descriptionHelp": "One line that tells the agent when to use the skill. Agents read only this until they load it.",
+      "body": "Instructions (SKILL.md)",
+      "bodyHelp": "Markdown: when to use the skill, the steps, when to stop. Name bundled files by their path.",
+      "files": "Bundled files",
+      "filesHelp": "Optional. A tool is bundled at its reviewed version; an artifact is read as of each Thread's content version.",
+      "noFiles": "No files.",
+      "filePath": "Path of file {{position}}",
+      "source": {
+        "tool": "Tool",
+        "artifact": "Artifact"
+      },
+      "chooseItem": "Choose a tool or artifact…",
+      "addFile": "Add file",
+      "remove": "Remove",
+      "removeFile": "Remove file {{position}}",
+      "unnamed": "unnamed",
+      "addTitle": "Add skill: {{name}}",
+      "newNotice": "Curators of skills review it. After merge it is version 1; steps can then offer it to their agent.",
+      "problems": {
+        "name_missing": "Give the skill a name.",
+        "name_form": "The name uses lowercase letters, digits and single hyphens, at most 64 characters.",
+        "description_missing": "Say in one line when the agent should use it.",
+        "description_one_line": "The description is one line.",
+        "body_missing": "Write the instructions.",
+        "file_path": "A file path starts with scripts/, references/ or assets/ and uses letters, digits, '_', '.', '-'.",
+        "file_duplicate": "Two files have the same path.",
+        "file_item": "Every file names a tool or an artifact."
       }
     },
     "artifactPage": {

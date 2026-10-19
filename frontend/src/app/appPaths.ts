@@ -49,6 +49,7 @@ export const ROUTE_PATTERNS = {
   workflows: "/workflows",
   newStep: "/workflows/new/step",
   newArtifact: "/workflows/new/artifact",
+  newSkill: "/workflows/new/skill",
   newCapabilityOverrides: "/workflows/new/capability-overrides",
   workflow: "/workflows/:workflowAddress",
   reviews: "/reviews",
@@ -118,6 +119,7 @@ export const appPaths = {
   newStep: () => ROUTE_PATTERNS.newStep,
   /** The artifact form for a new artifact (AU-5). */
   newArtifact: () => ROUTE_PATTERNS.newArtifact,
+  newSkill: () => ROUTE_PATTERNS.newSkill,
   /** The capability overrides form (capabilities.md CAP-4), optionally with a first entry from its query. */
   newCapabilityOverrides: (query: string | null) =>
     query === null ? ROUTE_PATTERNS.newCapabilityOverrides : `${ROUTE_PATTERNS.newCapabilityOverrides}?${query}`,

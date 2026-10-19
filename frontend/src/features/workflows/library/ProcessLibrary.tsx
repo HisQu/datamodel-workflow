@@ -16,13 +16,14 @@ import WorkflowLibrary from "./WorkflowLibrary";
 const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
   steps: appPaths.newStep,
   artifacts: appPaths.newArtifact,
+  skills: appPaths.newSkill,
   capabilities: () => appPaths.newCapabilityOverrides(null),
 };
 
 /**
  * The process library (authoring-ui.md AU-7): Workflows, steps, prompts, tools, skills and
  * artifacts at `main`, and what the user's open change sets propose. "New …" opens the
- * step or artifact form; tools, skills, prompts and Workflows are written with the agent,
+ * step, skill or artifact form; tools, prompts and Workflows are written with the agent,
  * whose code and text curators review as text.
  */
 export default function ProcessLibrary({ projectId, compact = false }: { projectId: string; compact?: boolean }) {

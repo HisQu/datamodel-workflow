@@ -71,7 +71,8 @@ The step-by-step script is in [build-plan.md](build-plan.md#demo-script-about-35
   ([Q-92](../open-questions.md#q-92--page-and-position-attributes-on-segments)).
 - Importing the IFRS or ESRS taxonomies as ontology modules
   ([Q-90](../open-questions.md#q-90--ifrs-taxonomy-for-research-use)).
-- Editing tool code or skill bodies in the browser; trial runs of unreviewed tools (Q-82);
+- Editing tool code in the browser, and editing an existing skill (a **new** skill has a form
+  since 2026-10-19, at Johannes's request); trial runs of unreviewed tools (Q-82);
   non-sequence Workflows.
 - "Use in my project" copying between projects (W-12): MVP 2 loads reused items by seed.
 - Publishing the reports or their text anywhere outside the local demo project.
