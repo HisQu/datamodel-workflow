@@ -1,0 +1,382 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading…"
+  },
+  "app": {
+    "title": "DMW",
+    "profile": "Profile",
+    "language": "Language",
+    "theme": "Theme",
+    "german": "DE",
+    "english": "EN",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeRetro": "Retro",
+    "themeNeon": "Neon",
+    "toLogin": "Sign in",
+    "toLanding": "Back to start page",
+    "toHome": "Go to Sources"
+  },
+  "sections": {
+    "threads": "Threads",
+    "workflows": "Workflows",
+    "sources": "Sources",
+    "ontology": "Ontology",
+    "reviews": "Reviews"
+  },
+  "shell": {
+    "openSidebar": "Open sidebar",
+    "closeSidebar": "Close sidebar",
+    "sidebar": "Sidebar",
+    "sectionsNavigation": "Sections"
+  },
+  "session": {
+    "checking": "Checking your session…"
+  },
+  "connection": {
+    "checkAgainAria": "{{status}}. Check again",
+    "status": {
+      "checking": "Checking server",
+      "connected": "Server connected",
+      "databaseUnavailable": "Database unreachable",
+      "unreachable": "Server unreachable",
+      "faulty": "Server answers unexpectedly"
+    },
+    "explanation": {
+      "checking": "The app is asking the DMW server whether it is ready.",
+      "connected": "The DMW server and its database are ready.",
+      "databaseUnavailable": "The DMW server is running but cannot reach its database. Data cannot be loaded or saved until it can.",
+      "unreachable": "The DMW server does not answer. Check that it is running and that this computer is online.",
+      "faulty": "The answer does not match what this version of the app expects. The app and the server may be out of step."
+    }
+  },
+  "milestones": {
+    "comingIn": "Coming in milestone {{milestone}}",
+    "features": {
+      "accounts": {
+        "summary": "Sign-in is not available yet. Until then the app opens without an account.",
+        "details": "DMW's own accounts work with email, password and invitations, and need no outside login service."
+      },
+      "sourceDocuments": {
+        "summary": "The documents of your corpus will be listed and opened here.",
+        "details": "Each document opens at an exact version, so every link and every result names the text it came from."
+      },
+      "ontology": {
+        "summary": "The project ontology will be browsed here, at any of its versions.",
+        "details": "The viewer shows classes, properties and relations, structured or as Turtle. Imported or changed ontologies become proposals that go through review."
+      },
+      "issueReports": {
+        "summary": "Problem reports will go to DMW's own issue list.",
+        "details": "Issues and comments can then be attached to any item: a document, an ontology term, a Thread entry or a version."
+      },
+      "annotations": {
+        "summary": "Annotations of this document will be drawn here, over each segment.",
+        "details": "Annotations are the results of annotation steps in Threads, so each one records how and with which versions it was made."
+      },
+      "threads": {
+        "summary": "Threads will be listed and opened here.",
+        "details": "A Thread is a shared conversation with an agent. It records each step: the prompt, the inputs, the versions used and the result. Several Threads can run at once, and any Thread can be forked or handed over."
+      },
+      "workflows": {
+        "summary": "The Workflow library will be here.",
+        "details": "A Workflow is a saved sequence of steps, versioned like all project content. A Thread can start from any Workflow version."
+      },
+      "reviews": {
+        "summary": "Reviews of proposed changes will be here.",
+        "details": "Curators see each proposed change with its differences, check results and conflicts, comment on it, and then merge it, send it back or discard it."
+      }
+    }
+  },
+  "errors": {
+    "retry": "Try again",
+    "requestReference": "If you report this, quote the reference {{requestId}}.",
+    "serverUnreachable": {
+      "title": "The server does not answer",
+      "message": "Check that the DMW server is running and that this computer is online, then try again."
+    },
+    "unexpectedResponse": {
+      "title": "The server's answer could not be read",
+      "message": "The server answered (HTTP {{status}}), but not in the form this app expects. The app and the server may be out of step."
+    },
+    "featureUnavailable": {
+      "title": "Not available yet",
+      "message": "This arrives with milestone {{milestone}}."
+    },
+    "invalidAddress": {
+      "title": "Nothing to open at this address",
+      "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above."
+    },
+    "unexpected": {
+      "title": "Something went wrong in the app",
+      "message": "The error was logged in the browser console. Reload the page; if it happens again, please report it."
+    },
+    "problem": {
+      "unknown": {
+        "title": "The server reported a problem",
+        "message": "The server answered with the code “{{code}}” (HTTP {{status}}), which this version of the app does not know yet."
+      },
+      "internal_error": {
+        "title": "The server ran into an error",
+        "message": "Nothing you did caused this. Try again; if it keeps happening, please report it."
+      },
+      "configuration_invalid": {
+        "title": "The server is set up incorrectly",
+        "message": "Its configuration has an error. Please tell the person who runs this DMW installation."
+      },
+      "dependency_unavailable": {
+        "title": "The server cannot reach its database",
+        "message": "This is usually temporary. Wait a moment and try again."
+      },
+      "invalid_identifier": {
+        "title": "This ID is not valid",
+        "message": "The link or input contains an ID in a form DMW does not use. Check it and try again."
+      },
+      "invalid_version_reference": {
+        "title": "This version reference is not valid",
+        "message": "A version is written as ID@version. Check the link or input and try again."
+      },
+      "illegal_state_transition": {
+        "title": "This step is not possible right now",
+        "message": "The item has changed since you opened it. Reload it to see its current state."
+      },
+      "request_validation_failed": {
+        "title": "The input was not accepted",
+        "message": "Some values are missing or have the wrong form. Check the input and try again."
+      },
+      "malformed_request": {
+        "title": "The request could not be read",
+        "message": "The app sent something the server could not read. Reload the page and try again."
+      },
+      "route_not_found": {
+        "title": "The server does not offer this yet",
+        "message": "This server has no endpoint for this action. The app may be newer than the server."
+      },
+      "method_not_allowed": {
+        "title": "The server does not allow this action",
+        "message": "The app and the server may be out of step. Reload the page and try again."
+      }
+    }
+  },
+  "sources": {
+    "index": {
+      "intro": "Pick a document from the list on the left, or open one by its ID."
+    },
+    "list": {
+      "title": "Documents",
+      "empty": "This project has no documents yet.",
+      "loadMore": "Load more",
+      "versionCount_one": "{{count}} version",
+      "versionCount_other": "{{count}} versions"
+    },
+    "navigation": {
+      "previous": "Previous document",
+      "next": "Next document",
+      "random": "Random",
+      "randomTitle": "Open a random document"
+    },
+    "open": {
+      "label": "Open a document by its ID",
+      "placeholder": "Document ID or ID@version",
+      "invalid": "Enter one document ID, optionally followed by @ and a version."
+    },
+    "document": {
+      "title": "Document {{documentId}}",
+      "version": "Version {{version}}",
+      "loading": "Loading document…",
+      "fullText": "Full text",
+      "noFullText": "This document has no full text.",
+      "segments": "Segments and annotations",
+      "segment": "Segment {{segmentPath}}",
+      "loadingAnnotations": "Loading annotations…",
+      "startThread": "Start a Thread with this document",
+      "startThreadLater": "Threads arrive with milestone {{milestone}}. Then a Thread can start right here, with this document already chosen.",
+      "openOntologyBeside": "Open ontology beside",
+      "closeOntologyBeside": "Close ontology",
+      "resizeBeside": "Resize document and ontology"
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "registerTitle": "Create an account",
+    "emailOrUsername": "Email or user name",
+    "username": "User name",
+    "email": "Email",
+    "password": "Password",
+    "passwordRequirement": "Use at least {{count}} characters.",
+    "forgotPassword": "Forgot your password?",
+    "submit": "Sign in",
+    "registerSubmit": "Create account",
+    "pleaseWait": "Please wait…",
+    "noAccount": "No account yet?",
+    "registerNow": "Create one",
+    "hasAccount": "Already have an account?",
+    "backToLogin": "Sign in",
+    "continueWithoutAccount": "Continue without an account"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "email": "Email address",
+    "requestLink": "Send reset link",
+    "sent": "If an account uses this address, we have sent it a link.",
+    "back": "Back to sign-in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "noToken": "This link is incomplete. Open the link from the email again.",
+    "passwordMismatch": "The passwords do not match.",
+    "successTitle": "Password changed",
+    "successMessage": "You can sign in with your new password now. Taking you to sign-in…",
+    "loginNow": "Sign in now",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat the new password",
+    "passwordRequirement": "Use at least {{count}} characters.",
+    "submit": "Set password",
+    "backToLogin": "Back to sign-in"
+  },
+  "verify": {
+    "title": "Confirm your email address",
+    "wait": "Confirming…",
+    "noToken": "This link is incomplete. Open the link from the email again.",
+    "success": "Your email address is confirmed.",
+    "toApp": "Continue to sign-in"
+  },
+  "profile": {
+    "title": "Profile",
+    "username": "User name",
+    "email": "Email",
+    "status": "Email status",
+    "verified": "confirmed",
+    "unverified": "not confirmed",
+    "resendAction": "Send confirmation email again",
+    "resendSending": "Sending…",
+    "resendDone": "Email sent",
+    "resendSent": "We have sent a confirmation email. Please check your inbox.",
+    "logout": "Sign out",
+    "reportIssue": "Report a problem",
+    "issueReportTitle": "Report a problem",
+    "issueReportHint": "Tell the DMW team about an error or something that is hard to use.",
+    "issueTitleLabel": "Title",
+    "issueTitlePlaceholder": "Short summary of the problem",
+    "issueBodyLabel": "Description",
+    "issueBodyPlaceholder": "What did you do, what happened, and what did you expect?",
+    "issueBodyHelp": "Markdown is supported. Your user name is added automatically.",
+    "issueReportSubmit": "Send report",
+    "issueReportSending": "Sending…",
+    "issueReportSent": "Thank you. Your report was sent."
+  },
+  "landing": {
+    "header": {
+      "title": "DMW",
+      "subtitle": "Model knowledge from your sources, together and step by step"
+    },
+    "hero": {
+      "title": "Turn documents into structured knowledge",
+      "line1": "Work with your corpus in a shared, versioned environment.",
+      "line2": "Annotate documents, build an ontology, and check it against the sources, with agents that help at every step.",
+      "start": "Get started",
+      "more": "Learn more"
+    },
+    "heroCard": {
+      "doc": "A document",
+      "annotatedTitle": "Annotated entities",
+      "annotatedDesc": "People, places, dates…",
+      "modelTitle": "Knowledge model",
+      "modelDesc": "Relations and structure"
+    },
+    "workflow": {
+      "title": "How it works",
+      "steps": [
+        {
+          "title": "Import your sources",
+          "desc": "Bring in a corpus and split it into the segments you work with. Every document keeps its versions."
+        },
+        {
+          "title": "Annotate entities",
+          "desc": "Mark people, places, dates and events, by hand or with an agent, following shared guidelines."
+        },
+        {
+          "title": "Build the ontology",
+          "desc": "Model classes and relations, check them against competency questions, and review every change together."
+        }
+      ]
+    },
+    "features": {
+      "title": "What you can do",
+      "items": [
+        {
+          "title": "Find your documents",
+          "desc": "Browse the corpus document by document, or open any document at an exact version."
+        },
+        {
+          "title": "Annotate precisely",
+          "desc": "Mark entities consistently with shared guidelines. Every annotation records how it was made."
+        },
+        {
+          "title": "Model knowledge",
+          "desc": "Create a formal ontology of the structure and relations in your documents."
+        },
+        {
+          "title": "Work together",
+          "desc": "Share Threads with colleagues, review changes before they are merged, and keep every version."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Ready to start?",
+      "desc": "Join your colleagues in turning your sources into structured, reusable knowledge.",
+      "action": "Sign in"
+    },
+    "footer": {
+      "project": "Part of the HisQu project for Digital Humanities"
+    }
+  },
+  "ontologyViewer": {
+    "title": "Ontology",
+    "source": "Version {{version}}",
+    "version": "Ontology version",
+    "chooseVersion": "Choose a version…",
+    "loadingVersions": "Loading versions…",
+    "loadingEditor": "Loading the Turtle editor…",
+    "structured": "Structured",
+    "raw": "Turtle (raw)",
+    "loading": "Loading ontology…",
+    "warnings": "Notes on this version",
+    "noVersionTitle": "No ontology version yet",
+    "noVersionBody": "This project has no ontology version yet.",
+    "noEntities": "No entries found.",
+    "noEntitySelected": "Nothing selected.",
+    "labels": "Labels",
+    "definitions": "Definitions",
+    "parents": "Parents",
+    "children": "Children",
+    "domain": "Applies to (domain)",
+    "range": "Values (range)",
+    "outgoingRelations": "Outgoing relations",
+    "noOutgoingRelations": "No outgoing relations.",
+    "incomingRelations": "Incoming relations",
+    "noIncomingRelations": "No incoming relations.",
+    "relationTarget": "to",
+    "relationSource": "from",
+    "relationProperty": "Relation: {{name}}",
+    "cycleReference": "Cycle",
+    "noLabels": "No labels.",
+    "noDefinitions": "No definitions.",
+    "noParents": "No parents.",
+    "noChildren": "No children.",
+    "noDomain": "Not restricted.",
+    "noRange": "Not restricted.",
+    "expandEntity": "Expand {{name}}",
+    "collapseEntity": "Collapse {{name}}",
+    "openEntity": "Open {{name}}",
+    "resizePanels": "Resize hierarchy and details",
+    "entityTypes": {
+      "classes": "Classes",
+      "objectProperties": "Relations between things (object properties)",
+      "dataProperties": "Values of things (data properties)",
+      "annotationProperties": "Notes and labels (annotation properties)",
+      "relations": "Relation map"
+    }
+  }
+}

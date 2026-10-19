@@ -1,0 +1,382 @@
+{
+  "common": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "loading": "Wird geladen …"
+  },
+  "app": {
+    "title": "DMW",
+    "profile": "Profil",
+    "language": "Sprache",
+    "theme": "Design",
+    "german": "DE",
+    "english": "EN",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "themeRetro": "Retro",
+    "themeNeon": "Neon",
+    "toLogin": "Zur Anmeldung",
+    "toLanding": "Zur Startseite",
+    "toHome": "Zu den Quellen"
+  },
+  "sections": {
+    "threads": "Threads",
+    "workflows": "Workflows",
+    "sources": "Quellen",
+    "ontology": "Ontologie",
+    "reviews": "Reviews"
+  },
+  "shell": {
+    "openSidebar": "Seitenleiste öffnen",
+    "closeSidebar": "Seitenleiste schließen",
+    "sidebar": "Seitenleiste",
+    "sectionsNavigation": "Bereiche"
+  },
+  "session": {
+    "checking": "Sitzung wird geprüft …"
+  },
+  "connection": {
+    "checkAgainAria": "{{status}}. Erneut prüfen",
+    "status": {
+      "checking": "Server wird geprüft",
+      "connected": "Server verbunden",
+      "databaseUnavailable": "Datenbank nicht erreichbar",
+      "unreachable": "Server nicht erreichbar",
+      "faulty": "Server antwortet unerwartet"
+    },
+    "explanation": {
+      "checking": "Die App fragt den DMW-Server, ob er bereit ist.",
+      "connected": "Der DMW-Server und seine Datenbank sind bereit.",
+      "databaseUnavailable": "Der DMW-Server läuft, erreicht aber seine Datenbank nicht. Bis dahin können keine Daten geladen oder gespeichert werden.",
+      "unreachable": "Der DMW-Server antwortet nicht. Prüfen Sie, ob er läuft und ob dieser Rechner online ist.",
+      "faulty": "Die Antwort passt nicht zu dem, was diese Version der App erwartet. App und Server passen womöglich nicht zusammen."
+    }
+  },
+  "milestones": {
+    "comingIn": "Kommt mit Meilenstein {{milestone}}",
+    "features": {
+      "accounts": {
+        "summary": "Die Anmeldung ist noch nicht verfügbar. Bis dahin öffnet sich die App ohne Konto.",
+        "details": "DMW hat eigene Konten mit E-Mail, Passwort und Einladungen und braucht keinen fremden Anmeldedienst."
+      },
+      "sourceDocuments": {
+        "summary": "Hier werden die Dokumente Ihres Korpus aufgelistet und geöffnet.",
+        "details": "Jedes Dokument öffnet sich in einer genauen Version. So nennt jeder Link und jedes Ergebnis den Text, aus dem es stammt."
+      },
+      "ontology": {
+        "summary": "Hier lässt sich die Ontologie des Projekts in jeder ihrer Versionen ansehen.",
+        "details": "Die Ansicht zeigt Klassen, Eigenschaften und Relationen, strukturiert oder als Turtle. Importierte oder geänderte Ontologien werden zu Vorschlägen, die eine Prüfung durchlaufen."
+      },
+      "issueReports": {
+        "summary": "Problemmeldungen gehen dann in DMWs eigene Liste.",
+        "details": "Meldungen und Kommentare lassen sich dann an jedes Element hängen: ein Dokument, einen Ontologie-Begriff, einen Thread-Eintrag oder eine Version."
+      },
+      "annotations": {
+        "summary": "Hier werden die Annotationen dieses Dokuments über jedem Abschnitt angezeigt.",
+        "details": "Annotationen sind Ergebnisse von Annotationsschritten in Threads. Jede hält fest, wie und mit welchen Versionen sie entstand."
+      },
+      "threads": {
+        "summary": "Hier werden Threads aufgelistet und geöffnet.",
+        "details": "Ein Thread ist ein gemeinsames Gespräch mit einem Agenten. Er hält jeden Schritt fest: den Prompt, die Eingaben, die verwendeten Versionen und das Ergebnis. Mehrere Threads können gleichzeitig laufen, und jeder Thread lässt sich abzweigen oder übergeben."
+      },
+      "workflows": {
+        "summary": "Hier entsteht die Workflow-Bibliothek.",
+        "details": "Ein Workflow ist eine gespeicherte Folge von Schritten, versioniert wie alle Projektinhalte. Ein Thread kann mit jeder Workflow-Version beginnen."
+      },
+      "reviews": {
+        "summary": "Hier werden vorgeschlagene Änderungen geprüft.",
+        "details": "Kuratorinnen und Kuratoren sehen jede vorgeschlagene Änderung mit ihren Unterschieden, Prüfergebnissen und Konflikten, kommentieren sie und übernehmen sie, schicken sie zurück oder verwerfen sie."
+      }
+    }
+  },
+  "errors": {
+    "retry": "Erneut versuchen",
+    "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
+    "serverUnreachable": {
+      "title": "Der Server antwortet nicht",
+      "message": "Prüfen Sie, ob der DMW-Server läuft und dieser Rechner online ist, und versuchen Sie es erneut."
+    },
+    "unexpectedResponse": {
+      "title": "Die Antwort des Servers ist nicht lesbar",
+      "message": "Der Server hat geantwortet (HTTP {{status}}), aber nicht in der Form, die diese App erwartet. App und Server passen womöglich nicht zusammen."
+    },
+    "featureUnavailable": {
+      "title": "Noch nicht verfügbar",
+      "message": "Das kommt mit Meilenstein {{milestone}}."
+    },
+    "invalidAddress": {
+      "title": "Unter dieser Adresse gibt es nichts zu öffnen",
+      "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben."
+    },
+    "unexpected": {
+      "title": "In der App ist etwas schiefgegangen",
+      "message": "Der Fehler wurde in der Browser-Konsole protokolliert. Laden Sie die Seite neu und melden Sie den Fehler, wenn er wieder auftritt."
+    },
+    "problem": {
+      "unknown": {
+        "title": "Der Server meldet ein Problem",
+        "message": "Der Server meldet den Code „{{code}}“ (HTTP {{status}}), den diese Version der App noch nicht kennt."
+      },
+      "internal_error": {
+        "title": "Auf dem Server ist ein Fehler aufgetreten",
+        "message": "Das liegt nicht an Ihnen. Versuchen Sie es erneut und melden Sie den Fehler, wenn er bestehen bleibt."
+      },
+      "configuration_invalid": {
+        "title": "Der Server ist falsch eingerichtet",
+        "message": "Seine Konfiguration enthält einen Fehler. Bitte informieren Sie die Person, die diese DMW-Installation betreut."
+      },
+      "dependency_unavailable": {
+        "title": "Der Server erreicht seine Datenbank nicht",
+        "message": "Das ist meist vorübergehend. Warten Sie einen Moment und versuchen Sie es erneut."
+      },
+      "invalid_identifier": {
+        "title": "Diese ID ist ungültig",
+        "message": "Der Link oder die Eingabe enthält eine ID in einer Form, die DMW nicht verwendet. Prüfen Sie sie und versuchen Sie es erneut."
+      },
+      "invalid_version_reference": {
+        "title": "Diese Versionsangabe ist ungültig",
+        "message": "Eine Version wird als ID@Version geschrieben. Prüfen Sie den Link oder die Eingabe und versuchen Sie es erneut."
+      },
+      "illegal_state_transition": {
+        "title": "Dieser Schritt ist gerade nicht möglich",
+        "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen."
+      },
+      "request_validation_failed": {
+        "title": "Die Eingabe wurde nicht angenommen",
+        "message": "Einige Werte fehlen oder haben die falsche Form. Prüfen Sie die Eingabe und versuchen Sie es erneut."
+      },
+      "malformed_request": {
+        "title": "Die Anfrage war nicht lesbar",
+        "message": "Die App hat etwas gesendet, das der Server nicht lesen konnte. Laden Sie die Seite neu und versuchen Sie es erneut."
+      },
+      "route_not_found": {
+        "title": "Der Server bietet das noch nicht an",
+        "message": "Dieser Server hat für diese Aktion keinen Endpunkt. Womöglich ist die App neuer als der Server."
+      },
+      "method_not_allowed": {
+        "title": "Der Server erlaubt diese Aktion nicht",
+        "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut."
+      }
+    }
+  },
+  "sources": {
+    "index": {
+      "intro": "Wählen Sie links ein Dokument aus der Liste oder öffnen Sie eines über seine ID."
+    },
+    "list": {
+      "title": "Dokumente",
+      "empty": "Dieses Projekt hat noch keine Dokumente.",
+      "loadMore": "Mehr laden",
+      "versionCount_one": "{{count}} Version",
+      "versionCount_other": "{{count}} Versionen"
+    },
+    "navigation": {
+      "previous": "Vorheriges Dokument",
+      "next": "Nächstes Dokument",
+      "random": "Zufällig",
+      "randomTitle": "Ein zufälliges Dokument öffnen"
+    },
+    "open": {
+      "label": "Dokument über seine ID öffnen",
+      "placeholder": "Dokument-ID oder ID@Version",
+      "invalid": "Geben Sie eine Dokument-ID ein, wahlweise gefolgt von @ und einer Version."
+    },
+    "document": {
+      "title": "Dokument {{documentId}}",
+      "version": "Version {{version}}",
+      "loading": "Dokument wird geladen …",
+      "fullText": "Volltext",
+      "noFullText": "Dieses Dokument hat keinen Volltext.",
+      "segments": "Abschnitte und Annotationen",
+      "segment": "Abschnitt {{segmentPath}}",
+      "loadingAnnotations": "Annotationen werden geladen …",
+      "startThread": "Thread mit diesem Dokument starten",
+      "startThreadLater": "Threads kommen mit Meilenstein {{milestone}}. Dann lässt sich hier ein Thread starten, mit diesem Dokument schon ausgewählt.",
+      "openOntologyBeside": "Ontologie daneben öffnen",
+      "closeOntologyBeside": "Ontologie schließen",
+      "resizeBeside": "Dokument und Ontologie in der Größe anpassen"
+    }
+  },
+  "login": {
+    "title": "Anmelden",
+    "registerTitle": "Konto anlegen",
+    "emailOrUsername": "E-Mail oder Benutzername",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
+    "forgotPassword": "Passwort vergessen?",
+    "submit": "Anmelden",
+    "registerSubmit": "Konto anlegen",
+    "pleaseWait": "Bitte warten …",
+    "noAccount": "Noch kein Konto?",
+    "registerNow": "Konto anlegen",
+    "hasAccount": "Schon ein Konto?",
+    "backToLogin": "Anmelden",
+    "continueWithoutAccount": "Ohne Konto fortfahren"
+  },
+  "forgot": {
+    "title": "Passwort zurücksetzen",
+    "email": "E-Mail-Adresse",
+    "requestLink": "Link zum Zurücksetzen senden",
+    "sent": "Wenn ein Konto diese Adresse nutzt, haben wir einen Link dorthin gesendet.",
+    "back": "Zurück zur Anmeldung"
+  },
+  "reset": {
+    "title": "Neues Passwort wählen",
+    "noToken": "Dieser Link ist unvollständig. Öffnen Sie den Link aus der E-Mail erneut.",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein.",
+    "successTitle": "Passwort geändert",
+    "successMessage": "Sie können sich jetzt mit dem neuen Passwort anmelden. Sie werden zur Anmeldung weitergeleitet …",
+    "loginNow": "Jetzt anmelden",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort wiederholen",
+    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
+    "submit": "Passwort setzen",
+    "backToLogin": "Zurück zur Anmeldung"
+  },
+  "verify": {
+    "title": "E-Mail-Adresse bestätigen",
+    "wait": "Wird bestätigt …",
+    "noToken": "Dieser Link ist unvollständig. Öffnen Sie den Link aus der E-Mail erneut.",
+    "success": "Ihre E-Mail-Adresse ist bestätigt.",
+    "toApp": "Weiter zur Anmeldung"
+  },
+  "profile": {
+    "title": "Profil",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "status": "E-Mail-Status",
+    "verified": "bestätigt",
+    "unverified": "nicht bestätigt",
+    "resendAction": "Bestätigungs-E-Mail erneut senden",
+    "resendSending": "Wird gesendet …",
+    "resendDone": "E-Mail gesendet",
+    "resendSent": "Wir haben eine Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihren Posteingang.",
+    "logout": "Abmelden",
+    "reportIssue": "Problem melden",
+    "issueReportTitle": "Problem melden",
+    "issueReportHint": "Melden Sie dem DMW-Team einen Fehler oder etwas, das schwer zu bedienen ist.",
+    "issueTitleLabel": "Titel",
+    "issueTitlePlaceholder": "Kurze Zusammenfassung des Problems",
+    "issueBodyLabel": "Beschreibung",
+    "issueBodyPlaceholder": "Was haben Sie getan, was ist passiert und was hatten Sie erwartet?",
+    "issueBodyHelp": "Markdown wird unterstützt. Ihr Benutzername wird automatisch ergänzt.",
+    "issueReportSubmit": "Meldung senden",
+    "issueReportSending": "Wird gesendet …",
+    "issueReportSent": "Danke. Ihre Meldung wurde gesendet."
+  },
+  "landing": {
+    "header": {
+      "title": "DMW",
+      "subtitle": "Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt"
+    },
+    "hero": {
+      "title": "Aus Dokumenten strukturiertes Wissen machen",
+      "line1": "Arbeiten Sie mit Ihrem Korpus in einer gemeinsamen, versionierten Umgebung.",
+      "line2": "Annotieren Sie Dokumente, bauen Sie eine Ontologie auf und prüfen Sie sie an den Quellen, unterstützt von Agenten bei jedem Schritt.",
+      "start": "Jetzt starten",
+      "more": "Mehr erfahren"
+    },
+    "heroCard": {
+      "doc": "Ein Dokument",
+      "annotatedTitle": "Annotierte Entitäten",
+      "annotatedDesc": "Personen, Orte, Daten …",
+      "modelTitle": "Wissensmodell",
+      "modelDesc": "Beziehungen und Struktur"
+    },
+    "workflow": {
+      "title": "So funktioniert es",
+      "steps": [
+        {
+          "title": "Quellen importieren",
+          "desc": "Holen Sie ein Korpus herein und teilen Sie es in die Abschnitte, mit denen Sie arbeiten. Jedes Dokument behält seine Versionen."
+        },
+        {
+          "title": "Entitäten annotieren",
+          "desc": "Markieren Sie Personen, Orte, Daten und Ereignisse, von Hand oder mit einem Agenten, nach gemeinsamen Richtlinien."
+        },
+        {
+          "title": "Ontologie aufbauen",
+          "desc": "Modellieren Sie Klassen und Relationen, prüfen Sie sie mit Kompetenzfragen und begutachten Sie jede Änderung gemeinsam."
+        }
+      ]
+    },
+    "features": {
+      "title": "Das können Sie tun",
+      "items": [
+        {
+          "title": "Dokumente finden",
+          "desc": "Gehen Sie das Korpus Dokument für Dokument durch oder öffnen Sie ein Dokument in einer genauen Version."
+        },
+        {
+          "title": "Präzise annotieren",
+          "desc": "Markieren Sie Entitäten einheitlich nach gemeinsamen Richtlinien. Jede Annotation hält fest, wie sie entstand."
+        },
+        {
+          "title": "Wissen modellieren",
+          "desc": "Erstellen Sie eine formale Ontologie der Strukturen und Beziehungen in Ihren Dokumenten."
+        },
+        {
+          "title": "Zusammenarbeiten",
+          "desc": "Teilen Sie Threads mit Kolleginnen und Kollegen, prüfen Sie Änderungen vor der Übernahme und behalten Sie jede Version."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Bereit?",
+      "desc": "Machen Sie gemeinsam mit Ihren Kolleginnen und Kollegen aus Ihren Quellen strukturiertes, wiederverwendbares Wissen.",
+      "action": "Anmelden"
+    },
+    "footer": {
+      "project": "Teil des HisQu-Projekts für Digital Humanities"
+    }
+  },
+  "ontologyViewer": {
+    "title": "Ontologie",
+    "source": "Version {{version}}",
+    "version": "Ontologie-Version",
+    "chooseVersion": "Version wählen …",
+    "loadingVersions": "Versionen werden geladen …",
+    "loadingEditor": "Turtle-Editor wird geladen …",
+    "structured": "Strukturiert",
+    "raw": "Turtle (Rohtext)",
+    "loading": "Ontologie wird geladen …",
+    "warnings": "Hinweise zu dieser Version",
+    "noVersionTitle": "Noch keine Ontologie-Version",
+    "noVersionBody": "Dieses Projekt hat noch keine Ontologie-Version.",
+    "noEntities": "Keine Einträge gefunden.",
+    "noEntitySelected": "Nichts ausgewählt.",
+    "labels": "Bezeichnungen",
+    "definitions": "Definitionen",
+    "parents": "Übergeordnet",
+    "children": "Untergeordnet",
+    "domain": "Gilt für (Domain)",
+    "range": "Werte (Range)",
+    "outgoingRelations": "Ausgehende Relationen",
+    "noOutgoingRelations": "Keine ausgehenden Relationen.",
+    "incomingRelations": "Eingehende Relationen",
+    "noIncomingRelations": "Keine eingehenden Relationen.",
+    "relationTarget": "zu",
+    "relationSource": "von",
+    "relationProperty": "Relation: {{name}}",
+    "cycleReference": "Zyklus",
+    "noLabels": "Keine Bezeichnungen.",
+    "noDefinitions": "Keine Definitionen.",
+    "noParents": "Nichts übergeordnet.",
+    "noChildren": "Nichts untergeordnet.",
+    "noDomain": "Nicht eingeschränkt.",
+    "noRange": "Nicht eingeschränkt.",
+    "expandEntity": "{{name}} aufklappen",
+    "collapseEntity": "{{name}} zuklappen",
+    "openEntity": "{{name}} öffnen",
+    "resizePanels": "Hierarchie und Details in der Größe anpassen",
+    "entityTypes": {
+      "classes": "Klassen",
+      "objectProperties": "Beziehungen (Object Properties)",
+      "dataProperties": "Werte (Data Properties)",
+      "annotationProperties": "Hinweise (Annotation Properties)",
+      "relations": "Relationsübersicht"
+    }
+  }
+}

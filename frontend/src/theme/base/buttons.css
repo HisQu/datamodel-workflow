@@ -1,0 +1,133 @@
+.app-chip {
+  border-radius: 9999px;
+  background: var(--app-surface-muted);
+  border: var(--app-border-width) solid var(--app-border);
+  color: var(--app-text-muted);
+}
+
+.app-chip-success {
+  background: var(--app-success-soft);
+  border-color: color-mix(in srgb, var(--app-success) 45%, var(--app-success-soft));
+  color: var(--app-success);
+}
+
+.app-chip-warning {
+  background: var(--app-warning-soft);
+  border-color: color-mix(in srgb, var(--app-warning) 45%, var(--app-warning-soft));
+  color: var(--app-warning-text, var(--app-warning));
+}
+
+.app-chip-info {
+  background: var(--app-info-soft);
+  border-color: color-mix(in srgb, var(--app-info) 45%, var(--app-info-soft));
+  color: var(--app-info);
+}
+
+.app-chip-danger {
+  background: var(--app-danger-soft);
+  border-color: color-mix(in srgb, var(--app-danger) 45%, var(--app-danger-soft));
+  color: var(--app-danger);
+}
+
+.app-button {
+  border-radius: var(--app-radius-md);
+  font-weight: 500;
+  border: var(--app-border-width) solid transparent;
+  transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), transform var(--app-transition);
+}
+
+.app-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.app-button:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  border-color: var(--app-border) !important;
+  background: var(--app-surface-muted) !important;
+  color: var(--app-text-faint) !important;
+  box-shadow: none !important;
+  filter: saturate(0.25) contrast(0.9);
+  transform: none !important;
+}
+
+.app-button:disabled:hover {
+  background: var(--app-surface-muted) !important;
+  color: var(--app-text-faint) !important;
+  border-color: var(--app-border) !important;
+}
+
+.app-button-xs {
+  font-size: var(--app-font-size-xs);
+  padding: var(--app-space-1) var(--app-space-2);
+}
+
+.app-button-sm {
+  font-size: var(--app-font-size-sm);
+  padding: calc(var(--app-space-1) + 1px) var(--app-space-3);
+}
+
+.app-button-md {
+  font-size: var(--app-font-size-sm);
+  padding: var(--app-space-2) var(--app-space-4);
+}
+
+.app-button-primary {
+  background: var(--app-accent);
+  color: var(--app-accent-contrast);
+}
+
+.app-button-primary:hover:not(:disabled) {
+  background: var(--app-accent-hover);
+}
+
+.app-button-secondary {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.app-button-secondary:hover:not(:disabled) {
+  background: var(--app-surface-muted);
+}
+
+.app-button-danger {
+  background: var(--app-surface);
+  border-color: color-mix(in srgb, var(--app-danger) 55%, var(--app-border));
+  color: var(--app-danger);
+}
+
+.app-button-danger:hover:not(:disabled) {
+  background: var(--app-danger-soft);
+}
+
+.app-button-danger-solid {
+  background: var(--app-danger);
+  color: var(--app-danger-contrast);
+}
+
+.app-button-danger-solid:hover:not(:disabled) {
+  background: var(--app-danger-hover);
+}
+
+.app-button-ghost {
+  background: transparent;
+  color: var(--app-text);
+}
+
+.app-button-ghost:hover:not(:disabled) {
+  background: var(--app-surface-muted);
+}
+
+.app-icon-button {
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-2);
+  color: var(--app-text-faint);
+  transition: background var(--app-transition), color var(--app-transition);
+}
+
+.app-icon-button:hover:not(:disabled) {
+  background: var(--app-surface-muted);
+  color: var(--app-text-muted);
+}
+

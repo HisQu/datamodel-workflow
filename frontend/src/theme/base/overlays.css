@@ -1,0 +1,112 @@
+.app-dropdown-anchor {
+  position: relative;
+}
+
+.app-dropdown-popover {
+  position: absolute;
+  top: calc(100% + var(--app-space-2));
+  z-index: 40;
+}
+
+.app-dropdown-popover-right {
+  right: 0;
+}
+
+.app-dropdown-popover-left {
+  left: 0;
+}
+
+.app-dropdown-popover-sm {
+  width: 16rem;
+}
+
+.app-dropdown-popover-md {
+  width: 20rem;
+}
+
+.app-dropdown-popover-lg {
+  width: 24rem;
+}
+
+.app-dropdown-popover-full {
+  width: 100%;
+}
+
+.app-dropdown-panel {
+  border: var(--app-border-width) solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-lg);
+}
+
+.app-dropdown-panel-content {
+  border-radius: calc(var(--app-radius-lg) - var(--app-border-width));
+  background: var(--app-surface-muted);
+  padding: var(--app-space-3) var(--app-space-4);
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
+}
+
+.app-dropdown-panel-title {
+  border-bottom: var(--app-border-width) solid var(--app-border);
+  padding-bottom: var(--app-space-2);
+  font-size: var(--app-font-size-sm);
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.app-dropdown-panel-text {
+  margin-top: var(--app-space-2);
+  font-size: var(--app-font-size-sm);
+  color: var(--app-text-muted);
+}
+
+.app-dropdown-panel-actions {
+  margin-top: var(--app-space-2);
+  display: grid;
+  gap: var(--app-space-2);
+}
+
+.app-button-chevron {
+  margin-left: var(--app-space-2);
+  height: 1rem;
+  width: 1rem;
+  transition: transform var(--app-transition);
+}
+
+.app-button-chevron-open {
+  transform: rotate(180deg);
+}
+
+.app-modal-overlay {
+  background: var(--app-overlay);
+}
+
+.app-modal-container {
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-elevated);
+  border: var(--app-border-width) solid var(--app-border);
+  box-shadow: var(--app-shadow-lg);
+}
+
+.app-modal-header {
+  border-bottom: var(--app-border-width) solid var(--app-border);
+}
+
+.app-modal-title,
+.app-title {
+  color: var(--app-heading-color);
+  letter-spacing: var(--app-heading-letter-spacing);
+  text-transform: var(--app-heading-text-transform);
+  text-shadow: var(--app-heading-text-shadow);
+}
+
+.app-modal-subtitle {
+  color: var(--app-text-muted);
+}
+
+.app-modal-footer {
+  border-top: var(--app-border-width) solid var(--app-border);
+  background: var(--app-surface-muted);
+}
+

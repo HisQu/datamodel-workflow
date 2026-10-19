@@ -1,0 +1,52 @@
+:root[data-theme="light"] {
+  --app-bg: #f4f5f8;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f6f8fb;
+  --app-surface-elevated: #ffffff;
+  --app-text: #1f2937;
+  --app-text-muted: #4b5563;
+  --app-text-faint: #6b7280;
+  --app-text-inverse: #f8fafc;
+  --app-border: #d8dee8;
+  --app-border-strong: #b9c2d1;
+  --app-overlay: rgba(17, 24, 39, 0.45);
+
+  --app-accent: #4f6f9a;
+  --app-accent-hover: #3f5d86;
+  --app-accent-soft: #e8eef6;
+  --app-accent-contrast: #f8fafc;
+
+  --app-danger: #9f3a3a;
+  --app-danger-hover: #822f2f;
+  --app-danger-soft: #fae8e8;
+  --app-danger-contrast: #fff8f8;
+
+  --app-success: #2f6b52;
+  --app-success-soft: #e6f2eb;
+  --app-warning: #8c6a24;
+  --app-warning-text: #6f531b;
+  --app-warning-soft: #f8f1dc;
+  --app-info: #2f547a;
+  --app-info-soft: #e6eef8;
+
+  --app-focus-ring: #6b8fb6;
+  --app-shadow: 0 10px 24px rgba(29, 38, 52, 0.12);
+  --app-shadow-lg: 0 18px 36px rgba(29, 38, 52, 0.2);
+  --app-heading-color: #1f2937;
+  --app-heading-muted-color: #4b5563;
+  --app-heading-letter-spacing: 0.01em;
+  --app-heading-text-transform: none;
+  --app-heading-text-shadow: none;
+  --app-heading-accent-color: #4f6f9a;
+  --app-nav-radius: 0.5rem;
+  --app-nav-active-bg: #e8eef6;
+  --app-nav-active-text: #3f5d86;
+  --app-nav-active-border: #b8c8dc;
+  --app-nav-active-shadow: 0 1px 0 rgba(29, 38, 52, 0.08);
+  --app-auth-cube-duration: 460ms;
+  --app-auth-cube-perspective: 1380px;
+  --app-auth-cube-slide: 16%;
+
+  --app-topbar-bg: #2c4465;
+  --app-topbar-bg-hover: #233752;
+}

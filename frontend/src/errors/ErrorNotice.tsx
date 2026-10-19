@@ -1,0 +1,63 @@
+import { useTranslation } from "react-i18next";
+import ComingInMilestone from "../milestones/ComingInMilestone";
+import AppButton from "../ui/buttons/AppButton";
+import StatusMessage from "../ui/feedback/StatusMessage";
+import { describeUiError } from "./errorDescriptions";
+import type { UiError } from "./uiError";
+
+interface ErrorNoticeProps {
+  error: UiError;
+  /** Offered as "Try again" when the error is one that retrying can fix. */
+  onRetry?: (() => void) | undefined;
+  /** One line, for sidebars and small panes. */
+  compact?: boolean;
+  className?: string;
+}
+
+/**
+ * The one component that shows an error to the user (NFR-5). It says what happened and
+ * what to do, in the user's language, from the error's kind and code. It stays in the pane
+ * that failed; the rest of the app keeps working.
+ */
+export default function ErrorNotice({ error, onRetry, compact = false, className }: ErrorNoticeProps) {
+  const { t } = useTranslation();
+
+  if (error.kind === "featureUnavailable") {
+    return <ComingInMilestone feature={error.feature} compact={compact} className={className} />;
+  }
+
+  const description = describeUiError(error);
+  const title = t(description.titleKey, description.messageValues);
+  const message = t(description.messageKey, description.messageValues);
+  const retry = description.retryable ? onRetry : undefined;
+
+  if (compact) {
+    return (
+      <div className={className ?? "px-2 py-3 text-xs"} role="alert">
+        <p className="app-status-text-error font-semibold">{title}</p>
+        <p className="app-text-muted">{message}</p>
+        {retry ? (
+          <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
+            {t("errors.retry")}
+          </AppButton>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div role="alert" className={className}>
+      <StatusMessage tone={description.tone} title={title}>
+        <p>{message}</p>
+        {description.requestId ? (
+          <p className="mt-2 text-xs">{t("errors.requestReference", { requestId: description.requestId })}</p>
+        ) : null}
+        {retry ? (
+          <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
+            {t("errors.retry")}
+          </AppButton>
+        ) : null}
+      </StatusMessage>
+    </div>
+  );
+}

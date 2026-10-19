@@ -1,0 +1,84 @@
+:root[data-theme="dark"] {
+  --app-bg: #0d1117;
+  --app-surface: #11161d;
+  --app-surface-muted: #161c24;
+  --app-surface-elevated: #1b222c;
+  --app-text: #e6edf3;
+  --app-text-muted: #b2bfcd;
+  --app-text-faint: #8b99ab;
+  --app-text-inverse: #f3f6fb;
+  --app-border: #2a3340;
+  --app-border-strong: #3a4658;
+  --app-overlay: rgba(2, 4, 8, 0.76);
+
+  --app-accent: #6ea8ff;
+  --app-accent-hover: #8ab8ff;
+  --app-accent-soft: #1d2635;
+  --app-accent-contrast: #0a1220;
+
+  --app-danger: #da8585;
+  --app-danger-hover: #e89c9c;
+  --app-danger-soft: #3b2020;
+  --app-danger-contrast: #180b0b;
+
+  --app-success: #82c79f;
+  --app-success-soft: #173426;
+  --app-warning: #dec27a;
+  --app-warning-text: #ecd99e;
+  --app-warning-soft: #3b2f17;
+  --app-info: #9ec6ef;
+  --app-info-soft: #1e3247;
+
+  --app-focus-ring: #8fb8ff;
+  --app-shadow: 0 14px 30px rgba(0, 0, 0, 0.52);
+  --app-shadow-lg: 0 24px 46px rgba(0, 0, 0, 0.64);
+  --app-heading-color: #eef4fb;
+  --app-heading-muted-color: #c2cfde;
+  --app-heading-letter-spacing: 0.012em;
+  --app-heading-text-transform: none;
+  --app-heading-text-shadow: 0 0 0 transparent;
+  --app-heading-accent-color: #8ab8ff;
+  --app-nav-radius: 0.45rem;
+  --app-nav-active-bg: #1d2635;
+  --app-nav-active-text: #9ec6ef;
+  --app-nav-active-border: #3a4c63;
+  --app-nav-active-shadow: 0 0 0 1px rgba(142, 185, 255, 0.15);
+  --app-auth-cube-duration: 500ms;
+  --app-auth-cube-perspective: 1580px;
+  --app-auth-cube-slide: 18%;
+
+  --app-topbar-bg: #0b0f14;
+  --app-topbar-bg-hover: #121821;
+}
+
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-gray-600 {
+  color: var(--app-text) !important;
+}
+
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-gray-400 {
+  color: var(--app-text-muted) !important;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-gray-50,
+[data-theme="dark"] .bg-gray-100 {
+  background-color: var(--app-surface) !important;
+}
+
+[data-theme="dark"] .border-gray-300,
+[data-theme="dark"] .border-gray-200,
+[data-theme="dark"] .border-gray-100 {
+  border-color: var(--app-border) !important;
+}
+
+[data-theme="dark"] .app-button:disabled {
+  border-color: color-mix(in srgb, var(--app-border) 85%, #000) !important;
+  background: color-mix(in srgb, var(--app-surface-muted) 92%, #000) !important;
+  color: color-mix(in srgb, var(--app-text-faint) 80%, #000) !important;
+  box-shadow: none !important;
+  filter: grayscale(0.35) saturate(0.2) brightness(0.85);
+}

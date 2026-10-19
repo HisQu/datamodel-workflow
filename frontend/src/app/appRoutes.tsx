@@ -1,0 +1,56 @@
+import type { RouteObject } from "react-router";
+import AuthCubeShell from "../features/auth/AuthCubeShell";
+import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
+import ResetPasswordPage from "../features/auth/ResetPasswordPage";
+import VerifyEmailPage from "../features/auth/VerifyEmailPage";
+import OntologyPage from "../features/ontology/OntologyPage";
+import ProfilePage from "../features/profile/ProfilePage";
+import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
+import SourcesIndexPage from "../features/sources/SourcesIndexPage";
+import AppShell from "../layout/AppShell";
+import PlannedSectionPage from "../milestones/PlannedSectionPage";
+import { ROUTE_PATTERNS } from "./appPaths";
+import NotFoundPage from "./NotFoundPage";
+import RequireSession from "./RequireSession";
+import RouteErrorPage from "./RouteErrorPage";
+
+const threadsPage = <PlannedSectionPage section="threads" feature="threads" />;
+const workflowsPage = <PlannedSectionPage section="workflows" feature="workflows" />;
+const reviewsPage = <PlannedSectionPage section="reviews" feature="reviews" />;
+
+/** The route tree. Paths come from `ROUTE_PATTERNS` only. */
+export const APP_ROUTES: RouteObject[] = [
+  {
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
+      { path: ROUTE_PATTERNS.login, element: <AuthCubeShell /> },
+      { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
+      { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
+      { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
+      {
+        element: <RequireSession />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage /> },
+              { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage /> },
+              { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
+              { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },
+              { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage /> },
+              { path: ROUTE_PATTERNS.threads, element: threadsPage },
+              { path: ROUTE_PATTERNS.thread, element: threadsPage },
+              { path: ROUTE_PATTERNS.workflows, element: workflowsPage },
+              { path: ROUTE_PATTERNS.workflow, element: workflowsPage },
+              { path: ROUTE_PATTERNS.reviews, element: reviewsPage },
+              { path: ROUTE_PATTERNS.review, element: reviewsPage },
+              { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
+              { path: "*", element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];

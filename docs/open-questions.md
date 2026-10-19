@@ -720,3 +720,31 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** Decided together with Q-27.
 - **Proposal:** —
 - **Status:** open
+
+### Q-35 · Where the web app is served, and the API's path
+
+- **Context:** The server serves its routes at the root (`/health`, `/accounts`, `/projects`, `/content`). The web app calls the API under `/api`, which the Vite dev server forwards with the prefix stripped (`frontend/vite.config.ts`). v1's `nginx.conf` was not carried over, and `compose.yaml` has no web app yet. Architecture §6 allows "static files served by the server or a small web server". Without a prefix, app routes such as `/projects` or `/sources` and API routes share one namespace.
+- **Options:** (a) the server mounts its API under `/api` and serves the built app from `frontend/dist`: one process, one origin, no CORS; (b) a small web server serves `dist` and forwards `/api` to the server with the prefix stripped; (c) API and app both at the root, kept apart by path names.
+- **Proposal:** (a), the fewest moving parts (NFR-15). The frontend needs no change for (a) or (b); only its dev proxy would stop stripping the prefix under (a).
+- **Status:** open
+
+### Q-36 · Self-registration, password reset and email verification screens
+
+- **Context:** The carried sign-in screens offer "create an account", "forgot password" with a reset link, and email verification by link (v1 `legacy/dmw/datamodel-workflow/frontend/src/auth/`). The v2 accounts API being built has first-administrator setup, invitations whose acceptance creates the account, and cookie sessions, but no self-registration, reset or verification. FR-ACCESS-1 asks for "email, password and invitations". A local install may have no mail server.
+- **Options:** (a) replace "create an account" with "accept an invitation" (the token link), and drop reset and verification; (b) as (a), and add password reset and email verification to accounts when mail sending exists; (c) keep self-registration.
+- **Proposal:** (b). Until it is decided, the screens stay, wired to typed seams that show "coming in milestone M1".
+- **Status:** open
+
+### Q-37 · The project in the address
+
+- **Context:** The UX review proposes routes such as `/p/:project/sources/:docId@:version` (UX-1). Projects arrive in M1 (the server already has `/projects` routes). The web app's routes are not project-scoped yet; all of them are built in one module (`frontend/src/app/appPaths.ts`), so adding a project segment is one change.
+- **Options:** (a) every working route names the project, `/p/<project id>/…`; (b) the project is chosen in the shell and kept out of addresses.
+- **Proposal:** (a): a link must name everything needed to open the same item again (NFR-16), and users can work in two projects in two tabs.
+- **Status:** open
+
+### Q-38 · v1 run and review dialogs not carried over
+
+- **Context:** In CO-1 these were removed, because they talk only to v1 routes and the UX review moves their work to Threads (M3) and change-set review (M5): annotation and ontology generation dialogs and forms, the annotation review dialog, the ontology review and merge dialog with its entity cards (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`), batch, export, branches, ontology import with version bump, the competency-question panel and the per-document ontology output. The merge review's interaction is the review's best seed for change-set review (UX-25).
+- **Options:** (a) re-carry the merge-review components from `legacy/` when M5 starts, through a new carry-over row; (b) restore them in `v2/frontend` now, unwired.
+- **Proposal:** (a): they need rework for all item kinds anyway, and unwired code would drift from the views it should fit.
+- **Status:** open
