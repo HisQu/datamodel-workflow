@@ -172,12 +172,27 @@ def create_regests_router(
                 branch,
             )
 
+
+            branch_context = await branch_storage.resolve_branch_context(branch)
+
             parsed_query = regest_search_parser.parse_regest_search_query(query)
             if page > 1 and known_total is not None and known_total >= 0:
                 total = known_total
             else:
                 total = await rg_raw.count_regests_by_fulltext(parsed_query)
-            data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
+
+            data: Optional[list[dict[str, Any]]] = None
+            if not header_annotation_labels and not subentry_annotation_labels:
+                data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
+            else:
+                data = await branch_storage.get_regests_with_annotations(
+                    branch_context,
+                    parsed_query,
+                    header_annotation_labels,
+                    subentry_annotation_labels,
+                    page,
+                    page_size,
+                )
 
             if not data:
                 return {
@@ -189,7 +204,6 @@ def create_regests_router(
                     "results": [],
                 }
 
-            branch_context = await branch_storage.resolve_branch_context(branch)
             annotation_collection = await get_collection(
                 db_name, branch_context.annotation_collection
             )
