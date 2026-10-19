@@ -1,14 +1,16 @@
 # C-B · Project content
 
-Status: draft for M2 · Owner: module B (`dmw.content`) · Container: DMW server ·
+Status: draft for M3 · Owner: module B (`dmw.content`) · Container: DMW server ·
 Language: Python 3.13
 
 Built (M1): the Git-based versioned item store, change sets as branches with all-or-nothing
 merge, and corpus import with user-defined segmentation. Built (M2): the project content
 repository with ontology modules, SHACL shapes and competency questions; the triple-level
 diff; checks on change sets through module D's check contract ([checks.md](checks.md));
-change-set routes. Outlined only: reviews with comments, the conflict check and a
-triple-level merge (M5).
+change-set routes. Built (M3, first half): prompts, label lists, steps and Workflows
+([workflows.md](workflows.md), D-14); ontology term and slice reads (D-15); corpus search
+(D-16); edits based on a version, and triple patches (D-17). Outlined only: reviews with
+comments, the conflict check and a triple-level merge (M5).
 
 ## Responsibility
 
@@ -258,8 +260,9 @@ competency-questions/<shard>/<item id>.json       one competency question
   wrote ("every class has a label"); inference would add facts nobody wrote. Competency
   questions usually ask about instances through the class hierarchy, which needs
   inference (Q-4).
-- Few-shot examples, label lists, Workflows and prompts become further kinds with their
-  own directories when their milestones need them; nothing else changes.
+- Prompts, label lists, steps and Workflows joined in M3 (D-14). Few-shot examples become
+  a further kind with its own directory when their milestone needs them; nothing else
+  changes.
 
 ### D-9 · RDF items are stored in canonical Turtle
 
@@ -395,6 +398,62 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   has no run; the change set shows "not checked" and the run can be requested.
 - Failing or missing checks do not block a merge in M2; the reviewer sees them (Q-40).
 
+### D-14 · Process definitions (M3)
+
+The four kinds of [workflows.md](workflows.md) W-1, in `dmw.content.process`:
+
+- **Content models:** `PromptContent`, `LabelListContent`, `WorkflowContent`, and
+  `StepContent`, which wraps the step's `definition` (agent or human): the definition's own
+  `kind` field is `agent` or `human`, so the item kind `step` sits one level up. Files hold
+  the definition's fields (W-3), not the wrapper.
+- **Files:** canonical JSON (D-4) for label lists, steps and Workflows; the prompt format of
+  W-2 for prompts. Reading tells the kind from the file (`item_files.py`), as for RDF items.
+- **Prompt placeholders:** `{name}` is a placeholder; `{{name}}` is the text `{name}`; any
+  other `{{` is a literal `{` (W-2).
+- **Checks at every commit** (W-12, `definition_checks.py`): within one definition by the
+  models (placeholder sources, outputs, capabilities, Workflow keys and back-references);
+  across items after planning a commit, so a step may pin a prompt the same commit writes.
+  All problems are listed together in `definition_invalid` with their `edits.<n>.content…`
+  paths.
+- **Step catalogue port** (`StepCatalogue`): tool names and what they submit, selector
+  versions, compaction methods and their parameter checks. Injected at composition; until
+  module C's preparation and the MCP endpoint declare them, `dmw.threads.M3StepCatalogue`
+  lists the M3 set.
+- `label_list` selectors take `include_guidelines` as a boolean and `include_examples` as
+  `all`, `matching_subject` or `none`, as in W-8's example.
+
+### D-15 · Ontology reads (M3)
+
+`ontology.search_terms`, `ontology.terms` and `ontology.slice` read every ontology module of
+one model version (optionally only some modules) as one graph. A term is an IRI typed as a
+class, property or individual in any module; its card gathers labels (`rdfs:label`,
+`skos:prefLabel`), a definition (`skos:definition`, IAO's definition, `rdfs:comment`),
+parents, domains and ranges from all modules. Search matches labels and IRIs, ignoring
+case, exact labels first. A slice holds the terms' triples with the blank-node structures
+they reach (whole axioms), widened by depth through parents, children and domain or range
+properties (mcp-endpoint.md, Tools). The parsed modules of the four most recent versions
+stay in memory; versions never change.
+
+### D-16 · Corpus search (M3)
+
+`corpora.search_documents(corpus version, query, segment type, limit)` behind the
+`CorpusSearch` port. MVP adapter: SQLite FTS5, one file per corpus under
+`content.search_index_directory`. A version is indexed on its first search; a document
+blob indexed for one version is reused by every other. Each segment's own text (what no
+child covers) is indexed once, so all text is searchable and a hit names the deepest
+segment holding it. Every word of the query must occur; words are matched as quoted
+strings, never as FTS5 syntax. The index holds nothing that is not in the repositories.
+
+### D-17 · Edits based on a version, and triple patches (M3)
+
+`ReplaceItem` and `RemoveItem` take an optional `based_on` blob, and the new
+`PatchRdfItem(kind, item ID, based_on, add_turtle, remove_turtle)` a required one. If the
+item has another version in the tree the edits apply to, the commit fails with
+`content_version_conflict` naming the `current_version`, and nothing is written. A patch's
+Turtle may use the item's prefixes; both sides are canonicalised like a stored item, so a
+removed blank-node structure given whole matches the stored one. Removing a triple the item
+does not hold fails with `invalid_value`. The result is stored like any upload (D-9).
+
 ## Provided interface
 
 Exported from `dmw.content` only; build with
@@ -419,12 +478,19 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
 | `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |
+| `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
+| `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
+| `process_items.list_workflows` | model version, optional text filter | `WorkflowListing` | not found | yes |
+| `ontology.search_terms` · `terms` · `slice` | model version, query or IRIs and depth, optional modules | `TermSearchResult`, `OntologyTermListing`, `OntologySlice` (each names the version and modules read) | not found, `invalid_value` | yes |
+| `corpora.search_documents` | corpus version, query, optional segment type, limit | `CorpusSearchResult` (hits with document, segment, key, snippet, score) | not found, `invalid_value` | yes |
 
-`ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content)`,
-`RemoveItem(kind, item id)`. Content names its kind: `OntologyModuleContent(name,
-turtle)`, `ShapesContent(name, turtle, inference)` or `CompetencyQuestionContent(question,
-sparql, example answer, expected result, inference, tags)`. An edit that leaves an item's
-bytes unchanged changes nothing; a commit of no changes is not made.
+`ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content, based_on)`,
+`PatchRdfItem(kind, item id, based_on, add_turtle, remove_turtle)`, `RemoveItem(kind, item
+id, based_on)` (D-17). Content names its kind: `OntologyModuleContent(name, turtle)`,
+`ShapesContent(name, turtle, inference)`, `CompetencyQuestionContent(question, sparql,
+example answer, expected result, inference, tags)`, or one of the definitions of D-14. An
+edit that leaves an item's bytes unchanged changes nothing; a commit of no changes is not
+made. Commits writing definitions also fail with `definition_invalid`.
 
 HTTP (`dmw.api.routes.content`), all behind module A's session.
 
@@ -437,6 +503,12 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
 | `POST /content/change-sets/{id}/merge` (with `reviewed_head`) · `/send-back` · `/scrap` | `review_change` on **every** touched item (FR-ACCESS-3) |
+| `GET /corpora/{corpus}/search?query=&version=&segment_type=&limit=` | `read_project` in the corpus's project |
+| `GET /projects/{project}/content/workflows?version=&query=` (the library) | `read_project` |
+
+Change-set edits take the operations `create`, `replace` (optional `based_on`),
+`patch_rdf` and `remove` (optional `based_on`); `GET /content/items/{version ref}` returns
+definitions in its `definition` field.
 
 A change set that touches no item has nothing to review: it cannot be merged
 (`invalid_value`), and contributors may scrap it. Comments on reviews follow in M5.
@@ -458,6 +530,8 @@ A change set that touches no item has nothing to review: it cannot be merged
 | `CollectionRecords`, `ItemLocations`, `ChangeSetRecords`, `CheckRunRecords` | MongoDB adapters (here, collections `content_collections`, `content_item_locations`, `content_change_sets`, `content_check_runs`) over the kernel's `DocumentCollection` port | insert, find, list, conditional replace on a revision number; indexes created once by `ensure_ready`. |
 | `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0). |
 | `CheckEngine` | module D, through the kernel's check contract, injected at composition | run one `CheckRequest`, return one `CheckReport`. |
+| `StepCatalogue` | module C, injected at composition (D-14) | a tool by name and what it submits; selector versions; compaction parameter problems. |
+| `CorpusSearch` | SQLite FTS5 adapter (here, D-16) | search one corpus version, indexing it on first use. |
 | Identity and permission | module A, through the API | B receives the acting `UserId`; it never checks permissions itself. |
 
 ## Invariants
@@ -525,6 +599,9 @@ Section `content` in `configuration_defaults.toml`:
 | `maximum_item_triples` | 200000 | ≥ 1; triples of one RDF item |
 | `maximum_edits_per_commit` | 200 | ≥ 1 |
 | `maximum_listed_diff_triples` | 1000 | ≥ 1; per item and side |
+| `maximum_prompt_characters` · `maximum_labels_per_list` · `maximum_workflow_steps` | 200000 · 2000 · 100 | ≥ 1 (workflows.md) |
+| `search_index_directory` | `data/search-indexes` | a writable directory (D-16) |
+| `maximum_search_query_characters` | 500 | ≥ 1 |
 
 Check limits are module D's (`[data.checks]`, [checks.md](checks.md)).
 
@@ -555,8 +632,12 @@ concurrent ref updates and merges from several threads (exactly one wins); RG-li
 flat segmentation (fictional text); RE2 patterns, including one that is catastrophic in
 Python's `re`; merged versions immutable; reference parsing. Canonical RDF: reformatting
 and blank-node relabelling give the same blob and no diff; real changes are reported
-precisely. With MongoDB (`DMW_TEST_MONGO_URL`, databases `test_content_*` and
-`test_m2_*`): records, the change-set routes' state transitions and permission denials.
+precisely. M3: the W-8 definitions round-trip and resend without a commit; wrong-kind
+pins, placeholder mismatches, unknown selector versions and mistyped bindings are refused
+together; stale `based_on` is a conflict; a patch changes exactly its triples; term search
+and slices; corpus search per version, without FTS5 syntax. With MongoDB
+(`DMW_TEST_MONGO_URL`, databases `test_content_*`, `test_m2_*` and `test_m3a_*`): records,
+the change-set routes' state transitions and permission denials, search permissions.
 
 ## Open points
 

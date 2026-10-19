@@ -86,7 +86,11 @@ async def test_proposal_is_diffed_by_triples_and_checked_as_one_model(
 ) -> None:
     view = await _proposed(content_module)
 
-    assert {item.kind for item in view.diff.items} == set(ProjectItemKind)
+    assert {item.kind for item in view.diff.items} == {
+        ProjectItemKind.ONTOLOGY_MODULE,
+        ProjectItemKind.SHAPES,
+        ProjectItemKind.COMPETENCY_QUESTION,
+    }
     core = _item(view, "Fictional core").content
     assert isinstance(core, ListedTripleDiff)
     assert (core.added_count, core.removed_count) == (15, 0)

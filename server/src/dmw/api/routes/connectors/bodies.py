@@ -1,0 +1,126 @@
+"""Request and response bodies of connector pairing and connector management."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.accounts import (
+    ConnectorDeviceState,
+    DeviceAuthorizationState,
+    DevicePollStatus,
+)
+
+if TYPE_CHECKING:
+    from dmw.accounts import (
+        ConnectorDevice,
+        DeviceAuthorization,
+        DeviceDescription,
+        DevicePollResult,
+        UserCode,
+    )
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class PlatformBody(_Body):
+    os: str = Field(description="As Node names it, such as win32, darwin or linux.")
+    arch: str = Field(description="As Node names it, such as x64 or arm64.")
+
+
+class DeviceAuthorizationRequestBody(_Body):
+    public_key: str = Field(description="The device's Ed25519 public key: 32 bytes, base64url.")
+    label: str = Field(description="What the user calls this PC; 1 to 80 characters.")
+    platform: PlatformBody
+    connector_version: str
+
+
+class DeviceAuthorizationStartedBody(_Body):
+    """RFC 8628 §3.2, with DMW's token forms."""
+
+    device_code: str = Field(description="The connector's secret for polling: dmwd_…")
+    user_code: str = Field(description="What the user approves in the browser: XXXX-XXXX.")
+    verification_uri: str
+    verification_uri_complete: str
+    expires_in: int = Field(description="Seconds until the codes expire.")
+    interval: int = Field(description="Seconds to wait between polls.")
+
+
+class DevicePollRequestBody(_Body):
+    device_code: str
+
+
+class DevicePollBody(_Body):
+    status: DevicePollStatus
+    connector_id: str | None = Field(description="Set once approved.")
+    interval: int = Field(description="Seconds to wait before the next poll.")
+
+    @classmethod
+    def of(cls, result: DevicePollResult) -> Self:
+        return cls(
+            status=result.status,
+            connector_id=str(result.connector_id) if result.connector_id is not None else None,
+            interval=int(result.poll_interval.total_seconds()),
+        )
+
+
+class DeviceBody(_Body):
+    """What a device says about itself; shown before approval against remote phishing."""
+
+    label: str
+    platform: PlatformBody
+    connector_version: str
+    key_fingerprint: str = Field(
+        description="First 16 bytes of the key's SHA-256, hexadecimal in groups of four."
+    )
+
+    @classmethod
+    def of(cls, device: DeviceDescription) -> Self:
+        return cls(
+            label=device.label,
+            platform=PlatformBody(os=device.platform_os, arch=device.platform_arch),
+            connector_version=device.connector_version,
+            key_fingerprint=device.public_key.fingerprint,
+        )
+
+
+class DeviceAuthorizationBody(_Body):
+    user_code: str
+    state: DeviceAuthorizationState
+    device: DeviceBody
+    created_at: datetime
+    expires_at: datetime
+
+    @classmethod
+    def of(cls, authorization: DeviceAuthorization, user_code: UserCode, now: datetime) -> Self:
+        return cls(
+            user_code=user_code.display,
+            state=authorization.observed_state(now),
+            device=DeviceBody.of(authorization.device),
+            created_at=authorization.created_at,
+            expires_at=authorization.expires_at,
+        )
+
+
+class ConnectorBody(_Body):
+    connector_id: str
+    user_id: str
+    state: ConnectorDeviceState
+    device: DeviceBody
+    paired_at: datetime
+    revoked_at: datetime | None
+
+    @classmethod
+    def of(cls, connector: ConnectorDevice) -> Self:
+        return cls(
+            connector_id=str(connector.id),
+            user_id=str(connector.user_id),
+            state=connector.state,
+            device=DeviceBody.of(connector.device),
+            paired_at=connector.paired_at,
+            revoked_at=connector.revoked_at,
+        )

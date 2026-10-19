@@ -10,6 +10,14 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.persistence.connectors import (
+    CONNECTOR_DEVICE_INDEXES,
+    CONNECTOR_DEVICES_COLLECTION_NAME,
+    DEVICE_AUTHORIZATION_INDEXES,
+    DEVICE_AUTHORIZATIONS_COLLECTION_NAME,
+    ConnectorDeviceRepository,
+    DeviceAuthorizationRepository,
+)
 from dmw.accounts.persistence.curators import (
     CURATOR_ASSIGNMENT_INDEXES,
     CURATOR_ASSIGNMENTS_COLLECTION_NAME,
@@ -27,6 +35,11 @@ from dmw.accounts.persistence.projects import (
     PROJECTS_COLLECTION_NAME,
     MembershipRepository,
     ProjectRepository,
+)
+from dmw.accounts.persistence.scoped_tokens import (
+    SCOPED_TOKEN_INDEXES,
+    SCOPED_TOKENS_COLLECTION_NAME,
+    ScopedTokenRepository,
 )
 from dmw.accounts.persistence.sessions import (
     SESSION_INDEXES,
@@ -46,6 +59,9 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (PROJECTS_COLLECTION_NAME, PROJECT_INDEXES),
     (MEMBERSHIPS_COLLECTION_NAME, MEMBERSHIP_INDEXES),
     (CURATOR_ASSIGNMENTS_COLLECTION_NAME, CURATOR_ASSIGNMENT_INDEXES),
+    (DEVICE_AUTHORIZATIONS_COLLECTION_NAME, DEVICE_AUTHORIZATION_INDEXES),
+    (CONNECTOR_DEVICES_COLLECTION_NAME, CONNECTOR_DEVICE_INDEXES),
+    (SCOPED_TOKENS_COLLECTION_NAME, SCOPED_TOKEN_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -59,10 +75,13 @@ class AccountsStorage:
         "_collections",
         "_ready",
         "_ready_lock",
+        "connector_devices",
         "curator_assignments",
+        "device_authorizations",
         "invitations",
         "memberships",
         "projects",
+        "scoped_tokens",
         "sessions",
         "users",
     )
@@ -82,6 +101,15 @@ class AccountsStorage:
         )
         self.curator_assignments: Final = CuratorAssignmentRepository(
             self._collections[CURATOR_ASSIGNMENTS_COLLECTION_NAME]
+        )
+        self.device_authorizations: Final = DeviceAuthorizationRepository(
+            self._collections[DEVICE_AUTHORIZATIONS_COLLECTION_NAME]
+        )
+        self.connector_devices: Final = ConnectorDeviceRepository(
+            self._collections[CONNECTOR_DEVICES_COLLECTION_NAME]
+        )
+        self.scoped_tokens: Final = ScopedTokenRepository(
+            self._collections[SCOPED_TOKENS_COLLECTION_NAME]
         )
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()

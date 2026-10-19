@@ -10,6 +10,7 @@ import pytest_asyncio
 from dmw.accounts import build_accounts_module
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
+    CONNECTOR_TEST_DATABASE_PREFIX,
     ControlledClock,
     accounts_test_settings,
     disposable_test_database,
@@ -44,6 +45,29 @@ async def accounts(
     mongo_accounts_settings: DmwSettings, clock: ControlledClock
 ) -> AsyncIterator[AccountsModule]:
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-        module = build_accounts_module(connection, mongo_accounts_settings.accounts, clock=clock)
+        module = build_accounts_module(
+            connection,
+            mongo_accounts_settings.accounts,
+            connector_hub=mongo_accounts_settings.threads.connector_hub,
+            clock=clock,
+        )
         await module.ensure_storage_ready()
         yield module
+
+
+@pytest_asyncio.fixture
+async def connector_accounts(
+    tmp_path: Path, clock: ControlledClock
+) -> AsyncIterator[AccountsModule]:
+    """The accounts module on a `test_m3a_` database, with a server origin configured."""
+    with disposable_test_database(CONNECTOR_TEST_DATABASE_PREFIX) as database_name:
+        settings = accounts_test_settings(tmp_path, database_name=database_name)
+        async with open_mongo_database_connection(settings.mongo) as connection:
+            module = build_accounts_module(
+                connection,
+                settings.accounts,
+                connector_hub=settings.threads.connector_hub,
+                clock=clock,
+            )
+            await module.ensure_storage_ready()
+            yield module

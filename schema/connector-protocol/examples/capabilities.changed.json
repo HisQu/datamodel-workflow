@@ -1,0 +1,122 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000008",
+  "type": "capabilities.changed",
+  "sent_at": "2026-10-19T12:05:00.000Z",
+  "in_reply_to": null,
+  "payload": {
+    "report": {
+      "connector_version": "0.1.0",
+      "platform": {
+        "os": "win32",
+        "arch": "x64"
+      },
+      "agents": [
+        {
+          "agent_id": "claude-code",
+          "status": "ready",
+          "problem": null,
+          "agent_info": {
+            "name": "claude-agent-acp",
+            "title": "Claude Code",
+            "version": "0.9.0"
+          },
+          "adapter": {
+            "package": "@agentclientprotocol/claude-agent-acp",
+            "version": "0.9.0"
+          },
+          "acp_protocol_version": 1,
+          "prompt_capabilities": {
+            "image": true,
+            "audio": false,
+            "embedded_context": true
+          },
+          "mcp_transports": {
+            "http": true,
+            "sse": true,
+            "stdio": true
+          },
+          "models": [
+            {
+              "model_id": "fictional-model-large",
+              "display_name": "Fictional model (large)"
+            }
+          ],
+          "models_observed_at": "2026-10-19T11:58:00.000Z",
+          "profile_kind": "dedicated"
+        },
+        {
+          "agent_id": "codex",
+          "status": "not_logged_in",
+          "problem": null,
+          "agent_info": {
+            "name": "codex-acp",
+            "title": "Codex",
+            "version": "0.4.0"
+          },
+          "adapter": {
+            "package": "@agentclientprotocol/codex-acp",
+            "version": "0.4.0"
+          },
+          "acp_protocol_version": 1,
+          "prompt_capabilities": {
+            "image": true,
+            "audio": false,
+            "embedded_context": false
+          },
+          "mcp_transports": {
+            "http": true,
+            "sse": false,
+            "stdio": true
+          },
+          "models": [],
+          "models_observed_at": null,
+          "profile_kind": "dedicated"
+        }
+      ],
+      "api_routes": [
+        {
+          "route_id": "kisski",
+          "status": "ready",
+          "problem": null,
+          "base_url_host": "chat-ai.example.invalid",
+          "key_present": true,
+          "models": [
+            {
+              "model_id": "fictional-open-model",
+              "display_name": "Fictional open model"
+            }
+          ],
+          "models_source": "provider_list",
+          "models_observed_at": "2026-10-19T11:58:30.000Z"
+        }
+      ],
+      "permission_profiles": [
+        {
+          "name": "dmw_tools_only",
+          "has_workspace": false,
+          "read": "deny",
+          "write": "deny",
+          "execute": "deny",
+          "fetch": "deny",
+          "skill_servers": []
+        },
+        {
+          "name": "notes-read",
+          "has_workspace": true,
+          "read": "allow",
+          "write": "deny",
+          "execute": "deny",
+          "fetch": "deny",
+          "skill_servers": [
+            "zotero"
+          ]
+        }
+      ],
+      "skill_servers": [
+        "zotero"
+      ],
+      "maximum_concurrent_turns": 2
+    }
+  }
+}

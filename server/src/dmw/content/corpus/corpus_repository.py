@@ -6,6 +6,7 @@ versions: a document by its blob (`VersionRef`), or by its item at a commit.
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from dmw.content.corpus.import_planning import CorpusState, StoredCorpusDocument
@@ -26,6 +27,7 @@ from dmw.content.model.documents import (
     DocumentListingEntry,
     DocumentVersion,
 )
+from dmw.content.search.ports import IndexedDocument
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -174,6 +176,16 @@ def list_documents(
         documents=entries,
         total_document_count=len(stored_files),
     )
+
+
+def indexed_documents(store: VersionStore, commit: GitObjectId) -> list[IndexedDocument]:
+    """Every document file of a corpus version, read only when the search index needs it."""
+    return [
+        IndexedDocument(
+            blob=stored_file.blob, read=partial(_parse_document_file, store, stored_file)
+        )
+        for stored_file in store.list_files(commit, DOCUMENTS_DIRECTORY)
+    ]
 
 
 def _parse_document_file(store: VersionStore, stored_file: StoredFile) -> CorpusDocument:

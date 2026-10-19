@@ -4,6 +4,10 @@
     ontology-modules/<shard>/<item id>.ttl            dmw-ontology-module/1
     shapes/<shard>/<item id>.ttl                      dmw-shapes/1
     competency-questions/<shard>/<item id>.json       dmw-competency-question/1
+    prompts/<shard>/<item id>.md                      dmw-prompt/1 (workflows.md W-1)
+    label-lists/<shard>/<item id>.json                dmw-label-list/1
+    steps/<shard>/<item id>.json                      dmw-step/1
+    workflows/<shard>/<item id>.json                  dmw-workflow/1
 
 Kind names are also what module A stores in curator assignments.
 """
@@ -31,10 +35,30 @@ class ProjectItemKind(StrEnum):
     ONTOLOGY_MODULE = "ontology_module"
     SHAPES = "shapes"
     COMPETENCY_QUESTION = "competency_question"
+    PROMPT = "prompt"
+    LABEL_LIST = "label_list"
+    STEP = "step"
+    WORKFLOW = "workflow"
 
     @property
     def is_rdf_graph(self) -> bool:
-        return self is not ProjectItemKind.COMPETENCY_QUESTION
+        return self in _RDF_GRAPH_KINDS
+
+    @property
+    def is_process_definition(self) -> bool:
+        """Prompts, label lists, steps and Workflows (workflows.md W-1)."""
+        return self in _PROCESS_DEFINITION_KINDS
+
+
+_RDF_GRAPH_KINDS: Final = frozenset({ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.SHAPES})
+_PROCESS_DEFINITION_KINDS: Final = frozenset(
+    {
+        ProjectItemKind.PROMPT,
+        ProjectItemKind.LABEL_LIST,
+        ProjectItemKind.STEP,
+        ProjectItemKind.WORKFLOW,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +74,10 @@ ITEM_KIND_LAYOUTS: Final[Mapping[ProjectItemKind, ItemKindLayout]] = MappingProx
         ProjectItemKind.COMPETENCY_QUESTION: ItemKindLayout(
             RepositoryPath("competency-questions"), ".json"
         ),
+        ProjectItemKind.PROMPT: ItemKindLayout(RepositoryPath("prompts"), ".md"),
+        ProjectItemKind.LABEL_LIST: ItemKindLayout(RepositoryPath("label-lists"), ".json"),
+        ProjectItemKind.STEP: ItemKindLayout(RepositoryPath("steps"), ".json"),
+        ProjectItemKind.WORKFLOW: ItemKindLayout(RepositoryPath("workflows"), ".json"),
     }
 )
 

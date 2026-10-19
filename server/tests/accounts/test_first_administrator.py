@@ -75,7 +75,12 @@ async def test_setup_is_closed_without_a_configured_token(
         update={"first_administrator_setup_token": SecretStr("")}
     )
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-        accounts = build_accounts_module(connection, without_token, clock=clock)
+        accounts = build_accounts_module(
+            connection,
+            without_token,
+            connector_hub=mongo_accounts_settings.threads.connector_hub,
+            clock=clock,
+        )
         await accounts.ensure_storage_ready()
 
         assert not await accounts.first_administrator.is_open()

@@ -1,24 +1,27 @@
-"""What a project item holds, per kind, and the edits a change set applies (D-8 to D-10).
+"""What a project item holds, per kind (D-8 to D-10, workflows.md W-1).
 
 Content models are validated values: the API takes them as they are, and the file formats
-(`rdf_item_files.py`, `competency_question_files.py`) store them. An RDF item's Turtle is
-the text a user sends; what is stored is its canonical form.
+(`item_files.py`) store them. An RDF item's Turtle is the text a user sends; what is
+stored is its canonical form. Prompts, label lists, steps and Workflows are defined in
+`dmw.content.process`.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
 from pydantic import (
-    BaseModel,
-    ConfigDict,
     Field,
     StringConstraints,
     field_validator,
     model_validator,
 )
 
+from dmw.content.model.item_values import ContentModel, ItemName
+from dmw.content.process.label_lists import LabelListContent
+from dmw.content.process.prompts import PromptContent
+from dmw.content.process.steps import StepContent
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import (
     AtLeastOneSolution,
@@ -28,18 +31,8 @@ from dmw.kernel.checks import (
     InferenceMode,
 )
 
-if TYPE_CHECKING:
-    from dmw.kernel.ids import ItemId
-
 MAXIMUM_TAGS: Final = 50
 
-type ItemName = Annotated[
-    str,
-    StringConstraints(
-        pattern=r"^[^\s\x00-\x1f\x7f](?:[^\x00-\x1f\x7f]{0,198}[^\s\x00-\x1f\x7f])?$"
-    ),
-]
-"""A display name: 1 to 200 characters on one line, no surrounding whitespace."""
 type QuestionText = Annotated[
     str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)
 ]
@@ -47,11 +40,7 @@ type Tag = Annotated[str, StringConstraints(min_length=1, max_length=100, strip_
 type VariableName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")]
 
 
-class _Content(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class OntologyModuleContent(_Content):
+class OntologyModuleContent(ContentModel):
     kind: Literal["ontology_module"]
     name: ItemName
     turtle: str = Field(description="The module as Turtle; stored in canonical form.")
@@ -61,7 +50,7 @@ class OntologyModuleContent(_Content):
         return ProjectItemKind.ONTOLOGY_MODULE
 
 
-class ShapesContent(_Content):
+class ShapesContent(ContentModel):
     kind: Literal["shapes"]
     name: ItemName
     turtle: str = Field(description="The SHACL shapes graph as Turtle; stored in canonical form.")
@@ -76,7 +65,7 @@ class ShapesContent(_Content):
         return ProjectItemKind.SHAPES
 
 
-class BooleanExpectedResult(_Content):
+class BooleanExpectedResult(ContentModel):
     kind: Literal["boolean"]
     value: bool
 
@@ -84,14 +73,14 @@ class BooleanExpectedResult(_Content):
         return BooleanAnswer(self.value)
 
 
-class AtLeastOneSolutionExpectedResult(_Content):
+class AtLeastOneSolutionExpectedResult(ContentModel):
     kind: Literal["at_least_one_solution"]
 
     def to_expected_answer(self) -> ExpectedAnswer:
         return AtLeastOneSolution()
 
 
-class SolutionsExpectedResult(_Content):
+class SolutionsExpectedResult(ContentModel):
     """The exact multiset of solutions; terms in N-Triples syntax, `null` for unbound."""
 
     kind: Literal["solutions"]
@@ -118,7 +107,7 @@ type ExpectedResult = Annotated[
 ]
 
 
-class CompetencyQuestionContent(_Content):
+class CompetencyQuestionContent(ContentModel):
     kind: Literal["competency_question"]
     question: QuestionText
     sparql: str | None = Field(
@@ -156,30 +145,15 @@ class CompetencyQuestionContent(_Content):
 
 
 type RdfGraphContent = OntologyModuleContent | ShapesContent
-type AnyItemContent = OntologyModuleContent | ShapesContent | CompetencyQuestionContent
+type ProcessDefinitionContent = PromptContent | LabelListContent | StepContent | WorkflowContent
+type AnyItemContent = (
+    OntologyModuleContent
+    | ShapesContent
+    | CompetencyQuestionContent
+    | PromptContent
+    | LabelListContent
+    | StepContent
+    | WorkflowContent
+)
 type ItemContent = Annotated[AnyItemContent, Field(discriminator="kind")]
 """Any item's content, told apart by `kind`: the form API bodies accept."""
-
-
-@dataclass(frozen=True, slots=True)
-class CreateItem:
-    """A new item; it gets a new item ID."""
-
-    content: AnyItemContent
-
-
-@dataclass(frozen=True, slots=True)
-class ReplaceItem:
-    """New content for an existing item of the same kind."""
-
-    item_id: ItemId
-    content: AnyItemContent
-
-
-@dataclass(frozen=True, slots=True)
-class RemoveItem:
-    kind: ProjectItemKind
-    item_id: ItemId
-
-
-type ItemEdit = CreateItem | ReplaceItem | RemoveItem

@@ -28,16 +28,18 @@ TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
 TEST_DATABASE_PREFIX: Final = "test_content_"
 M2_TEST_DATABASE_PREFIX: Final = "test_m2_"
 GAPS_TEST_DATABASE_PREFIX: Final = "test_gaps_"
+M3_TEST_DATABASE_PREFIX: Final = "test_m3a_"
 _DROPPABLE_DATABASE_PREFIXES: Final = (
     TEST_DATABASE_PREFIX,
     M2_TEST_DATABASE_PREFIX,
     GAPS_TEST_DATABASE_PREFIX,
+    M3_TEST_DATABASE_PREFIX,
 )
 SETUP_TOKEN: Final = "fictional-content-setup-token-0123456789"  # noqa: S105 - fictional
 
 
 def mongo_test_settings(
-    tmp_path: Path, *, database_prefix: str = TEST_DATABASE_PREFIX
+    tmp_path: Path, *, database_prefix: str = TEST_DATABASE_PREFIX, extra_configuration: str = ""
 ) -> DmwSettings:
     """Settings for a fresh test database, a repository root in `tmp_path`, and an open
     first-administrator setup."""
@@ -45,6 +47,7 @@ def mongo_test_settings(
         message = "Use Mongo test settings only in tests marked mongo_integration."
         raise RuntimeError(message)
     repositories = (tmp_path / "repositories").as_posix()
+    search_indexes = (tmp_path / "search-indexes").as_posix()
     return settings_with_local_configuration(
         tmp_path,
         f"""
@@ -57,7 +60,9 @@ def mongo_test_settings(
 
         [content]
         repositories_root_directory = "{repositories}"
+        search_index_directory = "{search_indexes}"
         synchronise_writes_to_disk = false
+        {extra_configuration}
         """,
     )
 

@@ -91,6 +91,26 @@ class DocumentListingEntry:
     reference: VersionRef
 
 
+@dataclass(frozen=True, slots=True)
+class CorpusSearchHit:
+    """Text that matches a search: in a segment of a document version, or in the
+    document itself where no segment below it holds the text."""
+
+    document: VersionRef
+    segment: SegmentRef | None
+    document_key: str
+    snippet: str
+    """The matching text around the hit, with matches in `[` `]`."""
+    score: float
+    """Higher is better; comparable within one search only."""
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusSearchResult:
+    corpus_version: CollectionVersionRef
+    hits: tuple[CorpusSearchHit, ...]
+
+
 def segment_paths(root_segment: Segment) -> list[SegmentPath]:
     """Every segment path below the document, depth first, in text order."""
     paths: list[SegmentPath] = []

@@ -1,0 +1,19 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000004",
+  "type": "connection.rejected",
+  "sent_at": "2026-10-19T12:00:00.150Z",
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000002",
+  "payload": {
+    "problem": {
+      "type": "urn:dmw:error:authentication_required",
+      "title": "Authentication required",
+      "status": 401,
+      "detail": "The connector could not be authenticated.",
+      "instance": "urn:dmw:connector-message:0192f0d0-0000-7000-8000-000000000002",
+      "code": "authentication_required",
+      "request_id": "0192f0d0-0000-7000-8000-000000000002",
+      "details": {}
+    }
+  }
+}

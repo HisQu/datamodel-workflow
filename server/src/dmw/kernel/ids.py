@@ -171,6 +171,35 @@ class ChangeSetId(TypedIdentifier):
 
 
 @final
+class TurnId(TypedIdentifier):
+    """One unit of agent work in a Thread: a reply or a step (threads.md T-4)."""
+
+    __slots__ = ()
+
+
+@final
+class AgentSessionKey(TypedIdentifier):
+    """DMW's key for one agent session on a connector; the connector maps it to the
+    agent's own session ID (threads.md T-5)."""
+
+    __slots__ = ()
+
+
+@final
+class ConnectorId(TypedIdentifier):
+    """One paired connector device of one user (ADR-0009)."""
+
+    __slots__ = ()
+
+
+@final
+class HostOfferId(TypedIdentifier):
+    """A pending hand-off of a Thread's host role (threads.md T-9)."""
+
+    __slots__ = ()
+
+
+@final
 class RequestId(TypedIdentifier):
     """One HTTP request. It correlates the response, problem details and every log line."""
 

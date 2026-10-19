@@ -150,6 +150,115 @@ class ErrorCode(Enum):
     CONTENT_STORE_FAILED = ErrorCodeSpecification(
         "content_store_failed", HTTPStatus.INTERNAL_SERVER_ERROR, "Content store failed"
     )
+    # Steps and Workflows (module B, docs/components/workflows.md W-12).
+    DEFINITION_INVALID = ErrorCodeSpecification(
+        "definition_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid definition"
+    )
+    # Connectors and scoped tokens (module A, ADR-0009).
+    CONNECTOR_LIMIT_REACHED = ErrorCodeSpecification(
+        "connector_limit_reached", HTTPStatus.CONFLICT, "Connector limit reached"
+    )
+    # Threads (module C, docs/components/threads.md).
+    THREAD_LOG_CONFLICT = ErrorCodeSpecification(
+        "thread_log_conflict", HTTPStatus.CONFLICT, "Thread log conflict"
+    )
+    IDEMPOTENCY_KEY_CONFLICT = ErrorCodeSpecification(
+        "idempotency_key_conflict", HTTPStatus.CONFLICT, "Idempotency key conflict"
+    )
+    THREAD_NOT_LIVE = ErrorCodeSpecification(
+        "thread_not_live", HTTPStatus.CONFLICT, "Thread not live"
+    )
+    THREAD_BUSY = ErrorCodeSpecification("thread_busy", HTTPStatus.CONFLICT, "Thread busy")
+    INVALID_FORK_POINT = ErrorCodeSpecification(
+        "invalid_fork_point", HTTPStatus.CONFLICT, "Invalid fork point"
+    )
+    CAPABILITY_MISMATCH = ErrorCodeSpecification(
+        "capability_mismatch", HTTPStatus.UNPROCESSABLE_CONTENT, "Capability mismatch"
+    )
+    CONTEXT_LIMIT_EXCEEDED = ErrorCodeSpecification(
+        "context_limit_exceeded", HTTPStatus.UNPROCESSABLE_CONTENT, "Context limit exceeded"
+    )
+    SECRET_DETECTED = ErrorCodeSpecification(
+        "secret_detected", HTTPStatus.UNPROCESSABLE_CONTENT, "Secret detected"
+    )
+    OUTPUT_INVALID = ErrorCodeSpecification(
+        "output_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid output"
+    )
+    THREAD_LOG_INVALID = ErrorCodeSpecification(
+        "thread_log_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Invalid Thread log"
+    )
+    # Connector protocol (docs/components/connector-protocol.md, Errors).
+    PROTOCOL_MESSAGE_INVALID = ErrorCodeSpecification(
+        "protocol_message_invalid", HTTPStatus.BAD_REQUEST, "Invalid protocol message"
+    )
+    MESSAGE_TYPE_UNSUPPORTED = ErrorCodeSpecification(
+        "message_type_unsupported", HTTPStatus.BAD_REQUEST, "Message type unsupported"
+    )
+    PROTOCOL_VERSION_UNSUPPORTED = ErrorCodeSpecification(
+        "protocol_version_unsupported", HTTPStatus.UPGRADE_REQUIRED, "Protocol version unsupported"
+    )
+    CONNECTOR_REVOKED = ErrorCodeSpecification(
+        "connector_revoked", HTTPStatus.FORBIDDEN, "Connector revoked"
+    )
+    CONNECTOR_OFFLINE = ErrorCodeSpecification(
+        "connector_offline", HTTPStatus.CONFLICT, "Connector offline"
+    )
+    CONNECTOR_LOST = ErrorCodeSpecification(
+        "connector_lost", HTTPStatus.SERVICE_UNAVAILABLE, "Connector lost"
+    )
+    CONNECTOR_BUSY = ErrorCodeSpecification(
+        "connector_busy", HTTPStatus.SERVICE_UNAVAILABLE, "Connector busy"
+    )
+    AGENT_UNAVAILABLE = ErrorCodeSpecification(
+        "agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Agent unavailable"
+    )
+    MODEL_UNAVAILABLE = ErrorCodeSpecification(
+        "model_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "Model unavailable"
+    )
+    PERMISSION_PROFILE_UNKNOWN = ErrorCodeSpecification(
+        "permission_profile_unknown", HTTPStatus.UNPROCESSABLE_CONTENT, "Unknown permission profile"
+    )
+    SKILL_SERVER_UNAVAILABLE = ErrorCodeSpecification(
+        "skill_server_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Skill server unavailable"
+    )
+    AGENT_SESSION_UNAVAILABLE = ErrorCodeSpecification(
+        "agent_session_unavailable", HTTPStatus.CONFLICT, "Agent session unavailable"
+    )
+    TURN_INPUT_DIGEST_MISMATCH = ErrorCodeSpecification(
+        "turn_input_digest_mismatch", HTTPStatus.BAD_REQUEST, "Turn input digest mismatch"
+    )
+    AGENT_FAILED = ErrorCodeSpecification("agent_failed", HTTPStatus.BAD_GATEWAY, "Agent failed")
+    TURN_INTERRUPTED = ErrorCodeSpecification(
+        "turn_interrupted", HTTPStatus.SERVICE_UNAVAILABLE, "Turn interrupted"
+    )
+    TURN_TIMED_OUT = ErrorCodeSpecification(
+        "turn_timed_out", HTTPStatus.GATEWAY_TIMEOUT, "Turn timed out"
+    )
+    PERMISSION_ANSWER_IMPOSSIBLE = ErrorCodeSpecification(
+        "permission_answer_impossible", HTTPStatus.BAD_GATEWAY, "Permission answer impossible"
+    )
+    PROVIDER_AUTHENTICATION_FAILED = ErrorCodeSpecification(
+        "provider_authentication_failed",
+        HTTPStatus.BAD_GATEWAY,
+        "Provider authentication failed",
+    )
+    PROVIDER_RATE_LIMITED = ErrorCodeSpecification(
+        "provider_rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Provider rate limited"
+    )
+    PROVIDER_REQUEST_FAILED = ErrorCodeSpecification(
+        "provider_request_failed", HTTPStatus.BAD_GATEWAY, "Provider request failed"
+    )
+    # MCP endpoint (docs/components/mcp-endpoint.md, Errors).
+    NO_ACTIVE_TURN = ErrorCodeSpecification("no_active_turn", HTTPStatus.CONFLICT, "No active turn")
+    TOOL_NOT_ALLOWED = ErrorCodeSpecification(
+        "tool_not_allowed", HTTPStatus.FORBIDDEN, "Tool not allowed"
+    )
+    TOOL_CALL_LIMIT_EXCEEDED = ErrorCodeSpecification(
+        "tool_call_limit_exceeded", HTTPStatus.TOO_MANY_REQUESTS, "Tool call limit exceeded"
+    )
+    RATE_LIMITED = ErrorCodeSpecification(
+        "rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Rate limited"
+    )
 
     @property
     def identifier(self) -> str:

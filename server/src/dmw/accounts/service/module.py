@@ -7,14 +7,18 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
+from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.service.access_control import AccessControl
+from dmw.accounts.service.connector_authentication import ConnectorAuthenticationService
+from dmw.accounts.service.connector_pairing import ConnectorPairingService, ConnectorPolicy
 from dmw.accounts.service.curators import CuratorService
 from dmw.accounts.service.first_administrator import FirstAdministratorService
 from dmw.accounts.service.invitations import InvitationService
 from dmw.accounts.service.members import MemberService
 from dmw.accounts.service.projects import ProjectService
+from dmw.accounts.service.scoped_tokens import ScopedTokenService
 from dmw.accounts.service.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.service.users import UserAdministrationService
 
@@ -22,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.accounts.ports import Clock
-    from dmw.kernel.config import AccountsSettings
+    from dmw.kernel.config import AccountsSettings, ConnectorHubSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 
@@ -46,12 +50,32 @@ class AccountsModule:
     projects: ProjectService
     members: MemberService
     curators: CuratorService
+    connector_pairing: ConnectorPairingService
+    connector_authentication: ConnectorAuthenticationService
+    scoped_tokens: ScopedTokenService
+    connector_policy: ConnectorPolicy
 
 
 def build_accounts_module(
-    connection: DatabaseConnection, settings: AccountsSettings, *, clock: Clock
+    connection: DatabaseConnection,
+    settings: AccountsSettings,
+    *,
+    connector_hub: ConnectorHubSettings,
+    clock: Clock,
 ) -> AccountsModule:
+    """The module over MongoDB. `connector_hub` holds the pairing and connector
+    authentication settings (`[threads.connector_hub]`), which module A enforces."""
     storage = AccountsStorage(connection)
+    signatures = Ed25519SignatureVerifier()
+    connector_policy = ConnectorPolicy(
+        server_origin=connector_hub.public_origin,
+        authorization_lifetime=timedelta(
+            seconds=connector_hub.device_authorization_lifetime_seconds
+        ),
+        poll_interval=timedelta(seconds=connector_hub.device_authorization_poll_interval_seconds),
+        maximum_connectors_per_user=connector_hub.maximum_connectors_per_user,
+        challenge_lifetime=timedelta(seconds=connector_hub.authentication_timeout_seconds),
+    )
     hasher = Argon2PasswordHasher(settings.password_hashing)
     policy = PasswordPolicy.from_settings(settings)
     access = AccessControl(storage.memberships, storage.curator_assignments)
@@ -87,4 +111,12 @@ def build_accounts_module(
         projects=ProjectService(storage=storage, access=access, clock=clock),
         members=MemberService(storage=storage, access=access, clock=clock),
         curators=CuratorService(storage=storage, access=access, clock=clock),
+        connector_pairing=ConnectorPairingService(
+            storage=storage, signatures=signatures, clock=clock, policy=connector_policy
+        ),
+        connector_authentication=ConnectorAuthenticationService(
+            storage=storage, signatures=signatures, clock=clock, policy=connector_policy
+        ),
+        scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
+        connector_policy=connector_policy,
     )

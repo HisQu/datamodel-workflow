@@ -1,0 +1,195 @@
+"""Messages from the server to a connector (connector-protocol.md, Server to connector).
+
+Keychain messages (`keychain.snapshot`, `keychain.put.result`) join in M4 behind the
+`keychain` feature; new types are sent only to peers that agreed to their feature.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.connector_hub.protocol.turns import TurnStart
+from dmw.threads.connector_hub.protocol.values import (
+    Base64UrlValue,
+    EmptyPayload,
+    FeatureName,
+    LocalName,
+    Problem,
+    ProtocolModel,
+    ProtocolVersion,
+    ServerOrigin,
+    Timestamp,
+    UuidV7,
+)
+
+
+class ClosingReason(StrEnum):
+    SERVER_SHUTDOWN = "server_shutdown"
+    REPLACED = "replaced"
+    """Another connection authenticated with this connector ID; this one stops."""
+
+
+class TurnCancelReason(StrEnum):
+    PARTICIPANT = "participant"
+    THREAD_CLOSED = "thread_closed"
+    HOST_CHANGED = "host_changed"
+    TIMEOUT = "timeout"
+
+
+class AgentSessionCloseReason(StrEnum):
+    THREAD_SAVED = "thread_saved"
+    THREAD_CLOSED = "thread_closed"
+    HOST_CHANGED = "host_changed"
+    SETTINGS_CHANGED = "settings_changed"
+    RESET = "reset"
+    TOKEN_EXPIRING = "token_expiring"  # noqa: S105 - a reason, not a token
+
+
+class AuthChallenge(ProtocolModel):
+    nonce: Base64UrlValue
+    """32 fresh random bytes."""
+    server_origin: ServerOrigin
+    server_time: Timestamp
+    protocol_versions: Annotated[list[ProtocolVersion], Field(min_length=1)]
+
+
+class ConnectionWelcome(ProtocolModel):
+    connection_id: UuidV7
+    protocol_version: ProtocolVersion
+    user_id: UuidV7
+    heartbeat_interval_seconds: Annotated[int, Field(ge=1)]
+    missed_heartbeats_before_offline: Annotated[int, Field(ge=1)]
+    maximum_frame_bytes: Annotated[int, Field(ge=1)]
+    mcp_endpoint_url: Annotated[str, Field(pattern=r"^https?://\S+$")]
+    features: list[FeatureName]
+    server_time: Timestamp
+
+
+class ConnectionClosing(ProtocolModel):
+    reason: ClosingReason
+    reconnect_after_seconds: Annotated[int, Field(ge=0)] | None
+
+
+class CapabilitiesRefresh(ProtocolModel):
+    agent_id: LocalName | None
+    """`null`: refresh every agent."""
+
+
+class TurnCancel(ProtocolModel):
+    turn_id: UuidV7
+    reason: TurnCancelReason
+
+
+class TurnFinishedAck(ProtocolModel):
+    turn_id: UuidV7
+    entry_number: Annotated[int, Field(ge=1)]
+    """The number of the `turn_finished` entry."""
+
+
+class AgentSessionClose(ProtocolModel):
+    session_key: UuidV7
+    reason: AgentSessionCloseReason
+
+
+class HeartbeatAck(ProtocolModel):
+    server_time: Timestamp
+
+
+class ConnectionRejectedPayload(ProtocolModel):
+    problem: Problem
+
+
+class AuthChallengeMessage(ProtocolMessage):
+    type: Literal["auth.challenge"]
+    payload: AuthChallenge
+
+
+class ConnectionWelcomeMessage(ProtocolMessage):
+    type: Literal["connection.welcome"]
+    payload: ConnectionWelcome
+
+
+class ConnectionRejectedMessage(ProtocolMessage):
+    type: Literal["connection.rejected"]
+    payload: ConnectionRejectedPayload
+
+
+class ConnectionClosingMessage(ProtocolMessage):
+    type: Literal["connection.closing"]
+    payload: ConnectionClosing
+
+
+class ConnectorHelloAckMessage(ProtocolMessage):
+    type: Literal["connector.hello.ack"]
+    payload: EmptyPayload
+
+
+class CapabilitiesChangedAckMessage(ProtocolMessage):
+    type: Literal["capabilities.changed.ack"]
+    payload: EmptyPayload
+
+
+class CapabilitiesRefreshMessage(ProtocolMessage):
+    type: Literal["capabilities.refresh"]
+    payload: CapabilitiesRefresh
+
+
+class TurnStartMessage(ProtocolMessage):
+    """Reliable: re-sent until `turn.accepted`, `turn.rejected` or `turn.status`."""
+
+    type: Literal["turn.start"]
+    payload: TurnStart
+
+
+class TurnCancelMessage(ProtocolMessage):
+    """Reliable: re-sent until `turn.cancel.ack`."""
+
+    type: Literal["turn.cancel"]
+    payload: TurnCancel
+
+
+class TurnFinishedAckMessage(ProtocolMessage):
+    type: Literal["turn.finished.ack"]
+    payload: TurnFinishedAck
+
+
+class AgentSessionCloseMessage(ProtocolMessage):
+    """Reliable: re-sent until `agent_session.closed`."""
+
+    type: Literal["agent_session.close"]
+    payload: AgentSessionClose
+
+
+class HeartbeatAckMessage(ProtocolMessage):
+    type: Literal["heartbeat.ack"]
+    payload: HeartbeatAck
+
+
+class ConnectorRevokedMessage(ProtocolMessage):
+    """Then close 4403; the connector stops."""
+
+    type: Literal["connector.revoked"]
+    payload: EmptyPayload
+
+
+ServerToConnectorMessage = Annotated[
+    AuthChallengeMessage
+    | ConnectionWelcomeMessage
+    | ConnectionRejectedMessage
+    | ConnectionClosingMessage
+    | ConnectorHelloAckMessage
+    | CapabilitiesChangedAckMessage
+    | CapabilitiesRefreshMessage
+    | TurnStartMessage
+    | TurnCancelMessage
+    | TurnFinishedAckMessage
+    | AgentSessionCloseMessage
+    | HeartbeatAckMessage
+    | ConnectorRevokedMessage
+    | ErrorMessage,
+    Field(discriminator="type"),
+]

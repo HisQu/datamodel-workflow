@@ -1,0 +1,8 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000024",
+  "type": "connector.revoked",
+  "sent_at": "2026-10-19T13:00:00.000Z",
+  "in_reply_to": null,
+  "payload": {}
+}

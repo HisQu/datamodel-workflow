@@ -1,0 +1,2317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dmw:schema:connector-protocol:1:connector-to-server",
+  "title": "ConnectorToServerMessage",
+  "description": "Any message a connector sends to the DMW server (dmw-connector/1).",
+  "$defs": {
+    "AccessSetting": {
+      "enum": [
+        "allow",
+        "deny"
+      ],
+      "title": "AccessSetting",
+      "type": "string"
+    },
+    "AdapterInfo": {
+      "description": "The ACP adapter package that runs the agent.",
+      "properties": {
+        "package": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Package",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "package",
+        "version"
+      ],
+      "title": "AdapterInfo",
+      "type": "object"
+    },
+    "AgentInfo": {
+      "description": "What the agent said about itself in ACP `initialize`.",
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "version"
+      ],
+      "title": "AgentInfo",
+      "type": "object"
+    },
+    "AgentProfileKind": {
+      "description": "Whether the agent runs with a profile of its own (CN-3) or the user's normal one.",
+      "enum": [
+        "dedicated",
+        "user"
+      ],
+      "title": "AgentProfileKind",
+      "type": "string"
+    },
+    "AgentRan": {
+      "description": "What actually ran.",
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "model_id"
+      ],
+      "title": "AgentRan",
+      "type": "object"
+    },
+    "AgentReport": {
+      "description": "One configured agent. Facts the connector could not observe are `null`.",
+      "properties": {
+        "agent_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/AgentStatus"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adapter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AdapterInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "acp_protocol_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acp Protocol Version"
+        },
+        "prompt_capabilities": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PromptCapabilities"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mcp_transports": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpTransports"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/OfferedModel"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "models_observed_at": {
+          "anyOf": [
+            {
+              "examples": [
+                "2026-10-19T12:00:00.000Z"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the model list was seen, in the most recent session; `null` before any.",
+          "title": "Models Observed At"
+        },
+        "profile_kind": {
+          "$ref": "#/$defs/AgentProfileKind"
+        }
+      },
+      "required": [
+        "agent_id",
+        "status",
+        "problem",
+        "agent_info",
+        "adapter",
+        "acp_protocol_version",
+        "prompt_capabilities",
+        "mcp_transports",
+        "models",
+        "models_observed_at",
+        "profile_kind"
+      ],
+      "title": "AgentReport",
+      "type": "object"
+    },
+    "AgentSessionClosed": {
+      "properties": {
+        "session_key": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Session Key",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/AgentSessionClosedReason"
+        }
+      },
+      "required": [
+        "session_key",
+        "reason"
+      ],
+      "title": "AgentSessionClosed",
+      "type": "object"
+    },
+    "AgentSessionClosedMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "agent_session.closed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentSessionClosed"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "AgentSessionClosedMessage",
+      "type": "object"
+    },
+    "AgentSessionClosedReason": {
+      "enum": [
+        "closed_by_server",
+        "agent_exited",
+        "connector_restarted"
+      ],
+      "title": "AgentSessionClosedReason",
+      "type": "string"
+    },
+    "AgentStatus": {
+      "enum": [
+        "ready",
+        "not_installed",
+        "not_logged_in",
+        "failed"
+      ],
+      "title": "AgentStatus",
+      "type": "string"
+    },
+    "ApiRouteReport": {
+      "description": "One configured API-key route. Whether the key is present, never the key.",
+      "properties": {
+        "route_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Route Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ApiRouteStatus"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_url_host": {
+          "maxLength": 253,
+          "minLength": 1,
+          "title": "Base Url Host",
+          "type": "string"
+        },
+        "key_present": {
+          "title": "Key Present",
+          "type": "boolean"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/OfferedModel"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "models_source": {
+          "$ref": "#/$defs/ModelListSource"
+        },
+        "models_observed_at": {
+          "anyOf": [
+            {
+              "examples": [
+                "2026-10-19T12:00:00.000Z"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Models Observed At"
+        }
+      },
+      "required": [
+        "route_id",
+        "status",
+        "problem",
+        "base_url_host",
+        "key_present",
+        "models",
+        "models_source",
+        "models_observed_at"
+      ],
+      "title": "ApiRouteReport",
+      "type": "object"
+    },
+    "ApiRouteStatus": {
+      "enum": [
+        "ready",
+        "failed"
+      ],
+      "title": "ApiRouteStatus",
+      "type": "string"
+    },
+    "AuthResponse": {
+      "properties": {
+        "connector_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Connector Id",
+          "type": "string"
+        },
+        "signature": {
+          "description": "Ed25519 over `dmw-connector-auth/1\\n<server origin>\\n<connector id>\\n<nonce>`.",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Signature",
+          "type": "string"
+        },
+        "connector_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Connector Version",
+          "type": "string"
+        },
+        "protocol_versions": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Protocol Versions",
+          "type": "array"
+        },
+        "features": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "title": "Features",
+          "type": "array"
+        }
+      },
+      "required": [
+        "connector_id",
+        "signature",
+        "connector_version",
+        "protocol_versions",
+        "features"
+      ],
+      "title": "AuthResponse",
+      "type": "object"
+    },
+    "AuthResponseMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "auth.response",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AuthResponse"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "AuthResponseMessage",
+      "type": "object"
+    },
+    "CancelAcknowledgement": {
+      "enum": [
+        "cancelling",
+        "already_finished",
+        "unknown"
+      ],
+      "title": "CancelAcknowledgement",
+      "type": "string"
+    },
+    "CapabilitiesChanged": {
+      "properties": {
+        "report": {
+          "$ref": "#/$defs/CapabilityReport"
+        }
+      },
+      "required": [
+        "report"
+      ],
+      "title": "CapabilitiesChanged",
+      "type": "object"
+    },
+    "CapabilitiesChangedMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "capabilities.changed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CapabilitiesChanged"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "CapabilitiesChangedMessage",
+      "type": "object"
+    },
+    "CapabilityReport": {
+      "properties": {
+        "connector_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Connector Version",
+          "type": "string"
+        },
+        "platform": {
+          "$ref": "#/$defs/Platform"
+        },
+        "agents": {
+          "items": {
+            "$ref": "#/$defs/AgentReport"
+          },
+          "title": "Agents",
+          "type": "array"
+        },
+        "api_routes": {
+          "items": {
+            "$ref": "#/$defs/ApiRouteReport"
+          },
+          "title": "Api Routes",
+          "type": "array"
+        },
+        "permission_profiles": {
+          "items": {
+            "$ref": "#/$defs/ProfileReport"
+          },
+          "title": "Permission Profiles",
+          "type": "array"
+        },
+        "skill_servers": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "type": "string"
+          },
+          "title": "Skill Servers",
+          "type": "array"
+        },
+        "maximum_concurrent_turns": {
+          "minimum": 1,
+          "title": "Maximum Concurrent Turns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "connector_version",
+        "platform",
+        "agents",
+        "api_routes",
+        "permission_profiles",
+        "skill_servers",
+        "maximum_concurrent_turns"
+      ],
+      "title": "CapabilityReport",
+      "type": "object"
+    },
+    "ConnectorHello": {
+      "properties": {
+        "report": {
+          "$ref": "#/$defs/CapabilityReport"
+        },
+        "running_turns": {
+          "items": {
+            "$ref": "#/$defs/RunningTurn"
+          },
+          "title": "Running Turns",
+          "type": "array"
+        },
+        "live_agent_sessions": {
+          "items": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "title": "Live Agent Sessions",
+          "type": "array"
+        },
+        "pending_result_turn_ids": {
+          "items": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "title": "Pending Result Turn Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "report",
+        "running_turns",
+        "live_agent_sessions",
+        "pending_result_turn_ids"
+      ],
+      "title": "ConnectorHello",
+      "type": "object"
+    },
+    "ConnectorHelloMessage": {
+      "description": "Reliable: re-sent until `connector.hello.ack`.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "connector.hello",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectorHello"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "ConnectorHelloMessage",
+      "type": "object"
+    },
+    "ErrorMessage": {
+      "description": "A non-fatal problem with the message `in_reply_to`; the connection stays open.\nSent in both directions.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "error",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProblemPayload"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "ErrorMessage",
+      "type": "object"
+    },
+    "Heartbeat": {
+      "properties": {
+        "running_turn_ids": {
+          "items": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "title": "Running Turn Ids",
+          "type": "array"
+        },
+        "free_turn_slots": {
+          "minimum": 0,
+          "title": "Free Turn Slots",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "running_turn_ids",
+        "free_turn_slots"
+      ],
+      "title": "Heartbeat",
+      "type": "object"
+    },
+    "HeartbeatMessage": {
+      "description": "Lossy: never repeated.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "heartbeat",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Heartbeat"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "HeartbeatMessage",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "LocalToolCall": {
+      "description": "A tool call the agent made on the PC. `locations` are workspace-relative; anything\noutside is `<outside workspace>`. No content.",
+      "properties": {
+        "tool_call_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "tool_kind": {
+          "$ref": "#/$defs/ToolKind"
+        },
+        "status": {
+          "$ref": "#/$defs/ToolCallStatus"
+        },
+        "locations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Locations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_call_id",
+        "title",
+        "tool_kind",
+        "status",
+        "locations"
+      ],
+      "title": "LocalToolCall",
+      "type": "object"
+    },
+    "McpTransports": {
+      "properties": {
+        "http": {
+          "title": "Http",
+          "type": "boolean"
+        },
+        "sse": {
+          "title": "Sse",
+          "type": "boolean"
+        },
+        "stdio": {
+          "title": "Stdio",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "http",
+        "sse",
+        "stdio"
+      ],
+      "title": "McpTransports",
+      "type": "object"
+    },
+    "MessageDeltaEvent": {
+      "properties": {
+        "kind": {
+          "const": "message_delta",
+          "title": "Kind",
+          "type": "string"
+        },
+        "message_index": {
+          "minimum": 0,
+          "title": "Message Index",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message_index",
+        "text"
+      ],
+      "title": "MessageDeltaEvent",
+      "type": "object"
+    },
+    "ModelListSource": {
+      "enum": [
+        "configured",
+        "provider_list"
+      ],
+      "title": "ModelListSource",
+      "type": "string"
+    },
+    "OfferedModel": {
+      "properties": {
+        "model_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "display_name"
+      ],
+      "title": "OfferedModel",
+      "type": "object"
+    },
+    "PlanEntry": {
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/PlanEntryPriority"
+        },
+        "status": {
+          "$ref": "#/$defs/PlanEntryStatus"
+        }
+      },
+      "required": [
+        "content",
+        "priority",
+        "status"
+      ],
+      "title": "PlanEntry",
+      "type": "object"
+    },
+    "PlanEntryPriority": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "PlanEntryPriority",
+      "type": "string"
+    },
+    "PlanEntryStatus": {
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed"
+      ],
+      "title": "PlanEntryStatus",
+      "type": "string"
+    },
+    "PlanEvent": {
+      "properties": {
+        "kind": {
+          "const": "plan",
+          "title": "Kind",
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/PlanEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "entries"
+      ],
+      "title": "PlanEvent",
+      "type": "object"
+    },
+    "Platform": {
+      "description": "Operating system and architecture, as Node names them (`win32`, `x64`).",
+      "properties": {
+        "os": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Os",
+          "type": "string"
+        },
+        "arch": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Arch",
+          "type": "string"
+        }
+      },
+      "required": [
+        "os",
+        "arch"
+      ],
+      "title": "Platform",
+      "type": "object"
+    },
+    "Problem": {
+      "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`.",
+      "properties": {
+        "type": {
+          "pattern": "^urn:dmw:error:[a-z_]+$",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "maximum": 599,
+          "minimum": 400,
+          "title": "Status",
+          "type": "integer"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "instance": {
+          "title": "Instance",
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "internal_error",
+            "configuration_invalid",
+            "dependency_unavailable",
+            "invalid_identifier",
+            "invalid_version_reference",
+            "illegal_state_transition",
+            "state_machine_definition_invalid",
+            "request_validation_failed",
+            "malformed_request",
+            "route_not_found",
+            "method_not_allowed",
+            "resource_not_found",
+            "resource_already_exists",
+            "invalid_value",
+            "authentication_required",
+            "invalid_credentials",
+            "account_disabled",
+            "permission_denied",
+            "csrf_token_invalid",
+            "last_project_administrator",
+            "first_administrator_setup_closed",
+            "content_version_conflict",
+            "change_set_merge_conflict",
+            "corpus_import_invalid",
+            "segmentation_configuration_invalid",
+            "rdf_syntax_invalid",
+            "content_limit_exceeded",
+            "stored_content_invalid",
+            "content_store_failed",
+            "definition_invalid",
+            "connector_limit_reached",
+            "thread_log_conflict",
+            "idempotency_key_conflict",
+            "thread_not_live",
+            "thread_busy",
+            "invalid_fork_point",
+            "capability_mismatch",
+            "context_limit_exceeded",
+            "secret_detected",
+            "output_invalid",
+            "thread_log_invalid",
+            "protocol_message_invalid",
+            "message_type_unsupported",
+            "protocol_version_unsupported",
+            "connector_revoked",
+            "connector_offline",
+            "connector_lost",
+            "connector_busy",
+            "agent_unavailable",
+            "model_unavailable",
+            "permission_profile_unknown",
+            "skill_server_unavailable",
+            "agent_session_unavailable",
+            "turn_input_digest_mismatch",
+            "agent_failed",
+            "turn_interrupted",
+            "turn_timed_out",
+            "permission_answer_impossible",
+            "provider_authentication_failed",
+            "provider_rate_limited",
+            "provider_request_failed",
+            "no_active_turn",
+            "tool_not_allowed",
+            "tool_call_limit_exceeded",
+            "rate_limited"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Details",
+          "type": "object"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code",
+        "request_id",
+        "details"
+      ],
+      "title": "Problem",
+      "type": "object"
+    },
+    "ProblemPayload": {
+      "properties": {
+        "problem": {
+          "$ref": "#/$defs/Problem"
+        }
+      },
+      "required": [
+        "problem"
+      ],
+      "title": "ProblemPayload",
+      "type": "object"
+    },
+    "ProfileReport": {
+      "description": "A permission profile by name and access levels (connector.md CN-8).",
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "has_workspace": {
+          "title": "Has Workspace",
+          "type": "boolean"
+        },
+        "read": {
+          "$ref": "#/$defs/AccessSetting"
+        },
+        "write": {
+          "$ref": "#/$defs/AccessSetting"
+        },
+        "execute": {
+          "$ref": "#/$defs/AccessSetting"
+        },
+        "fetch": {
+          "$ref": "#/$defs/AccessSetting"
+        },
+        "skill_servers": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "type": "string"
+          },
+          "title": "Skill Servers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "has_workspace",
+        "read",
+        "write",
+        "execute",
+        "fetch",
+        "skill_servers"
+      ],
+      "title": "ProfileReport",
+      "type": "object"
+    },
+    "PromptCapabilities": {
+      "properties": {
+        "image": {
+          "title": "Image",
+          "type": "boolean"
+        },
+        "audio": {
+          "title": "Audio",
+          "type": "boolean"
+        },
+        "embedded_context": {
+          "title": "Embedded Context",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "image",
+        "audio",
+        "embedded_context"
+      ],
+      "title": "PromptCapabilities",
+      "type": "object"
+    },
+    "ProviderContact": {
+      "description": "Whether a provider may have been reached, and so may have charged (T-11).",
+      "enum": [
+        "none",
+        "possible",
+        "confirmed"
+      ],
+      "title": "ProviderContact",
+      "type": "string"
+    },
+    "ReportedTurnState": {
+      "description": "The connector's answer to a repeated `turn.start`.",
+      "enum": [
+        "accepted",
+        "running",
+        "cancelling",
+        "finishing",
+        "delivered",
+        "unknown"
+      ],
+      "title": "ReportedTurnState",
+      "type": "string"
+    },
+    "RouteKind": {
+      "enum": [
+        "agent",
+        "api_key"
+      ],
+      "title": "RouteKind",
+      "type": "string"
+    },
+    "RunningTurn": {
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/RunningTurnState"
+        }
+      },
+      "required": [
+        "turn_id",
+        "state"
+      ],
+      "title": "RunningTurn",
+      "type": "object"
+    },
+    "RunningTurnState": {
+      "description": "A turn the connector holds and has not delivered (connector.md, States).",
+      "enum": [
+        "accepted",
+        "running",
+        "cancelling",
+        "finishing"
+      ],
+      "title": "RunningTurnState",
+      "type": "string"
+    },
+    "SessionUse": {
+      "enum": [
+        "continued",
+        "fresh",
+        "isolated"
+      ],
+      "title": "SessionUse",
+      "type": "string"
+    },
+    "StopReason": {
+      "enum": [
+        "end_turn",
+        "max_tokens",
+        "max_turn_requests",
+        "refusal",
+        "cancelled"
+      ],
+      "title": "StopReason",
+      "type": "string"
+    },
+    "ToolCallEvent": {
+      "properties": {
+        "kind": {
+          "const": "tool_call",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "tool_kind": {
+          "$ref": "#/$defs/ToolKind"
+        },
+        "status": {
+          "$ref": "#/$defs/ToolCallStatus"
+        }
+      },
+      "required": [
+        "kind",
+        "tool_call_id",
+        "title",
+        "tool_kind",
+        "status"
+      ],
+      "title": "ToolCallEvent",
+      "type": "object"
+    },
+    "ToolCallStatus": {
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed",
+        "failed"
+      ],
+      "title": "ToolCallStatus",
+      "type": "string"
+    },
+    "ToolKind": {
+      "description": "ACP's tool kinds.",
+      "enum": [
+        "read",
+        "edit",
+        "delete",
+        "move",
+        "search",
+        "execute",
+        "think",
+        "fetch",
+        "switch_mode",
+        "other"
+      ],
+      "title": "ToolKind",
+      "type": "string"
+    },
+    "TurnAccepted": {
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt"
+      ],
+      "title": "TurnAccepted",
+      "type": "object"
+    },
+    "TurnAcceptedMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.accepted",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnAccepted"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnAcceptedMessage",
+      "type": "object"
+    },
+    "TurnCancelAck": {
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/CancelAcknowledgement"
+        }
+      },
+      "required": [
+        "turn_id",
+        "state"
+      ],
+      "title": "TurnCancelAck",
+      "type": "object"
+    },
+    "TurnCancelAckMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.cancel.ack",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnCancelAck"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnCancelAckMessage",
+      "type": "object"
+    },
+    "TurnFinished": {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/TurnOutcome"
+        },
+        "stop_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopReason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_messages": {
+          "description": "Every agent message of the turn, in order; the last is the answer.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Agent Messages",
+          "type": "array"
+        },
+        "local_tool_calls": {
+          "items": {
+            "$ref": "#/$defs/LocalToolCall"
+          },
+          "title": "Local Tool Calls",
+          "type": "array"
+        },
+        "usage": {
+          "$ref": "#/$defs/TurnUsage"
+        },
+        "agent": {
+          "$ref": "#/$defs/AgentRan"
+        },
+        "session_use": {
+          "$ref": "#/$defs/SessionUse"
+        },
+        "agent_compacted_context": {
+          "title": "Agent Compacted Context",
+          "type": "boolean"
+        },
+        "provider_contact": {
+          "$ref": "#/$defs/ProviderContact"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required when `outcome` is `failed`."
+        },
+        "started_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Started At",
+          "type": "string"
+        },
+        "finished_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Finished At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt",
+        "outcome",
+        "stop_reason",
+        "agent_messages",
+        "local_tool_calls",
+        "usage",
+        "agent",
+        "session_use",
+        "agent_compacted_context",
+        "provider_contact",
+        "problem",
+        "started_at",
+        "finished_at"
+      ],
+      "then": {
+        "properties": {
+          "problem": {
+            "type": "object"
+          }
+        }
+      },
+      "title": "TurnFinished",
+      "type": "object"
+    },
+    "TurnFinishedMessage": {
+      "description": "Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.finished",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnFinished"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnFinishedMessage",
+      "type": "object"
+    },
+    "TurnOutcome": {
+      "enum": [
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "title": "TurnOutcome",
+      "type": "string"
+    },
+    "TurnProgress": {
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "progress_sequence": {
+          "description": "Increases per turn; the hub drops anything not newer than what it has.",
+          "minimum": 1,
+          "title": "Progress Sequence",
+          "type": "integer"
+        },
+        "events": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MessageDeltaEvent"
+              },
+              {
+                "$ref": "#/$defs/ToolCallEvent"
+              },
+              {
+                "$ref": "#/$defs/PlanEvent"
+              }
+            ]
+          },
+          "title": "Events",
+          "type": "array"
+        }
+      },
+      "required": [
+        "turn_id",
+        "progress_sequence",
+        "events"
+      ],
+      "title": "TurnProgress",
+      "type": "object"
+    },
+    "TurnProgressMessage": {
+      "description": "Lossy: never repeated.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.progress",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnProgress"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnProgressMessage",
+      "type": "object"
+    },
+    "TurnRejected": {
+      "description": "Nothing was contacted. `retriable`: the same turn may be sent again unchanged, as\nthe next attempt.",
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "retriable": {
+          "title": "Retriable",
+          "type": "boolean"
+        },
+        "problem": {
+          "$ref": "#/$defs/Problem"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt",
+        "retriable",
+        "problem"
+      ],
+      "title": "TurnRejected",
+      "type": "object"
+    },
+    "TurnRejectedMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.rejected",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnRejected"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnRejectedMessage",
+      "type": "object"
+    },
+    "TurnStatus": {
+      "properties": {
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/ReportedTurnState"
+        }
+      },
+      "required": [
+        "turn_id",
+        "state"
+      ],
+      "title": "TurnStatus",
+      "type": "object"
+    },
+    "TurnStatusMessage": {
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "turn.status",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnStatus"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "TurnStatusMessage",
+      "type": "object"
+    },
+    "TurnUsage": {
+      "properties": {
+        "records": {
+          "items": {
+            "$ref": "#/$defs/UsageRecord"
+          },
+          "title": "Records",
+          "type": "array"
+        },
+        "total": {
+          "$ref": "#/$defs/UsageTotals"
+        }
+      },
+      "required": [
+        "records",
+        "total"
+      ],
+      "title": "TurnUsage",
+      "type": "object"
+    },
+    "UsageCost": {
+      "properties": {
+        "amount": {
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "title": "UsageCost",
+      "type": "object"
+    },
+    "UsageRecord": {
+      "description": "One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).",
+      "properties": {
+        "route_kind": {
+          "$ref": "#/$defs/RouteKind"
+        },
+        "agent_name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Name"
+        },
+        "agent_version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Version"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "cached_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cached Input Tokens"
+        },
+        "reasoning_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reasoning Tokens"
+        },
+        "cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageCost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/UsageSource"
+        }
+      },
+      "required": [
+        "route_kind",
+        "agent_name",
+        "agent_version",
+        "provider",
+        "model_id",
+        "input_tokens",
+        "output_tokens",
+        "cached_input_tokens",
+        "reasoning_tokens",
+        "cost",
+        "source"
+      ],
+      "title": "UsageRecord",
+      "type": "object"
+    },
+    "UsageSource": {
+      "enum": [
+        "provider_reported",
+        "agent_reported"
+      ],
+      "title": "UsageSource",
+      "type": "string"
+    },
+    "UsageTotals": {
+      "properties": {
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Tokens"
+        },
+        "cached_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cached Input Tokens"
+        },
+        "reasoning_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reasoning Tokens"
+        },
+        "cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageCost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "cached_input_tokens",
+        "reasoning_tokens",
+        "cost"
+      ],
+      "title": "UsageTotals",
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AuthResponseMessage"
+    },
+    {
+      "$ref": "#/$defs/ConnectorHelloMessage"
+    },
+    {
+      "$ref": "#/$defs/CapabilitiesChangedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnAcceptedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnRejectedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnStatusMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnProgressMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnFinishedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnCancelAckMessage"
+    },
+    {
+      "$ref": "#/$defs/AgentSessionClosedMessage"
+    },
+    {
+      "$ref": "#/$defs/HeartbeatMessage"
+    },
+    {
+      "$ref": "#/$defs/ErrorMessage"
+    }
+  ]
+}

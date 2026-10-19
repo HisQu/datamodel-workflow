@@ -10,13 +10,29 @@ it; the API checks permissions before calling them.
 """
 
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.connectors import (
+    ConnectorDevice,
+    ConnectorDeviceState,
+    DeviceAuthorization,
+    DeviceAuthorizationState,
+    DeviceDescription,
+    DevicePollStatus,
+    DevicePublicKey,
+    UserCode,
+)
 from dmw.accounts.domain.credentials import (
     Password,
     SecretToken,
     csrf_token_for,
     csrf_token_matches,
 )
-from dmw.accounts.domain.identifiers import CuratorAssignmentId, InvitationId, SessionId
+from dmw.accounts.domain.identifiers import (
+    CuratorAssignmentId,
+    DeviceAuthorizationId,
+    InvitationId,
+    ScopedTokenId,
+    SessionId,
+)
 from dmw.accounts.domain.invitations import (
     Invitation,
     InvitationState,
@@ -40,13 +56,35 @@ from dmw.accounts.domain.projects import (
     ProjectMember,
     ProjectRole,
 )
+from dmw.accounts.domain.scoped_tokens import (
+    ScopedToken,
+    ScopedTokenState,
+    TokenScope,
+    TokenScopeFilter,
+)
 from dmw.accounts.domain.sessions import Session, SessionState, SessionTransport
 from dmw.accounts.domain.users import AccountRole, AccountState, User
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, ProjectName
 from dmw.accounts.ports import Clock
+from dmw.accounts.service.connector_authentication import (
+    AuthenticatedConnector,
+    ConnectorAuthenticationService,
+    ConnectorChallenge,
+)
+from dmw.accounts.service.connector_pairing import (
+    ConnectorPairingService,
+    ConnectorPolicy,
+    DevicePollResult,
+    StartedDeviceAuthorization,
+)
 from dmw.accounts.service.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.service.module import AccountsModule, build_accounts_module
 from dmw.accounts.service.projects import ProjectOverview
+from dmw.accounts.service.scoped_tokens import (
+    IssuedScopedToken,
+    ScopedTokenGrant,
+    ScopedTokenService,
+)
 from dmw.accounts.service.sessions import (
     AuthenticatedSession,
     PasswordCredentials,
@@ -59,11 +97,25 @@ __all__ = [
     "AccountState",
     "AccountsModule",
     "Action",
+    "AuthenticatedConnector",
     "AuthenticatedSession",
     "Clock",
+    "ConnectorAuthenticationService",
+    "ConnectorChallenge",
+    "ConnectorDevice",
+    "ConnectorDeviceState",
+    "ConnectorPairingService",
+    "ConnectorPolicy",
     "CurationScope",
     "CuratorAssignment",
     "CuratorAssignmentId",
+    "DeviceAuthorization",
+    "DeviceAuthorizationId",
+    "DeviceAuthorizationState",
+    "DeviceDescription",
+    "DevicePollResult",
+    "DevicePollStatus",
+    "DevicePublicKey",
     "DisplayName",
     "EmailAddress",
     "InstallationResource",
@@ -73,6 +125,7 @@ __all__ = [
     "InvitationTerms",
     "InvitedMembership",
     "IssuedInvitation",
+    "IssuedScopedToken",
     "ItemKindName",
     "ItemResource",
     "Password",
@@ -86,14 +139,23 @@ __all__ = [
     "ProjectResource",
     "ProjectRole",
     "Resource",
+    "ScopedToken",
+    "ScopedTokenGrant",
+    "ScopedTokenId",
+    "ScopedTokenService",
+    "ScopedTokenState",
     "SecretToken",
     "Session",
     "SessionId",
     "SessionState",
     "SessionTransport",
+    "StartedDeviceAuthorization",
     "StartedSession",
     "SystemClock",
+    "TokenScope",
+    "TokenScopeFilter",
     "User",
+    "UserCode",
     "build_accounts_module",
     "can",
     "csrf_token_for",

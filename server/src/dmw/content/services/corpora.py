@@ -14,6 +14,7 @@ from dmw.content.corpus.corpus_repository import (
     commit_corpus_import,
     create_corpus_repository,
     document_reference_in_version,
+    indexed_documents,
     list_documents,
     read_corpus_manifest,
     read_corpus_state,
@@ -23,13 +24,17 @@ from dmw.content.corpus.corpus_repository import (
 from dmw.content.corpus.import_input import check_import_records, parse_json_lines
 from dmw.content.corpus.import_planning import plan_corpus_import
 from dmw.content.model.collections import CollectionKind, CollectionRecord, CorpusImportResult
-from dmw.content.model.documents import SegmentVersion
+from dmw.content.model.documents import (
+    CorpusSearchHit,
+    CorpusSearchResult,
+    SegmentVersion,
+)
 from dmw.content.model.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef
 
 if TYPE_CHECKING:
     from dmw.content.corpus.import_input import CorpusImportRecord
@@ -38,7 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
-    from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
+    from dmw.kernel.refs import GitObjectId, VersionRef
 
 CORPUS_NAME_MAXIMUM_LENGTH: Final = 200
 
@@ -290,6 +295,58 @@ class CorpusService:
             text=document_version.document.text_of(segment),
         )
 
+    async def search_documents(
+        self,
+        corpus_version: CollectionVersionRef,
+        query: str,
+        *,
+        segment_type: str | None,
+        limit: int,
+    ) -> CorpusSearchResult:
+        """Segments of a corpus version that hold every word of `query`, best first.
+        Permissions are the caller's: the API checks them on the corpus's project."""
+        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+        maximum = self._context.maximum_search_query_characters
+        terms = query.split()
+        if not terms or len(query) > maximum:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"A search query has 1 to {maximum} characters and at least one word.",
+                details={"field": "query", "setting": "content.maximum_search_query_characters"},
+            )
+        page_size = self._context.checked_page_size(limit)
+
+        def search() -> CorpusSearchResult:
+            store = self._context.open_store(corpus_version.collection_id)
+            if store.commit_summary(corpus_version.commit) is None:
+                raise _collection_version_not_found(corpus_version)
+            matches = self._context.corpus_search.search(
+                corpus_version,
+                lambda: indexed_documents(store, corpus_version.commit),
+                terms=terms,
+                segment_type=segment_type,
+                limit=page_size,
+            )
+            return CorpusSearchResult(
+                corpus_version=corpus_version,
+                hits=tuple(
+                    CorpusSearchHit(
+                        document=match.document,
+                        segment=(
+                            SegmentRef(document=match.document, segment_path=match.segment_path)
+                            if match.segment_path is not None
+                            else None
+                        ),
+                        document_key=match.document_key,
+                        snippet=match.snippet,
+                        score=match.score,
+                    )
+                    for match in matches
+                ),
+            )
+
+        return await in_worker_thread(search)
+
     def _required_head(self, store: VersionStore, corpus_id: CollectionId) -> GitObjectId:
         head = store.read_reference(self._context.main_branch)
         if head is None:
@@ -342,6 +399,14 @@ def _import_message(plan: CorpusImportPlan) -> str:
         f"{len(plan.modified_item_ids)} modified, {len(plan.removed_item_ids)} removed"
     )
     return f"{message}; segmentation changed" if plan.segmentation_changed else message
+
+
+def _collection_version_not_found(version: CollectionVersionRef) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "The corpus has no version with this commit.",
+        details={"resource_kind": "collection_version", "version": str(version)},
+    )
 
 
 def _item_version_not_found(*, reference: str) -> DmwError:

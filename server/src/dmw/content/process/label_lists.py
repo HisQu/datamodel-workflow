@@ -1,0 +1,59 @@
+"""Label lists: the annotation labels a step may use (workflows.md W-1, FR-MODEL-7).
+
+Each label has a key, a name, a description, guidelines, examples and linked ontology
+terms. A label list is data a step reads through a selector, never code.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Self
+
+from pydantic import Field, StringConstraints, model_validator
+
+from dmw.content.process.definition_values import (
+    DefinitionModel,
+    DefinitionText,
+    ItemName,
+    KeyName,
+)
+from dmw.content.project.item_kinds import ProjectItemKind
+
+AbsoluteIri = Annotated[
+    str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$")
+]
+LabelExample = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
+class Label(DefinitionModel):
+    key: KeyName
+    """What annotations name; unique in the list."""
+    name: ItemName
+    description: DefinitionText
+    guidelines: DefinitionText
+    """When to use the label and when not; Markdown, may be empty."""
+    examples: tuple[LabelExample, ...] = Field(max_length=200)
+    """Text snippets the label applies to; `matching_subject` keeps those in the subject."""
+    ontology_terms: tuple[AbsoluteIri, ...] = Field(max_length=50)
+    """IRIs of the model terms the label stands for."""
+
+
+class LabelListContent(DefinitionModel):
+    kind: Literal["label_list"]
+    name: ItemName
+    description: DefinitionText
+    labels: tuple[Label, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _label_keys_are_unique(self) -> Self:
+        keys = [label.key for label in self.labels]
+        if len(set(keys)) != len(keys):
+            message = "label keys must be unique"
+            raise ValueError(message)
+        return self
+
+    @property
+    def item_kind(self) -> ProjectItemKind:
+        return ProjectItemKind.LABEL_LIST
+
+    def label_keys(self) -> frozenset[str]:
+        return frozenset(label.key for label in self.labels)

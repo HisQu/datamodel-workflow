@@ -12,6 +12,8 @@ canonical text form, so text equality is reference equality:
   for example `…@3b18…8dad#subentry.2`.
 - `CollectionVersionRef`, a whole collection (a corpus, or a project's content) at one
   commit: `<collection id>@<commit id>`.
+- `ThreadEntryRef`, a Thread version: `<thread id>#<entry number>`. A Thread's log only
+  grows, so the path up to one entry never changes (threads.md, Concepts).
 
 Content versions are Git object IDs, because project content lives in Git repositories
 (ADR-0003). Why items name blobs and collections name commits: `docs/components/content.md`
@@ -25,7 +27,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self, override
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.ids import CollectionId, ItemId, ThreadId
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import TypedIdentifier
@@ -46,6 +48,8 @@ _SEGMENT_STEP_PATTERN: Final = re.compile(
     r"(?P<segment_type>[a-z][a-z0-9_]{0,62})(?:\.(?P<ordinal>[1-9][0-9]{0,8}))?"
 )
 MAXIMUM_SEGMENT_ORDINAL: Final = 999_999_999
+_ENTRY_NUMBER_PATTERN: Final = re.compile(r"[1-9][0-9]{0,17}")
+_THREAD_ENTRY_REFERENCE_FORM: Final = "<thread id>#<entry number>"
 MAXIMUM_SEGMENT_PATH_STEPS: Final = 32
 
 
@@ -241,6 +245,51 @@ class SegmentRef:
     @override
     def __str__(self) -> str:
         return f"{self.document}{SEGMENT_SEPARATOR}{self.segment_path}"
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadEntryRef:
+    """One entry of a Thread's log, and so the Thread version up to it. Numbers count from 1."""
+
+    thread_id: ThreadId
+    entry_number: int
+
+    def __post_init__(self) -> None:
+        if self.entry_number < 1:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                "A Thread entry number counts from 1.",
+                details={"invalid_part": "entry_number"},
+            )
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        """Parse the canonical form `<thread id>#<entry number>`; anything else is rejected."""
+        thread_text, separator, number_text = text.partition(SEGMENT_SEPARATOR)
+        if separator == "" or _ENTRY_NUMBER_PATTERN.fullmatch(number_text) is None:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                f"A Thread entry reference must have the form '{_THREAD_ENTRY_REFERENCE_FORM}', "
+                "with the number counting from 1.",
+                details={"expected_form": _THREAD_ENTRY_REFERENCE_FORM},
+            )
+        try:
+            thread_id = ThreadId.parse(thread_text)
+        except DmwError as error:
+            raise DmwError(
+                ErrorCode.INVALID_VERSION_REFERENCE,
+                f"The Thread ID of a Thread entry reference is invalid: {error.message}",
+                details={
+                    "expected_form": _THREAD_ENTRY_REFERENCE_FORM,
+                    "invalid_part": "thread_id",
+                },
+                cause=error,
+            ) from error
+        return cls(thread_id=thread_id, entry_number=int(number_text))
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.thread_id}{SEGMENT_SEPARATOR}{self.entry_number}"
 
 
 def _parse_identifier_at_object_id[IdentifierT: TypedIdentifier](

@@ -169,10 +169,56 @@ class ContentSettings(SettingsSection):
     maximum_item_triples: PositiveInt
     maximum_edits_per_commit: PositiveInt
     maximum_listed_diff_triples: PositiveInt
+    maximum_prompt_characters: PositiveInt
+    maximum_labels_per_list: PositiveInt
+    maximum_workflow_steps: PositiveInt
+    search_index_directory: pathlib.Path
+    maximum_search_query_characters: PositiveInt
+
+
+class ConnectorHubSettings(SettingsSection):
+    """The connector hub and connector pairing. See docs/components/connector-protocol.md,
+    Configuration."""
+
+    public_origin: str = Field(pattern=r"^$|^(https|http)://[a-z0-9.-]+(:[0-9]{1,5})?$")
+    heartbeat_interval_seconds: int = Field(ge=5, le=120)
+    missed_heartbeats_before_offline: int = Field(ge=2)
+    authentication_timeout_seconds: PositiveInt
+    maximum_frame_bytes: PositiveInt
+    turn_dispatch_timeout_seconds: int = Field(ge=5)
+    progress_events_per_second: PositiveInt
+    supported_protocol_versions: tuple[PositiveInt, ...] = Field(min_length=1)
+    device_authorization_lifetime_seconds: int = Field(ge=60, le=3600)
+    device_authorization_poll_interval_seconds: PositiveInt
+    maximum_connectors_per_user: PositiveInt
+
+
+class McpEndpointSettings(SettingsSection):
+    """The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md,
+    Configuration."""
+
+    path: str = Field(pattern=r"^/[A-Za-z0-9/_-]*$")
+    supported_protocol_versions: tuple[str, ...] = Field(min_length=1)
+    allowed_origins: tuple[str, ...]
+    server_instructions: str = Field(max_length=2000)
+    token_lifetime_minutes: int = Field(ge=10, le=1440)
+    maximum_request_bytes: PositiveInt
+    maximum_tool_calls_per_turn: PositiveInt
+    calls_per_minute_per_token: PositiveInt
+    maximum_tool_result_characters: int = Field(ge=1000)
+    maximum_search_results: int = Field(ge=1, le=500)
+    maximum_slice_iris: PositiveInt
+    maximum_slice_depth: int = Field(ge=0, le=3)
+    maximum_annotations_per_submission: PositiveInt
 
 
 class ThreadsSettings(SettingsSection):
-    """Threads (module C). No settings yet."""
+    """Threads (module C). Its own `[threads]` settings join with the Threads module; the
+    connector hub's and the MCP endpoint's are here already, because module A pairs
+    connectors and issues the endpoint's tokens."""
+
+    connector_hub: ConnectorHubSettings
+    mcp_endpoint: McpEndpointSettings
 
 
 class CheckSettings(SettingsSection):

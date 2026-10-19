@@ -4722,6 +4722,859 @@
           }
         }
       }
+    },
+    "/corpora/{corpus_id}/search": {
+      "get": {
+        "tags": [
+          "project content"
+        ],
+        "summary": "Segments of a corpus version (the latest if none is named) holding every word",
+        "operationId": "search_corpus_corpora__corpus_id__search_get",
+        "parameters": [
+          {
+            "name": "corpus_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Corpus Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Words; all must occur.",
+              "title": "Query"
+            },
+            "description": "Words; all must occur."
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the corpus version; the latest if none.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the corpus version; the latest if none."
+          },
+          {
+            "name": "segment_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only segments of this type.",
+              "title": "Segment Type"
+            },
+            "description": "Only segments of this type."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusSearchResultBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/content/workflows": {
+      "get": {
+        "tags": [
+          "project content"
+        ],
+        "summary": "The Workflows of a model version (the latest if none is named): the library",
+        "operationId": "list_workflows_projects__project_id__content_workflows_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version."
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Text in the name or description.",
+              "title": "Query"
+            },
+            "description": "Text in the name or description."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowListingBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/device-authorizations": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Start pairing a connector: get a device code to poll with and a user code",
+        "operationId": "start_device_authorization_connectors_device_authorizations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceAuthorizationRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthorizationStartedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`configuration_invalid`: threads.connector_hub.public_origin is not set.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_value`: key, label or platform.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/device-authorizations/poll": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Poll a pairing with its device code: pending, slow_down, approved, denied, expired",
+        "operationId": "poll_device_authorization_connectors_device_authorizations_poll_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevicePollRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePollBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: unknown device code.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/device-authorizations/lookup": {
+      "get": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "The device behind a user code, to show before approving it",
+        "operationId": "look_up_device_authorization_connectors_device_authorizations_lookup_get",
+        "parameters": [
+          {
+            "name": "user_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "XXXX-XXXX, any case.",
+              "title": "User Code"
+            },
+            "description": "XXXX-XXXX, any case."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthorizationBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no pairing has this code.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: decided or expired already; `connector_limit_reached`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/device-authorizations/{user_code}/approve": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Approve a pairing you started: the connector is paired with your account",
+        "operationId": "approve_device_authorization_connectors_device_authorizations__user_code__approve_post",
+        "parameters": [
+          {
+            "name": "user_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Code"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no pairing has this code.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: decided or expired already; `connector_limit_reached`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/device-authorizations/{user_code}/deny": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Deny a pairing",
+        "operationId": "deny_device_authorization_connectors_device_authorizations__user_code__deny_post",
+        "parameters": [
+          {
+            "name": "user_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthorizationBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no pairing has this code.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: decided or expired already; `connector_limit_reached`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors": {
+      "get": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Your connectors, newest pairing first",
+        "operationId": "list_connectors_connectors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectorBody"
+                  },
+                  "type": "array",
+                  "title": "Response List Connectors Connectors Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connectors/{connector_id}": {
+      "delete": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Revoke a connector (yours, or any as an administrator)",
+        "operationId": "revoke_connector_connectors__connector_id__delete",
+        "parameters": [
+          {
+            "name": "connector_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connector Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: revoked already.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4780,6 +5633,116 @@
           "review_change"
         ],
         "title": "Action"
+      },
+      "AgentStepDefinition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "agent",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "placeholders": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/PlaceholderSource"
+              }
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Placeholders"
+          },
+          "inputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputSlot"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Inputs"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/ToolPermissions"
+          },
+          "output": {
+            "$ref": "#/components/schemas/OutputContract"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionPolicy"
+          },
+          "context_compaction": {
+            "$ref": "#/components/schemas/CompactionMethod"
+          },
+          "required_capabilities": {
+            "$ref": "#/components/schemas/RequiredCapabilities"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "prompt",
+          "placeholders",
+          "inputs",
+          "tools",
+          "output",
+          "session",
+          "context_compaction",
+          "required_capabilities",
+          "limits"
+        ],
+        "title": "AgentStepDefinition"
+      },
+      "AnnotationsOutput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "annotations",
+            "title": "Kind"
+          },
+          "label_list_placeholder": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Label List Placeholder"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "label_list_placeholder",
+          "required"
+        ],
+        "title": "AnnotationsOutput",
+        "description": "Annotations submitted with `submit_annotations`, checked against the label list the\nnamed placeholder resolved to."
       },
       "AtLeastOneSolutionExpectedResult": {
         "properties": {
@@ -4933,6 +5896,35 @@
           "reopen"
         ],
         "title": "ChangeSetEvent"
+      },
+      "ChangeSetOutput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "change_set",
+            "title": "Kind"
+          },
+          "allowed_item_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectItemKind"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Allowed Item Kinds"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "allowed_item_kinds",
+          "required"
+        ],
+        "title": "ChangeSetOutput"
       },
       "ChangeSetProposalBody": {
         "properties": {
@@ -5207,6 +6199,50 @@
         ],
         "title": "CheckStatus"
       },
+      "ChoiceOption": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "label": {
+            "$ref": "#/components/schemas/ItemName"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ChoiceOption"
+      },
+      "ChoiceResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "choice",
+            "title": "Kind"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOption"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "options"
+        ],
+        "title": "ChoiceResponse"
+      },
       "CollectionVersionBody": {
         "properties": {
           "reference": {
@@ -5258,6 +6294,44 @@
         ],
         "title": "CollectionVersionBody",
         "description": "One version of a collection: a corpus version or a model version."
+      },
+      "CommentRule": {
+        "type": "string",
+        "enum": [
+          "optional",
+          "required"
+        ],
+        "title": "CommentRule"
+      },
+      "CompactionMethod": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Method"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "version",
+          "parameters"
+        ],
+        "title": "CompactionMethod",
+        "description": "A named, versioned method of fitting the rendered input to its budget (W-9); the\nstep catalogue says which exist and checks their parameters."
       },
       "CompetencyQuestionContent": {
         "properties": {
@@ -5332,6 +6406,97 @@
           "tags"
         ],
         "title": "CompetencyQuestionContent"
+      },
+      "CompetencyQuestionsSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "competency_questions",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "include_sparql": {
+            "type": "boolean",
+            "title": "Include Sparql"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "tags",
+          "include_sparql"
+        ],
+        "title": "CompetencyQuestionsSelector",
+        "description": "Competency questions of the model version; `tags` empty means all."
+      },
+      "ConnectorBody": {
+        "properties": {
+          "connector_id": {
+            "type": "string",
+            "title": "Connector Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConnectorDeviceState"
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceBody"
+          },
+          "paired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Paired At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "connector_id",
+          "user_id",
+          "state",
+          "device",
+          "paired_at",
+          "revoked_at"
+        ],
+        "title": "ConnectorBody"
+      },
+      "ConnectorDeviceState": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked"
+        ],
+        "title": "ConnectorDeviceState"
       },
       "CorpusBody": {
         "properties": {
@@ -5532,6 +6697,69 @@
         ],
         "title": "CorpusImportResultBody"
       },
+      "CorpusSearchHitBody": {
+        "properties": {
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "document_key": {
+            "type": "string",
+            "title": "Document Key"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document",
+          "segment",
+          "document_key",
+          "snippet",
+          "score"
+        ],
+        "title": "CorpusSearchHitBody"
+      },
+      "CorpusSearchResultBody": {
+        "properties": {
+          "corpus_version": {
+            "type": "string",
+            "title": "Corpus Version"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/CorpusSearchHitBody"
+            },
+            "type": "array",
+            "title": "Hits"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "corpus_version",
+          "hits"
+        ],
+        "title": "CorpusSearchResultBody"
+      },
       "CorpusVersionBody": {
         "properties": {
           "reference": {
@@ -5686,6 +6914,212 @@
         ],
         "title": "CuratorAssignmentBody"
       },
+      "DeviceAuthorizationBody": {
+        "properties": {
+          "user_code": {
+            "type": "string",
+            "title": "User Code"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DeviceAuthorizationState"
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceBody"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_code",
+          "state",
+          "device",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "DeviceAuthorizationBody"
+      },
+      "DeviceAuthorizationRequestBody": {
+        "properties": {
+          "public_key": {
+            "type": "string",
+            "title": "Public Key",
+            "description": "The device's Ed25519 public key: 32 bytes, base64url."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What the user calls this PC; 1 to 80 characters."
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformBody"
+          },
+          "connector_version": {
+            "type": "string",
+            "title": "Connector Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "public_key",
+          "label",
+          "platform",
+          "connector_version"
+        ],
+        "title": "DeviceAuthorizationRequestBody"
+      },
+      "DeviceAuthorizationStartedBody": {
+        "properties": {
+          "device_code": {
+            "type": "string",
+            "title": "Device Code",
+            "description": "The connector's secret for polling: dmwd_…"
+          },
+          "user_code": {
+            "type": "string",
+            "title": "User Code",
+            "description": "What the user approves in the browser: XXXX-XXXX."
+          },
+          "verification_uri": {
+            "type": "string",
+            "title": "Verification Uri"
+          },
+          "verification_uri_complete": {
+            "type": "string",
+            "title": "Verification Uri Complete"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Seconds until the codes expire."
+          },
+          "interval": {
+            "type": "integer",
+            "title": "Interval",
+            "description": "Seconds to wait between polls."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_code",
+          "user_code",
+          "verification_uri",
+          "verification_uri_complete",
+          "expires_in",
+          "interval"
+        ],
+        "title": "DeviceAuthorizationStartedBody",
+        "description": "RFC 8628 §3.2, with DMW's token forms."
+      },
+      "DeviceAuthorizationState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "denied",
+          "expired"
+        ],
+        "title": "DeviceAuthorizationState"
+      },
+      "DeviceBody": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformBody"
+          },
+          "connector_version": {
+            "type": "string",
+            "title": "Connector Version"
+          },
+          "key_fingerprint": {
+            "type": "string",
+            "title": "Key Fingerprint",
+            "description": "First 16 bytes of the key's SHA-256, hexadecimal in groups of four."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "platform",
+          "connector_version",
+          "key_fingerprint"
+        ],
+        "title": "DeviceBody",
+        "description": "What a device says about itself; shown before approval against remote phishing."
+      },
+      "DevicePollBody": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DevicePollStatus"
+          },
+          "connector_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connector Id",
+            "description": "Set once approved."
+          },
+          "interval": {
+            "type": "integer",
+            "title": "Interval",
+            "description": "Seconds to wait before the next poll."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "connector_id",
+          "interval"
+        ],
+        "title": "DevicePollBody"
+      },
+      "DevicePollRequestBody": {
+        "properties": {
+          "device_code": {
+            "type": "string",
+            "title": "Device Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_code"
+        ],
+        "title": "DevicePollRequestBody"
+      },
+      "DevicePollStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "slow_down",
+          "approved",
+          "denied",
+          "expired"
+        ],
+        "title": "DevicePollStatus",
+        "description": "What a connector learns when it polls (RFC 8628 §3.5)."
+      },
       "DocumentBody": {
         "properties": {
           "reference": {
@@ -5773,6 +7207,15 @@
         ],
         "title": "DocumentListingEntryBody"
       },
+      "ExampleInclusion": {
+        "type": "string",
+        "enum": [
+          "all",
+          "matching_subject",
+          "none"
+        ],
+        "title": "ExampleInclusion"
+      },
       "ExpectedResult": {
         "oneOf": [
           {
@@ -5859,6 +7302,21 @@
         ],
         "title": "FirstAdministratorStatusBody"
       },
+      "FloatingItemSelector": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item"
+        ],
+        "title": "FloatingItemSelector",
+        "description": "The item as of the Thread's bound content version, resolved when a step is\nprepared; the turn records what it resolved to."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5901,6 +7359,73 @@
         ],
         "title": "HistoryEntryBody"
       },
+      "HumanResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TextResponse"
+          },
+          {
+            "$ref": "#/components/schemas/ChoiceResponse"
+          },
+          {
+            "$ref": "#/components/schemas/ReviewOutputResponse"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "choice": "#/components/schemas/ChoiceResponse",
+            "review_output": "#/components/schemas/ReviewOutputResponse",
+            "text": "#/components/schemas/TextResponse"
+          }
+        }
+      },
+      "HumanStepDefinition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "human",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Instructions"
+          },
+          "inputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputSlot"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Inputs"
+          },
+          "response": {
+            "$ref": "#/components/schemas/HumanResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "instructions",
+          "inputs",
+          "response"
+        ],
+        "title": "HumanStepDefinition"
+      },
       "ImportMode": {
         "type": "string",
         "enum": [
@@ -5916,6 +7441,69 @@
           "owl_2_rl"
         ],
         "title": "InferenceMode"
+      },
+      "InputBinding": {
+        "properties": {
+          "from_step": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "From Step"
+          },
+          "part": {
+            "$ref": "#/components/schemas/OutputPartName"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_step",
+          "part"
+        ],
+        "title": "InputBinding"
+      },
+      "InputSlot": {
+        "properties": {
+          "accepts": {
+            "items": {
+              "$ref": "#/components/schemas/PartKind"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Accepts"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accepts",
+          "required"
+        ],
+        "title": "InputSlot"
+      },
+      "InputSource": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "input",
+            "title": "Source"
+          },
+          "input": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "input"
+        ],
+        "title": "InputSource"
       },
       "InvitationAcceptanceBody": {
         "properties": {
@@ -6136,14 +7724,30 @@
           },
           {
             "$ref": "#/components/schemas/CompetencyQuestionContent"
+          },
+          {
+            "$ref": "#/components/schemas/PromptContent"
+          },
+          {
+            "$ref": "#/components/schemas/LabelListContent"
+          },
+          {
+            "$ref": "#/components/schemas/StepContent"
+          },
+          {
+            "$ref": "#/components/schemas/WorkflowContent"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "competency_question": "#/components/schemas/CompetencyQuestionContent",
+            "label_list": "#/components/schemas/LabelListContent",
             "ontology_module": "#/components/schemas/OntologyModuleContent",
-            "shapes": "#/components/schemas/ShapesContent"
+            "prompt": "#/components/schemas/PromptContent",
+            "shapes": "#/components/schemas/ShapesContent",
+            "step": "#/components/schemas/StepContent",
+            "workflow": "#/components/schemas/WorkflowContent"
           }
         }
       },
@@ -6237,6 +7841,9 @@
             "$ref": "#/components/schemas/ReplaceItemBody"
           },
           {
+            "$ref": "#/components/schemas/PatchRdfItemBody"
+          },
+          {
             "$ref": "#/components/schemas/RemoveItemBody"
           }
         ],
@@ -6244,6 +7851,7 @@
           "propertyName": "operation",
           "mapping": {
             "create": "#/components/schemas/CreateItemBody",
+            "patch_rdf": "#/components/schemas/PatchRdfItemBody",
             "remove": "#/components/schemas/RemoveItemBody",
             "replace": "#/components/schemas/ReplaceItemBody"
           }
@@ -6252,6 +7860,16 @@
       "ItemName": {
         "type": "string",
         "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,198}[^\\s\\x00-\\x1f\\x7f])?$"
+      },
+      "ItemSelector": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FloatingItemSelector"
+          },
+          {
+            "$ref": "#/components/schemas/PinnedItemSelector"
+          }
+        ]
       },
       "ItemVersionBody": {
         "properties": {
@@ -6287,6 +7905,17 @@
               }
             ],
             "description": "Set for competency questions."
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessDefinitionBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for prompts, label lists, steps and Workflows."
           }
         },
         "additionalProperties": false,
@@ -6296,11 +7925,132 @@
           "kind",
           "name",
           "rdf",
-          "competency_question"
+          "competency_question",
+          "definition"
         ],
         "title": "ItemVersionBody"
       },
       "JsonValue": {},
+      "Label": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "guidelines": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Guidelines"
+          },
+          "examples": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Examples"
+          },
+          "ontology_terms": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Ontology Terms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "guidelines",
+          "examples",
+          "ontology_terms"
+        ],
+        "title": "Label"
+      },
+      "LabelListContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "label_list",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/Label"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Labels"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "labels"
+        ],
+        "title": "LabelListContent"
+      },
+      "LabelListSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "label_list",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "label_list": {
+            "$ref": "#/components/schemas/ItemSelector"
+          },
+          "include_guidelines": {
+            "type": "boolean",
+            "title": "Include Guidelines"
+          },
+          "include_examples": {
+            "$ref": "#/components/schemas/ExampleInclusion"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "label_list",
+          "include_guidelines",
+          "include_examples"
+        ],
+        "title": "LabelListSelector"
+      },
       "LatestDocumentVersionBody": {
         "properties": {
           "reference": {
@@ -6483,6 +8233,216 @@
         ],
         "title": "OntologyModuleContent"
       },
+      "OntologyTermFilter": {
+        "type": "string",
+        "enum": [
+          "all",
+          "labels_matching_subject"
+        ],
+        "title": "OntologyTermFilter"
+      },
+      "OntologyTermKind": {
+        "type": "string",
+        "enum": [
+          "class",
+          "object_property",
+          "datatype_property",
+          "annotation_property",
+          "individual"
+        ],
+        "title": "OntologyTermKind"
+      },
+      "OntologyTermRendering": {
+        "type": "string",
+        "enum": [
+          "term_cards",
+          "turtle"
+        ],
+        "title": "OntologyTermRendering"
+      },
+      "OntologyTermsSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "ontology_terms",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "term_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/OntologyTermKind"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Term Kinds"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSelector"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/OntologyTermFilter"
+          },
+          "render": {
+            "$ref": "#/components/schemas/OntologyTermRendering"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "term_kinds",
+          "modules",
+          "filter",
+          "render"
+        ],
+        "title": "OntologyTermsSelector",
+        "description": "Terms of the model version; `modules` empty means every ontology module."
+      },
+      "OutputContract": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TextOutput"
+          },
+          {
+            "$ref": "#/components/schemas/AnnotationsOutput"
+          },
+          {
+            "$ref": "#/components/schemas/ChangeSetOutput"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "annotations": "#/components/schemas/AnnotationsOutput",
+            "change_set": "#/components/schemas/ChangeSetOutput",
+            "text": "#/components/schemas/TextOutput"
+          }
+        }
+      },
+      "OutputPartName": {
+        "type": "string",
+        "enum": [
+          "answer",
+          "result",
+          "comment",
+          "choice"
+        ],
+        "title": "OutputPartName"
+      },
+      "PartKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "choice",
+          "annotations",
+          "change_set"
+        ],
+        "title": "PartKind",
+        "description": "Kinds of step output parts and of what input slots accept (W-6)."
+      },
+      "PatchRdfItemBody": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "const": "patch_rdf",
+            "title": "Operation"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "based_on": {
+            "type": "string",
+            "title": "Based On",
+            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written."
+          },
+          "add_turtle": {
+            "type": "string",
+            "title": "Add Turtle"
+          },
+          "remove_turtle": {
+            "type": "string",
+            "title": "Remove Turtle"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation",
+          "kind",
+          "item_id",
+          "based_on",
+          "add_turtle",
+          "remove_turtle"
+        ],
+        "title": "PatchRdfItemBody",
+        "description": "Triples to add to and remove from an ontology module or shapes graph. The Turtle may\nuse the prefixes the item declares; removed blank-node structures are given whole."
+      },
+      "PinnedItemSelector": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "PinnedItemSelector",
+        "description": "Exactly one item version."
+      },
+      "PlaceholderSource": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SelectorSource"
+          },
+          {
+            "$ref": "#/components/schemas/InputSource"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "source",
+          "mapping": {
+            "input": "#/components/schemas/InputSource",
+            "selector": "#/components/schemas/SelectorSource"
+          }
+        }
+      },
+      "PlatformBody": {
+        "properties": {
+          "os": {
+            "type": "string",
+            "title": "Os",
+            "description": "As Node names it, such as win32, darwin or linux."
+          },
+          "arch": {
+            "type": "string",
+            "title": "Arch",
+            "description": "As Node names it, such as x64 or arm64."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "os",
+          "arch"
+        ],
+        "title": "PlatformBody"
+      },
       "ProblemDetails": {
         "properties": {
           "type": {
@@ -6543,6 +8503,31 @@
         ],
         "title": "ProblemDetails",
         "description": "RFC 9457 problem details, with DMW's extension members `code`, `request_id` and\n`details`."
+      },
+      "ProcessDefinitionBody": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PromptContent"
+          },
+          {
+            "$ref": "#/components/schemas/LabelListContent"
+          },
+          {
+            "$ref": "#/components/schemas/StepContent"
+          },
+          {
+            "$ref": "#/components/schemas/WorkflowContent"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "label_list": "#/components/schemas/LabelListContent",
+            "prompt": "#/components/schemas/PromptContent",
+            "step": "#/components/schemas/StepContent",
+            "workflow": "#/components/schemas/WorkflowContent"
+          }
+        }
       },
       "ProjectBody": {
         "properties": {
@@ -6646,7 +8631,11 @@
         "enum": [
           "ontology_module",
           "shapes",
-          "competency_question"
+          "competency_question",
+          "prompt",
+          "label_list",
+          "step",
+          "workflow"
         ],
         "title": "ProjectItemKind"
       },
@@ -6724,6 +8713,30 @@
         ],
         "title": "ProjectRole"
       },
+      "PromptContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "prompt",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "text"
+        ],
+        "title": "PromptContent"
+      },
       "QuestionText": {
         "type": "string",
         "maxLength": 2000,
@@ -6789,6 +8802,18 @@
           "item_id": {
             "type": "string",
             "title": "Item Id"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On",
+            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written."
           }
         },
         "additionalProperties": false,
@@ -6813,6 +8838,18 @@
           },
           "content": {
             "$ref": "#/components/schemas/ItemContent"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On",
+            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written."
           }
         },
         "additionalProperties": false,
@@ -6823,6 +8860,79 @@
           "content"
         ],
         "title": "ReplaceItemBody"
+      },
+      "RequiredCapabilities": {
+        "properties": {
+          "text": {
+            "type": "boolean",
+            "title": "Text"
+          },
+          "reasoning": {
+            "type": "boolean",
+            "title": "Reasoning"
+          },
+          "tools": {
+            "type": "boolean",
+            "title": "Tools"
+          },
+          "skills": {
+            "type": "boolean",
+            "title": "Skills"
+          },
+          "image_input": {
+            "type": "boolean",
+            "title": "Image Input"
+          },
+          "minimum_context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Context Tokens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "reasoning",
+          "tools",
+          "skills",
+          "image_input",
+          "minimum_context_tokens"
+        ],
+        "title": "RequiredCapabilities"
+      },
+      "ReviewOutputResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "review_output",
+            "title": "Kind"
+          },
+          "input": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Input"
+          },
+          "comment": {
+            "$ref": "#/components/schemas/CommentRule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "input",
+          "comment"
+        ],
+        "title": "ReviewOutputResponse",
+        "description": "The participant confirms or edits the structured input `input`."
       },
       "SegmentBody": {
         "properties": {
@@ -6879,6 +8989,22 @@
       "SegmentTypeName": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9_]{0,62}$"
+      },
+      "SegmentTypeScope": {
+        "properties": {
+          "segment_type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Segment Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_type"
+        ],
+        "title": "SegmentTypeScope",
+        "description": "Each segment of this type, instead of the whole subject document."
       },
       "SegmentVersionBody": {
         "properties": {
@@ -6959,6 +9085,65 @@
         "title": "SegmentationConfiguration",
         "description": "A corpus's segment types, from the document down. Types without a rule are leaves."
       },
+      "Selector": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SubjectTextSelector"
+          },
+          {
+            "$ref": "#/components/schemas/LabelListSelector"
+          },
+          {
+            "$ref": "#/components/schemas/OntologyTermsSelector"
+          },
+          {
+            "$ref": "#/components/schemas/CompetencyQuestionsSelector"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "label_list": "#/components/schemas/LabelListSelector",
+            "ontology_terms": "#/components/schemas/OntologyTermsSelector",
+            "subject_text": "#/components/schemas/SubjectTextSelector"
+          }
+        }
+      },
+      "SelectorSource": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "selector",
+            "title": "Source"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/Selector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "selector"
+        ],
+        "title": "SelectorSource"
+      },
+      "SequenceStructure": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "sequence",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SequenceStructure"
+      },
       "SessionBody": {
         "properties": {
           "user": {
@@ -6999,6 +9184,27 @@
           "csrf_token"
         ],
         "title": "SessionBody"
+      },
+      "SessionMode": {
+        "type": "string",
+        "enum": [
+          "thread",
+          "isolated"
+        ],
+        "title": "SessionMode"
+      },
+      "SessionPolicy": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/SessionMode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "SessionPolicy"
       },
       "SessionTransport": {
         "type": "string",
@@ -7146,10 +9352,192 @@
         ],
         "title": "StartedSessionBody"
       },
+      "StepContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "step",
+            "title": "Kind"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/StepDefinition"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "definition"
+        ],
+        "title": "StepContent",
+        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent` or `human`."
+      },
+      "StepDefinition": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AgentStepDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/HumanStepDefinition"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "agent": "#/components/schemas/AgentStepDefinition",
+            "human": "#/components/schemas/HumanStepDefinition"
+          }
+        }
+      },
+      "StepLimits": {
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Timeout Seconds"
+          },
+          "maximum_tool_rounds": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Maximum Tool Rounds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "timeout_seconds",
+          "maximum_tool_rounds"
+        ],
+        "title": "StepLimits"
+      },
+      "StepStart": {
+        "type": "string",
+        "enum": [
+          "automatic",
+          "on_request"
+        ],
+        "title": "StepStart"
+      },
+      "SubjectRendering": {
+        "type": "string",
+        "enum": [
+          "plain",
+          "numbered_segments"
+        ],
+        "title": "SubjectRendering"
+      },
+      "SubjectTextSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "subject_text",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "document"
+              },
+              {
+                "$ref": "#/components/schemas/SegmentTypeScope"
+              }
+            ],
+            "title": "Scope"
+          },
+          "render": {
+            "$ref": "#/components/schemas/SubjectRendering"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "scope",
+          "render"
+        ],
+        "title": "SubjectTextSelector",
+        "description": "The Thread's subject document or segment, at its exact version."
+      },
       "Tag": {
         "type": "string",
         "maxLength": 100,
         "minLength": 1
+      },
+      "TextOutput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "text",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "TextOutput"
+      },
+      "TextResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "text",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "TextResponse"
+      },
+      "ToolPermissions": {
+        "properties": {
+          "dmw": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Dmw"
+          },
+          "skill_servers": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Skill Servers"
+          },
+          "agent_skills": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Agent Skills"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dmw",
+          "skill_servers",
+          "agent_skills"
+        ],
+        "title": "ToolPermissions"
       },
       "TransitionBody": {
         "properties": {
@@ -7292,6 +9680,142 @@
       "VariableName": {
         "type": "string",
         "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+      },
+      "WorkflowContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "workflow",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/SequenceStructure"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStep"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Steps"
+          },
+          "derived_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "structure",
+          "steps",
+          "derived_from"
+        ],
+        "title": "WorkflowContent"
+      },
+      "WorkflowListingBody": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowListingEntryBody"
+            },
+            "type": "array",
+            "title": "Workflows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "workflows"
+        ],
+        "title": "WorkflowListingBody"
+      },
+      "WorkflowListingEntryBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "name",
+          "description",
+          "step_count"
+        ],
+        "title": "WorkflowListingEntryBody"
+      },
+      "WorkflowStep": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "start": {
+            "$ref": "#/components/schemas/StepStart"
+          },
+          "input_bindings": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputBinding"
+              }
+            },
+            "type": "object",
+            "title": "Input Bindings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "step",
+          "start",
+          "input_bindings"
+        ],
+        "title": "WorkflowStep"
       }
     }
   }

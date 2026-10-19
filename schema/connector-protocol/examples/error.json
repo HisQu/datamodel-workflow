@@ -1,0 +1,21 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000025",
+  "type": "error",
+  "sent_at": "2026-10-19T12:00:01.000Z",
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000099",
+  "payload": {
+    "problem": {
+      "type": "urn:dmw:error:message_type_unsupported",
+      "title": "Message type unsupported",
+      "status": 400,
+      "detail": "The receiver does not take messages of this type.",
+      "instance": "urn:dmw:connector-message:0192f0d0-0000-7000-8000-000000000099",
+      "code": "message_type_unsupported",
+      "request_id": "0192f0d0-0000-7000-8000-000000000099",
+      "details": {
+        "message_type": "fictional.unknown"
+      }
+    }
+  }
+}

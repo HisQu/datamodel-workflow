@@ -1,0 +1,105 @@
+"""Every item kind's file, written and read in one place (D-4, D-9, D-10, W-1, W-2).
+
+Writing gives the one canonical file of a content; reading tells the kind from the file
+itself and checks it belongs to the item the reference names (D-2). Synchronous: RDF
+parsing is CPU work for a worker thread.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content.model.project_items import (
+    CompetencyQuestionVersion,
+    ProcessItemVersion,
+    RdfItemVersion,
+)
+from dmw.content.process.definition_files import (
+    is_definition_file,
+    parse_definition,
+    serialise_definition,
+)
+from dmw.content.project.competency_question_files import (
+    parse_competency_question,
+    serialise_competency_question,
+)
+from dmw.content.project.item_contents import (
+    CompetencyQuestionContent,
+    OntologyModuleContent,
+    ShapesContent,
+)
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.process.definition_files import DefinitionLimits
+    from dmw.content.project.item_contents import AnyItemContent
+    from dmw.content.project.rdf_item_files import RdfItemCodec
+    from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import VersionRef
+
+_JSON_OBJECT_START = b"{"
+
+
+@dataclass(frozen=True, slots=True)
+class ItemFileCodec:
+    rdf: RdfItemCodec
+    definition_limits: DefinitionLimits
+
+    def serialise(self, item_id: ItemId, content: AnyItemContent) -> bytes:
+        """The canonical file of `content` for item `item_id`, within the limits."""
+        if isinstance(content, OntologyModuleContent | ShapesContent):
+            return self.rdf.serialise(item_id, content).content
+        if isinstance(content, CompetencyQuestionContent):
+            file_content = serialise_competency_question(item_id, content)
+            maximum = self.rdf.limits.maximum_item_bytes
+            if len(file_content) > maximum:
+                message = f"An item may have at most {maximum} bytes."
+                raise DmwError(
+                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                    message,
+                    details={"setting": "content.maximum_item_bytes"},
+                )
+            return file_content
+        return serialise_definition(item_id, content, self.definition_limits)
+
+    def item_version(self, reference: VersionRef, content: bytes) -> ProjectItemVersion:
+        """The file as the version `reference` names; `STORED_CONTENT_INVALID` if it is no
+        item file or belongs to another item."""
+        if is_definition_file(content):
+            definition = parse_definition(content)
+            _require_same_item(definition.item_id, reference)
+            return ProcessItemVersion(reference=reference, content=definition.content)
+        if content.startswith(_JSON_OBJECT_START):
+            stored_question = parse_competency_question(content)
+            _require_same_item(stored_question.item_id, reference)
+            return CompetencyQuestionVersion(reference=reference, content=stored_question.content)
+        stored = self.rdf.parse(content)
+        _require_same_item(stored.header.item_id, reference)
+        return RdfItemVersion(
+            reference=reference,
+            kind=stored.header.kind,
+            name=stored.header.name,
+            inference=stored.header.inference,
+            turtle=content.decode(),
+            triple_count=len(stored.graph.triples),
+        )
+
+
+def display_name(kind: ProjectItemKind, content: bytes) -> str:
+    """An item's name for listings, read as cheaply as its format allows."""
+    if kind is ProjectItemKind.COMPETENCY_QUESTION:
+        return parse_competency_question(content).content.question
+    if kind.is_process_definition:
+        return parse_definition(content).content.name
+    return read_rdf_item_header(content).name
+
+
+def _require_same_item(stored_item_id: ItemId, reference: VersionRef) -> None:
+    if stored_item_id != reference.item_id:
+        raise DmwError(
+            ErrorCode.STORED_CONTENT_INVALID, "The blob holds another item than the reference."
+        )

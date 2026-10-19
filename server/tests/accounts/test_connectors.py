@@ -1,0 +1,193 @@
+"""Connector pairing and authentication (ADR-0009): the device authorization state
+machine, exactly-once approval, and signed challenges that cannot be replayed or forged.
+All devices and keys are fictional; the key pairs are made for each test."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+from datetime import timedelta
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from dmw.accounts import (
+    ConnectorDeviceState,
+    DeviceDescription,
+    DevicePollStatus,
+    DevicePublicKey,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from tests.accounts.support import (
+    SERVER_ORIGIN,
+    invite_and_accept,
+    principal_of,
+    set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from dmw.accounts import AccountsModule, StartedDeviceAuthorization, User
+    from dmw.kernel.ids import ConnectorId
+    from tests.accounts.support import ControlledClock
+
+POLL_INTERVAL: Final = timedelta(seconds=5)
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+def _encoded(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def _device(key: Ed25519PrivateKey) -> DeviceDescription:
+    return DeviceDescription(
+        public_key=DevicePublicKey.parse(_encoded(key.public_key().public_bytes_raw())),
+        label="Fictional laptop",
+        platform_os="win32",
+        platform_arch="x64",
+        connector_version="0.1.0",
+    )
+
+
+def _signature(key: Ed25519PrivateKey, connector_id: ConnectorId, nonce: str) -> str:
+    message = f"dmw-connector-auth/1\n{SERVER_ORIGIN}\n{connector_id}\n{nonce}".encode()
+    return _encoded(key.sign(message))
+
+
+async def _paired(
+    accounts: AccountsModule, owner: User, key: Ed25519PrivateKey
+) -> tuple[StartedDeviceAuthorization, ConnectorId]:
+    started = await accounts.connector_pairing.start(_device(key))
+    connector = await accounts.connector_pairing.approve(principal_of(owner), started.user_code)
+    return started, connector.id
+
+
+async def test_pairing_goes_from_pending_to_approved_and_polling_too_fast_slows_down(
+    connector_accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    administrator = await set_up_administrator(connector_accounts)
+    pairing = connector_accounts.connector_pairing
+    started = await pairing.start(_device(Ed25519PrivateKey.generate()))
+
+    first = await pairing.poll(started.device_code)
+    too_fast = await pairing.poll(started.device_code)
+    looked_up = await pairing.look_up(started.user_code)
+    connector = await pairing.approve(principal_of(administrator), started.user_code)
+    clock.advance(POLL_INTERVAL)
+    approved = await pairing.poll(started.device_code)
+
+    assert (first.status, too_fast.status) == (DevicePollStatus.PENDING, DevicePollStatus.SLOW_DOWN)
+    assert looked_up.device.public_key.fingerprint == connector.device.public_key.fingerprint
+    assert approved.status is DevicePollStatus.APPROVED
+    assert approved.connector_id == connector.id
+    assert connector.state is ConnectorDeviceState.ACTIVE
+    assert [c.id for c in await pairing.list_connectors(principal_of(administrator))] == [
+        connector.id
+    ]
+
+
+async def test_denied_and_expired_pairings_cannot_be_approved(
+    connector_accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    administrator = await set_up_administrator(connector_accounts)
+    pairing = connector_accounts.connector_pairing
+    denied = await pairing.start(_device(Ed25519PrivateKey.generate()))
+    expiring = await pairing.start(_device(Ed25519PrivateKey.generate()))
+
+    await pairing.deny(principal_of(administrator), denied.user_code)
+    clock.advance(timedelta(minutes=11))
+
+    assert (await pairing.poll(denied.device_code)).status is DevicePollStatus.DENIED
+    assert (await pairing.poll(expiring.device_code)).status is DevicePollStatus.EXPIRED
+    for user_code in (denied.user_code, expiring.user_code):
+        with pytest.raises(DmwError) as refused:
+            await pairing.approve(principal_of(administrator), user_code)
+        assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_approving_twice_at_once_pairs_exactly_one_account(
+    connector_accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "mira.member")
+    pairing = connector_accounts.connector_pairing
+    started = await pairing.start(_device(Ed25519PrivateKey.generate()))
+
+    outcomes = await asyncio.gather(
+        pairing.approve(principal_of(administrator), started.user_code),
+        pairing.approve(principal_of(member), started.user_code),
+        return_exceptions=True,
+    )
+
+    failures = [outcome for outcome in outcomes if isinstance(outcome, DmwError)]
+    assert len(failures) == 1
+    assert failures[0].code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    paired = await pairing.list_connectors(principal_of(administrator)) + (
+        await pairing.list_connectors(principal_of(member))
+    )
+    assert len(paired) == 1
+
+
+async def test_a_signed_challenge_authenticates_once_and_only_with_the_device_key(
+    connector_accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(connector_accounts)
+    key = Ed25519PrivateKey.generate()
+    _, connector_id = await _paired(connector_accounts, administrator, key)
+    authentication = connector_accounts.connector_authentication
+
+    challenge = authentication.issue_challenge()
+    authenticated = await authentication.authenticate(
+        nonce=challenge.nonce,
+        connector_id=connector_id,
+        signature=_signature(key, connector_id, challenge.nonce),
+    )
+    assert authenticated.principal.user_id == administrator.id
+    assert challenge.server_origin == SERVER_ORIGIN
+
+    replayed = authentication.authenticate(
+        nonce=challenge.nonce,
+        connector_id=connector_id,
+        signature=_signature(key, connector_id, challenge.nonce),
+    )
+    fresh = authentication.issue_challenge()
+    forged = authentication.authenticate(
+        nonce=fresh.nonce,
+        connector_id=connector_id,
+        signature=_signature(Ed25519PrivateKey.generate(), connector_id, fresh.nonce),
+    )
+    for attempt in (replayed, forged):
+        with pytest.raises(DmwError) as refused:
+            await attempt
+        assert refused.value.code is ErrorCode.AUTHENTICATION_REQUIRED
+
+
+async def test_late_or_revoked_connectors_are_refused(
+    connector_accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    administrator = await set_up_administrator(connector_accounts)
+    key = Ed25519PrivateKey.generate()
+    _, connector_id = await _paired(connector_accounts, administrator, key)
+    authentication = connector_accounts.connector_authentication
+
+    late = authentication.issue_challenge()
+    clock.advance(timedelta(seconds=11))
+    with pytest.raises(DmwError) as too_late:
+        await authentication.authenticate(
+            nonce=late.nonce,
+            connector_id=connector_id,
+            signature=_signature(key, connector_id, late.nonce),
+        )
+    await connector_accounts.connector_pairing.revoke(principal_of(administrator), connector_id)
+    after_revocation = authentication.issue_challenge()
+    with pytest.raises(DmwError) as revoked:
+        await authentication.authenticate(
+            nonce=after_revocation.nonce,
+            connector_id=connector_id,
+            signature=_signature(key, connector_id, after_revocation.nonce),
+        )
+
+    assert too_late.value.code is ErrorCode.AUTHENTICATION_REQUIRED
+    assert revoked.value.code is ErrorCode.CONNECTOR_REVOKED
+    assert await authentication.active_connector(connector_id) is None

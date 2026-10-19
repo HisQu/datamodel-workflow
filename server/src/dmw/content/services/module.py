@@ -8,13 +8,18 @@ from typing import TYPE_CHECKING
 
 from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.model.segmentation import SegmentationLimits
+from dmw.content.process.definition_files import DefinitionLimits
+from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.records.mongo import MongoContentRecords
+from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService
 from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
+from dmw.content.services.ontology import OntologyService
+from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
@@ -23,7 +28,9 @@ from dmw.content.versioning.repository_layout import branch_reference
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.records.ports import ContentRecords
+    from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ContentSettings
@@ -41,13 +48,20 @@ class ContentModule:
     change_sets: ChangeSetService
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
+    process_items: ProcessItemService
+    ontology: OntologyService
 
 
 def build_content_module(
-    settings: ContentSettings, connection: DatabaseConnection, *, check_engine: CheckEngine
+    settings: ContentSettings,
+    connection: DatabaseConnection,
+    *,
+    check_engine: CheckEngine,
+    step_catalogue: StepCatalogue,
 ) -> ContentModule:
-    """The module over pygit2 repositories and MongoDB records, checking change sets with
-    `check_engine` (module D's, injected so B never imports D). Does no I/O."""
+    """The module over pygit2 repositories, MongoDB records and SQLite search indexes,
+    checking change sets with `check_engine` (module D's) and definitions against
+    `step_catalogue` (module C's), both injected so B imports neither. Does no I/O."""
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
@@ -59,16 +73,20 @@ def build_content_module(
         provider=provider,
         records=MongoContentRecords(connection),
         check_engine=check_engine,
+        step_catalogue=step_catalogue,
+        corpus_search=SqliteCorpusSearch(settings.search_index_directory),
         now=_utc_now,
     )
 
 
-def build_content_module_from_parts(
+def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
     settings: ContentSettings,
     *,
     provider: VersionStoreProvider,
     records: ContentRecords,
     check_engine: CheckEngine,
+    step_catalogue: StepCatalogue,
+    corpus_search: CorpusSearch,
     now: Callable[[], datetime],
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions."""
@@ -86,14 +104,25 @@ def build_content_module_from_parts(
             maximum_segment_depth=settings.maximum_segment_depth,
             maximum_boundary_pattern_length=settings.maximum_boundary_pattern_length,
         ),
-        rdf_item_codec=RdfItemCodec(
-            syntax=OxigraphRdfSyntax(),
-            limits=RdfItemLimits(
+        item_files=ItemFileCodec(
+            rdf=RdfItemCodec(
+                syntax=OxigraphRdfSyntax(),
+                limits=RdfItemLimits(
+                    maximum_item_bytes=settings.maximum_item_bytes,
+                    maximum_item_triples=settings.maximum_item_triples,
+                ),
+            ),
+            definition_limits=DefinitionLimits(
                 maximum_item_bytes=settings.maximum_item_bytes,
-                maximum_item_triples=settings.maximum_item_triples,
+                maximum_prompt_characters=settings.maximum_prompt_characters,
+                maximum_labels_per_list=settings.maximum_labels_per_list,
+                maximum_workflow_steps=settings.maximum_workflow_steps,
             ),
         ),
         check_engine=check_engine,
+        step_catalogue=step_catalogue,
+        corpus_search=corpus_search,
+        maximum_search_query_characters=settings.maximum_search_query_characters,
         maximum_listed_items=settings.maximum_listed_items,
         maximum_edits_per_commit=settings.maximum_edits_per_commit,
         maximum_listed_diff_triples=settings.maximum_listed_diff_triples,
@@ -109,6 +138,8 @@ def build_content_module_from_parts(
         project_change_sets=ProjectChangeSetService(
             context, change_sets=change_sets, project_content=project_content
         ),
+        process_items=ProcessItemService(context, project_content),
+        ontology=OntologyService(context),
     )
 
 

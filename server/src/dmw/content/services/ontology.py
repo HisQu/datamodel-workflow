@@ -1,0 +1,189 @@
+"""Ontology reads at one model version: term search, term cards and slices.
+
+What agents (through the MCP endpoint) and selectors (through module C) read instead of
+whole modules. Every result names the model version and the modules it read (NFR-16).
+Model versions are immutable, so the parsed modules of the few most recent versions are
+kept in memory.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.model.collections import CollectionKind
+from dmw.content.ontology.model_graph import ModuleGraph, model_graph
+from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.services.context import in_worker_thread
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
+    from dmw.content.ontology.reads import SliceContent
+    from dmw.content.process.selectors import OntologyTermKind
+    from dmw.content.services.context import ContentContext
+    from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import CollectionVersionRef
+
+CACHED_MODEL_VERSIONS: Final = 4
+MAXIMUM_SLICE_DEPTH: Final = 3
+
+
+@dataclass(frozen=True, slots=True)
+class TermSearchResult:
+    content_version: CollectionVersionRef
+    terms: tuple[OntologyTerm, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class OntologyTermListing:
+    content_version: CollectionVersionRef
+    modules_read: tuple[VersionRef, ...]
+    terms: tuple[OntologyTerm, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class OntologySlice:
+    content_version: CollectionVersionRef
+    modules_read: tuple[VersionRef, ...]
+    depth: int
+    content: SliceContent
+
+
+@final
+class OntologyService:
+    __slots__ = ("_cache", "_cache_lock", "_context")
+
+    def __init__(self, context: ContentContext) -> None:
+        self._context = context
+        self._cache: OrderedDict[CollectionVersionRef, ModelGraph] = OrderedDict()
+        self._cache_lock = threading.Lock()
+
+    async def search_terms(
+        self,
+        content_version: CollectionVersionRef,
+        query: str,
+        *,
+        term_kinds: frozenset[OntologyTermKind] | None,
+        modules: Sequence[ItemId] | None,
+        limit: int,
+    ) -> TermSearchResult:
+        """Terms whose label or IRI contains `query`, best matches first."""
+        if not query.strip():
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A term search needs a query.",
+                details={"field": "query", "rule": "required"},
+            )
+        model = await self._model(content_version, modules)
+        terms = matching_terms(
+            model,
+            query.strip(),
+            term_kinds=term_kinds,
+            limit=self._context.checked_page_size(limit),
+        )
+        return TermSearchResult(content_version=content_version, terms=tuple(terms))
+
+    async def terms(
+        self,
+        content_version: CollectionVersionRef,
+        *,
+        term_kinds: frozenset[OntologyTermKind],
+        modules: Sequence[ItemId] | None,
+    ) -> OntologyTermListing:
+        """Every term of these kinds, by kind, then IRI: what the `ontology_terms` selector
+        renders."""
+        model = await self._model(content_version, modules)
+        return OntologyTermListing(
+            content_version=content_version,
+            modules_read=tuple(module.reference for module in model.modules),
+            terms=tuple(term for term in model.terms.values() if term.kind in term_kinds),
+        )
+
+    async def slice(
+        self,
+        content_version: CollectionVersionRef,
+        iris: Sequence[str],
+        *,
+        depth: int,
+        modules: Sequence[ItemId] | None,
+    ) -> OntologySlice:
+        if not iris or not 0 <= depth <= MAXIMUM_SLICE_DEPTH:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"A slice needs at least one IRI and a depth from 0 to {MAXIMUM_SLICE_DEPTH}.",
+                details={"field": "iris", "rule": "range"},
+            )
+        model = await self._model(content_version, modules)
+        content = await in_worker_thread(lambda: ontology_slice(model, iris, depth=depth))
+        return OntologySlice(
+            content_version=content_version,
+            modules_read=tuple(module.reference for module in model.modules),
+            depth=depth,
+            content=content,
+        )
+
+    async def _model(
+        self, content_version: CollectionVersionRef, modules: Sequence[ItemId] | None
+    ) -> ModelGraph:
+        """The model of the version; with `modules`, of those modules only."""
+        await self._context.collection(
+            content_version.collection_id, CollectionKind.PROJECT_CONTENT
+        )
+        with self._cache_lock:
+            whole = self._cache.get(content_version)
+            if whole is not None:
+                self._cache.move_to_end(content_version)
+        if whole is None:
+            whole = await in_worker_thread(lambda: self._read_model(content_version))
+            with self._cache_lock:
+                self._cache[content_version] = whole
+                while len(self._cache) > CACHED_MODEL_VERSIONS:
+                    self._cache.popitem(last=False)
+        if modules is None:
+            return whole
+        wanted = set(modules)
+        selected = [module for module in whole.modules if module.reference.item_id in wanted]
+        missing = wanted - {module.reference.item_id for module in selected}
+        if missing:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The model version has no ontology module with this ID.",
+                details={"resource_kind": "item", "item_id": str(min(missing, key=str))},
+            )
+        return model_graph(selected)
+
+    def _read_model(self, content_version: CollectionVersionRef) -> ModelGraph:
+        store = self._context.open_store(content_version.collection_id)
+        if store.commit_summary(content_version.commit) is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The project content has no version with this commit.",
+                details={
+                    "resource_kind": "collection_version",
+                    "version": str(content_version),
+                },
+            )
+        modules: list[ModuleGraph] = []
+        for item_file in list_item_files(store, content_version.commit):
+            if item_file.location.kind is not ProjectItemKind.ONTOLOGY_MODULE:
+                continue
+            stored = self._context.item_files.rdf.parse(required_blob(store, item_file.file.blob))
+            modules.append(
+                ModuleGraph(
+                    reference=VersionRef(
+                        item_id=item_file.location.item_id, version=item_file.file.blob
+                    ),
+                    name=stored.header.name,
+                    prefixes=stored.prefixes,
+                    graph=stored.graph,
+                )
+            )
+        return model_graph(modules)

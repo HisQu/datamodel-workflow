@@ -15,12 +15,19 @@ from dmw.content import (
     CompetencyQuestionVersion,
     CreateItem,
     ItemContent,
+    LabelListContent,
+    PatchRdfItem,
+    ProcessItemVersion,
     ProjectItemKind,
+    PromptContent,
     RemoveItem,
     ReplaceItem,
+    StepContent,
+    WorkflowContent,
 )
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
     from dmw.content import (
@@ -44,26 +51,69 @@ class CreateItemBody(_Body):
         return CreateItem(content=self.content)
 
 
+_BASED_ON_DESCRIPTION = (
+    "The version (blob ID) the edit was made on. If the item has another version where the "
+    "edits apply, the commit fails with content_version_conflict and nothing is written."
+)
+
+
+def _blob(text: str | None) -> GitObjectId | None:
+    return GitObjectId.parse(text) if text is not None else None
+
+
 class ReplaceItemBody(_Body):
     operation: Literal["replace"]
     item_id: str
     content: ItemContent
+    based_on: str | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
 
     def to_edit(self) -> ItemEdit:
-        return ReplaceItem(item_id=ItemId.parse(self.item_id), content=self.content)
+        return ReplaceItem(
+            item_id=ItemId.parse(self.item_id), content=self.content, based_on=_blob(self.based_on)
+        )
+
+
+class PatchRdfItemBody(_Body):
+    """Triples to add to and remove from an ontology module or shapes graph. The Turtle may
+    use the prefixes the item declares; removed blank-node structures are given whole."""
+
+    operation: Literal["patch_rdf"]
+    kind: ProjectItemKind
+    item_id: str
+    based_on: str = Field(description=_BASED_ON_DESCRIPTION)
+    add_turtle: str
+    remove_turtle: str
+
+    def to_edit(self) -> ItemEdit:
+        return PatchRdfItem(
+            kind=self.kind,
+            item_id=ItemId.parse(self.item_id),
+            based_on=GitObjectId.parse(self.based_on),
+            add_turtle=self.add_turtle,
+            remove_turtle=self.remove_turtle,
+        )
 
 
 class RemoveItemBody(_Body):
     operation: Literal["remove"]
     kind: ProjectItemKind
     item_id: str
+    based_on: str | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
 
     def to_edit(self) -> ItemEdit:
-        return RemoveItem(kind=self.kind, item_id=ItemId.parse(self.item_id))
+        return RemoveItem(
+            kind=self.kind, item_id=ItemId.parse(self.item_id), based_on=_blob(self.based_on)
+        )
 
 
 type ItemEditBody = Annotated[
-    CreateItemBody | ReplaceItemBody | RemoveItemBody, Field(discriminator="operation")
+    CreateItemBody | ReplaceItemBody | PatchRdfItemBody | RemoveItemBody,
+    Field(discriminator="operation"),
+]
+
+type ProcessDefinitionBody = Annotated[
+    PromptContent | LabelListContent | StepContent | WorkflowContent,
+    Field(discriminator="kind"),
 ]
 
 
@@ -126,6 +176,9 @@ class ItemVersionBody(_Body):
     competency_question: CompetencyQuestionContent | None = Field(
         description="Set for competency questions."
     )
+    definition: ProcessDefinitionBody | None = Field(
+        description="Set for prompts, label lists, steps and Workflows."
+    )
 
     @classmethod
     def of(cls, item_version: ProjectItemVersion) -> Self:
@@ -136,6 +189,16 @@ class ItemVersionBody(_Body):
                 name=item_version.content.question,
                 rdf=None,
                 competency_question=item_version.content,
+                definition=None,
+            )
+        if isinstance(item_version, ProcessItemVersion):
+            return cls(
+                reference=str(item_version.reference),
+                kind=item_version.kind,
+                name=item_version.content.name,
+                rdf=None,
+                competency_question=None,
+                definition=item_version.content,
             )
         return cls(
             reference=str(item_version.reference),
@@ -147,4 +210,5 @@ class ItemVersionBody(_Body):
                 triple_count=item_version.triple_count,
             ),
             competency_question=None,
+            definition=None,
         )

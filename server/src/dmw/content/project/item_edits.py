@@ -1,9 +1,12 @@
-"""Turn a change set's item edits into tree changes (D-8 to D-10). Pure but for CPU work.
+"""Turn a change set's item edits into tree changes (D-8 to D-10, W-12). Pure but for CPU
+work and the reads it is given.
 
 Every edit is serialised to its canonical file. An edit whose file equals the stored one
-changes nothing, so re-sending an unchanged module (however it is formatted) makes no
-commit. Replacing or removing needs the item to exist at the head; one commit edits each
-item at most once.
+changes nothing, so re-sending an unchanged item (however it is formatted) makes no
+commit. Replacing, patching or removing needs the item to exist in the tree the edits
+apply to, and at the version the edit was `based_on` if it names one. One commit edits
+each item at most once. Definitions written by the commit are checked across items last,
+so a step may pin a prompt the same commit writes.
 """
 
 from __future__ import annotations
@@ -11,23 +14,36 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content.project.competency_question_files import serialise_competency_question
-from dmw.content.project.item_contents import (
-    CompetencyQuestionContent,
+from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.definition_checks import (
+    EditedDefinition,
+    ResolvedItem,
+    require_valid_definitions,
+)
+from dmw.content.process.label_lists import LabelListContent
+from dmw.content.process.prompts import PromptContent
+from dmw.content.process.steps import StepContent
+from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.edit_operations import (
     CreateItem,
+    PatchRdfItem,
     RemoveItem,
     ReplaceItem,
 )
 from dmw.content.project.item_kinds import item_path
+from dmw.content.project.rdf_patches import patched_rdf_content
 from dmw.content.versioning.ports import RemoveFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.content.project.item_contents import AnyItemContent, ItemEdit
+    from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.project.edit_operations import ItemEdit
+    from dmw.content.project.item_contents import AnyItemContent
+    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.content.versioning.ports import RepositoryPath, StoredFile, TreeChange
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
@@ -43,13 +59,26 @@ class PlannedItemEdits:
 
 @dataclass(frozen=True, slots=True)
 class ItemEditContext:
-    """What planning reads: the files at the head, blob IDs, and the codec."""
+    """What planning reads: the files the edits apply to, blobs, the codec, the catalogue."""
 
     stored_file_at: Callable[[RepositoryPath], StoredFile | None]
+    read_blob: Callable[[GitObjectId], bytes | None]
     blob_id_of: Callable[[bytes], GitObjectId]
-    codec: RdfItemCodec
+    codec: ItemFileCodec
+    catalogue: StepCatalogue
     new_item_id: Callable[[], ItemId]
     maximum_edits_per_commit: int
+
+
+@dataclass(slots=True)
+class _Plan:
+    changes: list[TreeChange]
+    created: list[ItemId]
+    edited: set[ItemId]
+    written: dict[GitObjectId, bytes]
+    definitions: list[EditedDefinition]
+    replaced: int = 0
+    removed: int = 0
 
 
 def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> PlannedItemEdits:
@@ -59,59 +88,111 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             f"One commit may edit at most {context.maximum_edits_per_commit} items.",
             details={"setting": "content.maximum_edits_per_commit"},
         )
-    changes: list[TreeChange] = []
-    created: list[ItemId] = []
-    edited: set[ItemId] = set()
-    replaced = removed = 0
-    for edit in edits:
+    plan = _Plan(changes=[], created=[], edited=set(), written={}, definitions=[])
+    for index, edit in enumerate(edits):
         match edit:
             case CreateItem(content=content):
                 item_id = context.new_item_id()
-                created.append(item_id)
-                path = item_path(content.item_kind, item_id)
-                changes.append(WriteFile(path, serialised_item(item_id, content, context.codec)))
-            case ReplaceItem(item_id=item_id, content=content):
-                stored = _existing(context, content.item_kind, item_id, edited)
-                file_content = serialised_item(item_id, content, context.codec)
-                if context.blob_id_of(file_content) != stored.blob:
-                    changes.append(WriteFile(stored.path, file_content))
-                    replaced += 1
-            case RemoveItem(kind=kind, item_id=item_id):
-                changes.append(RemoveFile(_existing(context, kind, item_id, edited).path))
-                removed += 1
+                plan.created.append(item_id)
+                _write(
+                    plan,
+                    context,
+                    edit_index=index,
+                    path=item_path(content.item_kind, item_id),
+                    item_id=item_id,
+                    content=content,
+                    stored_blob=None,
+                )
+            case ReplaceItem(item_id=item_id, content=content, based_on=based_on):
+                stored = _existing(context, plan, content.item_kind, item_id, based_on)
+                if _write(
+                    plan,
+                    context,
+                    edit_index=index,
+                    path=stored.path,
+                    item_id=item_id,
+                    content=content,
+                    stored_blob=stored.blob,
+                ):
+                    plan.replaced += 1
+            case PatchRdfItem(kind=kind, item_id=item_id, based_on=based_on):
+                if not kind.is_rdf_graph:
+                    raise DmwError(
+                        ErrorCode.INVALID_VALUE,
+                        "Only ontology modules and shapes graphs take triple patches.",
+                        details={"field": "kind", "item_kind": kind.value},
+                    )
+                stored = _existing(context, plan, kind, item_id, based_on)
+                content = patched_rdf_content(
+                    _required(context, stored.blob), edit, context.codec.rdf
+                )
+                if _write(
+                    plan,
+                    context,
+                    edit_index=index,
+                    path=stored.path,
+                    item_id=item_id,
+                    content=content,
+                    stored_blob=stored.blob,
+                ):
+                    plan.replaced += 1
+            case RemoveItem(kind=kind, item_id=item_id, based_on=based_on):
+                stored = _existing(context, plan, kind, item_id, based_on)
+                plan.changes.append(RemoveFile(stored.path))
+                plan.removed += 1
+    require_valid_definitions(
+        plan.definitions,
+        resolve=lambda reference: _resolved_item(context, plan, reference),
+        catalogue=context.catalogue,
+    )
     return PlannedItemEdits(
-        changes=tuple(changes),
-        created_item_ids=tuple(created),
+        changes=tuple(plan.changes),
+        created_item_ids=tuple(plan.created),
         message=(
-            f"Edit project content: {len(created)} created, {replaced} replaced, {removed} removed"
+            f"Edit project content: {len(plan.created)} created, {plan.replaced} replaced, "
+            f"{plan.removed} removed"
         ),
     )
 
 
-def serialised_item(item_id: ItemId, content: AnyItemContent, codec: RdfItemCodec) -> bytes:
-    """The canonical file of `content` for item `item_id`."""
-    if isinstance(content, CompetencyQuestionContent):
-        file_content = serialise_competency_question(item_id, content)
-        if len(file_content) > codec.limits.maximum_item_bytes:
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                f"An item may have at most {codec.limits.maximum_item_bytes} bytes.",
-                details={"setting": "content.maximum_item_bytes"},
-            )
-        return file_content
-    return codec.serialise(item_id, content).content
+def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
+    plan: _Plan,
+    context: ItemEditContext,
+    *,
+    edit_index: int,
+    path: RepositoryPath,
+    item_id: ItemId,
+    content: AnyItemContent,
+    stored_blob: GitObjectId | None,
+) -> bool:
+    """Plan writing `content`; False if it equals the stored file."""
+    file_content = context.codec.serialise(item_id, content)
+    blob = context.blob_id_of(file_content)
+    if isinstance(content, PromptContent | LabelListContent | StepContent | WorkflowContent):
+        plan.definitions.append(
+            EditedDefinition(edit_index=edit_index, item_id=item_id, content=content)
+        )
+    if blob == stored_blob:
+        return False
+    plan.written[blob] = file_content
+    plan.changes.append(WriteFile(path, file_content))
+    return True
 
 
 def _existing(
-    context: ItemEditContext, kind: ProjectItemKind, item_id: ItemId, edited: set[ItemId]
+    context: ItemEditContext,
+    plan: _Plan,
+    kind: ProjectItemKind,
+    item_id: ItemId,
+    based_on: GitObjectId | None,
 ) -> StoredFile:
-    if item_id in edited:
+    if item_id in plan.edited:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "One commit may edit each item only once.",
             details={"item_id": str(item_id)},
         )
-    edited.add(item_id)
+    plan.edited.add(item_id)
     stored = context.stored_file_at(item_path(kind, item_id))
     if stored is None:
         raise DmwError(
@@ -119,4 +200,42 @@ def _existing(
             f"The change set has no {kind.value.replace('_', ' ')} with this ID.",
             details={"resource_kind": "item", "item_kind": kind.value, "item_id": str(item_id)},
         )
+    if based_on is not None and based_on != stored.blob:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The item has another version than the one the edit is based on; read it again.",
+            details={
+                "item_id": str(item_id),
+                "based_on": str(based_on),
+                "current_version": str(VersionRef(item_id=item_id, version=stored.blob)),
+            },
+        )
     return stored
+
+
+def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:
+    content = context.read_blob(blob)
+    if content is None:
+        raise DmwError(
+            ErrorCode.STORED_CONTENT_INVALID,
+            "A tree names a blob the repository does not have.",
+            details={"blob": str(blob)},
+        )
+    return content
+
+
+def _resolved_item(
+    context: ItemEditContext, plan: _Plan, reference: VersionRef
+) -> ResolvedItem | None:
+    """The item a pinned reference names: written by this commit, or in the repository."""
+    content = plan.written.get(reference.version) or context.read_blob(reference.version)
+    if content is None:
+        return None
+    try:
+        version = context.codec.item_version(reference, content)
+    except DmwError as error:
+        if error.code is ErrorCode.STORED_CONTENT_INVALID:
+            return None
+        raise
+    definition = version.content if isinstance(version, ProcessItemVersion) else None
+    return ResolvedItem(kind=version.kind, definition=definition)

@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from dmw.content.model.change_sets import ChangeSetRecord
     from dmw.content.model.collections import CollectionRecord
-    from dmw.content.project.item_contents import ItemEdit
+    from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets import ChangeSetService
@@ -146,7 +146,7 @@ class ProjectChangeSetService:
                     store,
                     base=base,
                     head=head,
-                    codec=self._context.rdf_item_codec,
+                    codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
                 ),
             )
@@ -205,8 +205,10 @@ class ProjectChangeSetService:
             store = self._context.open_store(collection_id)
             context = ItemEditContext(
                 stored_file_at=lambda path: store.read_file(at_commit, path),
+                read_blob=store.read_blob,
                 blob_id_of=store.blob_id_of,
-                codec=self._context.rdf_item_codec,
+                codec=self._context.item_files,
+                catalogue=self._context.step_catalogue,
                 new_item_id=ItemId.generate,
                 maximum_edits_per_commit=self._context.maximum_edits_per_commit,
             )

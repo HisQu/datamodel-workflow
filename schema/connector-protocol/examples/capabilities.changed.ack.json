@@ -1,0 +1,8 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000009",
+  "type": "capabilities.changed.ack",
+  "sent_at": "2026-10-19T12:05:00.020Z",
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000008",
+  "payload": {}
+}

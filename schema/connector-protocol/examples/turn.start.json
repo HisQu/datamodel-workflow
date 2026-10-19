@@ -1,0 +1,56 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000011",
+  "type": "turn.start",
+  "sent_at": "2026-10-19T12:10:00.000Z",
+  "in_reply_to": null,
+  "payload": {
+    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
+    "attempt": 1,
+    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
+    "project_id": "0192f0d0-4444-7000-8000-000000000004",
+    "request_entry_number": 42,
+    "based_on_entry_number": 41,
+    "kind": "step",
+    "step_key": "annotate",
+    "route": {
+      "kind": "agent",
+      "agent_id": "claude-code",
+      "model_id": null
+    },
+    "permission_profile": "dmw_tools_only",
+    "agent_session": {
+      "mode": "isolated",
+      "key": "0192f0d0-5555-7000-8000-000000000005"
+    },
+    "input": [
+      {
+        "purpose": "step_prompt",
+        "text": "You annotate one document of a fictional corpus.\n\nLabels you may use:\n[person] Person: a named fictional person.\n[place] Place: a named fictional place.\n\nThe document, one segment per line:\n[head] Gerold Erdacht, monk.\n[subentry.1] Lived in the abbey of Sonstwo.\n\nSubmit every annotation with the tool submit_annotations."
+      },
+      {
+        "purpose": "turn_note",
+        "text": "DMW tools in this step: read_source_text, search_ontology_terms, submit_annotations."
+      }
+    ],
+    "input_digest": "sha256:f8999dfd21f815f04b5b375572fd60daddeea01b4008d17e775b1ff2830c3606",
+    "tools": {
+      "dmw": [
+        "read_source_text",
+        "search_ontology_terms",
+        "submit_annotations"
+      ],
+      "skill_servers": [],
+      "agent_skills": []
+    },
+    "limits": {
+      "timeout_seconds": 1800,
+      "maximum_tool_rounds": 50
+    },
+    "mcp": {
+      "url": "https://dmw.example.invalid/mcp",
+      "token": "dmwm_ZmljdGlvbmFsLWV4YW1wbGUtdG9rZW4tbm90LXJlYWw",
+      "expires_at": "2026-10-20T00:00:00.000Z"
+    }
+  }
+}

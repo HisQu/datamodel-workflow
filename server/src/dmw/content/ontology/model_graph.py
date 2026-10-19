@@ -1,0 +1,208 @@
+"""A model version's ontology modules as one graph, and the terms declared in it.
+
+Read for the ontology reads agents and selectors need (mcp-endpoint.md, Tools; W-4):
+term search, term cards and slices. Pure over canonical graphs (content D-9).
+
+A term is an IRI typed as a class, a property or an individual in any module. Its labels
+(`rdfs:label`, `skos:prefLabel`), definition (`skos:definition`, IAO's definition, then
+`rdfs:comment`), parents, domains and ranges are gathered from every module, because
+axioms about a term may live in another module than its declaration.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.process.selectors import OntologyTermKind
+from dmw.content.rdf.terms import (
+    OWL_NAMESPACE,
+    RDF_NAMESPACE,
+    RDF_TYPE,
+    RDFS_NAMESPACE,
+    Iri,
+    Literal,
+    RdfTriple,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
+    from dmw.content.rdf.terms import Subject
+    from dmw.kernel.refs import VersionRef
+
+_SKOS_NAMESPACE: Final = "http://www.w3.org/2004/02/skos/core#"
+RDFS_LABEL: Final = Iri(f"{RDFS_NAMESPACE}label")
+RDFS_COMMENT: Final = Iri(f"{RDFS_NAMESPACE}comment")
+RDFS_SUBCLASS_OF: Final = Iri(f"{RDFS_NAMESPACE}subClassOf")
+RDFS_SUBPROPERTY_OF: Final = Iri(f"{RDFS_NAMESPACE}subPropertyOf")
+RDFS_DOMAIN: Final = Iri(f"{RDFS_NAMESPACE}domain")
+RDFS_RANGE: Final = Iri(f"{RDFS_NAMESPACE}range")
+_LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{_SKOS_NAMESPACE}prefLabel"))
+_DEFINITION_PREDICATES: Final = (
+    Iri(f"{_SKOS_NAMESPACE}definition"),
+    Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
+    RDFS_COMMENT,
+)
+PARENT_PREDICATES: Final = frozenset({RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF})
+_KIND_OF_TYPE: Final = {
+    Iri(f"{OWL_NAMESPACE}Class"): OntologyTermKind.CLASS,
+    Iri(f"{RDFS_NAMESPACE}Class"): OntologyTermKind.CLASS,
+    Iri(f"{OWL_NAMESPACE}ObjectProperty"): OntologyTermKind.OBJECT_PROPERTY,
+    Iri(f"{RDF_NAMESPACE}Property"): OntologyTermKind.OBJECT_PROPERTY,
+    Iri(f"{OWL_NAMESPACE}DatatypeProperty"): OntologyTermKind.DATATYPE_PROPERTY,
+    Iri(f"{OWL_NAMESPACE}AnnotationProperty"): OntologyTermKind.ANNOTATION_PROPERTY,
+    Iri(f"{OWL_NAMESPACE}NamedIndividual"): OntologyTermKind.INDIVIDUAL,
+}
+_KIND_PRIORITY: Final = tuple(OntologyTermKind)
+
+
+@dataclass(frozen=True, slots=True)
+class TermLabel:
+    text: str
+    language: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class OntologyTerm:
+    """A term card: what an agent needs to use a term without reading its module."""
+
+    iri: str
+    kind: OntologyTermKind
+    labels: tuple[TermLabel, ...]
+    definition: str | None
+    parents: tuple[str, ...]
+    domain: tuple[str, ...]
+    range: tuple[str, ...]
+    module: VersionRef
+    """The first module (in listing order) that declares the term."""
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleGraph:
+    reference: VersionRef
+    name: str
+    prefixes: Mapping[str, str]
+    graph: CanonicalGraph
+
+
+@dataclass(frozen=True, slots=True)
+class ModelGraph:
+    """Every ontology module of one model version, its triples, and its terms."""
+
+    modules: tuple[ModuleGraph, ...]
+    triples: frozenset[RdfTriple]
+    terms: Mapping[str, OntologyTerm]
+    """By IRI, in a fixed order: by kind, then IRI."""
+
+    @property
+    def prefixes(self) -> dict[str, str]:
+        """Every module's prefixes; a name declared twice keeps its first module's IRI."""
+        merged: dict[str, str] = {}
+        for module in self.modules:
+            for name, iri in module.prefixes.items():
+                merged.setdefault(name, iri)
+        return merged
+
+
+def model_graph(modules: Iterable[ModuleGraph]) -> ModelGraph:
+    module_list = tuple(modules)
+    triples = frozenset().union(*(module.graph.triples for module in module_list))
+    declared: dict[str, tuple[OntologyTermKind, VersionRef]] = {}
+    for module in module_list:
+        for triple in module.graph.sorted_triples():
+            kind = _declared_kind(triple)
+            if kind is None or not isinstance(triple.subject, Iri):
+                continue
+            iri = triple.subject.value
+            known = declared.get(iri)
+            if known is None or _KIND_PRIORITY.index(kind) < _KIND_PRIORITY.index(known[0]):
+                declared[iri] = (kind, known[1] if known is not None else module.reference)
+    by_subject = _objects_by_subject(triples)
+    terms = {
+        iri: _term_card(iri, kind, module, by_subject[Iri(iri)])
+        for iri, (kind, module) in sorted(
+            declared.items(), key=lambda item: (_KIND_PRIORITY.index(item[1][0]), item[0])
+        )
+    }
+    return ModelGraph(modules=module_list, triples=triples, terms=terms)
+
+
+def _declared_kind(triple: RdfTriple) -> OntologyTermKind | None:
+    if triple.predicate != RDF_TYPE or not isinstance(triple.object, Iri):
+        return None
+    kind = _KIND_OF_TYPE.get(triple.object)
+    if kind is not None:
+        return kind
+    if triple.object.is_w3c_vocabulary_term():
+        return None
+    return OntologyTermKind.INDIVIDUAL
+
+
+def _objects_by_subject(
+    triples: Iterable[RdfTriple],
+) -> defaultdict[Subject, defaultdict[Iri, list[Iri | Literal]]]:
+    index: defaultdict[Subject, defaultdict[Iri, list[Iri | Literal]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for triple in triples:
+        if isinstance(triple.object, Iri | Literal):
+            index[triple.subject][triple.predicate].append(triple.object)
+    return index
+
+
+def _term_card(
+    iri: str,
+    kind: OntologyTermKind,
+    module: VersionRef,
+    objects: Mapping[Iri, list[Iri | Literal]],
+) -> OntologyTerm:
+    labels = sorted(
+        {
+            TermLabel(text=value.lexical_form, language=value.language)
+            for predicate in _LABEL_PREDICATES
+            for value in objects.get(predicate, [])
+            if isinstance(value, Literal)
+        },
+        key=lambda label: (label.language is not None, label.language or "", label.text),
+    )
+    return OntologyTerm(
+        iri=iri,
+        kind=kind,
+        labels=tuple(labels),
+        definition=_definition(objects),
+        parents=_iris(objects, *PARENT_PREDICATES),
+        domain=_iris(objects, RDFS_DOMAIN),
+        range=_iris(objects, RDFS_RANGE),
+        module=module,
+    )
+
+
+def _definition(objects: Mapping[Iri, list[Iri | Literal]]) -> str | None:
+    for predicate in _DEFINITION_PREDICATES:
+        candidates = sorted(
+            (value for value in objects.get(predicate, []) if isinstance(value, Literal)),
+            key=lambda value: (
+                value.language not in {None, "en"},
+                value.language or "",
+                value.lexical_form,
+            ),
+        )
+        if candidates:
+            return candidates[0].lexical_form
+    return None
+
+
+def _iris(objects: Mapping[Iri, list[Iri | Literal]], *predicates: Iri) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            {
+                value.value
+                for predicate in predicates
+                for value in objects.get(predicate, [])
+                if isinstance(value, Iri)
+            }
+        )
+    )

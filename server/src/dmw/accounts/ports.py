@@ -55,3 +55,16 @@ class InvitationNotifier(Protocol):
     async def send_invitation(
         self, invitation: Invitation, acceptance_token: SecretToken
     ) -> None: ...
+
+
+class SignatureVerifier(Protocol):
+    """Checks Ed25519 signatures of connectors (ADR-0009). Only public keys come in."""
+
+    def is_valid_public_key(self, public_key: bytes) -> bool:
+        """True if the bytes are a usable Ed25519 public key."""
+        ...
+
+    def verify(self, *, public_key: bytes, message: bytes, signature: bytes) -> bool:
+        """True if `signature` is the key's signature of `message`; never raises for a
+        wrong signature or key."""
+        ...

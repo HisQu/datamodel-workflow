@@ -1,0 +1,40 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000015",
+  "type": "turn.progress",
+  "sent_at": "2026-10-19T12:10:20.000Z",
+  "in_reply_to": null,
+  "payload": {
+    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
+    "progress_sequence": 3,
+    "events": [
+      {
+        "kind": "message_delta",
+        "message_index": 0,
+        "text": "I read the document and "
+      },
+      {
+        "kind": "tool_call",
+        "tool_call_id": "toolu_fictional_01",
+        "title": "submit_annotations",
+        "tool_kind": "other",
+        "status": "in_progress"
+      },
+      {
+        "kind": "plan",
+        "entries": [
+          {
+            "content": "Annotate persons",
+            "priority": "high",
+            "status": "completed"
+          },
+          {
+            "content": "Annotate places",
+            "priority": "medium",
+            "status": "in_progress"
+          }
+        ]
+      }
+    ]
+  }
+}

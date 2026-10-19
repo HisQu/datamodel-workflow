@@ -37,6 +37,8 @@ TEST_MONGO_URL: Final = os.environ.get("DMW_TEST_MONGO_URL")
 """Read at import, before the autouse fixture clears every DMW_ variable."""
 
 TEST_DATABASE_PREFIX: Final = "test_accounts_"
+CONNECTOR_TEST_DATABASE_PREFIX: Final = "test_m3a_"
+SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
 PASSWORD: Final = Password("correct horse battery staple")
 """A fictional password that meets the default policy."""
@@ -63,9 +65,9 @@ class ControlledClock:
 
 
 @contextmanager
-def disposable_test_database() -> Iterator[str]:
+def disposable_test_database(prefix: str = TEST_DATABASE_PREFIX) -> Iterator[str]:
     """The name of a fresh test database, dropped afterwards."""
-    name = f"{TEST_DATABASE_PREFIX}{uuid.uuid4().hex[:12]}"
+    name = f"{prefix}{uuid.uuid4().hex[:12]}"
     try:
         yield name
     finally:
@@ -96,6 +98,9 @@ def accounts_test_settings(
         first_administrator_setup_token = "{SETUP_TOKEN}"
         {extra_configuration}
         {FAST_HASHING_CONFIGURATION}
+
+        [threads.connector_hub]
+        public_origin = "{SERVER_ORIGIN}"
         """,
     )
 

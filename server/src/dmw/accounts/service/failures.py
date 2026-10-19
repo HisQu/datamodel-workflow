@@ -25,6 +25,8 @@ class ResourceKindName(StrEnum):
     PROJECT = "project"
     MEMBERSHIP = "membership"
     CURATOR_ASSIGNMENT = "curator_assignment"
+    DEVICE_AUTHORIZATION = "device_authorization"
+    CONNECTOR = "connector"
 
 
 def not_found(kind: ResourceKindName, message: str) -> DmwError:

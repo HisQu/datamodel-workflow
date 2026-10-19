@@ -36,7 +36,9 @@ NFR-6 (no secrets on the wire beyond the scoped MCP token).
 | `payload` | object | per type, below |
 
 Timestamps are RFC 3339 UTC (`2026-10-19T12:00:00.000Z`); IDs are canonical UUIDv7 text;
-digests are `sha256:<hex>`; binary values are base64url without padding.
+digests are `sha256:<hex>`; binary values are base64url without padding. A turn's
+`input_digest` is the SHA-256 of the UTF-8 bytes of the RFC 8785 (JCS) form of `input`:
+the list of `{"purpose", "text"}` objects, keys sorted, no whitespace, non-ASCII as is.
 
 ## Versioning and features
 
@@ -375,8 +377,17 @@ sequenceDiagram
   `type` each, the error code enum included. It also writes `schema/thread-live/`
   ([threads.md T-17](threads.md#t-17--schemas)).
 - `schema/connector-protocol/examples/<type>.json`: one example per message type,
-  written by hand, fictional values. Server tests parse each with the Pydantic models;
-  connector tests validate each with Ajv against the exported schema.
+  written by hand, fictional values. Server tests parse each with the Pydantic models and
+  write it back unchanged; connector tests validate each with Ajv against the exported
+  schema. `error.json` serves both directions. `turn.start` carries the true digest of its
+  input, and `auth.response` a true signature of the `auth.challenge` example by the
+  fictional test key whose 32 private bytes are 0x00 to 0x1f (public key
+  `A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg`), so both ends can check their signing
+  and digests against them.
+- The exported schema has no OpenAPI `discriminator` keywords; every union member names its
+  `type` (or `kind`) with `const`, so plain `oneOf` selects it. Models accept fields they do
+  not know, and the schema does not forbid them. Keychain messages (M4) are not in it yet;
+  they join behind the `keychain` feature.
 - In `connector/`: `npm run protocol:generate` runs `protocol:export` (`uv run
   --directory ../server dmw-export-schemas ../schema`) and `protocol:types`
   (`json-schema-to-typescript` into `src/protocol/generated/`), like the web app's

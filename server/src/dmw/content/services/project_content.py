@@ -1,5 +1,6 @@
-"""A project's content: its one repository of ontology modules, shapes and competency
-questions (D-8), its model versions, and its items at exact versions."""
+"""A project's content: its one repository of ontology modules, shapes, competency
+questions and process definitions (D-8, W-1), its model versions, and its items at exact
+versions."""
 
 from __future__ import annotations
 
@@ -7,15 +8,13 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.model.collections import CollectionKind, CollectionRecord
 from dmw.content.model.project_items import ProjectItemEntry, ProjectItemListing
-from dmw.content.project.competency_question_files import parse_competency_question
-from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.item_files import display_name
 from dmw.content.project.project_repository import (
     create_project_content_repository,
     list_item_files,
     read_item_version,
     required_blob,
 )
-from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -132,7 +131,7 @@ class ProjectContentService:
             lambda: read_item_version(
                 self._context.open_store(record.collection_id),
                 reference,
-                self._context.rdf_item_codec,
+                self._context.item_files,
             )
         )
         if item_version is None:
@@ -149,17 +148,11 @@ class ProjectContentService:
 
 
 def _item_entry(store: VersionStore, item_file: StoredItemFile) -> ProjectItemEntry:
-    content = required_blob(store, item_file.file.blob)
     kind = item_file.location.kind
-    name = (
-        parse_competency_question(content).content.question
-        if kind is ProjectItemKind.COMPETENCY_QUESTION
-        else read_rdf_item_header(content).name
-    )
     return ProjectItemEntry(
         kind=kind,
         item_id=item_file.location.item_id,
-        name=name,
+        name=display_name(kind, required_blob(store, item_file.file.blob)),
         reference=VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob),
     )
 

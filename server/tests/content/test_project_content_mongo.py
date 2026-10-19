@@ -11,6 +11,7 @@ import pytest
 from dmw.content import CollectionKind, build_content_module
 from dmw.data import build_check_engine
 from dmw.kernel.ids import ProjectId, UserId
+from dmw.threads import M3StepCatalogue
 from tests.content.mongo_support import (
     M2_TEST_DATABASE_PREFIX,
     mongo_test_connection,
@@ -27,7 +28,10 @@ async def test_racing_first_change_sets_share_one_project_content(tmp_path: Path
     settings = mongo_test_settings(tmp_path, database_prefix=M2_TEST_DATABASE_PREFIX)
     async with mongo_test_connection(settings) as connection:
         content = build_content_module(
-            settings.content, connection, check_engine=build_check_engine(settings.data.checks)
+            settings.content,
+            connection,
+            check_engine=build_check_engine(settings.data.checks),
+            step_catalogue=M3StepCatalogue(),
         )
         project_id = ProjectId.generate()
 

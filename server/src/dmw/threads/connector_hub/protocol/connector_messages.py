@@ -1,0 +1,208 @@
+"""Messages from a connector to the server (connector-protocol.md, Connector to server).
+
+Keychain messages (`keychain.get`, `keychain.put`) join in M4 behind the `keychain`
+feature.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
+from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.connector_hub.protocol.turns import (
+    ProgressEvent,
+    TurnAttempt,
+    TurnFinished,
+)
+from dmw.threads.connector_hub.protocol.values import (
+    Base64UrlValue,
+    FeatureName,
+    Problem,
+    ProtocolModel,
+    ProtocolVersion,
+    ShortText,
+    UuidV7,
+)
+
+
+class RunningTurnState(StrEnum):
+    """A turn the connector holds and has not delivered (connector.md, States)."""
+
+    ACCEPTED = "accepted"
+    RUNNING = "running"
+    CANCELLING = "cancelling"
+    FINISHING = "finishing"
+
+
+class ReportedTurnState(StrEnum):
+    """The connector's answer to a repeated `turn.start`."""
+
+    ACCEPTED = "accepted"
+    RUNNING = "running"
+    CANCELLING = "cancelling"
+    FINISHING = "finishing"
+    DELIVERED = "delivered"
+    UNKNOWN = "unknown"
+
+
+class CancelAcknowledgement(StrEnum):
+    CANCELLING = "cancelling"
+    ALREADY_FINISHED = "already_finished"
+    UNKNOWN = "unknown"
+
+
+class AgentSessionClosedReason(StrEnum):
+    CLOSED_BY_SERVER = "closed_by_server"
+    AGENT_EXITED = "agent_exited"
+    CONNECTOR_RESTARTED = "connector_restarted"
+
+
+class AuthResponse(ProtocolModel):
+    connector_id: UuidV7
+    signature: Base64UrlValue
+    """Ed25519 over `dmw-connector-auth/1\\n<server origin>\\n<connector id>\\n<nonce>`."""
+    connector_version: ShortText
+    protocol_versions: Annotated[list[ProtocolVersion], Field(min_length=1)]
+    features: list[FeatureName]
+
+
+class RunningTurn(ProtocolModel):
+    turn_id: UuidV7
+    state: RunningTurnState
+
+
+class ConnectorHello(ProtocolModel):
+    report: CapabilityReport
+    running_turns: list[RunningTurn]
+    live_agent_sessions: list[UuidV7]
+    pending_result_turn_ids: list[UuidV7]
+
+
+class CapabilitiesChanged(ProtocolModel):
+    report: CapabilityReport
+
+
+class TurnAccepted(ProtocolModel):
+    turn_id: UuidV7
+    attempt: TurnAttempt
+
+
+class TurnRejected(ProtocolModel):
+    """Nothing was contacted. `retriable`: the same turn may be sent again unchanged, as
+    the next attempt."""
+
+    turn_id: UuidV7
+    attempt: TurnAttempt
+    retriable: bool
+    problem: Problem
+
+
+class TurnStatus(ProtocolModel):
+    turn_id: UuidV7
+    state: ReportedTurnState
+
+
+class TurnProgress(ProtocolModel):
+    turn_id: UuidV7
+    progress_sequence: Annotated[int, Field(ge=1)]
+    """Increases per turn; the hub drops anything not newer than what it has."""
+    events: list[ProgressEvent]
+
+
+class TurnCancelAck(ProtocolModel):
+    turn_id: UuidV7
+    state: CancelAcknowledgement
+
+
+class AgentSessionClosed(ProtocolModel):
+    session_key: UuidV7
+    reason: AgentSessionClosedReason
+
+
+class Heartbeat(ProtocolModel):
+    running_turn_ids: list[UuidV7]
+    free_turn_slots: Annotated[int, Field(ge=0)]
+
+
+class AuthResponseMessage(ProtocolMessage):
+    type: Literal["auth.response"]
+    payload: AuthResponse
+
+
+class ConnectorHelloMessage(ProtocolMessage):
+    """Reliable: re-sent until `connector.hello.ack`."""
+
+    type: Literal["connector.hello"]
+    payload: ConnectorHello
+
+
+class CapabilitiesChangedMessage(ProtocolMessage):
+    type: Literal["capabilities.changed"]
+    payload: CapabilitiesChanged
+
+
+class TurnAcceptedMessage(ProtocolMessage):
+    type: Literal["turn.accepted"]
+    payload: TurnAccepted
+
+
+class TurnRejectedMessage(ProtocolMessage):
+    type: Literal["turn.rejected"]
+    payload: TurnRejected
+
+
+class TurnStatusMessage(ProtocolMessage):
+    type: Literal["turn.status"]
+    payload: TurnStatus
+
+
+class TurnProgressMessage(ProtocolMessage):
+    """Lossy: never repeated."""
+
+    type: Literal["turn.progress"]
+    payload: TurnProgress
+
+
+class TurnFinishedMessage(ProtocolMessage):
+    """Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`."""
+
+    type: Literal["turn.finished"]
+    payload: TurnFinished
+
+
+class TurnCancelAckMessage(ProtocolMessage):
+    type: Literal["turn.cancel.ack"]
+    payload: TurnCancelAck
+
+
+class AgentSessionClosedMessage(ProtocolMessage):
+    type: Literal["agent_session.closed"]
+    payload: AgentSessionClosed
+
+
+class HeartbeatMessage(ProtocolMessage):
+    """Lossy: never repeated."""
+
+    type: Literal["heartbeat"]
+    payload: Heartbeat
+
+
+ConnectorToServerMessage = Annotated[
+    AuthResponseMessage
+    | ConnectorHelloMessage
+    | CapabilitiesChangedMessage
+    | TurnAcceptedMessage
+    | TurnRejectedMessage
+    | TurnStatusMessage
+    | TurnProgressMessage
+    | TurnFinishedMessage
+    | TurnCancelAckMessage
+    | AgentSessionClosedMessage
+    | HeartbeatMessage
+    | ErrorMessage,
+    Field(discriminator="type"),
+]

@@ -1,0 +1,163 @@
+"""Pairing connectors by device authorization, and the user's connectors
+(connector-protocol.md, Pairing; ADR-0009).
+
+Starting and polling are the connector's and need no session: the device code is the
+poller's proof. Looking up, approving and denying need the browser session (and its CSRF
+token); listing and revoking too. No `from __future__ import annotations`: FastAPI reads
+route annotations at runtime.
+"""
+
+from http import HTTPStatus
+from typing import Annotated, Final
+
+from fastapi import APIRouter, Query
+
+from dmw.accounts import (
+    DeviceDescription,
+    DevicePublicKey,
+    SecretToken,
+    UserCode,
+)
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.dependencies import (
+    AUTHENTICATED_ROUTE_RESPONSES,
+    Accounts,
+    CurrentPrincipal,
+)
+from dmw.api.routes.connectors.bodies import (
+    ConnectorBody,
+    DeviceAuthorizationBody,
+    DeviceAuthorizationRequestBody,
+    DeviceAuthorizationStartedBody,
+    DevicePollBody,
+    DevicePollRequestBody,
+)
+from dmw.kernel.ids import ConnectorId
+
+VERIFICATION_PATH: Final = "/connectors/pair"
+"""The web app's page where a user approves a code, under the server's public origin."""
+
+connectors_router = APIRouter(prefix="/connectors", tags=["connectors"])
+
+_DECISION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **AUTHENTICATED_ROUTE_RESPONSES,
+    404: problem_response_documentation("`resource_not_found`: no pairing has this code."),
+    409: problem_response_documentation(
+        "`illegal_state_transition`: decided or expired already; `connector_limit_reached`."
+    ),
+}
+
+
+@connectors_router.post(
+    "/device-authorizations",
+    summary="Start pairing a connector: get a device code to poll with and a user code",
+    status_code=HTTPStatus.CREATED,
+    responses={
+        422: problem_response_documentation("`invalid_value`: key, label or platform."),
+        500: problem_response_documentation(
+            "`configuration_invalid`: threads.connector_hub.public_origin is not set."
+        ),
+    },
+)
+async def start_device_authorization(
+    body: DeviceAuthorizationRequestBody, accounts: Accounts
+) -> DeviceAuthorizationStartedBody:
+    started = await accounts.connector_pairing.start(
+        DeviceDescription(
+            public_key=DevicePublicKey.parse(body.public_key),
+            label=body.label,
+            platform_os=body.platform.os,
+            platform_arch=body.platform.arch,
+            connector_version=body.connector_version,
+        )
+    )
+    verification_uri = f"{accounts.connector_policy.server_origin}{VERIFICATION_PATH}"
+    authorization = started.authorization
+    return DeviceAuthorizationStartedBody(
+        device_code=started.device_code.value,
+        user_code=started.user_code.display,
+        verification_uri=verification_uri,
+        verification_uri_complete=f"{verification_uri}?user_code={started.user_code.display}",
+        expires_in=int((authorization.expires_at - authorization.created_at).total_seconds()),
+        interval=int(started.poll_interval.total_seconds()),
+    )
+
+
+@connectors_router.post(
+    "/device-authorizations/poll",
+    summary="Poll a pairing with its device code: pending, slow_down, approved, denied, expired",
+    responses={404: problem_response_documentation("`resource_not_found`: unknown device code.")},
+)
+async def poll_device_authorization(
+    body: DevicePollRequestBody, accounts: Accounts
+) -> DevicePollBody:
+    return DevicePollBody.of(await accounts.connector_pairing.poll(SecretToken(body.device_code)))
+
+
+@connectors_router.get(
+    "/device-authorizations/lookup",
+    summary="The device behind a user code, to show before approving it",
+    responses=_DECISION_RESPONSES,
+)
+async def look_up_device_authorization(
+    user_code: Annotated[str, Query(description="XXXX-XXXX, any case.")],
+    accounts: Accounts,
+    _principal: CurrentPrincipal,
+) -> DeviceAuthorizationBody:
+    code = UserCode.parse(user_code)
+    authorization = await accounts.connector_pairing.look_up(code)
+    return DeviceAuthorizationBody.of(authorization, code, accounts.clock.now())
+
+
+@connectors_router.post(
+    "/device-authorizations/{user_code}/approve",
+    summary="Approve a pairing you started: the connector is paired with your account",
+    status_code=HTTPStatus.CREATED,
+    responses=_DECISION_RESPONSES,
+)
+async def approve_device_authorization(
+    user_code: str, accounts: Accounts, principal: CurrentPrincipal
+) -> ConnectorBody:
+    connector = await accounts.connector_pairing.approve(principal, UserCode.parse(user_code))
+    return ConnectorBody.of(connector)
+
+
+@connectors_router.post(
+    "/device-authorizations/{user_code}/deny",
+    summary="Deny a pairing",
+    responses=_DECISION_RESPONSES,
+)
+async def deny_device_authorization(
+    user_code: str, accounts: Accounts, principal: CurrentPrincipal
+) -> DeviceAuthorizationBody:
+    code = UserCode.parse(user_code)
+    authorization = await accounts.connector_pairing.deny(principal, code)
+    return DeviceAuthorizationBody.of(authorization, code, accounts.clock.now())
+
+
+@connectors_router.get(
+    "",
+    summary="Your connectors, newest pairing first",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def list_connectors(accounts: Accounts, principal: CurrentPrincipal) -> list[ConnectorBody]:
+    return [
+        ConnectorBody.of(connector)
+        for connector in await accounts.connector_pairing.list_connectors(principal)
+    ]
+
+
+@connectors_router.delete(
+    "/{connector_id}",
+    summary="Revoke a connector (yours, or any as an administrator)",
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`."),
+        409: problem_response_documentation("`illegal_state_transition`: revoked already."),
+    },
+)
+async def revoke_connector(
+    connector_id: str, accounts: Accounts, principal: CurrentPrincipal
+) -> ConnectorBody:
+    connector = await accounts.connector_pairing.revoke(principal, ConnectorId.parse(connector_id))
+    return ConnectorBody.of(connector)

@@ -5,6 +5,7 @@ description = "DMW v2 server: accounts and projects, project content, Threads an
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "argon2-cffi>=25.1",
+    "cryptography>=46",
     "fastapi>=0.146,<0.147",
     "google-re2>=1.1",
     "pydantic>=2.14,<3",
@@ -21,6 +22,7 @@ dependencies = [
 [project.scripts]
 dmw-server = "dmw.entry_point:main"
 dmw-export-openapi = "dmw.api.openapi_export:main"
+dmw-export-schemas = "dmw.api.schema_export:main"
 
 [dependency-groups]
 dev = [
@@ -95,6 +97,10 @@ runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "pydantic_settings.BaseSettings",
     "dmw.kernel.persistence.stored_documents.StoredDocument",
+    "dmw.content.model.item_values.ContentModel",
+    "dmw.content.process.definition_values.DefinitionModel",
+    "dmw.threads.connector_hub.protocol.values.ProtocolModel",
+    "dmw.threads.connector_hub.protocol.envelope.ProtocolMessage",
 ]
 
 # ---------------------------------------------------------------- mypy
@@ -234,6 +240,24 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["argon2"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.accounts.adapters.argon2_password_hasher -> argon2"]
+
+[[tool.importlinter.contracts]]
+id = "cryptography-behind-signature-verifier"
+name = "cryptography is used only by the accounts signature verifier adapter"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["cryptography"]
+allow_indirect_imports = true
+ignore_imports = ["dmw.accounts.adapters.ed25519_signatures -> cryptography"]
+
+[[tool.importlinter.contracts]]
+id = "sqlite-behind-corpus-search"
+name = "sqlite3 is used only by content's corpus search adapter"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["sqlite3"]
+allow_indirect_imports = true
+ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3"]
 
 [[tool.importlinter.contracts]]
 id = "re2-behind-boundary-patterns"

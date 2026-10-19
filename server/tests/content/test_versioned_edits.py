@@ -1,0 +1,173 @@
+"""Edits that name the version they were made on (mcp-endpoint.md, Tools): a stale
+replacement is a typed conflict, and a triple patch changes exactly its triples or
+nothing."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import (
+    CreateItem,
+    OntologyModuleContent,
+    PatchRdfItem,
+    ProjectItemKind,
+    RdfItemVersion,
+    RemoveItem,
+    ReplaceItem,
+)
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.rdf.terms import n_triples_line
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, UserId
+from tests.fictional_ontologies import CORE_TURTLE, FICTIONAL_NAMESPACE
+
+if TYPE_CHECKING:
+    from dmw.content import ChangeSetView, ContentModule
+    from dmw.kernel.refs import VersionRef
+
+EDITOR: Final = UserId.generate()
+EX: Final = FICTIONAL_NAMESPACE
+OWL: Final = "http://www.w3.org/2002/07/owl#"
+RDF_TYPE: Final = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
+RDFS: Final = "http://www.w3.org/2000/01/rdf-schema#"
+
+pytestmark = pytest.mark.asyncio
+
+
+async def _triples(content_module: ContentModule, reference: VersionRef) -> set[str]:
+    """The item version's canonical triples in N-Triples syntax."""
+    opened = await content_module.project_content.open_item(reference)
+    assert isinstance(opened, RdfItemVersion)
+    parsed = OxigraphRdfSyntax().parse_turtle(opened.turtle.encode(), maximum_triples=1000)
+    return {n_triples_line(triple) for triple in parsed.triples}
+
+
+async def _with_core_module(content_module: ContentModule) -> tuple[ChangeSetView, VersionRef]:
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Add the fictional core",
+        edits=[
+            CreateItem(
+                OntologyModuleContent(
+                    kind="ontology_module", name="Fictional core", turtle=CORE_TURTLE
+                )
+            )
+        ],
+        actor=EDITOR,
+    )
+    (item,) = view.diff.items
+    assert item.new is not None
+    return view, item.new
+
+
+async def test_replacing_on_a_stale_version_is_a_conflict_naming_the_current_one(
+    content_module: ContentModule,
+) -> None:
+    view, first = await _with_core_module(content_module)
+    service = content_module.project_change_sets
+    renamed = OntologyModuleContent(
+        kind="ontology_module", name="Fictional core, renamed", turtle=CORE_TURTLE
+    )
+    view = await service.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[ReplaceItem(item_id=first.item_id, content=renamed, based_on=first.version)],
+        actor=EDITOR,
+    )
+    (current,) = (item.new for item in view.diff.items)
+
+    for stale_edit in (
+        ReplaceItem(item_id=first.item_id, content=renamed, based_on=first.version),
+        RemoveItem(
+            kind=ProjectItemKind.ONTOLOGY_MODULE, item_id=first.item_id, based_on=first.version
+        ),
+    ):
+        with pytest.raises(DmwError) as conflict:
+            await service.commit_item_edits(
+                view.record.change_set_id,
+                expected_head=view.diff.head,
+                edits=[stale_edit],
+                actor=EDITOR,
+            )
+        assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+        assert conflict.value.details["current_version"] == str(current)
+
+
+async def test_triple_patch_adds_and_removes_exactly_its_triples(
+    content_module: ContentModule,
+) -> None:
+    view, module = await _with_core_module(content_module)
+
+    patched = await content_module.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[
+            PatchRdfItem(
+                kind=ProjectItemKind.ONTOLOGY_MODULE,
+                item_id=module.item_id,
+                based_on=module.version,
+                add_turtle="ex:Abbey a owl:Class ; rdfs:subClassOf ex:Monastery ; "
+                'rdfs:label "Abbey"@en .',
+                # The restriction is matched whole, whatever its blank node is called here.
+                remove_turtle="ex:Monk rdfs:subClassOf [ a owl:Restriction ; "
+                "owl:onProperty ex:livesIn ; owl:someValuesFrom ex:Monastery ] .",
+            )
+        ],
+        actor=EDITOR,
+    )
+
+    (item,) = patched.diff.items
+    assert item.new is not None
+    before = await _triples(content_module, module)
+    after = await _triples(content_module, item.new)
+    assert after - before == {
+        f"<{EX}Abbey> {RDF_TYPE} <{OWL}Class> .",
+        f'<{EX}Abbey> <{RDFS}label> "Abbey"@en .',
+        f"<{EX}Abbey> <{RDFS}subClassOf> <{EX}Monastery> .",
+    }
+    removed = before - after
+    assert len(removed) == 4  # the restriction's three triples and the link to it
+    assert f"<{EX}Monk> <{RDFS}subClassOf> <{EX}Person> ." not in removed
+
+
+async def test_patch_against_another_base_or_removing_absent_triples_writes_nothing(
+    content_module: ContentModule,
+) -> None:
+    view, module = await _with_core_module(content_module)
+    service = content_module.project_change_sets
+    other_base = "0" * 39 + "1"  # a well-formed blob ID the item never had
+
+    for patch, code in (
+        (
+            PatchRdfItem(
+                kind=ProjectItemKind.ONTOLOGY_MODULE,
+                item_id=module.item_id,
+                based_on=type(module.version)(other_base),
+                add_turtle="ex:Abbey a owl:Class .",
+                remove_turtle="",
+            ),
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+        ),
+        (
+            PatchRdfItem(
+                kind=ProjectItemKind.ONTOLOGY_MODULE,
+                item_id=module.item_id,
+                based_on=module.version,
+                add_turtle="",
+                remove_turtle="ex:Monk rdfs:subClassOf ex:Monastery .",
+            ),
+            ErrorCode.INVALID_VALUE,
+        ),
+    ):
+        with pytest.raises(DmwError) as refused:
+            await service.commit_item_edits(
+                view.record.change_set_id,
+                expected_head=view.diff.head,
+                edits=[patch],
+                actor=EDITOR,
+            )
+        assert refused.value.code is code
+    unchanged = await service.change_set_view(view.record.change_set_id)
+    assert unchanged.diff.head == view.diff.head

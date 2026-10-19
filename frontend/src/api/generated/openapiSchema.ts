@@ -676,6 +676,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/corpora/{corpus_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Segments of a corpus version (the latest if none is named) holding every word */
+        get: operations["search_corpus_corpora__corpus_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/content/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Workflows of a model version (the latest if none is named): the library */
+        get: operations["list_workflows_projects__project_id__content_workflows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/device-authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start pairing a connector: get a device code to poll with and a user code */
+        post: operations["start_device_authorization_connectors_device_authorizations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/device-authorizations/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poll a pairing with its device code: pending, slow_down, approved, denied, expired */
+        post: operations["poll_device_authorization_connectors_device_authorizations_poll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/device-authorizations/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The device behind a user code, to show before approving it */
+        get: operations["look_up_device_authorization_connectors_device_authorizations_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/device-authorizations/{user_code}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pairing you started: the connector is paired with your account */
+        post: operations["approve_device_authorization_connectors_device_authorizations__user_code__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/device-authorizations/{user_code}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deny a pairing */
+        post: operations["deny_device_authorization_connectors_device_authorizations__user_code__deny_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your connectors, newest pairing first */
+        get: operations["list_connectors_connectors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/{connector_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a connector (yours, or any as an administrator) */
+        delete: operations["revoke_connector_connectors__connector_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -701,6 +854,49 @@ export interface components {
          * @enum {string}
          */
         Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "review_change";
+        /** AgentStepDefinition */
+        AgentStepDefinition: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Prompt */
+            prompt: string;
+            /** Placeholders */
+            placeholders: {
+                [key: string]: components["schemas"]["PlaceholderSource"];
+            };
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["InputSlot"];
+            };
+            tools: components["schemas"]["ToolPermissions"];
+            output: components["schemas"]["OutputContract"];
+            session: components["schemas"]["SessionPolicy"];
+            context_compaction: components["schemas"]["CompactionMethod"];
+            required_capabilities: components["schemas"]["RequiredCapabilities"];
+            limits: components["schemas"]["StepLimits"] | null;
+        };
+        /**
+         * AnnotationsOutput
+         * @description Annotations submitted with `submit_annotations`, checked against the label list the
+         *     named placeholder resolved to.
+         */
+        AnnotationsOutput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "annotations";
+            /** Label List Placeholder */
+            label_list_placeholder: string;
+            /** Required */
+            required: boolean;
+        };
         /** AtLeastOneSolutionExpectedResult */
         AtLeastOneSolutionExpectedResult: {
             /**
@@ -763,6 +959,18 @@ export interface components {
          * @enum {string}
          */
         ChangeSetEvent: "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
+        /** ChangeSetOutput */
+        ChangeSetOutput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change_set";
+            /** Allowed Item Kinds */
+            allowed_item_kinds: components["schemas"]["ProjectItemKind"][];
+            /** Required */
+            required: boolean;
+        };
         /** ChangeSetProposalBody */
         ChangeSetProposalBody: {
             /** Title */
@@ -859,6 +1067,22 @@ export interface components {
          * @enum {string}
          */
         CheckStatus: "pass" | "fail" | "cannot_run";
+        /** ChoiceOption */
+        ChoiceOption: {
+            /** Key */
+            key: string;
+            label: components["schemas"]["ItemName"];
+        };
+        /** ChoiceResponse */
+        ChoiceResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "choice";
+            /** Options */
+            options: components["schemas"]["ChoiceOption"][];
+        };
         /**
          * CollectionVersionBody
          * @description One version of a collection: a corpus version or a model version.
@@ -882,6 +1106,26 @@ export interface components {
              * Format: date-time
              */
             committed_at: string;
+        };
+        /**
+         * CommentRule
+         * @enum {string}
+         */
+        CommentRule: "optional" | "required";
+        /**
+         * CompactionMethod
+         * @description A named, versioned method of fitting the rendered input to its budget (W-9); the
+         *     step catalogue says which exist and checks their parameters.
+         */
+        CompactionMethod: {
+            /** Method */
+            method: string;
+            /** Version */
+            version: number;
+            /** Parameters */
+            parameters: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
         };
         /** CompetencyQuestionContent */
         CompetencyQuestionContent: {
@@ -911,6 +1155,44 @@ export interface components {
             /** Tags */
             tags: components["schemas"]["Tag"][];
         };
+        /**
+         * CompetencyQuestionsSelector
+         * @description Competency questions of the model version; `tags` empty means all.
+         */
+        CompetencyQuestionsSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "competency_questions";
+            /** Version */
+            version: number;
+            /** Tags */
+            tags: string[];
+            /** Include Sparql */
+            include_sparql: boolean;
+        };
+        /** ConnectorBody */
+        ConnectorBody: {
+            /** Connector Id */
+            connector_id: string;
+            /** User Id */
+            user_id: string;
+            state: components["schemas"]["ConnectorDeviceState"];
+            device: components["schemas"]["DeviceBody"];
+            /**
+             * Paired At
+             * Format: date-time
+             */
+            paired_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * ConnectorDeviceState
+         * @enum {string}
+         */
+        ConnectorDeviceState: "active" | "revoked";
         /** CorpusBody */
         CorpusBody: {
             /** Corpus Id */
@@ -987,6 +1269,26 @@ export interface components {
             /** Segmentation Changed */
             segmentation_changed: boolean;
         };
+        /** CorpusSearchHitBody */
+        CorpusSearchHitBody: {
+            /** Document */
+            document: string;
+            /** Segment */
+            segment: string | null;
+            /** Document Key */
+            document_key: string;
+            /** Snippet */
+            snippet: string;
+            /** Score */
+            score: number;
+        };
+        /** CorpusSearchResultBody */
+        CorpusSearchResultBody: {
+            /** Corpus Version */
+            corpus_version: string;
+            /** Hits */
+            hits: components["schemas"]["CorpusSearchHitBody"][];
+        };
         /**
          * CorpusVersionBody
          * @description A corpus version (its own name in the API schema).
@@ -1049,6 +1351,115 @@ export interface components {
              */
             assigned_at: string;
         };
+        /** DeviceAuthorizationBody */
+        DeviceAuthorizationBody: {
+            /** User Code */
+            user_code: string;
+            state: components["schemas"]["DeviceAuthorizationState"];
+            device: components["schemas"]["DeviceBody"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** DeviceAuthorizationRequestBody */
+        DeviceAuthorizationRequestBody: {
+            /**
+             * Public Key
+             * @description The device's Ed25519 public key: 32 bytes, base64url.
+             */
+            public_key: string;
+            /**
+             * Label
+             * @description What the user calls this PC; 1 to 80 characters.
+             */
+            label: string;
+            platform: components["schemas"]["PlatformBody"];
+            /** Connector Version */
+            connector_version: string;
+        };
+        /**
+         * DeviceAuthorizationStartedBody
+         * @description RFC 8628 §3.2, with DMW's token forms.
+         */
+        DeviceAuthorizationStartedBody: {
+            /**
+             * Device Code
+             * @description The connector's secret for polling: dmwd_…
+             */
+            device_code: string;
+            /**
+             * User Code
+             * @description What the user approves in the browser: XXXX-XXXX.
+             */
+            user_code: string;
+            /** Verification Uri */
+            verification_uri: string;
+            /** Verification Uri Complete */
+            verification_uri_complete: string;
+            /**
+             * Expires In
+             * @description Seconds until the codes expire.
+             */
+            expires_in: number;
+            /**
+             * Interval
+             * @description Seconds to wait between polls.
+             */
+            interval: number;
+        };
+        /**
+         * DeviceAuthorizationState
+         * @enum {string}
+         */
+        DeviceAuthorizationState: "pending" | "approved" | "denied" | "expired";
+        /**
+         * DeviceBody
+         * @description What a device says about itself; shown before approval against remote phishing.
+         */
+        DeviceBody: {
+            /** Label */
+            label: string;
+            platform: components["schemas"]["PlatformBody"];
+            /** Connector Version */
+            connector_version: string;
+            /**
+             * Key Fingerprint
+             * @description First 16 bytes of the key's SHA-256, hexadecimal in groups of four.
+             */
+            key_fingerprint: string;
+        };
+        /** DevicePollBody */
+        DevicePollBody: {
+            status: components["schemas"]["DevicePollStatus"];
+            /**
+             * Connector Id
+             * @description Set once approved.
+             */
+            connector_id: string | null;
+            /**
+             * Interval
+             * @description Seconds to wait before the next poll.
+             */
+            interval: number;
+        };
+        /** DevicePollRequestBody */
+        DevicePollRequestBody: {
+            /** Device Code */
+            device_code: string;
+        };
+        /**
+         * DevicePollStatus
+         * @description What a connector learns when it polls (RFC 8628 §3.5).
+         * @enum {string}
+         */
+        DevicePollStatus: "pending" | "slow_down" | "approved" | "denied" | "expired";
         /** DocumentBody */
         DocumentBody: {
             /** Reference */
@@ -1081,6 +1492,11 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /**
+         * ExampleInclusion
+         * @enum {string}
+         */
+        ExampleInclusion: "all" | "matching_subject" | "none";
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
         /**
          * FileChangeKind
@@ -1114,6 +1530,15 @@ export interface components {
             /** Setup Open */
             setup_open: boolean;
         };
+        /**
+         * FloatingItemSelector
+         * @description The item as of the Thread's bound content version, resolved when a step is
+         *     prepared; the turn records what it resolved to.
+         */
+        FloatingItemSelector: {
+            /** Item */
+            item: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1132,6 +1557,25 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"];
+        /** HumanStepDefinition */
+        HumanStepDefinition: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "human";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Instructions */
+            instructions: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["InputSlot"];
+            };
+            response: components["schemas"]["HumanResponse"];
+        };
         /**
          * ImportMode
          * @enum {string}
@@ -1142,6 +1586,29 @@ export interface components {
          * @enum {string}
          */
         InferenceMode: "none" | "owl_2_rl";
+        /** InputBinding */
+        InputBinding: {
+            /** From Step */
+            from_step: string;
+            part: components["schemas"]["OutputPartName"];
+        };
+        /** InputSlot */
+        InputSlot: {
+            /** Accepts */
+            accepts: components["schemas"]["PartKind"][];
+            /** Required */
+            required: boolean;
+        };
+        /** InputSource */
+        InputSource: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "input";
+            /** Input */
+            input: string;
+        };
         /** InvitationAcceptanceBody */
         InvitationAcceptanceBody: {
             /**
@@ -1221,7 +1688,7 @@ export interface components {
             /** Acceptance Token */
             acceptance_token: string;
         };
-        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"];
+        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
         /** ItemDiffBody */
         ItemDiffBody: {
             kind: components["schemas"]["ProjectItemKind"];
@@ -1248,8 +1715,9 @@ export interface components {
              */
             changed_fields: string[] | null;
         };
-        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["RemoveItemBody"];
+        ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"];
         ItemName: string;
+        ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
         /** ItemVersionBody */
         ItemVersionBody: {
             /** Reference */
@@ -1261,8 +1729,51 @@ export interface components {
             rdf: components["schemas"]["RdfItemBody"] | null;
             /** @description Set for competency questions. */
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
+            /** @description Set for prompts, label lists, steps and Workflows. */
+            definition: components["schemas"]["ProcessDefinitionBody"] | null;
         };
         JsonValue: unknown;
+        /** Label */
+        Label: {
+            /** Key */
+            key: string;
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Guidelines */
+            guidelines: string;
+            /** Examples */
+            examples: string[];
+            /** Ontology Terms */
+            ontology_terms: string[];
+        };
+        /** LabelListContent */
+        LabelListContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "label_list";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Labels */
+            labels: components["schemas"]["Label"][];
+        };
+        /** LabelListSelector */
+        LabelListSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "label_list";
+            /** Version */
+            version: number;
+            label_list: components["schemas"]["ItemSelector"];
+            /** Include Guidelines */
+            include_guidelines: boolean;
+            include_examples: components["schemas"]["ExampleInclusion"];
+        };
         /** LatestDocumentVersionBody */
         LatestDocumentVersionBody: {
             /**
@@ -1346,6 +1857,98 @@ export interface components {
             turtle: string;
         };
         /**
+         * OntologyTermFilter
+         * @enum {string}
+         */
+        OntologyTermFilter: "all" | "labels_matching_subject";
+        /**
+         * OntologyTermKind
+         * @enum {string}
+         */
+        OntologyTermKind: "class" | "object_property" | "datatype_property" | "annotation_property" | "individual";
+        /**
+         * OntologyTermRendering
+         * @enum {string}
+         */
+        OntologyTermRendering: "term_cards" | "turtle";
+        /**
+         * OntologyTermsSelector
+         * @description Terms of the model version; `modules` empty means every ontology module.
+         */
+        OntologyTermsSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ontology_terms";
+            /** Version */
+            version: number;
+            /** Term Kinds */
+            term_kinds: components["schemas"]["OntologyTermKind"][];
+            /** Modules */
+            modules: components["schemas"]["ItemSelector"][];
+            filter: components["schemas"]["OntologyTermFilter"];
+            render: components["schemas"]["OntologyTermRendering"];
+        };
+        OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["ChangeSetOutput"];
+        /**
+         * OutputPartName
+         * @enum {string}
+         */
+        OutputPartName: "answer" | "result" | "comment" | "choice";
+        /**
+         * PartKind
+         * @description Kinds of step output parts and of what input slots accept (W-6).
+         * @enum {string}
+         */
+        PartKind: "text" | "choice" | "annotations" | "change_set";
+        /**
+         * PatchRdfItemBody
+         * @description Triples to add to and remove from an ontology module or shapes graph. The Turtle may
+         *     use the prefixes the item declares; removed blank-node structures are given whole.
+         */
+        PatchRdfItemBody: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "patch_rdf";
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item Id */
+            item_id: string;
+            /**
+             * Based On
+             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             */
+            based_on: string;
+            /** Add Turtle */
+            add_turtle: string;
+            /** Remove Turtle */
+            remove_turtle: string;
+        };
+        /**
+         * PinnedItemSelector
+         * @description Exactly one item version.
+         */
+        PinnedItemSelector: {
+            /** Version */
+            version: string;
+        };
+        PlaceholderSource: components["schemas"]["SelectorSource"] | components["schemas"]["InputSource"];
+        /** PlatformBody */
+        PlatformBody: {
+            /**
+             * Os
+             * @description As Node names it, such as win32, darwin or linux.
+             */
+            os: string;
+            /**
+             * Arch
+             * @description As Node names it, such as x64 or arm64.
+             */
+            arch: string;
+        };
+        /**
          * ProblemDetails
          * @description RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
          *     `details`.
@@ -1394,6 +1997,7 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
         /** ProjectBody */
         ProjectBody: {
             /** Id */
@@ -1439,7 +2043,7 @@ export interface components {
          * ProjectItemKind
          * @enum {string}
          */
-        ProjectItemKind: "ontology_module" | "shapes" | "competency_question";
+        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "prompt" | "label_list" | "step" | "workflow";
         /** ProjectItemListingBody */
         ProjectItemListingBody: {
             /** Version */
@@ -1465,6 +2069,17 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "reader" | "contributor" | "project_administrator";
+        /** PromptContent */
+        PromptContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "prompt";
+            name: components["schemas"]["ItemName"];
+            /** Text */
+            text: string;
+        };
         QuestionText: string;
         /** RdfItemBody */
         RdfItemBody: {
@@ -1496,6 +2111,11 @@ export interface components {
             kind: components["schemas"]["ProjectItemKind"];
             /** Item Id */
             item_id: string;
+            /**
+             * Based On
+             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             */
+            based_on?: string | null;
         };
         /** ReplaceItemBody */
         ReplaceItemBody: {
@@ -1507,6 +2127,40 @@ export interface components {
             /** Item Id */
             item_id: string;
             content: components["schemas"]["ItemContent"];
+            /**
+             * Based On
+             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             */
+            based_on?: string | null;
+        };
+        /** RequiredCapabilities */
+        RequiredCapabilities: {
+            /** Text */
+            text: boolean;
+            /** Reasoning */
+            reasoning: boolean;
+            /** Tools */
+            tools: boolean;
+            /** Skills */
+            skills: boolean;
+            /** Image Input */
+            image_input: boolean;
+            /** Minimum Context Tokens */
+            minimum_context_tokens: number | null;
+        };
+        /**
+         * ReviewOutputResponse
+         * @description The participant confirms or edits the structured input `input`.
+         */
+        ReviewOutputResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "review_output";
+            /** Input */
+            input: string;
+            comment: components["schemas"]["CommentRule"];
         };
         /** SegmentBody */
         SegmentBody: {
@@ -1533,6 +2187,14 @@ export interface components {
             children: components["schemas"]["SegmentBody"][];
         };
         SegmentTypeName: string;
+        /**
+         * SegmentTypeScope
+         * @description Each segment of this type, instead of the whole subject document.
+         */
+        SegmentTypeScope: {
+            /** Segment Type */
+            segment_type: string;
+        };
         /** SegmentVersionBody */
         SegmentVersionBody: {
             /** Reference */
@@ -1568,6 +2230,24 @@ export interface components {
                 [key: string]: components["schemas"]["SplitRule"];
             };
         };
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"];
+        /** SelectorSource */
+        SelectorSource: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "selector";
+            selector: components["schemas"]["Selector"];
+        };
+        /** SequenceStructure */
+        SequenceStructure: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "sequence";
+        };
         /** SessionBody */
         SessionBody: {
             user: components["schemas"]["UserBody"];
@@ -1584,6 +2264,15 @@ export interface components {
             expires_at: string;
             /** Csrf Token */
             csrf_token: string | null;
+        };
+        /**
+         * SessionMode
+         * @enum {string}
+         */
+        SessionMode: "thread" | "isolated";
+        /** SessionPolicy */
+        SessionPolicy: {
+            mode: components["schemas"]["SessionMode"];
         };
         /**
          * SessionTransport
@@ -1655,7 +2344,79 @@ export interface components {
             /** Session Token */
             session_token: string | null;
         };
+        /**
+         * StepContent
+         * @description A step item: its definition, told apart from other item kinds by `kind: "step"`.
+         *     The file holds the definition's fields, whose own `kind` is `agent` or `human`.
+         */
+        StepContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "step";
+            definition: components["schemas"]["StepDefinition"];
+        };
+        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"];
+        /** StepLimits */
+        StepLimits: {
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Maximum Tool Rounds */
+            maximum_tool_rounds: number;
+        };
+        /**
+         * StepStart
+         * @enum {string}
+         */
+        StepStart: "automatic" | "on_request";
+        /**
+         * SubjectRendering
+         * @enum {string}
+         */
+        SubjectRendering: "plain" | "numbered_segments";
+        /**
+         * SubjectTextSelector
+         * @description The Thread's subject document or segment, at its exact version.
+         */
+        SubjectTextSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "subject_text";
+            /** Version */
+            version: number;
+            /** Scope */
+            scope: "document" | components["schemas"]["SegmentTypeScope"];
+            render: components["schemas"]["SubjectRendering"];
+        };
         Tag: string;
+        /** TextOutput */
+        TextOutput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+        };
+        /** TextResponse */
+        TextResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+        };
+        /** ToolPermissions */
+        ToolPermissions: {
+            /** Dmw */
+            dmw: string[];
+            /** Skill Servers */
+            skill_servers: string[];
+            /** Agent Skills */
+            agent_skills: string[];
+        };
         /** TransitionBody */
         TransitionBody: {
             /** Reason */
@@ -1707,6 +2468,52 @@ export interface components {
             ctx?: Record<string, never>;
         };
         VariableName: string;
+        /** WorkflowContent */
+        WorkflowContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "workflow";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            structure: components["schemas"]["SequenceStructure"];
+            /** Steps */
+            steps: components["schemas"]["WorkflowStep"][];
+            /** Derived From */
+            derived_from: string | null;
+        };
+        /** WorkflowListingBody */
+        WorkflowListingBody: {
+            /** Version */
+            version: string;
+            /** Workflows */
+            workflows: components["schemas"]["WorkflowListingEntryBody"][];
+        };
+        /** WorkflowListingEntryBody */
+        WorkflowListingEntryBody: {
+            /** Reference */
+            reference: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Step Count */
+            step_count: number;
+        };
+        /** WorkflowStep */
+        WorkflowStep: {
+            /** Key */
+            key: string;
+            /** Step */
+            step: string;
+            start: components["schemas"]["StepStart"];
+            /** Input Bindings */
+            input_bindings: {
+                [key: string]: components["schemas"]["InputBinding"];
+            };
+        };
     };
     responses: never;
     parameters: never;
@@ -5480,6 +6287,653 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    search_corpus_corpora__corpus_id__search_get: {
+        parameters: {
+            query: {
+                /** @description Words; all must occur. */
+                query: string;
+                /** @description Commit ID of the corpus version; the latest if none. */
+                version?: string | null;
+                /** @description Only segments of this type. */
+                segment_type?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusSearchResultBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_workflows_projects__project_id__content_workflows_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+                /** @description Text in the name or description. */
+                query?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    start_device_authorization_connectors_device_authorizations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceAuthorizationRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthorizationStartedBody"];
+                };
+            };
+            /** @description `invalid_value`: key, label or platform. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `configuration_invalid`: threads.connector_hub.public_origin is not set. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    poll_device_authorization_connectors_device_authorizations_poll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevicePollRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePollBody"];
+                };
+            };
+            /** @description `resource_not_found`: unknown device code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    look_up_device_authorization_connectors_device_authorizations_lookup_get: {
+        parameters: {
+            query: {
+                /** @description XXXX-XXXX, any case. */
+                user_code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthorizationBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no pairing has this code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: decided or expired already; `connector_limit_reached`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    approve_device_authorization_connectors_device_authorizations__user_code__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no pairing has this code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: decided or expired already; `connector_limit_reached`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deny_device_authorization_connectors_device_authorizations__user_code__deny_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthorizationBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no pairing has this code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: decided or expired already; `connector_limit_reached`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_connectors_connectors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    revoke_connector_connectors__connector_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `illegal_state_transition`: revoked already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

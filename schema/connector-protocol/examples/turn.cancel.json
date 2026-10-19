@@ -1,0 +1,11 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000018",
+  "type": "turn.cancel",
+  "sent_at": "2026-10-19T12:10:40.000Z",
+  "in_reply_to": null,
+  "payload": {
+    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
+    "reason": "participant"
+  }
+}

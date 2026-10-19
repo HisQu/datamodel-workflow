@@ -16,8 +16,10 @@ if TYPE_CHECKING:
     from dmw.content.corpus.import_input import ImportLimits
     from dmw.content.model.collections import CollectionRecord
     from dmw.content.model.segmentation import SegmentationLimits
-    from dmw.content.project.rdf_item_files import RdfItemCodec
+    from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.records.ports import ContentRecords
+    from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.ids import CollectionId
@@ -37,8 +39,11 @@ class ContentContext:
     main_branch: ReferenceName
     import_limits: ImportLimits
     segmentation_limits: SegmentationLimits
-    rdf_item_codec: RdfItemCodec
+    item_files: ItemFileCodec
     check_engine: CheckEngine
+    step_catalogue: StepCatalogue
+    corpus_search: CorpusSearch
+    maximum_search_query_characters: int
     maximum_listed_items: int
     maximum_edits_per_commit: int
     maximum_listed_diff_triples: int

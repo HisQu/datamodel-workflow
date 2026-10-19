@@ -1,0 +1,29 @@
+"""Write the JSON Schemas of DMW's socket protocols: `dmw-export-schemas <schema folder>`.
+
+Writes `<schema folder>/connector-protocol/*.schema.json` from the connector protocol's
+models (connector-protocol.md, Schema and generated types). The connector runs it through
+`npm run protocol:generate`, and CI fails when the committed files differ from a fresh
+export, as it does for the OpenAPI document.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Final
+
+from dmw.threads import write_connector_protocol_schemas
+
+EXIT_CODE_USAGE: Final = 2
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        sys.stderr.write("Usage: dmw-export-schemas <schema folder>\n")
+        return EXIT_CODE_USAGE
+    write_connector_protocol_schemas(Path(sys.argv[1]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

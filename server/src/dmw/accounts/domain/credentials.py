@@ -71,6 +71,10 @@ class TokenPurpose(StrEnum):
 
     SESSION = "dmws_"
     INVITATION = "dmwi_"
+    DEVICE_CODE = "dmwd_"
+    """A connector's proof, while it is being paired, that it asked for that pairing."""
+    MCP = "dmwm_"
+    """The MCP endpoint's token for one agent session of one Thread (ADR-0009)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +96,9 @@ class SecretToken:
 
     def digest(self) -> TokenDigest:
         return TokenDigest(hashlib.sha256(self.value.encode("utf-8")).hexdigest())
+
+    def has_purpose(self, purpose: TokenPurpose) -> bool:
+        return self.value.startswith(purpose.value)
 
     def matches(self, other: SecretToken) -> bool:
         """Constant-time comparison, for secrets that are not looked up by digest."""

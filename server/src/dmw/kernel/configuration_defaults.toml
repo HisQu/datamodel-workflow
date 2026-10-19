@@ -84,8 +84,56 @@ maximum_item_triples = 200000
 maximum_edits_per_commit = 200
 # Triples a diff lists per item and side; the counts are always complete.
 maximum_listed_diff_triples = 1000
+# Bounds of process definitions (docs/components/workflows.md).
+maximum_prompt_characters = 200000
+maximum_labels_per_list = 2000
+maximum_workflow_steps = 100
+# Full-text indexes of corpus versions, one SQLite file per corpus, rebuilt from the
+# repositories whenever missing. Relative paths are relative to the working directory.
+search_index_directory = "data/search-indexes"
+# Longest search query accepted.
+maximum_search_query_characters = 500
 
+# Threads (module C). See docs/components/threads.md.
 [threads]
+
+# The connector hub and connector pairing. See docs/components/connector-protocol.md.
+[threads.connector_hub]
+# The server's origin as connectors reach it: scheme, host and port, lowercase, no
+# trailing slash, such as "https://dmw.example.invalid". Connectors sign it in every
+# authentication, so a signature for one server is useless at another. Required before
+# the first pairing; empty refuses pairing and connections.
+public_origin = ""
+heartbeat_interval_seconds = 15
+missed_heartbeats_before_offline = 3
+authentication_timeout_seconds = 10
+# 4194304 = 4 MiB.
+maximum_frame_bytes = 4194304
+turn_dispatch_timeout_seconds = 30
+progress_events_per_second = 20
+supported_protocol_versions = [1]
+# How long a pairing code can be approved, and how often a connector may poll.
+device_authorization_lifetime_seconds = 600
+device_authorization_poll_interval_seconds = 5
+maximum_connectors_per_user = 10
+
+# The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md.
+[threads.mcp_endpoint]
+path = "/mcp"
+supported_protocol_versions = ["2025-11-25", "2025-06-18"]
+# Origins allowed when a request sends an Origin header; agents send none.
+allowed_origins = []
+server_instructions = "DMW's tools read the documents, ontology and competency questions this Thread works on, and submit its results. Every result names the exact versions it read."
+token_lifetime_minutes = 720
+# 4194304 = 4 MiB.
+maximum_request_bytes = 4194304
+maximum_tool_calls_per_turn = 200
+calls_per_minute_per_token = 120
+maximum_tool_result_characters = 100000
+maximum_search_results = 50
+maximum_slice_iris = 50
+maximum_slice_depth = 2
+maximum_annotations_per_submission = 2000
 
 # Knowledge data (module D). See docs/components/checks.md.
 [data]

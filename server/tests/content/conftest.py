@@ -10,7 +10,9 @@ import pytest
 import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts
+from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import build_check_engine
+from dmw.threads import M3StepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import version_store_provider
 from tests.support import settings_with_local_configuration
@@ -25,9 +27,11 @@ if TYPE_CHECKING:
 
 def settings_for(tmp_path: Path) -> DmwSettings:
     repositories = (tmp_path / "repositories").as_posix()
+    search_indexes = (tmp_path / "search-indexes").as_posix()
     return settings_with_local_configuration(
         tmp_path,
         f'[content]\nrepositories_root_directory = "{repositories}"\n'
+        f'search_index_directory = "{search_indexes}"\n'
         "synchronise_writes_to_disk = false\n",
     )
 
@@ -58,6 +62,8 @@ async def content_module(
         provider=version_store_provider(settings.content.repositories_root_directory),
         records=content_records,
         check_engine=check_engine,
+        step_catalogue=M3StepCatalogue(),
+        corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
         now=lambda: datetime.now(UTC),
     )
     await check_engine.stop()

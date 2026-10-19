@@ -1,8 +1,8 @@
 """The diff of a change set, item by item, with a content diff per item kind (D-12).
 
-RDF items get the triple-level diff; competency questions the names of changed fields. An
-added item diffs against nothing, a removed one against nothing on the other side, so every
-triple of it is listed as added or removed. Synchronous.
+RDF items get the triple-level diff; competency questions and process definitions the
+names of changed fields. An added item diffs against nothing, a removed one against nothing
+on the other side, so every triple of it is listed as added or removed. Synchronous.
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import FieldDiff, ItemDiff, ListedTripleDiff
+from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.item_kinds import item_location_of_path
 from dmw.content.project.project_repository import required_blob
@@ -47,7 +49,9 @@ def diff_items(
         if location.kind.is_rdf_graph:
             name, content_diff = _rdf_item_diff(old, new, codec, maximum_listed_triples)
         else:
-            name, content_diff = _competency_question_diff(old, new)
+            name, content_diff = _field_diff(
+                old, new, is_definition=location.kind.is_process_definition
+            )
         diffs.append(_item_diff(location, change, name, content_diff))
     return tuple(diffs)
 
@@ -98,19 +102,34 @@ def _rdf_item_diff(
     )
 
 
-def _competency_question_diff(old: bytes | None, new: bytes | None) -> tuple[str, FieldDiff]:
-    old_fields = _question_fields(old)
-    new_fields = _question_fields(new)
+def _field_diff(
+    old: bytes | None, new: bytes | None, *, is_definition: bool
+) -> tuple[str, FieldDiff]:
+    fields_of = _definition_fields if is_definition else _question_fields
+    old_fields = fields_of(old)
+    new_fields = fields_of(new)
     named = new_fields or old_fields
     changed = sorted(
         field
         for field in set(old_fields) | set(new_fields)
         if old_fields.get(field) != new_fields.get(field)
     )
-    return str(named["question"]), FieldDiff(changed_fields=tuple(changed))
+    return str(named["question" if not is_definition else "name"]), FieldDiff(
+        changed_fields=tuple(changed)
+    )
 
 
 def _question_fields(content: bytes | None) -> dict[str, object]:
     if content is None:
         return {}
     return parse_competency_question(content).content.model_dump(exclude={"kind"})
+
+
+def _definition_fields(content: bytes | None) -> dict[str, object]:
+    """Top-level fields of a definition; a step's are its definition's."""
+    if content is None:
+        return {}
+    definition = parse_definition(content).content
+    if isinstance(definition, StepContent):
+        return definition.definition.model_dump()
+    return definition.model_dump(exclude={"kind"})

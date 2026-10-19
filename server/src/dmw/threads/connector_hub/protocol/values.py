@@ -1,0 +1,139 @@
+"""Value types every connector message uses: IDs, times, digests, names and problems.
+
+Values on the wire are plain JSON strings and numbers with exact patterns, so the exported
+JSON Schema says precisely what is valid and the connector validates the same rules
+(connector-protocol.md, Transport and framing). The hub turns them into kernel types.
+
+Every model ignores fields it does not know (`extra="ignore"`), on both sides: within a
+major version fields are only ever added, as optional, and an older peer must accept them.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from typing import Annotated, Final
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    StringConstraints,
+    WithJsonSchema,
+)
+
+from dmw.kernel.errors import ErrorCode
+
+PROTOCOL_MAJOR_VERSION: Final = 1
+PROTOCOL_NAME: Final = "dmw-connector/1"
+"""The envelope's `protocol` value of major version 1."""
+WEBSOCKET_SUBPROTOCOL: Final = "dmw-connector.v1"
+CONNECTOR_MESSAGE_INSTANCE_PREFIX: Final = "urn:dmw:connector-message:"
+"""A problem's `instance` on this socket names the message it is about."""
+
+_UUID_V7_PATTERN: Final = r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+_TIMESTAMP_PATTERN: Final = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$"
+
+
+class ProtocolModel(BaseModel):
+    """Base of every protocol model: immutable, and tolerant of fields added later."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore", use_attribute_docstrings=True)
+
+
+def _calendar_valid_timestamp(text: str) -> str:
+    parse_timestamp(text)
+    return text
+
+
+UuidV7 = Annotated[str, StringConstraints(pattern=_UUID_V7_PATTERN)]
+"""A UUIDv7 in canonical text form: lowercase, hyphenated."""
+
+Timestamp = Annotated[
+    str,
+    StringConstraints(pattern=_TIMESTAMP_PATTERN),
+    AfterValidator(_calendar_valid_timestamp),
+    Field(examples=["2026-10-19T12:00:00.000Z"]),
+]
+"""RFC 3339 in UTC with milliseconds: `2026-10-19T12:00:00.000Z`."""
+
+Sha256Digest = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+"""`sha256:` and 64 lowercase hexadecimal digits."""
+
+Base64UrlValue = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+$")]
+"""Binary data in base64url without padding."""
+
+LocalName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
+"""A name the user chose in the connector's configuration: an agent, an API route, a
+permission profile or a skill server. Names only, never paths."""
+
+FeatureName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
+"""A protocol feature agreed in the handshake, such as `keychain` (M4)."""
+
+ProtocolVersion = Annotated[int, Field(ge=1)]
+
+ModelIdentifier = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+"""A provider's or agent's model ID, as it names it."""
+
+ShortText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+ServerOrigin = Annotated[
+    str,
+    StringConstraints(pattern=r"^(https|http)://[a-z0-9.-]+(:[0-9]{1,5})?$"),
+    Field(examples=["https://dmw.example.invalid"]),
+]
+"""Scheme, host and port, lowercase, without a trailing slash."""
+
+
+def format_timestamp(moment: datetime) -> str:
+    """The wire form of a timezone-aware time: UTC, milliseconds, `Z`."""
+    return moment.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def parse_timestamp(text: str) -> datetime:
+    """A wire timestamp as a timezone-aware UTC time. Raises `ValueError` if invalid."""
+    if re.fullmatch(_TIMESTAMP_PATTERN, text) is None:
+        message = "a timestamp is RFC 3339 in UTC with milliseconds"
+        raise ValueError(message)
+    return datetime.fromisoformat(text)
+
+
+def _registered_error_code(identifier: str) -> str:
+    if identifier not in _ERROR_CODE_IDENTIFIERS:
+        message = "not a code of DMW's error registry"
+        raise ValueError(message)
+    return identifier
+
+
+_ERROR_CODE_IDENTIFIERS: Final = tuple(code.identifier for code in ErrorCode)
+
+ErrorCodeIdentifier = Annotated[
+    str,
+    AfterValidator(_registered_error_code),
+    WithJsonSchema({"type": "string", "enum": list(_ERROR_CODE_IDENTIFIERS)}),
+]
+"""A code of the kernel's error registry; the schema carries them as an enum, so a peer
+cannot invent one."""
+
+
+class Problem(ProtocolModel):
+    """The kernel's problem details (RFC 9457) on this socket: `request_id` is the
+    `message_id` the problem is about, and `instance` is
+    `urn:dmw:connector-message:<message id>`."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    problem_type: str = Field(alias="type", pattern=r"^urn:dmw:error:[a-z_]+$")
+    title: str
+    status: int = Field(ge=400, le=599)
+    detail: str
+    instance: str
+    code: ErrorCodeIdentifier
+    request_id: UuidV7
+    details: dict[str, JsonValue]
+
+
+class EmptyPayload(ProtocolModel):
+    """The payload of messages that carry nothing but their type: `{}`."""

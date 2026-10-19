@@ -26,3 +26,17 @@ class MembershipId(TypedIdentifier):
 @final
 class CuratorAssignmentId(TypedIdentifier):
     __slots__ = ()
+
+
+@final
+class DeviceAuthorizationId(TypedIdentifier):
+    """One request of a connector to be paired (RFC 8628 device authorization)."""
+
+    __slots__ = ()
+
+
+@final
+class ScopedTokenId(TypedIdentifier):
+    """One token for the MCP endpoint, scoped to one agent session of one Thread."""
+
+    __slots__ = ()

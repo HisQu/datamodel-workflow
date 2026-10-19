@@ -25,6 +25,7 @@ from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
+from dmw.threads import M3StepCatalogue
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 
@@ -119,7 +120,10 @@ async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         content = build_content_module(
-            settings.content, connection, check_engine=build_check_engine(settings.data.checks)
+            settings.content,
+            connection,
+            check_engine=build_check_engine(settings.data.checks),
+            step_catalogue=M3StepCatalogue(),
         )
         corpus = await content.corpora.create_corpus(
             project_id=ProjectId.generate(),

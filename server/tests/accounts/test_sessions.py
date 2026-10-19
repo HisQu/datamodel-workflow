@@ -133,7 +133,13 @@ async def test_login_rehashes_a_password_after_the_parameters_change(
         users = UserRepository(connection.document_collection(USERS_COLLECTION_NAME))
         before = await users.find_credentials_by_email(administrator.email)
         await log_in(
-            build_accounts_module(connection, stronger_settings, clock=clock), administrator
+            build_accounts_module(
+                connection,
+                stronger_settings,
+                connector_hub=mongo_accounts_settings.threads.connector_hub,
+                clock=clock,
+            ),
+            administrator,
         )
         after = await users.find_credentials_by_email(administrator.email)
 

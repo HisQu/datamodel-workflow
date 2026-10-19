@@ -1,0 +1,11 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000021",
+  "type": "agent_session.closed",
+  "sent_at": "2026-10-19T12:20:00.040Z",
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000020",
+  "payload": {
+    "session_key": "0192f0d0-5555-7000-8000-000000000005",
+    "reason": "closed_by_server"
+  }
+}
