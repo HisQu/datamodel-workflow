@@ -39,12 +39,18 @@ COMPOSE_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "compose.env"
 JUST_SETTINGS_FILE: Final = LOCAL_DIRECTORY / "settings.env"
 DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "data"
 CONNECTOR_DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "connector-data"
+WORKSPACE_DIRECTORY: Final = LOCAL_DIRECTORY / "workspace"
+"""The workspace the connector's profile `annual-reports` opens to reviewed tools."""
+WHEELS_DIRECTORY: Final = LOCAL_DIRECTORY / "wheels"
+"""First-party wheels the connector's Python tool runtime may install, such as the converter."""
 CONNECTOR_TEMPLATE_FILE: Final = REPOSITORY_ROOT / "scripts" / "templates" / "connector.local.toml"
 ORIGIN_PLACEHOLDER: Final = "{origin}"
 CONNECTOR_CONFIGURATION_SCHEMA: Final = (
     REPOSITORY_ROOT / "connector" / "schema" / "connector-config.schema.json"
 )
 GTA_REQUIREMENT_PLACEHOLDER: Final = "{gta_requirement}"
+WORKSPACE_PLACEHOLDER: Final = "{workspace_directory}"
+WHEELS_PLACEHOLDER: Final = "{wheels_directory}"
 
 DOCKER_WEB_PORT: Final = 8080
 DATABASE_NAME: Final = "dmw"
@@ -168,7 +174,8 @@ class LocalPorts:
 
 
 def configure_local(mode: RunMode, ports: LocalPorts) -> int:
-    LOCAL_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    for directory in (LOCAL_DIRECTORY, WORKSPACE_DIRECTORY, WHEELS_DIRECTORY):
+        directory.mkdir(parents=True, exist_ok=True)
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
     origin = _app_origin(mode, ports)
     _write(SERVER_CONFIGURATION_FILE, _server_configuration(ports, setup_token))
@@ -254,11 +261,18 @@ DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
 
 def connector_configuration(origin: str) -> str:
     """The connector's settings with every agent and API route in scope (ADR-0019), none
-    commented out; keys are named, never written (connector.md CN-3, CN-9)."""
-    template = CONNECTOR_TEMPLATE_FILE.read_text(encoding="utf-8")
-    return template.replace(ORIGIN_PLACEHOLDER, origin).replace(
-        GTA_REQUIREMENT_PLACEHOLDER, gta_requirement()
-    )
+    commented out; keys are named, never written (connector.md CN-3, CN-9). The workspace
+    and wheel folders are this checkout's, so MVP 2 needs no manual edit."""
+    replacements = {
+        ORIGIN_PLACEHOLDER: origin,
+        GTA_REQUIREMENT_PLACEHOLDER: gta_requirement(),
+        WORKSPACE_PLACEHOLDER: WORKSPACE_DIRECTORY.as_posix(),
+        WHEELS_PLACEHOLDER: WHEELS_DIRECTORY.as_posix(),
+    }
+    text = CONNECTOR_TEMPLATE_FILE.read_text(encoding="utf-8")
+    for placeholder, value in replacements.items():
+        text = text.replace(placeholder, value)
+    return text
 
 
 def gta_requirement() -> str:

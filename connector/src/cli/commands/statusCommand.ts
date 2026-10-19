@@ -99,12 +99,17 @@ async function agentLine(context: CommandContext, agentId: string, agent: AgentC
 
 function apiRouteLine(report: ApiRouteReport, route: ApiRouteConfiguration): string {
   const name = `  ${report.route_id} (${report.base_url_host}, ${apiKinds[route.api].api})`;
-  if (!report.key_present) return `${name}: missing key. Next: dmw-connector keys set ${route.key}`;
+  if (!report.key_present) return `${name}: missing key. Next: ${keyHintOf(route)}`;
   if (report.problem?.code === "provider_authentication_failed") {
-    return `${name}: key refused: ${report.problem.detail} Next: check the key, then dmw-connector keys set ${route.key}`;
+    return `${name}: key refused: ${report.problem.detail} Next: check the key, then ${keyHintOf(route)}`;
   }
   if (report.status !== "ready") return `${name}: not working: ${report.problem?.detail ?? "unknown problem"}`;
   const listed = report.models_source === "provider_list" ? "listed by the provider" : "configured";
   const state = report.provider_status == null ? "" : `, status ${report.provider_status.state}`;
   return `${name}: ready, ${report.models.length} model(s) ${listed}${state}.`;
+}
+
+/** How to store a route's key: the configured hint, or the connector's own command. */
+export function keyHintOf(route: Pick<ApiRouteConfiguration, "key" | "key_hint">): string {
+  return route.key_hint ?? `dmw-connector keys set ${route.key}`;
 }

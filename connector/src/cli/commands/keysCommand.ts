@@ -3,6 +3,7 @@ import { keyAccepted } from "../../routes/api/apiFailures.js";
 import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { createCommandContext, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine, promptHidden } from "../terminal.js";
+import { keyHintOf } from "./statusCommand.js";
 
 const keyNamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const usage = "Usage: dmw-connector keys set <name> | keys list | keys remove <name>";
@@ -69,7 +70,7 @@ async function checkKey(context: CommandContext, keyName: string, key: string): 
     const state = report.provider_status?.state ?? report.problem?.code ?? "ok";
     printLine(`  ${report.route_id}: ${state}, ${report.models.length} model(s)${routeAccepted ? "" : `: ${report.problem?.detail ?? ""}`}`);
   }
-  if (!accepted) printLine(`Not stored. Check the key, then run \`just connector-key ${keyName}\` again.`);
+  if (!accepted) printLine(`Not stored. Check the key, then run ${keyHintOf(Object.values(routes)[0] ?? { key: keyName })} again.`);
   return accepted;
 }
 

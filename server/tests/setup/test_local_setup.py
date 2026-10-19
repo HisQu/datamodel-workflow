@@ -54,6 +54,25 @@ def test_the_connector_settings_name_every_provider_in_scope() -> None:
     for agent in settings["agents"].values():
         assert agent["install_hint"]
         assert agent["login_hint"]
+    for route in settings["api_routes"].values():
+        assert route["key_hint"] == f"just connector-key {route['key']}"
+
+
+def test_the_mvp2_workspace_and_converter_wheels_need_no_manual_edit() -> None:
+    """MVP 2's converter tool reads the reports from a workspace through a profile that
+    opts in (Q-81), and installs the converter from a wheel folder: both are this
+    checkout's folders, which `just mvp2-prepare` fills."""
+    local_setup = _local_setup()
+    settings = tomllib.loads(local_setup.connector_configuration(ORIGIN))
+
+    profile = settings["permission_profiles"]["annual-reports"]
+    workspace = settings["workspaces"][profile["workspace"]]
+    assert Path(workspace["path"]) == local_setup.WORKSPACE_DIRECTORY
+    assert profile["item_tools_workspace"] == "read"
+    assert {profile[access] for access in ("read", "write", "execute", "fetch")} == {"deny"}
+    assert [Path(folder) for folder in settings["tool_runtimes"]["python"]["find_links"]] == [
+        local_setup.WHEELS_DIRECTORY
+    ]
 
 
 def test_no_provider_is_commented_out_and_no_key_is_written() -> None:
@@ -62,6 +81,6 @@ def test_no_provider_is_commented_out_and_no_key_is_written() -> None:
     commented_tables = [line for line in text.splitlines() if re.match(r"^\s*#\s*\[", line)]
     assert commented_tables == []
     assert "{origin}" not in text
-    assert "{gta_requirement}" not in text
+    assert re.search(r"\{[a-z_]+\}", text) is None, "every placeholder is filled"
     assert re.search(r"\b(sk-|AIza|ghp_)", text) is None
     assert "key = " in text, "keys are named, by the names `keys set` stores them under"

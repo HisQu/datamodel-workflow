@@ -30,9 +30,10 @@ including the chapters left out because they are about named persons (IN-8; Baye
 
 **The connector side.** The tool needs the PC owner's opt-in: a permission profile with
 `item_tools_workspace = "read"` and a workspace holding the PDFs, and
-`[tool_runtimes.python] find_links` naming a folder with the converter's wheel, built with
-`uv build --wheel --out-dir <that folder>` in `tools/annual-reports`. uv installs the rest
-from the tool's pinned block.
+`[tool_runtimes.python] find_links` naming a folder with the converter's wheel. uv installs
+the rest from the tool's pinned block. `just configure-local` writes the profile
+`annual-reports` and both folders into the connector's settings, and `just mvp2-prepare`
+fills them (README.md, "Load the MVP 2 example").
 
 The demo creates the model, the glossary and several steps live, so the starter does not
 contain them. Three starter items are **placeholders** that the demo fills: the label list
@@ -117,7 +118,8 @@ and that the tools run on the fixtures.
 
 ## Loading it
 
-From `server/`, with the server running:
+With the server running, `just seed-mvp2 <curator>` loads the starter and
+`just seed-mvp2-prepared <curator>` adds the prepared layer. By hand, from `server/`:
 
 ```
 uv run dmw-seed-processes --project <name> --email <curator> --server <origin> \

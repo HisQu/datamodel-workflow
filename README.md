@@ -274,20 +274,28 @@ just seed-mvp1 ada.curator@example.invalid
 
 Use the email of step 1; it asks for the password. It creates the project **demo** with
 the fictional register of Valdoria and the v1 workflow as six Workflows. It prints
-`Items: 41 added`. Running it again changes nothing. Another project name goes second:
+`Items in items/: 41 added, 0 replaced, 0 already there`. Running it again changes nothing. Another project name goes second:
 `just seed-mvp1 ada.curator@example.invalid my-project`. What is in it:
 [server/seed/processes/README.md](server/seed/processes/README.md).
 
-### 3. Load the MVP 2 example [`just seed-mvp2`]
+### 3. Load the MVP 2 example [`just mvp2-prepare`, `just seed-mvp2`]
 
-```sh
-just seed-mvp2 ada.curator@example.invalid
-```
+MVP 2 works on six public annual reports (Bayer, Mercedes-Benz and SAP, 2024 and 2025). A
+reviewed converter tool turns each PDF into chapters on your PC; the PDF never leaves it.
 
-It creates the project **reports** with the annual-report example: the starter items and
-its prepared layer (the model, glossary and Workflows the demo builds live), as two
-change sets. For the starter alone, run the command without `--with-prepared`, from
-`server/`: see [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md#loading-it).
+1. `just mvp2-prepare` builds the converter's wheel into `.local/dmw/wheels/` and puts the
+   six PDFs into the connector's workspace, `.local/dmw/workspace/annual-reports/`. The
+   first run downloads about 60 MB; every PDF is checked against its pinned SHA-256.
+2. `just seed-mvp2 ada.curator@example.invalid` creates the project **reports** with the
+   starter: the processes, and the empty corpus "Annual reports" with you as its curator.
+3. Pair and run the connector (step 4). `just configure-local` has already given it the
+   permission profile `annual-reports`, which opens that workspace to reviewed tools and
+   nothing else; **Go live…** picks it for "Ingest a report".
+4. Try it: [docs/demo/mvp2/README.md](docs/demo/mvp2/README.md).
+5. Only if a live step fails: `just seed-mvp2-prepared ada.curator@example.invalid` adds the
+   prepared layer, which holds what the demo builds live (model, glossary, Workflows).
+
+What is in the example: [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md).
 
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 
@@ -395,6 +403,7 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 | Database | the MongoDB service, or the volume `dmw-mongo-data` | the volume `dmw-v2_mongo-data` |
 | Content (Git repositories), search indexes, knowledge store | `.local/dmw/data/` | the volume `dmw-v2_server-data` |
 | Connector journal and logs | `.local/dmw/connector-data/` | `.local/dmw/connector-data/` |
+| MVP 2: the reports' PDFs and the converter's wheel | `.local/dmw/workspace/`, `.local/dmw/wheels/` | the same |
 | Connector key | the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service) | the same |
 
 `.local/` is ignored by Git. Nothing in it belongs in a commit.
@@ -428,6 +437,10 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 | `just connector-status` shows Claude Code not ready | Claude Code is not installed or not logged in. Run `claude` once and log in. |
 | **Put live** is disabled with "text unknown" | The chosen agent is not in the server's model list. Use Claude Code. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
+| `just mvp2-prepare` says the connector settings have no profile `annual-reports` | They were written before MVP 2. Run `just configure-local` again (it keeps the setup token), then `just mvp2-prepare`, and restart `just connector-run`. |
+| `just mvp2-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
+| "Convert the report" fails with `workspace_access_denied` | The Thread runs with a profile that does not open the workspace. Under **Go live…** choose `annual-reports`. |
+| "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just mvp2-prepare`, then restart `just connector-run`. |
 
 ## Check your changes [`just check`]
 

@@ -128,6 +128,10 @@ export interface ApiRouteConfiguration {
    */
   key: string;
   /**
+   * Shown by `status` when the key is missing or refused, such as the command that stores it. Absent: `dmw-connector keys set <key>`.
+   */
+  key_hint?: string;
+  /**
    * The models to offer. Empty: every model the provider lists.
    */
   models: string[];

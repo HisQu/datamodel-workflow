@@ -193,6 +193,11 @@ export const connectorConfigurationSchema: object = {
           "$ref": "#/$defs/Name",
           "description": "Name of a key in the secret store."
         },
+        "key_hint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shown by `status` when the key is missing or refused, such as the command that stores it. Absent: `dmw-connector keys set <key>`."
+        },
         "models": {
           "type": "array",
           "default": [],

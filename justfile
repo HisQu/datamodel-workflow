@@ -82,8 +82,16 @@ open:
 seed-mvp1 email project="demo" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}
 
-# Load the MVP 2 example (annual reports) with its prepared layer into a project; asks for the password.
+# Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
+mvp2-prepare:
+    uv run --no-project --python 3.13 scripts/mvp2_prepare.py
+
+# Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
 seed-mvp2 email project="reports" *flags:
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports {{flags}}
+
+# Add the MVP 2 example's prepared layer (what the demo builds live) on top of its starter.
+seed-mvp2-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
 # Build the connector.

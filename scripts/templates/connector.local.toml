@@ -42,6 +42,7 @@ login_hint = "run `gemini` once and log in"
 # the models and what they can do (capabilities.md CAP-2). Store a key with
 # `just connector-key <key>`: it is checked with the provider first (free) and stored only
 # if it works. A route without its key shows "missing key" and is never contacted.
+# `key_hint` is what `just connector-status` names as the next step.
 
 [gta]
 requirement = "{gta_requirement}"
@@ -50,19 +51,46 @@ requirement = "{gta_requirement}"
 [api_routes.openai]
 api = "openai"
 key = "openai"
+key_hint = "just connector-key openai"
 
 # Anthropic's Messages API with automatic prompt caching.
 [api_routes.anthropic]
 api = "anthropic"
 key = "anthropic"
+key_hint = "just connector-key anthropic"
 
 # Gemini's native generateContent API.
 [api_routes.gemini]
 api = "gemini"
 key = "gemini"
+key_hint = "just connector-key gemini"
 
 # KISSKI (GWDG Academic Cloud): chat completions, the only chat API it offers.
 [api_routes.kisski]
 api = "openai_compatible"
 base_url = "https://chat-ai.academiccloud.de/v1"
 key = "kisski"
+key_hint = "just connector-key kisski"
+
+# ---------------------------------------------------------------- workspace for reviewed tools
+# A reviewed tool of a DMW project reads files on this PC only through a profile that opts
+# in (`item_tools_workspace`, Q-81). The profile `annual-reports` opens the workspace that
+# `just mvp2-prepare` fills with the annual reports' PDFs (README.md, "MVP 2"). It gives
+# agents no file access; choose it under **Go live…** for "Ingest a report".
+
+[workspaces.annual-reports]
+path = "{workspace_directory}"
+
+[permission_profiles.annual-reports]
+workspace = "annual-reports"
+read = "deny"
+write = "deny"
+execute = "deny"
+fetch = "deny"
+item_tools = "allow"
+item_tools_workspace = "read"
+
+# Python tools get their packages through uv; DMW's own converters come as wheels from this
+# folder, where `just mvp2-prepare` builds the annual-report converter.
+[tool_runtimes.python]
+find_links = ["{wheels_directory}"]
