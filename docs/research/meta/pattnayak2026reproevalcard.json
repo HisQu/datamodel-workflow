@@ -1,0 +1,253 @@
+{
+  "key": "pattnayak2026reproevalcard",
+  "area": "agent-skills-process-learning",
+  "title": "ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-707"
+  ],
+  "authors": [
+    "Pattnayak, Priyaranjan",
+    "Bhatia, Apoorv"
+  ],
+  "year": 2026,
+  "venue": "ACL 2026, Volume 2: Short Papers:238–249",
+  "doi": "10.18653/v1/2026.acl-short.22",
+  "url": "https://aclanthology.org/2026.acl-short.22/",
+  "source_urls": [
+    "https://aclanthology.org/2026.acl-short.22/",
+    "https://aclanthology.org/2026.acl-short.22.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2026.acl-short.22/",
+    "https://aclanthology.org/2026.acl-short.22.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "ACL 2026 PDF, §§3–5, Appendix A coding rubric and corpus lists/tables",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Pattnayak, Priyaranjan, Bhatia, Apoorv; ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines; ACL 2026, Volume 2: Short Papers:238–249; 2026; 10.18653/v1/2026.acl-short.22",
+  "summary": "The paper reports an audit of 55 pipeline papers (2022–2025), missing randomness controls 75% and intermediate traces 61%; these are availability/reporting rates under its rubric, not rerun failure rates or a random census of all LLM papers. §5 proposes a reporting card for prompts, judge configuration, retrieval snapshots, execution details and intermediate artifacts. Treat it as a published proposal, not a mandatory or universally adopted standard.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L011",
+      "report_line": 11,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+    },
+    {
+      "claim_id": "C-R2-L050",
+      "report_line": 50,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4; P18 §3.2/Appendix A.3; P25 §5. The proposed evaluation chain is methodological synthesis. No cited paper empirically proves that the entire combined checklist is necessary/sufficient for all procedural systems."
+    },
+    {
+      "claim_id": "C-R2-L052",
+      "report_line": 52,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P22 §3; P23 §2; P24 §2–3; P25 §3–5. Judge biases/reporting gaps support caution. Best-of-many-run selection correction and hierarchical uncertainty are reasonable recommendations, but were not independently validated as a complete statistical protocol by this citation bundle."
+    },
+    {
+      "claim_id": "C-R2-L054",
+      "report_line": 54,
+      "outcome": "supported",
+      "primary_section_and_scope": "P25 abstract, §3 selection/coding and §4.1: 55 papers from 2022–2025, reported missing randomness controls 75% and intermediate traces 61%. These are rubric-based reporting rates, not failed rerun rates."
+    },
+    {
+      "claim_id": "C-R2-L082",
+      "report_line": 82,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L102",
+      "report_line": 102,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P25 §5 proposes a reporting standard; its abstract/§4 reports 75%/61% missing artifacts. It does not show every three-run improvement claim is false, and “requires” means within this proposed card, not a binding cross-field mandate."
+    },
+    {
+      "claim_id": "C-R2-L104",
+      "report_line": 104,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P22 §3; P23 calibration methods; P24 §2–3; P25 §5 support reporting judge/version/prompt/settings and order calibration. The complete minimum checklist is synthesis; independence and human calibration remain task-specific."
+    },
+    {
+      "claim_id": "C-R2-L113",
+      "report_line": 113,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P16 Appendix E/Table 7 repeats solver execution, not full optimization/skill acquisition. Thus its SD cannot be cited as measured optimizer-run variance. P25 supports reporting randomness; P9 §5.2 independently provides a five-optimizer-run example. Keep recommendation but correct its stated empirical basis."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Priyaranjan Pattnayak and Apoorv Bhatia; ACL 2026 Short Papers:238–249; DOI 10.18653/v1/2026.acl-short.22 match. This recent source was directly retrieved, not dismissed as future-dated.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 24
+      },
+      "lit_id": "LIT-707",
+      "source_citation_ids": [
+        "P25"
+      ],
+      "report_citation_ids": [
+        "R2:P25"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "pattnayak2026reproevalcard",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines",
+        "authors": [
+          "Pattnayak, Priyaranjan",
+          "Bhatia, Apoorv"
+        ],
+        "year": 2026,
+        "venue": "ACL 2026, Volume 2: Short Papers:238–249",
+        "doi": "10.18653/v1/2026.acl-short.22",
+        "arxiv": null,
+        "url": "https://aclanthology.org/2026.acl-short.22/",
+        "source_citation_ids": [
+          "P25"
+        ],
+        "report_citation_ids": [
+          "R2:P25"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "doi:10.18653/v1/2026.acl-short.22",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2026.acl-short.22/",
+            "final_url": "https://aclanthology.org/2026.acl-short.22/",
+            "checked_at": "2026-10-19T19:07:34.224675+00:00",
+            "status": 200,
+            "title": "ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines - ACL Anthology",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://aclanthology.org/2026.acl-short.22.pdf",
+            "final_url": "https://aclanthology.org/2026.acl-short.22.pdf",
+            "checked_at": "2026-10-19T19:07:34.651021+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://aclanthology.org/2026.acl-short.22/",
+          "https://aclanthology.org/2026.acl-short.22.pdf"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Priyaranjan Pattnayak and Apoorv Bhatia; ACL 2026 Short Papers:238–249; DOI 10.18653/v1/2026.acl-short.22 match. This recent source was directly retrieved, not dismissed as future-dated.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "ACL 2026 PDF, §§3–5, Appendix A coding rubric and corpus lists/tables",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L011",
+            "report_line": 11,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+          },
+          {
+            "claim_id": "C-R2-L050",
+            "report_line": 50,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4; P18 §3.2/Appendix A.3; P25 §5. The proposed evaluation chain is methodological synthesis. No cited paper empirically proves that the entire combined checklist is necessary/sufficient for all procedural systems."
+          },
+          {
+            "claim_id": "C-R2-L052",
+            "report_line": 52,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P22 §3; P23 §2; P24 §2–3; P25 §3–5. Judge biases/reporting gaps support caution. Best-of-many-run selection correction and hierarchical uncertainty are reasonable recommendations, but were not independently validated as a complete statistical protocol by this citation bundle."
+          },
+          {
+            "claim_id": "C-R2-L054",
+            "report_line": 54,
+            "outcome": "supported",
+            "primary_section_and_scope": "P25 abstract, §3 selection/coding and §4.1: 55 papers from 2022–2025, reported missing randomness controls 75% and intermediate traces 61%. These are rubric-based reporting rates, not failed rerun rates."
+          },
+          {
+            "claim_id": "C-R2-L082",
+            "report_line": 82,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L102",
+            "report_line": 102,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P25 §5 proposes a reporting standard; its abstract/§4 reports 75%/61% missing artifacts. It does not show every three-run improvement claim is false, and “requires” means within this proposed card, not a binding cross-field mandate."
+          },
+          {
+            "claim_id": "C-R2-L104",
+            "report_line": 104,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P22 §3; P23 calibration methods; P24 §2–3; P25 §5 support reporting judge/version/prompt/settings and order calibration. The complete minimum checklist is synthesis; independence and human calibration remain task-specific."
+          },
+          {
+            "claim_id": "C-R2-L113",
+            "report_line": 113,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P16 Appendix E/Table 7 repeats solver execution, not full optimization/skill acquisition. Thus its SD cannot be cited as measured optimizer-run variance. P25 supports reporting randomness; P9 §5.2 independently provides a five-optimizer-run example. Keep recommendation but correct its stated empirical basis."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "The paper reports an audit of 55 pipeline papers (2022–2025), missing randomness controls 75% and intermediate traces 61%; these are availability/reporting rates under its rubric, not rerun failure rates or a random census of all LLM papers. §5 proposes a reporting card for prompts, judge configuration, retrieval snapshots, execution details and intermediate artifacts. Treat it as a published proposal, not a mandatory or universally adopted standard.",
+        "inspected_version": "ACL 2026 PDF, §§3–5, Appendix A coding rubric and corpus lists/tables"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.18653/v1/2026.acl-short.22",
+      "title": "ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines",
+      "urls": [
+        "https://aclanthology.org/2026.acl-short.22/"
+      ],
+      "identifiers": [
+        "doi:10.18653/v1/2026.acl-short.22"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

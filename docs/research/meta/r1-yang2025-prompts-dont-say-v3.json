@@ -1,0 +1,172 @@
+{
+  "key": "r1-yang2025-prompts-dont-say-v3",
+  "area": "agent-skills-process-learning",
+  "title": "What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-679"
+  ],
+  "authors": [
+    "Chenyang Yang",
+    "Yike Shi",
+    "Qianou Ma",
+    "Michael Xieyang Liu",
+    "Christian Kästner",
+    "Tongshuang Wu"
+  ],
+  "year": 2025,
+  "venue": "arXiv preprint 2505.13360v3",
+  "doi": "10.48550/arXiv.2505.13360",
+  "url": "https://arxiv.org/abs/2505.13360",
+  "source_urls": [
+    "https://arxiv.org/abs/2505.13360",
+    "https://arxiv.org/html/2505.13360v3"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2505.13360",
+    "https://arxiv.org/html/2505.13360v3"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "arXiv title/authors/history; v3 abstract, Sections 3.1–3.4 and Figure 3; Appendix A.1–A.2 setup excerpts",
+    "checked_version": "2025-05-19; v3 2026-04-24",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Chenyang Yang, Yike Shi, Qianou Ma, Michael Xieyang Liu, Christian Kästner, Tongshuang Wu; What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts; arXiv preprint 2505.13360v3; 2025; 10.48550/arXiv.2505.13360",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-043",
+      "outcome": "qualified",
+      "primary_section": "arXiv title/authors/history; v3 abstract, Sections 3.1–3.4 and Figure 3; Appendix A.1–A.2 setup excerpts",
+      "primary_passage_or_finding": "The report's “Mayo et al.” attribution is wrong and title incomplete. The abstract has 2x regression/over-20% language; Section 3.3 specifically reports 5.9% of unspecified requirements dropping over 20%, almost twice the specified case. These prompt/requirement experiments do not measure packaged skill age or retirement effectiveness.",
+      "evidence_kind": "preprint",
+      "report_passage_ids": [
+        "R1-P116"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "corrected",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": "Replace wrong Mayo attribution with six primary-listed authors and restore full title; pin v3.",
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 42
+      },
+      "lit_id": "LIT-679",
+      "source_citation_ids": [
+        "S43"
+      ],
+      "report_citation_ids": [
+        "S43"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-yang2025-prompts-dont-say-v3",
+        "title": "What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts",
+        "authors": [
+          "Chenyang Yang",
+          "Yike Shi",
+          "Qianou Ma",
+          "Michael Xieyang Liu",
+          "Christian Kästner",
+          "Tongshuang Wu"
+        ],
+        "year": 2025,
+        "venue": "arXiv preprint 2505.13360v3",
+        "doi": "10.48550/arXiv.2505.13360",
+        "url": "https://arxiv.org/abs/2505.13360",
+        "publication_or_update": "2025-05-19; v3 2026-04-24",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2505.13360",
+            "final_url": "https://arxiv.org/abs/2505.13360",
+            "status": 200,
+            "title": "[2505.13360] What Prompts Don't Say: Understanding and Managing Underspecification in LLM Prompts",
+            "chars": 4145,
+            "checked_at": "2026-10-19T19:07:12.422215+00:00"
+          },
+          {
+            "id": "S43-full",
+            "url": "https://arxiv.org/html/2505.13360v3",
+            "final_url": "https://arxiv.org/html/2505.13360v3",
+            "status": 200,
+            "chars": 94741,
+            "checked_at": "2026-10-19T19:07:50.421295+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2505.13360",
+          "https://arxiv.org/html/2505.13360v3"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "Replace wrong Mayo attribution with six primary-listed authors and restore full title; pin v3.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S43"
+        ],
+        "report_citation_ids": [
+          "S43"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Mayo et al. *Understanding and Managing Underspecification in LLM Prompts*. arXiv:2505.13360, Version 3. Aktualisiert 2026-04-24. URL: https://arxiv.org/abs/2505.13360. Zugriff: 2026-10-19. citeturn21search5",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv title/authors/history; v3 abstract, Sections 3.1–3.4 and Figure 3; Appendix A.1–A.2 setup excerpts",
+          "checked_version": "2025-05-19; v3 2026-04-24",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-043",
+            "outcome": "qualified",
+            "primary_section": "arXiv title/authors/history; v3 abstract, Sections 3.1–3.4 and Figure 3; Appendix A.1–A.2 setup excerpts",
+            "primary_passage_or_finding": "The report's “Mayo et al.” attribution is wrong and title incomplete. The abstract has 2x regression/over-20% language; Section 3.3 specifically reports 5.9% of unspecified requirements dropping over 20%, almost twice the specified case. These prompt/requirement experiments do not measure packaged skill age or retirement effectiveness.",
+            "evidence_kind": "preprint",
+            "report_passage_ids": [
+              "R1-P116"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2505.13360",
+      "title": "What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts",
+      "urls": [
+        "https://arxiv.org/abs/2505.13360"
+      ],
+      "identifiers": [
+        "arxiv:2505.13360"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

@@ -1,0 +1,301 @@
+{
+  "key": "gemini-r2-cite-019",
+  "area": "agent-skills-process-learning",
+  "title": "ExpeL: LLM Agents Are Experiential Learners",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-808"
+  ],
+  "authors": [
+    "Andrew Zhao",
+    "Daniel Huang",
+    "Quentin Xu",
+    "Matthieu Lin",
+    "Yong-Jin Liu",
+    "Gao Huang"
+  ],
+  "year": 2024,
+  "venue": "AAAI 38(17):19632–19642",
+  "doi": "10.48550/arXiv.2308.10144",
+  "url": "https://andrewzh112.github.io/expel/",
+  "source_urls": [
+    "https://andrewzh112.github.io/expel/"
+  ],
+  "verified_urls": [
+    "https://andrewzh112.github.io/expel/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Andrew Zhao, Daniel Huang, Quentin Xu, Matthieu Lin, Yong-Jin Liu, Gao Huang; ExpeL: LLM Agents Are Experiential Learners; AAAI 38(17):19632–19642; 2024; 10.48550/arXiv.2308.10144",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-005",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-012",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-014",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-015",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-020",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-028",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-035",
+      "outcome": "qualified",
+      "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+      "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+      "primary_evidence": [
+        "R2:2",
+        "R2:19",
+        "R2:36"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 18
+      },
+      "lit_id": "LIT-808",
+      "source_citation_ids": [
+        "P3"
+      ],
+      "report_citation_ids": [
+        19
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-019",
+        "title": "ExpeL: LLM Agents Are Experiential Learners",
+        "authors": [
+          "Andrew Zhao",
+          "Daniel Huang",
+          "Quentin Xu",
+          "Matthieu Lin",
+          "Yong-Jin Liu",
+          "Gao Huang"
+        ],
+        "year": 2024,
+        "venue": "AAAI 38(17):19632–19642",
+        "doi": "10.48550/arXiv.2308.10144",
+        "url": "https://andrewzh112.github.io/expel/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          19
+        ],
+        "source_citation_ids": [
+          "P3"
+        ],
+        "reported_title": "ExpeL: LLM Agents Are Experiential Learners - Andrew Zhao",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://andrewzh112.github.io/expel/",
+            "final_url": "https://andrewzh112.github.io/expel/",
+            "checked_utc": "2026-10-19T19:07:49.330879+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-005",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-012",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-014",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-015",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-020",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+            "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+            "primary_evidence": [
+              "R2:2",
+              "R2:19",
+              "R2:36"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "ExpeL v2; §4 learning, §5 setup/results/ablations/transfer",
+          "finding": "Trainings-Erfahrungen, Insight-Operationen und Single-attempt-Test bestätigt. Vier Folds, Temp 0; Testvergleich 59±0.3/40±0.3 und 39±1.7/28±1.4. Weitere zitierende Arbeiten nicht durch S2-Profil bestätigt.",
+          "primary_evidence": [
+            "R2:2",
+            "R2:19",
+            "R2:36"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2308.10144",
+      "title": "ExpeL: LLM Agents Are Experiential Learners",
+      "urls": [
+        "https://andrewzh112.github.io/expel/"
+      ],
+      "identifiers": [
+        "arxiv:2308.10144"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

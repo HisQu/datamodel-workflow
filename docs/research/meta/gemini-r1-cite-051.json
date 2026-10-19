@@ -1,0 +1,197 @@
+{
+  "key": "gemini-r1-cite-051",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - google-gemini/gemini-cli: An open-source AI agent that brings the power of Gemini directly into your terminal. · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-756"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/google-gemini/gemini-cli",
+  "source_urls": [
+    "https://github.com/google-gemini/gemini-cli"
+  ],
+  "verified_urls": [
+    "https://github.com/google-gemini/gemini-cli"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "README; migration notice",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - google-gemini/gemini-cli: An open-source AI agent that brings the power of Gemini directly into your terminal. · GitHub; github.com; Year not recorded; https://github.com/google-gemini/gemini-cli",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-007",
+      "outcome": "supported",
+      "primary_section": "README; migration notice",
+      "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+      "primary_evidence": [
+        "R1:51"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-010",
+      "outcome": "supported",
+      "primary_section": "README; migration notice",
+      "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+      "primary_evidence": [
+        "R1:51"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-020",
+      "outcome": "supported",
+      "primary_section": "README; migration notice",
+      "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+      "primary_evidence": [
+        "R1:51"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-057",
+      "outcome": "supported",
+      "primary_section": "README; migration notice",
+      "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+      "primary_evidence": [
+        "R1:51"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 50
+      },
+      "lit_id": "LIT-756",
+      "source_citation_ids": [
+        "S23"
+      ],
+      "report_citation_ids": [
+        51
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-051",
+        "title": "GitHub - google-gemini/gemini-cli: An open-source AI agent that brings the power of Gemini directly into your terminal. · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/google-gemini/gemini-cli",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          51
+        ],
+        "source_citation_ids": [
+          "S23"
+        ],
+        "reported_title": "GitHub - google-gemini/gemini-cli: An open-source AI agent that",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/google-gemini/gemini-cli",
+            "final_url": "https://github.com/google-gemini/gemini-cli",
+            "checked_utc": "2026-10-19T19:07:43.852513+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-007",
+            "outcome": "supported",
+            "primary_section": "README; migration notice",
+            "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+            "primary_evidence": [
+              "R1:51"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "supported",
+            "primary_section": "README; migration notice",
+            "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+            "primary_evidence": [
+              "R1:51"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-020",
+            "outcome": "supported",
+            "primary_section": "README; migration notice",
+            "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+            "primary_evidence": [
+              "R1:51"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "supported",
+            "primary_section": "README; migration notice",
+            "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+            "primary_evidence": [
+              "R1:51"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README; migration notice",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "README; migration notice",
+          "finding": "Hinweis zu unbezahltem/Google-One-Tier, 18.06.2026, Antigravity und Argon steht tatsächlich im öffentlichen Repo; nicht auf bezahlte/API-Nutzung verallgemeinern.",
+          "primary_evidence": [
+            "R1:51"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

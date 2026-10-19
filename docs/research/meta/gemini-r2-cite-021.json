@@ -1,0 +1,139 @@
+{
+  "key": "gemini-r2-cite-021",
+  "area": "agent-skills-process-learning",
+  "title": "ReasoningBank: Enabling agents to learn from experience",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-810"
+  ],
+  "authors": [],
+  "venue": "research.google",
+  "url": "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+  "source_urls": [
+    "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/"
+  ],
+  "verified_urls": [
+    "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Google Research ReasoningBank project blog; method overview",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; ReasoningBank: Enabling agents to learn from experience; research.google; Year not recorded; https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-005",
+      "outcome": "qualified",
+      "primary_section": "Google Research ReasoningBank project blog; method overview",
+      "finding": "Herstellerprojektbericht beschreibt Erfahrungsspeicher und Reflexion; keine eigenständig gelesene Paper-Fassung und kein Beleg anderer MemInsight/RAG-Modulo-Folgearbeiten.",
+      "primary_evidence": [
+        "R2:21"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 20
+      },
+      "lit_id": "LIT-810",
+      "source_citation_ids": [],
+      "report_citation_ids": [
+        21
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-021",
+        "title": "ReasoningBank: Enabling agents to learn from experience",
+        "authors": [],
+        "year": null,
+        "venue": "research.google",
+        "doi": null,
+        "url": "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          21
+        ],
+        "source_citation_ids": [],
+        "reported_title": "ReasoningBank: Enabling agents to learn from experience",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+            "final_url": "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+            "checked_utc": "2026-10-19T19:07:49.369778+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-005",
+            "outcome": "qualified",
+            "primary_section": "Google Research ReasoningBank project blog; method overview",
+            "finding": "Herstellerprojektbericht beschreibt Erfahrungsspeicher und Reflexion; keine eigenständig gelesene Paper-Fassung und kein Beleg anderer MemInsight/RAG-Modulo-Folgearbeiten.",
+            "primary_evidence": [
+              "R2:21"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Google Research ReasoningBank project blog; method overview",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Google Research ReasoningBank project blog; method overview",
+          "finding": "Herstellerprojektbericht beschreibt Erfahrungsspeicher und Reflexion; keine eigenständig gelesene Paper-Fassung und kein Beleg anderer MemInsight/RAG-Modulo-Folgearbeiten.",
+          "primary_evidence": [
+            "R2:21"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

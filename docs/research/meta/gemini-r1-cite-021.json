@@ -1,0 +1,215 @@
+{
+  "key": "gemini-r1-cite-021",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - Austin1serb/agents-md: AGENTS.md patterns for context engineering in coding agents: safer command output, token efficiency, validation, and prompt-injection resistance. · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-728"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/Austin1serb/agents-md",
+  "source_urls": [
+    "https://github.com/Austin1serb/agents-md"
+  ],
+  "verified_urls": [
+    "https://github.com/Austin1serb/agents-md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "README; Safer Command Output, model_instructions_file",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - Austin1serb/agents-md: AGENTS.md patterns for context engineering in coding agents: safer command output, token efficiency, validation, and prompt-injection resistance. · GitHub; github.com; Year not recorded; https://github.com/Austin1serb/agents-md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "qualified",
+      "primary_section": "README; Safer Command Output, model_instructions_file",
+      "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+      "primary_evidence": [
+        "R1:21"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-017",
+      "outcome": "qualified",
+      "primary_section": "README; Safer Command Output, model_instructions_file",
+      "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+      "primary_evidence": [
+        "R1:21"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-028",
+      "outcome": "qualified",
+      "primary_section": "README; Safer Command Output, model_instructions_file",
+      "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+      "primary_evidence": [
+        "R1:21"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-035",
+      "outcome": "qualified",
+      "primary_section": "README; Safer Command Output, model_instructions_file",
+      "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+      "primary_evidence": [
+        "R1:21"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-051",
+      "outcome": "qualified",
+      "primary_section": "README; Safer Command Output, model_instructions_file",
+      "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+      "primary_evidence": [
+        "R1:21"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 20
+      },
+      "lit_id": "LIT-728",
+      "source_citation_ids": [
+        "S35"
+      ],
+      "report_citation_ids": [
+        21
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-021",
+        "title": "GitHub - Austin1serb/agents-md: AGENTS.md patterns for context engineering in coding agents: safer command output, token efficiency, validation, and prompt-injection resistance. · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/Austin1serb/agents-md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          21
+        ],
+        "source_citation_ids": [
+          "S35"
+        ],
+        "reported_title": "AGENTS.md patterns for context engineering in coding ... - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/Austin1serb/agents-md",
+            "final_url": "https://github.com/Austin1serb/agents-md",
+            "checked_utc": "2026-10-19T19:07:41.577641+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "README; Safer Command Output, model_instructions_file",
+            "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+            "primary_evidence": [
+              "R1:21"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-017",
+            "outcome": "qualified",
+            "primary_section": "README; Safer Command Output, model_instructions_file",
+            "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+            "primary_evidence": [
+              "R1:21"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-028",
+            "outcome": "qualified",
+            "primary_section": "README; Safer Command Output, model_instructions_file",
+            "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+            "primary_evidence": [
+              "R1:21"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-035",
+            "outcome": "qualified",
+            "primary_section": "README; Safer Command Output, model_instructions_file",
+            "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+            "primary_evidence": [
+              "R1:21"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-051",
+            "outcome": "qualified",
+            "primary_section": "README; Safer Command Output, model_instructions_file",
+            "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+            "primary_evidence": [
+              "R1:21"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README; Safer Command Output, model_instructions_file",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "README; Safer Command Output, model_instructions_file",
+          "finding": "Autor berichtet ungefähr 50 Prozent in eigenen Workflows ohne reproduzierbaren Datensatz oder Streuung; keine übertragbare Codex-Effektgröße.",
+          "primary_evidence": [
+            "R1:21"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

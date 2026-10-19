@@ -1,0 +1,179 @@
+{
+  "key": "gemini-r2-cite-043",
+  "area": "agent-skills-process-learning",
+  "title": "Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-827"
+  ],
+  "authors": [
+    "Qingyan Guo",
+    "Rui Wang",
+    "Junliang Guo",
+    "Bei Li",
+    "Kaitao Song",
+    "Xu Tan",
+    "Guoqing Liu",
+    "Jiang Bian",
+    "Yujiu Yang"
+  ],
+  "year": 2024,
+  "venue": "ICLR 2024 (arXiv PDF version explicitly tracked)",
+  "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html",
+  "source_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"
+  ],
+  "verified_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Qingyan Guo, Rui Wang, Junliang Guo, Bei Li, Kaitao Song, Xu Tan, Guoqing Liu, Jiang Bian, Yujiu Yang; Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers; ICLR 2024 (arXiv PDF version explicitly tracked); 2024; https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-025",
+      "outcome": "qualified",
+      "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+      "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+      "primary_evidence": [
+        "X:6",
+        "R2:31",
+        "R2:32",
+        "R2:43"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 42
+      },
+      "lit_id": "LIT-827",
+      "source_citation_ids": [
+        "P8"
+      ],
+      "report_citation_ids": [
+        43
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-043",
+        "title": "Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers",
+        "authors": [
+          "Qingyan Guo",
+          "Rui Wang",
+          "Junliang Guo",
+          "Bei Li",
+          "Kaitao Song",
+          "Xu Tan",
+          "Guoqing Liu",
+          "Jiang Bian",
+          "Yujiu Yang"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024 (arXiv PDF version explicitly tracked)",
+        "doi": null,
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          43
+        ],
+        "source_citation_ids": [
+          "P8"
+        ],
+        "reported_title": "Connecting Large Language Models with Evolutionary Algorithms",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html",
+            "final_url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html",
+            "checked_utc": "2026-10-19T19:07:51.802516+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-025",
+            "outcome": "qualified",
+            "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+            "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+            "primary_evidence": [
+              "X:6",
+              "R2:31",
+              "R2:32",
+              "R2:43"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+          "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+          "primary_evidence": [
+            "X:6",
+            "R2:31",
+            "R2:32",
+            "R2:43"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-cite-043",
+      "title": "Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers",
+      "urls": [
+        "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

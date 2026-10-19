@@ -90,6 +90,221 @@
         }
       ],
       "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 0
+      },
+      "lit_id": "LIT-061",
+      "source_citation_ids": [
+        "S1"
+      ],
+      "report_citation_ids": [
+        "S1"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "anthropicndcodeskills",
+        "title": "Extend Claude with skills",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "Claude Code Docs",
+        "doi": null,
+        "url": "https://code.claude.com/docs/en/skills",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://code.claude.com/docs/en/skills",
+            "final_url": "https://code.claude.com/docs/en/skills",
+            "status": 200,
+            "title": "Extend Claude with skills - Claude Code Docs",
+            "chars": 94179,
+            "checked_at": "2026-10-19T19:07:09.226043+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://code.claude.com/docs/en/skills"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S1"
+        ],
+        "report_citation_ids": [
+          "S1"
+        ],
+        "existing_lit_ids": [
+          "LIT-061"
+        ],
+        "new_lit_id": null,
+        "supplied_bibliography": "Anthropic. *Extend Claude with skills*. Claude Code Docs. Laufend aktualisierte Dokumentation; kein verlässliches Publikationsdatum auf der abgerufenen Seite ausgewiesen. URL: https://code.claude.com/docs/en/skills. Zugriff: 2026-10-19. citeturn14search12turn23view2",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Choose where skills load; Frontmatter reference; Edit a skill during a session; Skill content lifecycle; Pre-approve tools for a skill; bundled /doctor and /claude-api tables",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-001",
+            "outcome": "qualified",
+            "primary_section": "Choose where skills load; Frontmatter reference; Edit a skill during a session; Skill content lifecycle; Pre-approve tools for a skill; bundled /doctor and /claude-api tables",
+            "primary_passage_or_finding": "Project, personal, plugin and managed skills; implicit/explicit loading; turn-scoped allowed-tools and both prompt-audit commands are documented. Changes are watched except bare mode; unchanged rendered invocations are deduplicated. Compaction retains only budgeted portions, not guaranteed full instructions. A host-specific model field overrides the model for the current turn; this is model selection, not automatic compatibility or expiry.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P004",
+              "R1-P005",
+              "R1-P006",
+              "R1-P009",
+              "R1-P079",
+              "R1-P098",
+              "R1-P113",
+              "R1-P119"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 19
+      },
+      "lit_id": "LIT-061",
+      "source_citation_ids": [
+        "S9"
+      ],
+      "report_citation_ids": [
+        20
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "anthropicndcodeskills",
+        "title": "Extend Claude with skills - Claude Code Docs",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "code.claude.com",
+        "doi": null,
+        "url": "https://code.claude.com/docs/en/skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-061"
+        ],
+        "existing_key": "anthropicndcodeskills",
+        "report_id": "R1",
+        "report_citation_ids": [
+          20
+        ],
+        "source_citation_ids": [
+          "S9"
+        ],
+        "reported_title": "Extend Claude with skills - Claude Code Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://code.claude.com/docs/en/skills",
+            "final_url": "https://code.claude.com/docs/en/skills",
+            "checked_utc": "2026-10-19T19:07:41.535125+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-003",
+            "outcome": "qualified",
+            "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+            "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+            "primary_evidence": [
+              "R1:20"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-048",
+            "outcome": "qualified",
+            "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+            "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+            "primary_evidence": [
+              "R1:20"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "qualified",
+            "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+            "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+            "primary_evidence": [
+              "R1:20"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-056",
+            "outcome": "qualified",
+            "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+            "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+            "primary_evidence": [
+              "R1:20"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "qualified",
+            "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+            "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+            "primary_evidence": [
+              "R1:20"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Skills; live change detection, Evaluate and iterate, skill doctor",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Skills; live change detection, Evaluate and iterate, skill doctor",
+          "finding": "Trigger und Ergebnis getrennt testen; Baseline und isolierte Evals dokumentiert. Live SKILL.md-Erkennung und skill doctor präzisieren die vereinfachte Neustart-/Decay-Darstellung.",
+          "primary_evidence": [
+            "R1:20"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
     }
   ]
 }

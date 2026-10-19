@@ -1,0 +1,270 @@
+{
+  "key": "gemini-r2-cite-038",
+  "area": "agent-skills-process-learning",
+  "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-823"
+  ],
+  "authors": [
+    "Jie Huang",
+    "Xinyun Chen",
+    "Swaroop Mishra",
+    "Huaixiu Steven Zheng",
+    "Adams Wei Yu",
+    "Xinying Song",
+    "Denny Zhou"
+  ],
+  "year": 2024,
+  "venue": "ICLR 2024; arXiv:2310.01798v2",
+  "doi": "10.48550/arXiv.2310.01798",
+  "url": "https://arxiv.org/abs/2310.01798",
+  "source_urls": [
+    "https://arxiv.org/abs/2310.01798",
+    "https://arxiv.org/html/2310.01798v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2310.01798"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Jie Huang, Xinyun Chen, Swaroop Mishra, Huaixiu Steven Zheng, Adams Wei Yu, Xinying Song, Denny Zhou; Large Language Models Cannot Self-Correct Reasoning Yet; ICLR 2024; arXiv:2310.01798v2; 2024; 10.48550/arXiv.2310.01798",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 37
+      },
+      "lit_id": "LIT-823",
+      "source_citation_ids": [
+        "P11"
+      ],
+      "report_citation_ids": [
+        38
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-038",
+        "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+        "authors": [
+          "Jie Huang",
+          "Xinyun Chen",
+          "Swaroop Mishra",
+          "Huaixiu Steven Zheng",
+          "Adams Wei Yu",
+          "Xinying Song",
+          "Denny Zhou"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2310.01798v2",
+        "doi": "10.48550/arXiv.2310.01798",
+        "url": "https://arxiv.org/abs/2310.01798",
+        "checked_version": "2310.01798v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          38
+        ],
+        "source_citation_ids": [
+          "P11"
+        ],
+        "reported_title": "Large Language Models Cannot Self-Correct Reasoning Yet - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2310.01798",
+            "final_url": "https://arxiv.org/abs/2310.01798",
+            "checked_utc": "2026-10-19T19:07:51.376145+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+          "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+          "primary_evidence": [
+            "R2:92",
+            "R2:38"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 91
+      },
+      "lit_id": "LIT-823",
+      "source_citation_ids": [
+        "P11"
+      ],
+      "report_citation_ids": [
+        92
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-092",
+        "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+        "authors": [
+          "Jie Huang",
+          "Xinyun Chen",
+          "Swaroop Mishra",
+          "Huaixiu Steven Zheng",
+          "Adams Wei Yu",
+          "Xinying Song",
+          "Denny Zhou"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2310.01798v2",
+        "doi": "10.48550/arXiv.2310.01798",
+        "url": "https://arxiv.org/html/2310.01798v2",
+        "checked_version": "2310.01798v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          92
+        ],
+        "source_citation_ids": [
+          "P11"
+        ],
+        "reported_title": "Large Language Models Cannot Self-Correct Reasoning Yet - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2310.01798v2",
+            "final_url": "https://arxiv.org/html/2310.01798v2",
+            "checked_utc": "2026-10-19T19:07:56.890124+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-017",
+            "outcome": "qualified",
+            "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+            "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+            "primary_evidence": [
+              "R2:92",
+              "R2:38"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-029",
+            "outcome": "qualified",
+            "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+            "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+            "primary_evidence": [
+              "R2:92",
+              "R2:38"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-030",
+            "outcome": "qualified",
+            "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+            "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+            "primary_evidence": [
+              "R2:92",
+              "R2:38"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-054",
+            "outcome": "qualified",
+            "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+            "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+            "primary_evidence": [
+              "R2:92",
+              "R2:38"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Cannot Self-Correct Reasoning Yet v2; §2 setup, §3 results, Figure 2",
+          "finding": "Oracle-Stoppregel und Verschlechterung in geprüften Reasoning-Setups belegt; kein Unmöglichkeitssatz für alle Selbstkorrektur. 74.7 Prozent Same-answer auf GSM8K; Nebenarbeiten benötigen eigene Primärquellen.",
+          "primary_evidence": [
+            "R2:92",
+            "R2:38"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2310.01798",
+      "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+      "urls": [
+        "https://arxiv.org/abs/2310.01798"
+      ],
+      "identifiers": [
+        "arxiv:2310.01798"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

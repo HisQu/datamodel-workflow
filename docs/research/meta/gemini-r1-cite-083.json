@@ -1,0 +1,143 @@
+{
+  "key": "gemini-r1-cite-083",
+  "area": "agent-skills-process-learning",
+  "title": "10 CI/CD Release Failures in Custom LMs — Which Stage Catches Each",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-783"
+  ],
+  "authors": [],
+  "venue": "divinci.ai",
+  "url": "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/",
+  "source_urls": [
+    "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/"
+  ],
+  "verified_urls": [
+    "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "10 CI/CD Release Failures; domain assistant anecdote",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; 10 CI/CD Release Failures in Custom LMs — Which Stage Catches Each; divinci.ai; Year not recorded; https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "unsupported",
+      "primary_section": "10 CI/CD Release Failures; domain assistant anecdote",
+      "finding": "Anbieterbeispiel ohne kontrolliertes Primärexperiment; kein quantifizierter Modellupgrade-Effekt.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 82
+      },
+      "lit_id": "LIT-783",
+      "source_citation_ids": [
+        "S42"
+      ],
+      "report_citation_ids": [
+        83
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-083",
+        "title": "10 CI/CD Release Failures in Custom LMs — Which Stage Catches Each",
+        "authors": [],
+        "year": null,
+        "venue": "divinci.ai",
+        "doi": null,
+        "url": "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          83
+        ],
+        "source_citation_ids": [
+          "S42"
+        ],
+        "reported_title": "10 CI/CD Release Failures in Custom LMs — Which Stage Catches",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/",
+            "final_url": "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/",
+            "checked_utc": "2026-10-19T19:07:45.742460+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "unsupported",
+            "primary_section": "10 CI/CD Release Failures; domain assistant anecdote",
+            "finding": "Anbieterbeispiel ohne kontrolliertes Primärexperiment; kein quantifizierter Modellupgrade-Effekt.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "10 CI/CD Release Failures; domain assistant anecdote",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "10 CI/CD Release Failures; domain assistant anecdote",
+          "finding": "Anbieterbeispiel ohne kontrolliertes Primärexperiment; kein quantifizierter Modellupgrade-Effekt.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

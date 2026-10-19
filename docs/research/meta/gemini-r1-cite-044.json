@@ -1,0 +1,164 @@
+{
+  "key": "gemini-r1-cite-044",
+  "area": "agent-skills-process-learning",
+  "title": "Adding repository custom instructions for GitHub Copilot - GitHub Docs",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-749"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "docs.github.com",
+  "url": "https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+  "source_urls": [
+    "https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Adding repository custom instructions; automatic generation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; Adding repository custom instructions for GitHub Copilot - GitHub Docs; docs.github.com; Year not recorded; https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-006",
+      "outcome": "supported",
+      "primary_section": "Adding repository custom instructions; automatic generation",
+      "finding": "Copilot bietet nach erstelltem PR ohne Instruktionsdatei einen Link zur automatischen Generierung; kein immer automatisch vollzogener Schreibvorgang.",
+      "primary_evidence": [
+        "R1:44"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-046",
+      "outcome": "supported",
+      "primary_section": "Adding repository custom instructions; automatic generation",
+      "finding": "Copilot bietet nach erstelltem PR ohne Instruktionsdatei einen Link zur automatischen Generierung; kein immer automatisch vollzogener Schreibvorgang.",
+      "primary_evidence": [
+        "R1:44"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 43
+      },
+      "lit_id": "LIT-749",
+      "source_citation_ids": [
+        "S22"
+      ],
+      "report_citation_ids": [
+        44
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-044",
+        "title": "Adding repository custom instructions for GitHub Copilot - GitHub Docs",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "docs.github.com",
+        "doi": null,
+        "url": "https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          44
+        ],
+        "source_citation_ids": [
+          "S22"
+        ],
+        "reported_title": "Adding repository custom instructions for GitHub Copilot",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+            "final_url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+            "checked_utc": "2026-10-19T19:07:42.989331+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "supported",
+            "primary_section": "Adding repository custom instructions; automatic generation",
+            "finding": "Copilot bietet nach erstelltem PR ohne Instruktionsdatei einen Link zur automatischen Generierung; kein immer automatisch vollzogener Schreibvorgang.",
+            "primary_evidence": [
+              "R1:44"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-046",
+            "outcome": "supported",
+            "primary_section": "Adding repository custom instructions; automatic generation",
+            "finding": "Copilot bietet nach erstelltem PR ohne Instruktionsdatei einen Link zur automatischen Generierung; kein immer automatisch vollzogener Schreibvorgang.",
+            "primary_evidence": [
+              "R1:44"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Adding repository custom instructions; automatic generation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Adding repository custom instructions; automatic generation",
+          "finding": "Copilot bietet nach erstelltem PR ohne Instruktionsdatei einen Link zur automatischen Generierung; kein immer automatisch vollzogener Schreibvorgang.",
+          "primary_evidence": [
+            "R1:44"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

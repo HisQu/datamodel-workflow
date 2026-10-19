@@ -1,0 +1,285 @@
+{
+  "key": "gemini-r2-cite-024",
+  "area": "agent-skills-process-learning",
+  "title": "ChapterPal — AI-assisted reading and note-taking",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-813"
+  ],
+  "authors": [],
+  "venue": "www.chapterpal.com",
+  "url": "https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+  "source_urls": [
+    "https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+    "https://www.chapterpal.com/security-check?next=%2Fs%2F77j78wv1%2Foptimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; ChapterPal — AI-assisted reading and note-taking; www.chapterpal.com; Year not recorded; https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-007",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-011",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-016",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-017",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-023",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-035",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-059",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-061",
+      "outcome": "qualified",
+      "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+      "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+      "primary_evidence": [
+        "R2:44",
+        "R2:55"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "shell_or_challenge_only",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 23
+      },
+      "lit_id": "LIT-813",
+      "source_citation_ids": [
+        "P6"
+      ],
+      "report_citation_ids": [
+        24
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-024",
+        "title": "ChapterPal — AI-assisted reading and note-taking",
+        "authors": [],
+        "year": null,
+        "venue": "www.chapterpal.com",
+        "doi": null,
+        "url": "https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          24
+        ],
+        "source_citation_ids": [
+          "P6"
+        ],
+        "reported_title": "Optimizing Instructions and Demonstrations for Multi-Stage",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+            "final_url": "https://www.chapterpal.com/security-check?next=%2Fs%2F77j78wv1%2Foptimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs",
+            "checked_utc": "2026-10-19T19:07:50.278123+00:00",
+            "http_status": 200,
+            "outcome": "shell_or_challenge_only"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "shell_or_challenge_only",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-011",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-016",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-017",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-023",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-059",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+            "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+            "primary_evidence": [
+              "R2:44",
+              "R2:55"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "MIPRO §4 optimizer; §5 benchmark and results",
+          "finding": "ChapterPal liefert nur App-Shell; Primärpaper auf ACL/arXiv geprüft: TPE, fünf von sieben Programmen, bis 13 Prozent. Optimierungs-Trials sind keine unabhängigen Zufallswiederholungen.",
+          "primary_evidence": [
+            "R2:44",
+            "R2:55"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

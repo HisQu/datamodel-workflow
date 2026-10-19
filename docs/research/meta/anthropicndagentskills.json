@@ -136,6 +136,96 @@
           ]
         }
       ]
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 66
+      },
+      "lit_id": "LIT-062",
+      "source_citation_ids": [
+        "S4"
+      ],
+      "report_citation_ids": [
+        67
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "anthropicndagentskills",
+        "title": "Agent Skills - Claude Platform Docs",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "platform.claude.com",
+        "doi": null,
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-062"
+        ],
+        "existing_key": "anthropicndagentskills",
+        "report_id": "R1",
+        "report_citation_ids": [
+          67
+        ],
+        "source_citation_ids": [
+          "S4"
+        ],
+        "reported_title": "Agent Skills - Claude Platform Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+            "final_url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+            "checked_utc": "2026-10-19T19:07:44.796266+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-016",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills overview; API limitations and cross-surface support",
+            "finding": "Kein Netz/Runtime-Package-Install gilt für API-Skill-Container; nicht für Claude Code und alle Cloudoberflächen gemeinsam.",
+            "primary_evidence": [
+              "R1:67"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Agent Skills overview; API limitations and cross-surface support",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Agent Skills overview; API limitations and cross-surface support",
+          "finding": "Kein Netz/Runtime-Package-Install gilt für API-Skill-Container; nicht für Claude Code und alle Cloudoberflächen gemeinsam.",
+          "primary_evidence": [
+            "R1:67"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
     }
   ]
 }

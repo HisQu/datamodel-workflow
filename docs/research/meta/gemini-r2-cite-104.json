@@ -1,0 +1,158 @@
+{
+  "key": "gemini-r2-cite-104",
+  "area": "agent-skills-process-learning",
+  "title": "Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-881"
+  ],
+  "authors": [
+    "Tanay Aggarwal",
+    "Angelo Salatino",
+    "Francesco Osborne",
+    "Enrico Motta"
+  ],
+  "year": 2025,
+  "venue": "arXiv:2412.08258v2 (v1 2024)",
+  "url": "https://arxiv.org/pdf/2412.08258",
+  "source_urls": [
+    "https://arxiv.org/pdf/2412.08258"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2412.08258"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Scholarly Ontology Generation; abstract, §results IEEE benchmark",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Tanay Aggarwal, Angelo Salatino, Francesco Osborne, Enrico Motta; Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field; arXiv:2412.08258v2 (v1 2024); 2025; https://arxiv.org/pdf/2412.08258",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-044",
+      "outcome": "qualified",
+      "primary_section": "Scholarly Ontology Generation; abstract, §results IEEE benchmark",
+      "finding": "Eigenes Paper von Aggarwal/Salatino/Osborne/Motta; kein Teil von LLMs4OL. 0.948-F1 nur im jeweiligen Semantic-Relation-Setup, nicht für Ontologiegesamtqualität.",
+      "primary_evidence": [
+        "R2:104"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 103
+      },
+      "lit_id": "LIT-881",
+      "source_citation_ids": [],
+      "report_citation_ids": [
+        104
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-104",
+        "title": "Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field",
+        "authors": [
+          "Tanay Aggarwal",
+          "Angelo Salatino",
+          "Francesco Osborne",
+          "Enrico Motta"
+        ],
+        "year": 2025,
+        "venue": "arXiv:2412.08258v2 (v1 2024)",
+        "doi": null,
+        "url": "https://arxiv.org/pdf/2412.08258",
+        "checked_version": "2412.08258v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          104
+        ],
+        "source_citation_ids": [],
+        "reported_title": "Large Language Models for Scholarly Ontology Generation - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2412.08258",
+            "final_url": "https://arxiv.org/pdf/2412.08258",
+            "checked_utc": "2026-10-19T19:07:57.887368+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-044",
+            "outcome": "qualified",
+            "primary_section": "Scholarly Ontology Generation; abstract, §results IEEE benchmark",
+            "finding": "Eigenes Paper von Aggarwal/Salatino/Osborne/Motta; kein Teil von LLMs4OL. 0.948-F1 nur im jeweiligen Semantic-Relation-Setup, nicht für Ontologiegesamtqualität.",
+            "primary_evidence": [
+              "R2:104"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Scholarly Ontology Generation; abstract, §results IEEE benchmark",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Scholarly Ontology Generation; abstract, §results IEEE benchmark",
+          "finding": "Eigenes Paper von Aggarwal/Salatino/Osborne/Motta; kein Teil von LLMs4OL. 0.948-F1 nur im jeweiligen Semantic-Relation-Setup, nicht für Ontologiegesamtqualität.",
+          "primary_evidence": [
+            "R2:104"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2412.08258",
+      "title": "Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field",
+      "urls": [
+        "https://arxiv.org/pdf/2412.08258"
+      ],
+      "identifiers": [
+        "arxiv:2412.08258"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

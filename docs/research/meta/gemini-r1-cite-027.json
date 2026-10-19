@@ -1,0 +1,247 @@
+{
+  "key": "gemini-r1-cite-027",
+  "area": "agent-skills-process-learning",
+  "title": "Rules",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-733"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md",
+  "source_urls": [
+    "https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md",
+    "https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Rules; github.com; Year not recorded; https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-005",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-018",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-030",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-033",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-057",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-058",
+      "outcome": "qualified",
+      "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+      "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+      "primary_evidence": [
+        "R1:7",
+        "R1:28"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 26
+      },
+      "lit_id": "LIT-733",
+      "source_citation_ids": [
+        "S18"
+      ],
+      "report_citation_ids": [
+        27
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-027",
+        "title": "Rules",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          27
+        ],
+        "source_citation_ids": [
+          "S18"
+        ],
+        "reported_title": "cursor-rules-reference.md - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md",
+            "final_url": "https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md",
+            "checked_utc": "2026-10-19T19:07:41.835899+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-005",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-018",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-058",
+            "outcome": "qualified",
+            "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+            "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "cursor-rules-reference.md; Project rules, .mdc cursor rules",
+          "finding": "Community-Kopie nennt v2.2 und RULE.md; aktuelle Cursor-Primärseiten bestätigen die Ablösung nicht. Historische/sekundäre Evidenz getrennt führen.",
+          "primary_evidence": [
+            "R1:7",
+            "R1:28"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

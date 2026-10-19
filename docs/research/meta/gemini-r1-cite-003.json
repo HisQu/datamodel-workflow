@@ -1,0 +1,180 @@
+{
+  "key": "gemini-r1-cite-003",
+  "area": "agent-skills-process-learning",
+  "title": "Fine-Tuning vs. RAG vs. Context Engineering: The Enterprise Decision Framework | Arjun Jaggi",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-719"
+  ],
+  "authors": [],
+  "venue": "arjunjaggi.com",
+  "url": "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html",
+  "source_urls": [
+    "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html",
+    "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework"
+  ],
+  "verified_urls": [
+    "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Fine-Tuning vs RAG vs Context Engineering",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Fine-Tuning vs. RAG vs. Context Engineering: The Enterprise Decision Framework | Arjun Jaggi; arjunjaggi.com; Year not recorded; https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-001",
+      "outcome": "unsupported",
+      "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+      "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-031",
+      "outcome": "unsupported",
+      "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+      "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-055",
+      "outcome": "unsupported",
+      "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+      "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 2
+      },
+      "lit_id": "LIT-719",
+      "source_citation_ids": [
+        "S42"
+      ],
+      "report_citation_ids": [
+        3
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-003",
+        "title": "Fine-Tuning vs. RAG vs. Context Engineering: The Enterprise Decision Framework | Arjun Jaggi",
+        "authors": [],
+        "year": null,
+        "venue": "arjunjaggi.com",
+        "doi": null,
+        "url": "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          3
+        ],
+        "source_citation_ids": [
+          "S42"
+        ],
+        "reported_title": "Fine-Tuning vs. RAG vs. Context Engineering - Arjun Jaggi",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html",
+            "final_url": "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework",
+            "checked_utc": "2026-10-19T19:07:40.662111+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "unsupported",
+            "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+            "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-031",
+            "outcome": "unsupported",
+            "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+            "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-055",
+            "outcome": "unsupported",
+            "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+            "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Fine-Tuning vs RAG vs Context Engineering",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Fine-Tuning vs RAG vs Context Engineering",
+          "finding": "Sekundärer Entscheidungsessay; kein Primärexperiment für allgemeine Prompt-Drift, Context-Bloat oder Zuverlässigkeitsverluste.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

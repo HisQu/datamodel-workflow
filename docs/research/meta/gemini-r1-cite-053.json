@@ -1,0 +1,163 @@
+{
+  "key": "gemini-r1-cite-053",
+  "area": "agent-skills-process-learning",
+  "title": "AI in version control | AI Assistant Documentation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-758"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "venue": "www.jetbrains.com",
+  "url": "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "AI in version control; Perform Self-Review with AI",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; AI in version control | AI Assistant Documentation; www.jetbrains.com; Year not recorded; https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-008",
+      "outcome": "supported",
+      "primary_section": "AI in version control; Perform Self-Review with AI",
+      "finding": "Self-Review und projektspezifische Review-Regeln dokumentiert; keine gemessene Fehlerrate.",
+      "primary_evidence": [
+        "R1:53"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-021",
+      "outcome": "supported",
+      "primary_section": "AI in version control; Perform Self-Review with AI",
+      "finding": "Self-Review und projektspezifische Review-Regeln dokumentiert; keine gemessene Fehlerrate.",
+      "primary_evidence": [
+        "R1:53"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 52
+      },
+      "lit_id": "LIT-758",
+      "source_citation_ids": [
+        "S25"
+      ],
+      "report_citation_ids": [
+        53
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-053",
+        "title": "AI in version control | AI Assistant Documentation",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": null,
+        "venue": "www.jetbrains.com",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          53
+        ],
+        "source_citation_ids": [
+          "S25"
+        ],
+        "reported_title": "AI in version control | AI Assistant Documentation - JetBrains",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html",
+            "checked_utc": "2026-10-19T19:07:43.856572+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-008",
+            "outcome": "supported",
+            "primary_section": "AI in version control; Perform Self-Review with AI",
+            "finding": "Self-Review und projektspezifische Review-Regeln dokumentiert; keine gemessene Fehlerrate.",
+            "primary_evidence": [
+              "R1:53"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-021",
+            "outcome": "supported",
+            "primary_section": "AI in version control; Perform Self-Review with AI",
+            "finding": "Self-Review und projektspezifische Review-Regeln dokumentiert; keine gemessene Fehlerrate.",
+            "primary_evidence": [
+              "R1:53"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "AI in version control; Perform Self-Review with AI",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "AI in version control; Perform Self-Review with AI",
+          "finding": "Self-Review und projektspezifische Review-Regeln dokumentiert; keine gemessene Fehlerrate.",
+          "primary_evidence": [
+            "R1:53"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

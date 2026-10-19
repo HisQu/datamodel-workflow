@@ -1,0 +1,325 @@
+{
+  "key": "gemini-r1-cite-006",
+  "area": "agent-skills-process-learning",
+  "title": "Plugins overview - Claude Code Docs",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-721"
+  ],
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "code.claude.com",
+  "url": "https://code.claude.com/docs/en/plugins/overview",
+  "source_urls": [
+    "https://code.claude.com/docs/en/plugins/overview"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/plugins/overview"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anthropic; Plugins overview - Claude Code Docs; code.claude.com; Year not recorded; https://code.claude.com/docs/en/plugins/overview",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-001",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-003",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-016",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-025",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-028",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-030",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-036",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-037",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-049",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-057",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-064",
+      "outcome": "qualified",
+      "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+      "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+      "primary_evidence": [
+        "R1:6"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 5
+      },
+      "lit_id": "LIT-721",
+      "source_citation_ids": [
+        "S6"
+      ],
+      "report_citation_ids": [
+        6
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-006",
+        "title": "Plugins overview - Claude Code Docs",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "code.claude.com",
+        "doi": null,
+        "url": "https://code.claude.com/docs/en/plugins/overview",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          6
+        ],
+        "source_citation_ids": [
+          "S6"
+        ],
+        "reported_title": "Plugins overview - Claude Code Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://code.claude.com/docs/en/plugins/overview",
+            "final_url": "https://code.claude.com/docs/en/plugins/overview",
+            "checked_utc": "2026-10-19T19:07:40.662759+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-003",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-016",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-025",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-028",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-036",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-037",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-064",
+            "outcome": "qualified",
+            "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+            "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+            "primary_evidence": [
+              "R1:6"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Plugins overview; Understand install scopes, Context and usage, Next steps",
+          "finding": "Paketbestandteile, Scopes, Context cost und Not used recently dokumentiert; keine experimentelle Wirksamkeitsgarantie.",
+          "primary_evidence": [
+            "R1:6"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

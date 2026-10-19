@@ -7407,3 +7407,3663 @@ source_urls = ["https://arxiv.org/abs/2508.21433", "https://arxiv.org/html/2508.
 verified_urls = ["https://arxiv.org/abs/2508.21433", "https://arxiv.org/html/2508.21433v3"]
 checked_date = "2026-10-19"
 identity_verified = true
+
+# R1/R2 completed audit integration; supplied model unspecified.
+
+[[paper]]
+key = "r1-anthropic-marketplaces"
+area = "agent-skills-process-learning"
+title = "Create a marketplace"
+source_type = "document"
+lit_ids = ["LIT-641"]
+authors = ["Anthropic"]
+venue = "Claude Code Docs"
+url = "https://code.claude.com/docs/en/plugin-marketplaces"
+source_urls = ["https://code.claude.com/docs/en/plugin-marketplaces", "https://code.claude.com/docs/en/plugins/host-marketplace", "https://code.claude.com/docs/en/plugins/marketplace-reference"]
+verified_urls = ["https://code.claude.com/docs/en/plugin-marketplaces", "https://code.claude.com/docs/en/plugins/host-marketplace", "https://code.claude.com/docs/en/plugins/marketplace-reference"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-anthropic-skill-creator"
+area = "agent-skills-process-learning"
+title = "skill-creator/SKILL.md"
+source_type = "document"
+lit_ids = ["LIT-642"]
+authors = ["Anthropic / anthropics/skills contributors"]
+venue = "GitHub: anthropics/skills"
+url = "https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md"
+source_urls = ["https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md", "https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md"]
+verified_urls = ["https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md", "https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-anthropic-equipping-agent-skills"
+area = "agent-skills-process-learning"
+title = "Equipping agents for the real world with Agent Skills"
+source_type = "document"
+lit_ids = ["LIT-643"]
+authors = ["Anthropic"]
+year = 2025
+venue = "Engineering at Anthropic"
+url = "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"
+source_urls = ["https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"]
+verified_urls = ["https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-mcp-server-concepts-20260728"
+area = "agent-skills-process-learning"
+title = "Understanding MCP servers"
+source_type = "document"
+lit_ids = ["LIT-644"]
+authors = ["Model Context Protocol maintainers"]
+year = 2026
+venue = "Model Context Protocol Documentation"
+url = "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+source_urls = ["https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"]
+verified_urls = ["https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-mcp-skills-stable"
+area = "agent-skills-process-learning"
+title = "Skills — io.modelcontextprotocol/skills Extension"
+source_type = "document"
+lit_ids = ["LIT-645"]
+authors = ["Model Context Protocol Skills Working Group / ext-skills contributors"]
+venue = "GitHub: modelcontextprotocol/ext-skills"
+url = "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx"
+source_urls = ["https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx", "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx"]
+verified_urls = ["https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx", "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-mcp-skills-wg-20260421"
+area = "agent-skills-process-learning"
+title = "Skills Over MCP Working Group - April 21st 2026 Office Hours Notes"
+source_type = "document"
+lit_ids = ["LIT-646"]
+authors = ["Model Context Protocol Skills Over MCP Working Group", "posted by olaservo"]
+year = 2026
+venue = "GitHub discussion #2628"
+url = "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"
+source_urls = ["https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"]
+verified_urls = ["https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-openai-agents-md"
+area = "agent-skills-process-learning"
+title = "Custom instructions with AGENTS.md"
+source_type = "document"
+lit_ids = ["LIT-647"]
+authors = ["OpenAI"]
+venue = "ChatGPT Learn"
+url = "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+source_urls = ["https://learn.chatgpt.com/docs/agent-configuration/agents-md", "https://developers.openai.com/codex/guides/agents-md"]
+verified_urls = ["https://learn.chatgpt.com/docs/agent-configuration/agents-md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-openai-api-skills"
+area = "agent-skills-process-learning"
+title = "Skills"
+source_type = "document"
+lit_ids = ["LIT-648"]
+authors = ["OpenAI"]
+venue = "OpenAI API documentation"
+url = "https://developers.openai.com/api/docs/guides/tools-skills"
+source_urls = ["https://developers.openai.com/api/docs/guides/tools-skills"]
+verified_urls = ["https://developers.openai.com/api/docs/guides/tools-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-openai-eval-skills"
+area = "agent-skills-process-learning"
+title = "Testing Agent Skills Systematically with Evals"
+source_type = "document"
+lit_ids = ["LIT-649"]
+authors = ["OpenAI"]
+year = 2026
+venue = "OpenAI Developers"
+url = "https://developers.openai.com/blog/eval-skills"
+source_urls = ["https://developers.openai.com/blog/eval-skills"]
+verified_urls = ["https://developers.openai.com/blog/eval-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-provencher2026-rethinking-skills"
+area = "agent-skills-process-learning"
+title = "Rethinking skills and prompts for GPT-6 Astra"
+source_type = "document"
+lit_ids = ["LIT-650"]
+authors = ["Eric Provencher"]
+year = 2026
+venue = "OpenAI Developers"
+url = "https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra"
+source_urls = ["https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra"]
+verified_urls = ["https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-rules"
+area = "agent-skills-process-learning"
+title = "Rules"
+source_type = "document"
+lit_ids = ["LIT-651"]
+authors = ["Cursor / Anysphere"]
+venue = "Cursor Docs"
+url = "https://cursor.com/docs/rules"
+source_urls = ["https://cursor.com/docs/rules"]
+verified_urls = ["https://cursor.com/docs/rules"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-skills"
+area = "agent-skills-process-learning"
+title = "Agent Skills"
+source_type = "document"
+lit_ids = ["LIT-652"]
+authors = ["Cursor / Anysphere"]
+venue = "Cursor Docs"
+url = "https://cursor.com/docs/skills"
+source_urls = ["https://cursor.com/docs/skills"]
+verified_urls = ["https://cursor.com/docs/skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-plugins"
+area = "agent-skills-process-learning"
+title = "Plugins"
+source_type = "document"
+lit_ids = ["LIT-653"]
+authors = ["Cursor / Anysphere"]
+venue = "Cursor Docs"
+url = "https://cursor.com/docs/plugins"
+source_urls = ["https://cursor.com/docs/plugins"]
+verified_urls = ["https://cursor.com/docs/plugins"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-automations"
+area = "agent-skills-process-learning"
+title = "Automations"
+source_type = "document"
+lit_ids = ["LIT-654"]
+authors = ["Cursor / Anysphere"]
+venue = "Cursor Docs"
+url = "https://cursor.com/docs/cloud-agent/automations"
+source_urls = ["https://cursor.com/docs/cloud-agent/automations"]
+verified_urls = ["https://cursor.com/docs/cloud-agent/automations"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-1-0"
+area = "agent-skills-process-learning"
+title = "Cursor 1.0 (page heading: 1.0)"
+source_type = "document"
+lit_ids = ["LIT-655"]
+authors = ["Cursor / Anysphere"]
+year = 2025
+venue = "Cursor Changelog"
+url = "https://cursor.com/changelog/1-0"
+source_urls = ["https://cursor.com/changelog/1-0"]
+verified_urls = ["https://cursor.com/changelog/1-0"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-1-2"
+area = "agent-skills-process-learning"
+title = "Cursor 1.2 (page heading: 1.2)"
+source_type = "document"
+lit_ids = ["LIT-656"]
+authors = ["Cursor / Anysphere"]
+year = 2025
+venue = "Cursor Changelog"
+url = "https://cursor.com/changelog/1-2"
+source_urls = ["https://cursor.com/changelog/1-2"]
+verified_urls = ["https://cursor.com/changelog/1-2"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-about-agent-skills"
+area = "agent-skills-process-learning"
+title = "About agent skills"
+source_type = "document"
+lit_ids = ["LIT-657"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"
+source_urls = ["https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"]
+verified_urls = ["https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-add-skills"
+area = "agent-skills-process-learning"
+title = "Adding agent skills for GitHub Copilot"
+source_type = "document"
+lit_ids = ["LIT-658"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+source_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"]
+verified_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-custom-instructions"
+area = "agent-skills-process-learning"
+title = "Custom instructions for GitHub Copilot"
+source_type = "document"
+lit_ids = ["LIT-659"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions"
+source_urls = ["https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions", "https://docs.github.com/en/copilot/concepts/customizing-copilot/about-custom-instructions-for-github-copilot", "https://docs.github.com/en/copilot/concepts/prompting/response-customization"]
+verified_urls = ["https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-repo-instructions"
+area = "agent-skills-process-learning"
+title = "Adding repository custom instructions for GitHub Copilot"
+source_type = "document"
+lit_ids = ["LIT-660"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"
+source_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions", "https://docs.github.com/en/copilot/how-tos/custom-instructions/adding-repository-custom-instructions-for-github-copilot"]
+verified_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-cli-customization"
+area = "agent-skills-process-learning"
+title = "Comparing GitHub Copilot CLI customization features"
+source_type = "document"
+lit_ids = ["LIT-661"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/concepts/agents/copilot-cli/comparing-cli-features"
+source_urls = ["https://docs.github.com/en/copilot/concepts/agents/copilot-cli/comparing-cli-features"]
+verified_urls = ["https://docs.github.com/en/copilot/concepts/agents/copilot-cli/comparing-cli-features"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-chronicle"
+area = "agent-skills-process-learning"
+title = "Using GitHub Copilot CLI session data"
+source_type = "document"
+lit_ids = ["LIT-662"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/chronicle"
+source_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/chronicle"]
+verified_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/chronicle"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-cli-reference"
+area = "agent-skills-process-learning"
+title = "GitHub Copilot CLI command reference"
+source_type = "document"
+lit_ids = ["LIT-663"]
+authors = ["GitHub"]
+venue = "GitHub Docs"
+url = "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"
+source_urls = ["https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"]
+verified_urls = ["https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-github-agent-plugins-release"
+area = "agent-skills-process-learning"
+title = "Agent Plugins 1.0 in VS Code, Copilot CLI, and the Copilot app"
+source_type = "document"
+lit_ids = ["LIT-664"]
+authors = ["GitHub"]
+year = 2026
+venue = "GitHub Changelog"
+url = "https://github.blog/changelog/2026-08-12-agent-plugins-1-0-in-vs-code-copilot-cli-and-the-copilot-app/"
+source_urls = ["https://github.blog/changelog/2026-08-12-agent-plugins-1-0-in-vs-code-copilot-cli-and-the-copilot-app/"]
+verified_urls = ["https://github.blog/changelog/2026-08-12-agent-plugins-1-0-in-vs-code-copilot-cli-and-the-copilot-app/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-agent-plugins-spec-1-0-0"
+area = "agent-skills-process-learning"
+title = "Agent Plugins Specification v1.0.0"
+source_type = "document"
+lit_ids = ["LIT-665"]
+authors = ["Agent Plugins Project contributors"]
+year = 2026
+venue = "GitHub: agentplugins/agent-plugins-spec"
+url = "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md"
+source_urls = ["https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md", "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md"]
+verified_urls = ["https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md", "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-cli-skills"
+area = "agent-skills-process-learning"
+title = "Agent Skills"
+source_type = "document"
+lit_ids = ["LIT-666"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/cli/skills/"
+source_urls = ["https://geminicli.com/docs/cli/skills/"]
+verified_urls = ["https://geminicli.com/docs/cli/skills/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-managing-skills"
+area = "agent-skills-process-learning"
+title = "Managing Agent Skills"
+source_type = "document"
+lit_ids = ["LIT-667"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/cli/using-agent-skills/"
+source_urls = ["https://geminicli.com/docs/cli/using-agent-skills/"]
+verified_urls = ["https://geminicli.com/docs/cli/using-agent-skills/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-context"
+area = "agent-skills-process-learning"
+title = "Provide context with GEMINI.md files"
+source_type = "document"
+lit_ids = ["LIT-668"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/cli/gemini-md/"
+source_urls = ["https://geminicli.com/docs/cli/gemini-md/"]
+verified_urls = ["https://geminicli.com/docs/cli/gemini-md/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-extension-reference"
+area = "agent-skills-process-learning"
+title = "Extension reference"
+source_type = "document"
+lit_ids = ["LIT-669"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/extensions/reference/"
+source_urls = ["https://geminicli.com/docs/extensions/reference/"]
+verified_urls = ["https://geminicli.com/docs/extensions/reference/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-auto-memory"
+area = "agent-skills-process-learning"
+title = "Auto Memory"
+source_type = "document"
+lit_ids = ["LIT-670"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/cli/auto-memory/"
+source_urls = ["https://geminicli.com/docs/cli/auto-memory/"]
+verified_urls = ["https://geminicli.com/docs/cli/auto-memory/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-jetbrains-skills"
+area = "agent-skills-process-learning"
+title = "Skills"
+source_type = "document"
+lit_ids = ["LIT-671"]
+authors = ["JetBrains"]
+year = 2026
+venue = "AI Assistant Documentation"
+url = "https://www.jetbrains.com/help/ai-assistant/agent-skills.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/agent-skills.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/agent-skills.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-jetbrains-project-rules"
+area = "agent-skills-process-learning"
+title = "Configure project rules"
+source_type = "document"
+lit_ids = ["LIT-672"]
+authors = ["JetBrains"]
+year = 2026
+venue = "AI Assistant Documentation"
+url = "https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/configure-project-rules.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-jetbrains-agent-instructions"
+area = "agent-skills-process-learning"
+title = "Agent instructions"
+source_type = "document"
+lit_ids = ["LIT-673"]
+authors = ["JetBrains"]
+year = 2026
+venue = "AI Assistant Documentation"
+url = "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-rolink2026-skill-manager"
+area = "agent-skills-process-learning"
+title = "Introducing the Skill Manager and Skill Repository"
+source_type = "document"
+lit_ids = ["LIT-674"]
+authors = ["Dominique Rolink"]
+year = 2026
+venue = "The JetBrains Blog"
+url = "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/"
+source_urls = ["https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/", "https://blog.jetbrains.com/ai/2026/04/introducing-skill-manager-and-skill-repository/"]
+verified_urls = ["https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-pstack"
+area = "agent-skills-process-learning"
+title = "pstack — standalone mirror; Skills and principles for rigorous AI-assisted engineering"
+source_type = "document"
+lit_ids = ["LIT-675"]
+authors = ["backnotprop/pstack contributors", "README persona poteto"]
+venue = "GitHub repository"
+url = "https://github.com/backnotprop/pstack"
+source_urls = ["https://github.com/backnotprop/pstack"]
+verified_urls = ["https://github.com/backnotprop/pstack"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-superpowers"
+area = "agent-skills-process-learning"
+title = "Superpowers — An agentic skills framework and software development methodology"
+source_type = "document"
+lit_ids = ["LIT-676"]
+authors = ["Jesse Vincent and Superpowers / Prime Radiant contributors"]
+venue = "GitHub repository"
+url = "https://github.com/obra/superpowers"
+source_urls = ["https://github.com/obra/superpowers"]
+verified_urls = ["https://github.com/obra/superpowers"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-schmotz2026-skill-inject"
+area = "agent-skills-process-learning"
+title = "Skill-Inject: Measuring Agent Vulnerability to Skill File Attacks"
+source_type = "paper"
+lit_ids = ["LIT-677"]
+authors = ["David Schmotz", "Luca Beurer-Kellner", "Sahar Abdelnabi", "Maksym Andriushchenko"]
+year = 2026
+venue = "arXiv preprint 2602.20156"
+doi = "10.48550/arXiv.2602.20156"
+url = "https://arxiv.org/abs/2602.20156"
+source_urls = ["https://arxiv.org/abs/2602.20156", "https://arxiv.org/html/2602.20156v3"]
+verified_urls = ["https://arxiv.org/abs/2602.20156", "https://arxiv.org/html/2602.20156v3"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-jia2026-skillject-v1"
+area = "agent-skills-process-learning"
+title = "SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement"
+source_type = "paper"
+lit_ids = ["LIT-678"]
+authors = ["Xiaojun Jia", "Jie Liao", "Simeng Qin", "Jindong Gu", "Wenqi Ren", "Xiaochun Cao", "Yang Liu", "Philip Torr"]
+year = 2026
+venue = "arXiv preprint 2602.14211v1"
+doi = "10.48550/arXiv.2602.14211"
+url = "https://arxiv.org/abs/2602.14211v1"
+source_urls = ["https://arxiv.org/abs/2602.14211v1", "https://arxiv.org/abs/2602.14211", "https://arxiv.org/html/2602.14211v3"]
+verified_urls = ["https://arxiv.org/abs/2602.14211", "https://arxiv.org/html/2602.14211v3", "https://arxiv.org/abs/2602.14211v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-yang2025-prompts-dont-say-v3"
+area = "agent-skills-process-learning"
+title = "What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts"
+source_type = "paper"
+lit_ids = ["LIT-679"]
+authors = ["Chenyang Yang", "Yike Shi", "Qianou Ma", "Michael Xieyang Liu", "Christian Kästner", "Tongshuang Wu"]
+year = 2025
+venue = "arXiv preprint 2505.13360v3"
+doi = "10.48550/arXiv.2505.13360"
+url = "https://arxiv.org/abs/2505.13360"
+source_urls = ["https://arxiv.org/abs/2505.13360", "https://arxiv.org/html/2505.13360v3"]
+verified_urls = ["https://arxiv.org/abs/2505.13360", "https://arxiv.org/html/2505.13360v3"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-wang2025-promptbridge"
+area = "agent-skills-process-learning"
+title = "PromptBridge: Cross-Model Prompt Transfer for Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-680"]
+authors = ["Yaxuan Wang", "Quan Liu", "Zhenting Wang", "Zichao Li", "Wei Wei", "Yang Liu", "Yujia Bao"]
+year = 2025
+venue = "arXiv preprint 2512.01420v1"
+doi = "10.48550/arXiv.2512.01420"
+url = "https://arxiv.org/abs/2512.01420"
+source_urls = ["https://arxiv.org/abs/2512.01420", "https://arxiv.org/html/2512.01420v1", "https://arxiv.org/html/2512.01420"]
+verified_urls = ["https://arxiv.org/abs/2512.01420", "https://arxiv.org/html/2512.01420v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-anthropic-demystifying-evals"
+area = "agent-skills-process-learning"
+title = "Demystifying evals for AI agents"
+source_type = "document"
+lit_ids = ["LIT-681"]
+authors = ["Anthropic"]
+year = 2026
+venue = "Engineering at Anthropic"
+url = "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+source_urls = ["https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"]
+verified_urls = ["https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-cursor-ide-release-notes"
+area = "agent-skills-process-learning"
+title = "Cursor IDE release notes"
+source_type = "document"
+lit_ids = ["LIT-682"]
+authors = ["Cursor / Anysphere"]
+venue = "Cursor Docs"
+url = "https://cursor.com/docs/release-notes/ide"
+source_urls = ["https://cursor.com/docs/release-notes/ide"]
+verified_urls = ["https://cursor.com/docs/release-notes/ide"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "r1-gemini-behavioral-evals"
+area = "agent-skills-process-learning"
+title = "Behavioral Evaluations & EDK Guide"
+source_type = "document"
+lit_ids = ["LIT-683"]
+authors = ["Google / Gemini CLI Project"]
+year = 2026
+venue = "Gemini CLI Docs"
+url = "https://geminicli.com/docs/behavioral-evals/"
+source_urls = ["https://geminicli.com/docs/behavioral-evals/"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "wang2023voyager"
+area = "agent-skills-process-learning"
+title = "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-684"]
+authors = ["Wang, Guanzhi", "Xie, Yuqi", "Jiang, Yunfan", "Mandlekar, Ajay", "Xiao, Chaowei", "Zhu, Yuke", "Fan, Linxi", "Anandkumar, Anima"]
+year = 2024
+venue = "Transactions on Machine Learning Research (March 2024); arXiv preprint 2023"
+url = "https://arxiv.org/abs/2305.16291"
+source_urls = ["https://arxiv.org/abs/2305.16291", "https://arxiv.org/html/2305.16291", "https://openreview.net/forum?id=ehfRiF0R3a", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DehfRiF0R3a", "https://openreview.net/pdf?id=ehfRiF0R3a", "https://arxiv.org/pdf/2305.16291"]
+verified_urls = ["https://arxiv.org/abs/2305.16291", "https://arxiv.org/html/2305.16291"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zhao2024expel"
+area = "agent-skills-process-learning"
+title = "ExpeL: LLM Agents Are Experiential Learners"
+source_type = "paper"
+lit_ids = ["LIT-685"]
+authors = ["Zhao, Andrew", "Huang, Daniel", "Xu, Quentin", "Lin, Matthieu", "Liu, Yong-Jin", "Huang, Gao"]
+year = 2024
+venue = "AAAI 38(17):19632–19642"
+doi = "10.1609/aaai.v38i17.29936"
+url = "https://doi.org/10.1609/aaai.v38i17.29936"
+source_urls = ["https://doi.org/10.1609/aaai.v38i17.29936", "https://arxiv.org/html/2308.10144", "https://ojs.aaai.org/index.php/AAAI/article/view/29936", "https://ojs.aaai.org/index.php/AAAI/citationstylelanguage/get/turabian-fullnote-bibliography?publicationId=28220&submissionId=29936", "https://arxiv.org/abs/2308.10144"]
+verified_urls = ["https://arxiv.org/html/2308.10144"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "shinn2023reflexion"
+area = "agent-skills-process-learning"
+title = "Reflexion: Language Agents with Verbal Reinforcement Learning"
+source_type = "paper"
+lit_ids = ["LIT-686"]
+authors = ["Shinn, Noah", "Cassano, Federico", "Gopinath, Ashwin", "Narasimhan, Karthik", "Yao, Shunyu"]
+year = 2023
+venue = "NeurIPS 36:8634–8652"
+doi = "10.52202/075280-0377"
+url = "https://arxiv.org/abs/2303.11366"
+source_urls = ["https://arxiv.org/abs/2303.11366", "https://arxiv.org/html/2303.11366", "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html", "https://arxiv.org/pdf/2303.11366"]
+verified_urls = ["https://arxiv.org/abs/2303.11366", "https://arxiv.org/html/2303.11366", "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "madaan2023selfrefine"
+area = "agent-skills-process-learning"
+title = "Self-Refine: Iterative Refinement with Self-Feedback"
+source_type = "paper"
+lit_ids = ["LIT-687"]
+authors = ["Madaan, Aman", "Tandon, Niket", "Gupta, Prakhar", "Hallinan, Skyler", "Gao, Luyu", "Wiegreffe, Sarah", "Alon, Uri", "Dziri, Nouha", "Prabhumoye, Shrimai", "Yang, Yiming", "Gupta, Shashank", "Majumder, Bodhisattwa Prasad", "Hermann, Katherine", "Welleck, Sean", "Yazdanbakhsh, Amir", "Clark, Peter"]
+year = 2023
+venue = "NeurIPS 36"
+doi = "10.52202/075280-2019"
+url = "https://arxiv.org/abs/2303.17651"
+source_urls = ["https://arxiv.org/abs/2303.17651", "https://arxiv.org/html/2303.17651", "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"]
+verified_urls = ["https://arxiv.org/abs/2303.17651", "https://arxiv.org/html/2303.17651", "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zhou2023ape"
+area = "agent-skills-process-learning"
+title = "Large Language Models Are Human-Level Prompt Engineers"
+source_type = "paper"
+lit_ids = ["LIT-688"]
+authors = ["Zhou, Yongchao", "Muresanu, Andrei Ioan", "Han, Ziwen", "Paster, Keiran", "Pitis, Silviu", "Chan, Harris", "Ba, Jimmy"]
+year = 2023
+venue = "ICLR 2023"
+url = "https://arxiv.org/abs/2211.01910"
+source_urls = ["https://arxiv.org/abs/2211.01910", "https://arxiv.org/html/2211.01910", "https://openreview.net/pdf?id=92gvk82DE-"]
+verified_urls = ["https://arxiv.org/abs/2211.01910", "https://arxiv.org/html/2211.01910"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "pryzant2023protegi"
+area = "agent-skills-process-learning"
+title = "Automatic Prompt Optimization with “Gradient Descent” and Beam Search"
+source_type = "paper"
+lit_ids = ["LIT-689"]
+authors = ["Pryzant, Reid", "Iter, Dan", "Li, Jerry", "Lee, Yin", "Zhu, Chenguang", "Zeng, Michael"]
+year = 2023
+venue = "EMNLP 2023:7957–7968"
+doi = "10.18653/v1/2023.emnlp-main.494"
+url = "https://aclanthology.org/2023.emnlp-main.494/"
+source_urls = ["https://aclanthology.org/2023.emnlp-main.494/", "https://aclanthology.org/2023.emnlp-main.494.pdf"]
+verified_urls = ["https://aclanthology.org/2023.emnlp-main.494/", "https://aclanthology.org/2023.emnlp-main.494.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "yang2024opro"
+area = "agent-skills-process-learning"
+title = "Large Language Models as Optimizers"
+source_type = "paper"
+lit_ids = ["LIT-690"]
+authors = ["Yang, Chengrun", "Wang, Xuezhi", "Lu, Yifeng", "Liu, Hanxiao", "Le, Quoc V.", "Zhou, Denny", "Chen, Xinyun"]
+year = 2024
+venue = "ICLR 2024"
+url = "https://arxiv.org/abs/2309.03409"
+source_urls = ["https://arxiv.org/abs/2309.03409", "https://arxiv.org/html/2309.03409", "https://arxiv.org/html/2309.03409v3"]
+verified_urls = ["https://arxiv.org/abs/2309.03409", "https://arxiv.org/html/2309.03409"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "fernando2024promptbreeder"
+area = "agent-skills-process-learning"
+title = "Promptbreeder: Self-Referential Self-Improvement via Prompt Evolution"
+source_type = "paper"
+lit_ids = ["LIT-691"]
+authors = ["Fernando, Chrisantha", "Banarse, Dylan Sunil", "Michalewski, Henryk", "Osindero, Simon", "Rocktäschel, Tim"]
+year = 2024
+venue = "ICML 2024, PMLR 235:13481–13544"
+url = "https://proceedings.mlr.press/v235/fernando24a.html"
+source_urls = ["https://proceedings.mlr.press/v235/fernando24a.html", "https://arxiv.org/html/2309.16797", "https://arxiv.org/abs/2309.16797"]
+verified_urls = ["https://proceedings.mlr.press/v235/fernando24a.html", "https://arxiv.org/html/2309.16797"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "opsahlong2024mipro"
+area = "agent-skills-process-learning"
+title = "Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs"
+source_type = "paper"
+lit_ids = ["LIT-692"]
+authors = ["Opsahl-Ong, Krista", "Ryan, Michael J.", "Purtell, Josh", "Broman, David", "Potts, Christopher", "Zaharia, Matei", "Khattab, Omar"]
+year = 2024
+venue = "EMNLP 2024:9340–9366"
+doi = "10.18653/v1/2024.emnlp-main.525"
+url = "https://aclanthology.org/2024.emnlp-main.525/"
+source_urls = ["https://aclanthology.org/2024.emnlp-main.525/", "https://arxiv.org/html/2406.11695", "https://aclanthology.org/2024.emnlp-main.525.pdf", "https://arxiv.org/html/2406.11695v2"]
+verified_urls = ["https://aclanthology.org/2024.emnlp-main.525/", "https://arxiv.org/html/2406.11695", "https://aclanthology.org/2024.emnlp-main.525.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "yuksekgonul2024textgrad"
+area = "agent-skills-process-learning"
+title = "TextGrad: Automatic “Differentiation” via Text"
+source_type = "paper"
+lit_ids = ["LIT-693"]
+authors = ["Yuksekgonul, Mert", "Bianchi, Federico", "Boen, Joseph", "Liu, Sheng", "Huang, Zhi", "Guestrin, Carlos", "Zou, James"]
+year = 2024
+venue = "arXiv preprint 2024; Nature 639:609–616 (2025) published revision"
+url = "https://arxiv.org/abs/2406.07496"
+source_urls = ["https://arxiv.org/abs/2406.07496", "https://arxiv.org/html/2406.07496", "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none", "https://www.nature.com/articles/s41586-025-08661-4", "https://www.nature.com/articles/s41586-025-08661-4.xml", "https://arxiv.org/html/2406.07496v1"]
+verified_urls = ["https://arxiv.org/abs/2406.07496", "https://arxiv.org/html/2406.07496", "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "agrawal2026gepa"
+area = "agent-skills-process-learning"
+title = "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning"
+source_type = "paper"
+lit_ids = ["LIT-694"]
+authors = ["Agrawal, Lakshya A.", "Tan, Shangyin", "Soylu, Dilara", "Ziems, Noah", "Khare, Rishi", "Opsahl-Ong, Krista", "Singhvi, Arnav", "Shandilya, Herumb", "Ryan, Michael J.", "Jiang, Meng", "Potts, Christopher", "Sen, Koushik", "Dimakis, Alexandros G.", "Stoica, Ion", "Klein, Dan", "Zaharia, Matei", "Khattab, Omar"]
+year = 2026
+venue = "ICLR 2026 (acceptance stated in arXiv Comments)"
+url = "https://arxiv.org/abs/2507.19457"
+source_urls = ["https://arxiv.org/abs/2507.19457", "https://arxiv.org/html/2507.19457"]
+verified_urls = ["https://arxiv.org/abs/2507.19457", "https://arxiv.org/html/2507.19457"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "wang2025awm"
+area = "agent-skills-process-learning"
+title = "Agent Workflow Memory"
+source_type = "paper"
+lit_ids = ["LIT-695"]
+authors = ["Wang, Zora Zhiruo", "Mao, Jiayuan", "Fried, Daniel", "Neubig, Graham"]
+year = 2025
+venue = "ICML 2025, PMLR 267:63897–63911"
+url = "https://proceedings.mlr.press/v267/wang25bx.html"
+source_urls = ["https://proceedings.mlr.press/v267/wang25bx.html", "https://arxiv.org/html/2409.07429", "https://arxiv.org/abs/2409.07429"]
+verified_urls = ["https://proceedings.mlr.press/v267/wang25bx.html", "https://arxiv.org/html/2409.07429"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zhuge2024gptswarm"
+area = "agent-skills-process-learning"
+title = "GPTSwarm: Language Agents as Optimizable Graphs"
+source_type = "paper"
+lit_ids = ["LIT-696"]
+authors = ["Zhuge, Mingchen", "Wang, Wenyi", "Kirsch, Louis", "Faccio, Francesco", "Khizbullin, Dmitrii", "Schmidhuber, Jürgen"]
+year = 2024
+venue = "ICML 2024, PMLR 235:62743–62767"
+url = "https://arxiv.org/abs/2402.16823"
+source_urls = ["https://arxiv.org/abs/2402.16823", "https://arxiv.org/html/2402.16823", "https://proceedings.mlr.press/v235/zhuge24a.html"]
+verified_urls = ["https://arxiv.org/abs/2402.16823", "https://arxiv.org/html/2402.16823", "https://proceedings.mlr.press/v235/zhuge24a.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "mi2026procmem"
+area = "agent-skills-process-learning"
+title = "ProcMEM: Learning Reusable Procedural Memory from Experience via Non-Parametric PPO for LLM Agents"
+source_type = "paper"
+lit_ids = ["LIT-697"]
+authors = ["Mi, Qirui", "Ma, Zhijian", "Yang, Mengyue", "Li, Haoxuan", "Wang, Yisen", "Zhang, Haifeng", "Wang, Jun"]
+year = 2026
+venue = "arXiv preprint v1 (ProcMEM); renamed v3 (Skill-Pro)"
+url = "https://arxiv.org/abs/2602.01869"
+source_urls = ["https://arxiv.org/abs/2602.01869", "https://arxiv.org/html/2602.01869", "https://arxiv.org/html/2602.01869v1", "https://arxiv.org/abs/2602.01869v1"]
+verified_urls = ["https://arxiv.org/abs/2602.01869", "https://arxiv.org/html/2602.01869", "https://arxiv.org/html/2602.01869v1", "https://arxiv.org/abs/2602.01869v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "li2026skillsbench"
+area = "agent-skills-process-learning"
+title = "SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks"
+source_type = "paper"
+lit_ids = ["LIT-698"]
+authors = ["Li, Xiangyi", "Chen, Wenbo", "Liu, Yimin", "Zheng, Shenghan", "Chen, Xiaokun", "He, Yifeng", "Li, Yubo", "You, Bingran", "Shen, Haotian", "Sun, Jiankai", "Wang, Shuyi", "Zeng, Qunhong", "Wang, Di", "Zhao, Xuandong", "Wang, Yuanli", "Ben Chaim, Roey", "Di, Zonglin", "Gao, Yipeng", "He, Junwei", "He, Yizhuo", "Jing, Liqiang", "Kong, Luyang", "Lan, Xin", "Li, Jiachen", "Li, Songlin", "Li, Yijiang", "Lin, Yueqian", "Liu, Xinyi", "Liu, Xuanqing", "Lyu, Haoran", "Ma, Ze", "Wang, Bowei", "Wang, Runhui", "Wang, Tianyu", "Ye, Wengao", "Zhang, Yue", "Xing, Hanwen", "Xue, Yiqi", "Dillmann, Steven", "Lee, Han-chung"]
+year = 2026
+venue = "arXiv preprint v1"
+url = "https://arxiv.org/abs/2602.12670"
+source_urls = ["https://arxiv.org/abs/2602.12670", "https://arxiv.org/html/2602.12670", "https://arxiv.org/html/2602.12670v1", "https://arxiv.org/abs/2602.12670v1"]
+verified_urls = ["https://arxiv.org/abs/2602.12670", "https://arxiv.org/html/2602.12670", "https://arxiv.org/html/2602.12670v1", "https://arxiv.org/abs/2602.12670v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zhong2026skilllearnbench"
+area = "agent-skills-process-learning"
+title = "SkillLearnBench: Benchmarking Continual Learning Methods for Agent Skill Generation on Real-World Tasks"
+source_type = "paper"
+lit_ids = ["LIT-699"]
+authors = ["Zhong, Shanshan", "Lu, Yi", "Ning, Jingjie", "Wan, Yibing", "Feng, Lihan", "Ao, Yuyi", "Ribeiro, Leonardo F. R.", "Dreyer, Markus", "Ammirati, Sean", "Xiong, Chenyan"]
+year = 2026
+venue = "COLM 2026 (author project page acceptance statement); inspected arXiv v1"
+url = "https://arxiv.org/abs/2604.20087"
+source_urls = ["https://arxiv.org/abs/2604.20087", "https://arxiv.org/html/2604.20087", "https://cxcscmu.github.io/SkillLearnBench/"]
+verified_urls = ["https://arxiv.org/abs/2604.20087", "https://arxiv.org/html/2604.20087", "https://cxcscmu.github.io/SkillLearnBench/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "lei2026skillevolbench"
+area = "agent-skills-process-learning"
+title = "SkillEvolBench: Benchmarking the Evolution from Episodic Experience to Procedural Skills"
+source_type = "paper"
+lit_ids = ["LIT-700"]
+authors = ["Lei, Yingtie", "Wan, Zhongwei", "Zhang, Jiankun", "Alam, Samiul", "Zhong, Zixuan", "Huang, Peizhou", "Wang, Xin", "Zhang, Jingxuan", "Zhou, Donghao", "Hsieh, Yunta", "Dou, Zhihao", "Shen, Hui", "Xu, Yan", "Dimitriadis, Dimitrios", "Zhang, Tuo", "Zhang, Mi"]
+year = 2026
+venue = "arXiv preprint"
+url = "https://arxiv.org/abs/2605.24117"
+source_urls = ["https://arxiv.org/abs/2605.24117", "https://arxiv.org/html/2605.24117"]
+verified_urls = ["https://arxiv.org/abs/2605.24117", "https://arxiv.org/html/2605.24117"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zhou2026skillgenbench"
+area = "agent-skills-process-learning"
+title = "SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents"
+source_type = "paper"
+lit_ids = ["LIT-701"]
+authors = ["Zhou, Yifan", "Zhang, Zhentao", "Cheng, Ziming", "Zhang, Shuo", "Lan, Qizhen", "Chen, Zhangquan", "Yang, Zhi", "Xu, Qianyu", "Chen, Ronghao", "Wang, Huacan", "Hu, Sen"]
+year = 2026
+venue = "arXiv preprint"
+url = "https://arxiv.org/abs/2605.18693"
+source_urls = ["https://arxiv.org/abs/2605.18693", "https://arxiv.org/html/2605.18693"]
+verified_urls = ["https://arxiv.org/abs/2605.18693", "https://arxiv.org/html/2605.18693"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "wang2026promptengineering"
+area = "agent-skills-process-learning"
+title = "Do Advanced Language Models Eliminate the Need for Prompt Engineering in Software Engineering?"
+source_type = "paper"
+lit_ids = ["LIT-702"]
+authors = ["Wang, Guoqing", "Sun, Zeyu", "Gong, Zhihao", "Ye, Sixiang", "Chen, Yizhou", "Zhao, Yifan", "Liang, Qingyuan", "Hao, Dan"]
+year = 2026
+venue = "ACM Transactions on Software Engineering and Methodology (2026); inspected arXiv v1 (2024)"
+doi = "10.1145/3771933"
+url = "https://doi.org/10.1145/3771933"
+source_urls = ["https://doi.org/10.1145/3771933", "https://arxiv.org/html/2411.02093", "https://arxiv.org/abs/2411.02093", "https://doi.org/10.1145%2F3771933"]
+verified_urls = ["https://arxiv.org/html/2411.02093", "https://arxiv.org/abs/2411.02093"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gao2026p1"
+area = "agent-skills-process-learning"
+title = "p1: Better Prompt Optimization with Fewer Prompts"
+source_type = "paper"
+lit_ids = ["LIT-703"]
+authors = ["Zhaolin Gao", "Yu (Sid) Wang", "Bo Liu", "Thorsten Joachims", "Kianté Brantley", "Wen Sun"]
+year = 2026
+venue = "arXiv preprint v2"
+url = "https://arxiv.org/abs/2604.08801"
+source_urls = ["https://arxiv.org/abs/2604.08801", "https://arxiv.org/html/2604.08801"]
+verified_urls = ["https://arxiv.org/abs/2604.08801", "https://arxiv.org/html/2604.08801"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "zheng2023llmjudge"
+area = "agent-skills-process-learning"
+title = "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"
+source_type = "paper"
+lit_ids = ["LIT-704"]
+authors = ["Zheng, Lianmin", "Chiang, Wei-Lin", "Sheng, Ying", "Zhuang, Siyuan", "Wu, Zhanghao", "Zhuang, Yonghao", "Lin, Zi", "Li, Zhuohan", "Li, Dacheng", "Xing, Eric P.", "Zhang, Hao", "Gonzalez, Joseph E.", "Stoica, Ion"]
+year = 2023
+venue = "NeurIPS 36, Datasets and Benchmarks"
+doi = "10.52202/075280-2020"
+url = "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Datasets_and_Benchmarks.html"
+source_urls = ["https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Datasets_and_Benchmarks.html", "https://proceedings.neurips.cc/paper_files/paper/2023/file/91f18a1287b398d378ef22505bf41832-Paper-Datasets_and_Benchmarks.pdf"]
+verified_urls = ["https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Datasets_and_Benchmarks.html", "https://proceedings.neurips.cc/paper_files/paper/2023/file/91f18a1287b398d378ef22505bf41832-Paper-Datasets_and_Benchmarks.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "wang2024fairevaluators"
+area = "agent-skills-process-learning"
+title = "Large Language Models are not Fair Evaluators"
+source_type = "paper"
+lit_ids = ["LIT-705"]
+authors = ["Wang, Peiyi", "Li, Lei", "Chen, Liang", "Cai, Zefan", "Zhu, Dawei", "Lin, Binghuai", "Cao, Yunbo", "Kong, Lingpeng", "Liu, Qi", "Liu, Tianyu", "Sui, Zhifang"]
+year = 2024
+venue = "ACL 2024:9440–9450"
+doi = "10.18653/v1/2024.acl-long.511"
+url = "https://aclanthology.org/2024.acl-long.511/"
+source_urls = ["https://aclanthology.org/2024.acl-long.511/", "https://aclanthology.org/2024.acl-long.511.pdf"]
+verified_urls = ["https://aclanthology.org/2024.acl-long.511/", "https://aclanthology.org/2024.acl-long.511.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "panickssery2024selfpreference"
+area = "agent-skills-process-learning"
+title = "LLM Evaluators Recognize and Favor Their Own Generations"
+source_type = "paper"
+lit_ids = ["LIT-706"]
+authors = ["Panickssery, Arjun", "Bowman, Samuel R.", "Feng, Shi"]
+year = 2024
+venue = "NeurIPS 37"
+doi = "10.52202/079017-2197"
+url = "https://proceedings.neurips.cc/paper_files/paper/2024/hash/7f1f0218e45f5414c79c0679633e47bc-Abstract-Conference.html"
+source_urls = ["https://proceedings.neurips.cc/paper_files/paper/2024/hash/7f1f0218e45f5414c79c0679633e47bc-Abstract-Conference.html", "https://arxiv.org/html/2404.13076", "https://proceedings.neurips.cc/paper_files/paper/2024/file/7f1f0218e45f5414c79c0679633e47bc-Paper-Conference.pdf"]
+verified_urls = ["https://proceedings.neurips.cc/paper_files/paper/2024/hash/7f1f0218e45f5414c79c0679633e47bc-Abstract-Conference.html", "https://arxiv.org/html/2404.13076", "https://proceedings.neurips.cc/paper_files/paper/2024/file/7f1f0218e45f5414c79c0679633e47bc-Paper-Conference.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "pattnayak2026reproevalcard"
+area = "agent-skills-process-learning"
+title = "ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines"
+source_type = "paper"
+lit_ids = ["LIT-707"]
+authors = ["Pattnayak, Priyaranjan", "Bhatia, Apoorv"]
+year = 2026
+venue = "ACL 2026, Volume 2: Short Papers:238–249"
+doi = "10.18653/v1/2026.acl-short.22"
+url = "https://aclanthology.org/2026.acl-short.22/"
+source_urls = ["https://aclanthology.org/2026.acl-short.22/", "https://aclanthology.org/2026.acl-short.22.pdf"]
+verified_urls = ["https://aclanthology.org/2026.acl-short.22/", "https://aclanthology.org/2026.acl-short.22.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "lebo2013provo"
+area = "agent-skills-process-learning"
+title = "PROV-O: The PROV Ontology"
+source_type = "document"
+lit_ids = ["LIT-708"]
+authors = ["Timothy Lebo", "Satya Sahoo", "Deborah McGuinness"]
+year = 2013
+venue = "W3C Recommendation, 30 April 2013"
+url = "https://www.w3.org/TR/prov-o/"
+source_urls = ["https://www.w3.org/TR/prov-o/"]
+verified_urls = ["https://www.w3.org/TR/prov-o/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "soilandreyes2022rocrate"
+area = "agent-skills-process-learning"
+title = "Packaging research artefacts with RO-Crate"
+source_type = "paper"
+lit_ids = ["LIT-709"]
+authors = ["Soiland-Reyes, Stian", "Sefton, Peter", "Crosas, Mercè", "Castro, Leyla Jael", "Coppens, Frederik", "Fernández, José M.", "Garijo, Daniel", "Grüning, Björn", "La Rosa, Marco", "Leo, Simone", "Ó Carragáin, Eoghan", "Portier, Marc", "Trisovic, Ana", "RO-Crate Community", "Groth, Paul", "Goble, Carole"]
+year = 2022
+venue = "Data Science 5(2):97–138"
+doi = "10.3233/DS-210053"
+url = "https://doi.org/10.3233/DS-210053"
+source_urls = ["https://doi.org/10.3233/DS-210053", "https://arxiv.org/abs/2108.06503", "https://dgarijo.com/papers/ro_crate_data_science.pdf", "https://arxiv.org/html/2108.06503"]
+verified_urls = ["https://arxiv.org/abs/2108.06503", "https://dgarijo.com/papers/ro_crate_data_science.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "leo2024workflowrunrocrate"
+area = "agent-skills-process-learning"
+title = "Recording provenance of workflow runs with RO-Crate"
+source_type = "paper"
+lit_ids = ["LIT-710"]
+authors = ["Leo, Simone", "Crusoe, Michael R.", "Rodríguez-Navas, Laura", "Sirvent, Raül", "Kanitz, Alexander", "De Geest, Paul", "Wittner, Rudolf", "Pireddu, Luca", "Garijo, Daniel", "Fernández, José M.", "Colonnelli, Iacopo", "Gallo, Matej", "Ohta, Tazro", "Suetake, Hirotaka", "Capella-Gutierrez, Salvador", "de Wit, Renske", "Kinoshita, Bruno P.", "Soiland-Reyes, Stian"]
+year = 2024
+venue = "PLOS ONE 19:e0309210"
+doi = "10.1371/journal.pone.0309210"
+url = "https://doi.org/10.1371/journal.pone.0309210"
+source_urls = ["https://doi.org/10.1371/journal.pone.0309210", "https://arxiv.org/html/2312.07852", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"]
+verified_urls = ["https://doi.org/10.1371/journal.pone.0309210", "https://arxiv.org/html/2312.07852"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "tudorache2013webprotege"
+area = "agent-skills-process-learning"
+title = "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web"
+source_type = "paper"
+lit_ids = ["LIT-711"]
+authors = ["Tudorache, Tania", "Nyulas, Csongor", "Noy, Natalya F.", "Musen, Mark A"]
+year = 2013
+venue = "Semantic Web 4(1):89–99"
+doi = "10.3233/SW-2012-0057"
+url = "https://doi.org/10.3233/SW-2012-0057"
+source_urls = ["https://doi.org/10.3233/SW-2012-0057", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/", "https://www.semantic-web-journal.net/content/webprot%C3%A9g%C3%A9-collaborative-ontology-editor-and-knowledge-acquisition-tool-web", "https://semantic-web-journal.net/sites/default/files/swj210_0.pdf"]
+verified_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "eu2016gdpr"
+area = "agent-skills-process-learning"
+title = "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation)"
+source_type = "document"
+lit_ids = ["LIT-712"]
+authors = ["European Parliament", "Council of the European Union"]
+year = 2016
+venue = "Official Journal of the European Union L119 (4 May 2016):1–88"
+url = "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+source_urls = ["https://eur-lex.europa.eu/eli/reg/2016/679/oj", "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679", "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32016R0679", "https://eur-lex.europa.eu/eli/reg/2016/679/ojv", "https://eur-lex.europa.eu/legal-content/NL-EN/TXT/?from=&uri=CELEX%3A32016R0679"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "edpb2020consent"
+area = "agent-skills-process-learning"
+title = "Guidelines 05/2020 on consent under Regulation 2016/679"
+source_type = "document"
+lit_ids = ["LIT-713"]
+authors = ["European Data Protection Board"]
+year = 2020
+venue = "EDPB Guidelines 05/2020 v1.1, adopted 4 May 2020"
+url = "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en"
+source_urls = ["https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en", "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf", "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf"]
+verified_urls = ["https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en", "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf", "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "edpb2026research"
+area = "agent-skills-process-learning"
+title = "Guidelines 1/2026 on processing of personal data for scientific research purposes"
+source_type = "document"
+lit_ids = ["LIT-714"]
+authors = ["European Data Protection Board"]
+year = 2026
+venue = "EDPB Guidelines 1/2026 v1, adopted for public consultation 15 April 2026"
+url = "https://www.edpb.europa.eu/public-consultations/guidelines-12026-on-processing-of-personal-data-for-scientific-research_en"
+source_urls = ["https://www.edpb.europa.eu/public-consultations/guidelines-12026-on-processing-of-personal-data-for-scientific-research_en", "https://www.edpb.europa.eu/system/files/2026-05/edpb_guidelines_202601_scientificresearch_en.pdf", "https://www.edpb.europa.eu/system/files/2026-06/edpb_guidelines_202601_scientificresearch_factsheet_en.pdf"]
+verified_urls = ["https://www.edpb.europa.eu/public-consultations/guidelines-12026-on-processing-of-personal-data-for-scientific-research_en", "https://www.edpb.europa.eu/system/files/2026-05/edpb_guidelines_202601_scientificresearch_en.pdf", "https://www.edpb.europa.eu/system/files/2026-06/edpb_guidelines_202601_scientificresearch_factsheet_en.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "wp292017work"
+area = "agent-skills-process-learning"
+title = "Opinion 2/2017 on data processing at work – WP249"
+source_type = "document"
+lit_ids = ["LIT-715"]
+authors = ["Article 29 Data Protection Working Party"]
+year = 2017
+venue = "Article 29 Working Party Opinion 2/2017, WP249, 8 June 2017"
+url = "https://ec.europa.eu/newsroom/article29/item-detail.cfm?item_id=610169"
+source_urls = ["https://ec.europa.eu/newsroom/article29/item-detail.cfm?item_id=610169", "https://ec.europa.eu/newsroom/article29/redirection/document/45631", "https://ec.europa.eu/newsroom/article29/items/610169", "https://ec.europa.eu/newsroom/just/redirection/document/45631"]
+verified_urls = ["https://ec.europa.eu/newsroom/article29/item-detail.cfm?item_id=610169", "https://ec.europa.eu/newsroom/article29/redirection/document/45631"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "edps2020research"
+area = "agent-skills-process-learning"
+title = "A Preliminary Opinion on data protection and scientific research"
+source_type = "document"
+lit_ids = ["LIT-716"]
+authors = ["European Data Protection Supervisor"]
+year = 2020
+venue = "European Data Protection Supervisor preliminary opinion, 6 January 2020"
+url = "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf"
+source_urls = ["https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf", "https://edps.europa.eu/sites/edp/files/publication/20-01-06_opinion_research_en.pdf", "https://www.edps.europa.eu/data-protection/our-work/publications/opinions/preliminary-opinion-data-protection-and-scientific_en"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-001"
+area = "agent-skills-process-learning"
+title = "Agent Skills Explained: What They Are, What They Aren't, and How to Use Them - DEV Community"
+source_type = "document"
+lit_ids = ["LIT-717"]
+authors = []
+venue = "dev.to"
+url = "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9"
+source_urls = ["https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9"]
+verified_urls = ["https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-002"
+area = "agent-skills-process-learning"
+title = "Spring AI Agentic Patterns (Part 1): Agent Skills - Modular, Reusable Capabilities"
+source_type = "document"
+lit_ids = ["LIT-718"]
+authors = ["Spring AI team"]
+venue = "spring.io"
+url = "https://spring.io/blog/2026/01/13/spring-ai-generic-agent-skills/"
+source_urls = ["https://spring.io/blog/2026/01/13/spring-ai-generic-agent-skills/"]
+verified_urls = ["https://spring.io/blog/2026/01/13/spring-ai-generic-agent-skills/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-003"
+area = "agent-skills-process-learning"
+title = "Fine-Tuning vs. RAG vs. Context Engineering: The Enterprise Decision Framework | Arjun Jaggi"
+source_type = "document"
+lit_ids = ["LIT-719"]
+authors = []
+venue = "arjunjaggi.com"
+url = "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html"
+source_urls = ["https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework.html", "https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework"]
+verified_urls = ["https://arjunjaggi.com/blog/fine-tuning-rag-prompting-decision-framework"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-005"
+area = "agent-skills-process-learning"
+title = "AGENTS.md"
+source_type = "document"
+lit_ids = ["LIT-720"]
+authors = ["AGENTS.md project"]
+venue = "agents.md"
+url = "https://agents.md/"
+source_urls = ["https://agents.md/"]
+verified_urls = ["https://agents.md/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-006"
+area = "agent-skills-process-learning"
+title = "Plugins overview - Claude Code Docs"
+source_type = "document"
+lit_ids = ["LIT-721"]
+authors = ["Anthropic"]
+venue = "code.claude.com"
+url = "https://code.claude.com/docs/en/plugins/overview"
+source_urls = ["https://code.claude.com/docs/en/plugins/overview"]
+verified_urls = ["https://code.claude.com/docs/en/plugins/overview"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-013"
+area = "agent-skills-process-learning"
+title = "Create a Claude Code plugin - Claude Code Docs"
+source_type = "document"
+lit_ids = ["LIT-722"]
+authors = ["Anthropic"]
+venue = "code.claude.com"
+url = "https://code.claude.com/docs/en/plugins/create"
+source_urls = ["https://code.claude.com/docs/en/plugins/create"]
+verified_urls = ["https://code.claude.com/docs/en/plugins/create"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-014"
+area = "agent-skills-process-learning"
+title = "Projectional Agent Toolkit | MPS Documentation"
+source_type = "document"
+lit_ids = ["LIT-723"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/mps/mps-projectional-agent-toolkit.html"
+source_urls = ["https://www.jetbrains.com/help/mps/mps-projectional-agent-toolkit.html"]
+verified_urls = ["https://www.jetbrains.com/help/mps/mps-projectional-agent-toolkit.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-015"
+area = "agent-skills-process-learning"
+title = "Plugins - Claude.ai Documentation"
+source_type = "document"
+lit_ids = ["LIT-724"]
+authors = ["Anthropic"]
+venue = "claude.com"
+url = "https://claude.com/docs/plugins/overview"
+source_urls = ["https://claude.com/docs/plugins/overview"]
+verified_urls = ["https://claude.com/docs/plugins/overview"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-017"
+area = "agent-skills-process-learning"
+title = "Agent Reference"
+source_type = "document"
+lit_ids = ["LIT-725"]
+authors = []
+venue = "github.com"
+url = "https://github.com/wshobson/agents/blob/main/docs/agents.md"
+source_urls = ["https://github.com/wshobson/agents/blob/main/docs/agents.md", "https://raw.githubusercontent.com/wshobson/agents/main/docs/agents.md"]
+verified_urls = ["https://raw.githubusercontent.com/wshobson/agents/main/docs/agents.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-018"
+area = "agent-skills-process-learning"
+title = "Plugins | Claude Marketplace | Claude by Anthropic"
+source_type = "document"
+lit_ids = ["LIT-726"]
+authors = ["Anthropic"]
+venue = "claude.com"
+url = "https://claude.com/plugins?e45d281a_page=1&ref=halalworthy.com"
+source_urls = ["https://claude.com/plugins?e45d281a_page=1&ref=halalworthy.com", "https://claude.com/marketplace/plugins?e45d281a_page=1&ref=halalworthy.com"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r1-cite-019"
+area = "agent-skills-process-learning"
+title = "Skill Development for Claude Code Plugins"
+source_type = "document"
+lit_ids = ["LIT-727"]
+authors = []
+venue = "github.com"
+url = "https://github.com/anthropics/claude-code/blob/main/plugins/plugin-dev/skills/skill-development/SKILL.md"
+source_urls = ["https://github.com/anthropics/claude-code/blob/main/plugins/plugin-dev/skills/skill-development/SKILL.md", "https://raw.githubusercontent.com/anthropics/claude-code/main/plugins/plugin-dev/skills/skill-development/SKILL.md"]
+verified_urls = ["https://raw.githubusercontent.com/anthropics/claude-code/main/plugins/plugin-dev/skills/skill-development/SKILL.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-021"
+area = "agent-skills-process-learning"
+title = "GitHub - Austin1serb/agents-md: AGENTS.md patterns for context engineering in coding agents: safer command output, token efficiency, validation, and prompt-injection resistance. · GitHub"
+source_type = "document"
+lit_ids = ["LIT-728"]
+authors = []
+venue = "github.com"
+url = "https://github.com/Austin1serb/agents-md"
+source_urls = ["https://github.com/Austin1serb/agents-md"]
+verified_urls = ["https://github.com/Austin1serb/agents-md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-022"
+area = "agent-skills-process-learning"
+title = "GitHub - openai/skills: Skills Catalog for Codex · GitHub"
+source_type = "document"
+lit_ids = ["LIT-729"]
+authors = []
+venue = "github.com"
+url = "https://github.com/openai/skills"
+source_urls = ["https://github.com/openai/skills"]
+verified_urls = ["https://github.com/openai/skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-024"
+area = "agent-skills-process-learning"
+title = "Contributor Guide"
+source_type = "document"
+lit_ids = ["LIT-730"]
+authors = []
+venue = "github.com"
+url = "https://github.com/openai/openai-agents-python/blob/main/AGENTS.md"
+source_urls = ["https://github.com/openai/openai-agents-python/blob/main/AGENTS.md", "https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md"]
+verified_urls = ["https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-025"
+area = "agent-skills-process-learning"
+title = "OpenAI Agents: offline framework-adapter simulation"
+source_type = "document"
+lit_ids = ["LIT-731"]
+authors = []
+venue = "github.com"
+url = "https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md"
+source_urls = ["https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md", "https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md"]
+verified_urls = ["https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-026"
+area = "agent-skills-process-learning"
+title = "AGENTS.md"
+source_type = "document"
+lit_ids = ["LIT-732"]
+authors = []
+venue = "github.com"
+url = "https://github.com/openai/codex/blob/main/docs/agents_md.md"
+source_urls = ["https://github.com/openai/codex/blob/main/docs/agents_md.md", "https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md"]
+verified_urls = ["https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-027"
+area = "agent-skills-process-learning"
+title = "Rules"
+source_type = "document"
+lit_ids = ["LIT-733"]
+authors = []
+venue = "github.com"
+url = "https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md"
+source_urls = ["https://github.com/sanjeed5/awesome-cursor-rules-mdc/blob/main/cursor-rules-reference.md", "https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md"]
+verified_urls = ["https://raw.githubusercontent.com/sanjeed5/awesome-cursor-rules-mdc/main/cursor-rules-reference.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-028"
+area = "agent-skills-process-learning"
+title = "Rules | Cursor Docs"
+source_type = "document"
+lit_ids = ["LIT-734"]
+authors = ["Anysphere"]
+venue = "cursor.com"
+url = "https://cursor.com/help/customization/rules"
+source_urls = ["https://cursor.com/help/customization/rules"]
+verified_urls = ["https://cursor.com/help/customization/rules"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-029"
+area = "agent-skills-process-learning"
+title = "Rules vs. Memories and Global vs. Project - Feedback - Cursor - Community Forum"
+source_type = "document"
+lit_ids = ["LIT-735"]
+authors = ["Anysphere"]
+venue = "forum.cursor.com"
+url = "https://forum.cursor.com/t/rules-vs-memories-and-global-vs-project/137149"
+source_urls = ["https://forum.cursor.com/t/rules-vs-memories-and-global-vs-project/137149"]
+verified_urls = ["https://forum.cursor.com/t/rules-vs-memories-and-global-vs-project/137149"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-030"
+area = "agent-skills-process-learning"
+title = "About cursor's memory record feature? - Help - Cursor - Community Forum"
+source_type = "document"
+lit_ids = ["LIT-736"]
+authors = ["Anysphere"]
+venue = "forum.cursor.com"
+url = "https://forum.cursor.com/t/about-cursors-memory-record-feature/107355"
+source_urls = ["https://forum.cursor.com/t/about-cursors-memory-record-feature/107355"]
+verified_urls = ["https://forum.cursor.com/t/about-cursors-memory-record-feature/107355"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-031"
+area = "agent-skills-process-learning"
+title = "My Journey With Cursor AI: More Than Just Code Completion Sahaj Software"
+source_type = "document"
+lit_ids = ["LIT-737"]
+authors = []
+venue = "sahaj.ai"
+url = "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/"
+source_urls = ["https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/"]
+verified_urls = ["https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-032"
+area = "agent-skills-process-learning"
+title = "Cursor rules training: shared team rules | Cursor Workshop"
+source_type = "document"
+lit_ids = ["LIT-738"]
+authors = []
+venue = "www.cursorworkshop.com"
+url = "https://www.cursorworkshop.com/topics/cursor-rules-training"
+source_urls = ["https://www.cursorworkshop.com/topics/cursor-rules-training"]
+verified_urls = ["https://www.cursorworkshop.com/topics/cursor-rules-training"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-033"
+area = "agent-skills-process-learning"
+title = "Cursor Rules vs CLAUDE.md — AgentLint Blog"
+source_type = "document"
+lit_ids = ["LIT-739"]
+authors = []
+venue = "www.agentlint.app"
+url = "https://www.agentlint.app/blog/cursor-rules-vs-claude-md"
+source_urls = ["https://www.agentlint.app/blog/cursor-rules-vs-claude-md", "https://www.agentlint.app/blog/cursor-rules-vs-claude-md/"]
+verified_urls = ["https://www.agentlint.app/blog/cursor-rules-vs-claude-md/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-034"
+area = "agent-skills-process-learning"
+title = "What are the top MCP memory servers for Claude Code and Cursor? - YouTube"
+source_type = "document"
+lit_ids = ["LIT-740"]
+authors = []
+venue = "www.youtube.com"
+url = "https://www.youtube.com/watch?v=5ZYobAzUlKY"
+source_urls = ["https://www.youtube.com/watch?v=5ZYobAzUlKY"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r1-cite-035"
+area = "agent-skills-process-learning"
+title = "GitHub Copilot now supports Agent Skills - GitHub Changelog"
+source_type = "document"
+lit_ids = ["LIT-741"]
+authors = ["GitHub"]
+venue = "github.blog"
+url = "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/"
+source_urls = ["https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/"]
+verified_urls = ["https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-036"
+area = "agent-skills-process-learning"
+title = "Hinzufügen von Agent-Fähigkeiten für GitHub Copilot CLI - GitHub Enterprise Cloud Docs"
+source_type = "document"
+lit_ids = ["LIT-742"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-cli/customize-copilot/add-skills"
+source_urls = ["https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-cli/customize-copilot/add-skills"]
+verified_urls = ["https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-cli/customize-copilot/add-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-037"
+area = "agent-skills-process-learning"
+title = "Support for different types of custom instructions - GitHub Docs"
+source_type = "document"
+lit_ids = ["LIT-743"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/en/copilot/reference/custom-instructions-support"
+source_urls = ["https://docs.github.com/en/copilot/reference/custom-instructions-support"]
+verified_urls = ["https://docs.github.com/en/copilot/reference/custom-instructions-support"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-038"
+area = "agent-skills-process-learning"
+title = "GitHub Copilot documentation - GitHub Docs"
+source_type = "document"
+lit_ids = ["LIT-744"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/copilot"
+source_urls = ["https://docs.github.com/copilot", "https://docs.github.com/en/copilot"]
+verified_urls = ["https://docs.github.com/en/copilot"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-040"
+area = "agent-skills-process-learning"
+title = "📋 Custom Instructions"
+source_type = "document"
+lit_ids = ["LIT-745"]
+authors = []
+venue = "github.com"
+url = "https://github.com/github/awesome-copilot/blob/main/docs/README.instructions.md"
+source_urls = ["https://github.com/github/awesome-copilot/blob/main/docs/README.instructions.md", "https://raw.githubusercontent.com/github/awesome-copilot/main/docs/README.instructions.md"]
+verified_urls = ["https://raw.githubusercontent.com/github/awesome-copilot/main/docs/README.instructions.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-041"
+area = "agent-skills-process-learning"
+title = "Custom skills - GitHub Docs"
+source_type = "document"
+lit_ids = ["LIT-746"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/skills"
+source_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/skills"]
+verified_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-042"
+area = "agent-skills-process-learning"
+title = "Hinzufügen von Agent-Fähigkeiten für GitHub Copilot - GitHub Enterprise Cloud Docs"
+source_type = "document"
+lit_ids = ["LIT-747"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+source_urls = ["https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"]
+verified_urls = ["https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-043"
+area = "agent-skills-process-learning"
+title = "Codex Skills: 1,649 Skills for OpenAI Codex"
+source_type = "document"
+lit_ids = ["LIT-748"]
+authors = []
+venue = "www.gradually.ai"
+url = "https://www.gradually.ai/en/codex-skills/"
+source_urls = ["https://www.gradually.ai/en/codex-skills/"]
+verified_urls = ["https://www.gradually.ai/en/codex-skills/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-044"
+area = "agent-skills-process-learning"
+title = "Adding repository custom instructions for GitHub Copilot - GitHub Docs"
+source_type = "document"
+lit_ids = ["LIT-749"]
+authors = ["GitHub"]
+venue = "docs.github.com"
+url = "https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot"
+source_urls = ["https://docs.github.com/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot", "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
+verified_urls = ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-045"
+area = "agent-skills-process-learning"
+title = "Extension reference"
+source_type = "document"
+lit_ids = ["LIT-750"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md"
+source_urls = ["https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md", "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-046"
+area = "agent-skills-process-learning"
+title = "Gemini CLI extension best practices"
+source_type = "document"
+lit_ids = ["LIT-751"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/best-practices.md"
+source_urls = ["https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/best-practices.md", "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/best-practices.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/best-practices.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-047"
+area = "agent-skills-process-learning"
+title = "Provide context with GEMINI.md files"
+source_type = "document"
+lit_ids = ["LIT-752"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md"
+source_urls = ["https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md", "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-048"
+area = "agent-skills-process-learning"
+title = "Hook Support in Extensions · Issue #14449 · google-gemini/gemini-cli · GitHub"
+source_type = "document"
+lit_ids = ["LIT-753"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/issues/14449"
+source_urls = ["https://github.com/google-gemini/gemini-cli/issues/14449"]
+verified_urls = ["https://github.com/google-gemini/gemini-cli/issues/14449"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-049"
+area = "agent-skills-process-learning"
+title = "Command: `gemini extensions enable/disable` · Issue #5992 · google-gemini/gemini-cli · GitHub"
+source_type = "document"
+lit_ids = ["LIT-754"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/issues/5992"
+source_urls = ["https://github.com/google-gemini/gemini-cli/issues/5992"]
+verified_urls = ["https://github.com/google-gemini/gemini-cli/issues/5992"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-050"
+area = "agent-skills-process-learning"
+title = "Gemini CLI Project Context"
+source_type = "document"
+lit_ids = ["LIT-755"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md"
+source_urls = ["https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md", "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-051"
+area = "agent-skills-process-learning"
+title = "GitHub - google-gemini/gemini-cli: An open-source AI agent that brings the power of Gemini directly into your terminal. · GitHub"
+source_type = "document"
+lit_ids = ["LIT-756"]
+authors = []
+venue = "github.com"
+url = "https://github.com/google-gemini/gemini-cli"
+source_urls = ["https://github.com/google-gemini/gemini-cli"]
+verified_urls = ["https://github.com/google-gemini/gemini-cli"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-052"
+area = "agent-skills-process-learning"
+title = "Restrict or disable AI Assistant features | AI Assistant Documentation"
+source_type = "document"
+lit_ids = ["LIT-757"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-053"
+area = "agent-skills-process-learning"
+title = "AI in version control | AI Assistant Documentation"
+source_type = "document"
+lit_ids = ["LIT-758"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/ai-in-vcs-integration.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-055"
+area = "agent-skills-process-learning"
+title = "Run a task | JetBrains Air Teams Documentation"
+source_type = "document"
+lit_ids = ["LIT-759"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html"
+source_urls = ["https://www.jetbrains.com/help/air/run-tasks-in-cloud.html"]
+verified_urls = ["https://www.jetbrains.com/help/air/run-tasks-in-cloud.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-056"
+area = "agent-skills-process-learning"
+title = "Codex | AI Assistant Documentation"
+source_type = "document"
+lit_ids = ["LIT-760"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/ai-assistant/codex-agent.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/codex-agent.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/codex-agent.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-057"
+area = "agent-skills-process-learning"
+title = "How to add skills support to your agent - Agent Skills"
+source_type = "document"
+lit_ids = ["LIT-761"]
+authors = ["Agent Skills Project"]
+venue = "agentskills.io"
+url = "https://agentskills.io/client-implementation/adding-skills-support"
+source_urls = ["https://agentskills.io/client-implementation/adding-skills-support"]
+verified_urls = ["https://agentskills.io/client-implementation/adding-skills-support"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-058"
+area = "agent-skills-process-learning"
+title = "What Are Agent Skills and How To Use Them"
+source_type = "document"
+lit_ids = ["LIT-762"]
+authors = []
+venue = "strapi.io"
+url = "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them"
+source_urls = ["https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them"]
+verified_urls = ["https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-059"
+area = "agent-skills-process-learning"
+title = "Documentation Generator — Claude skill / plugin install guide | Claude Cowork Guide"
+source_type = "document"
+lit_ids = ["LIT-763"]
+authors = []
+venue = "claudecowork.im"
+url = "https://claudecowork.im/resources/documentation-generator--plugin"
+source_urls = ["https://claudecowork.im/resources/documentation-generator--plugin"]
+verified_urls = ["https://claudecowork.im/resources/documentation-generator--plugin"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-061"
+area = "agent-skills-process-learning"
+title = "Progressive Disclosure Charter - Model Context Protocol"
+source_type = "document"
+lit_ids = ["LIT-764"]
+authors = ["Model Context Protocol project"]
+venue = "modelcontextprotocol.io"
+url = "https://modelcontextprotocol.io/community/working-groups/progressive-disclosure"
+source_urls = ["https://modelcontextprotocol.io/community/working-groups/progressive-disclosure"]
+verified_urls = ["https://modelcontextprotocol.io/community/working-groups/progressive-disclosure"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-062"
+area = "agent-skills-process-learning"
+title = "Build with Agent Skills - Model Context Protocol"
+source_type = "document"
+lit_ids = ["LIT-765"]
+authors = ["Model Context Protocol project"]
+venue = "modelcontextprotocol.io"
+url = "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills"
+source_urls = ["https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills"]
+verified_urls = ["https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-063"
+area = "agent-skills-process-learning"
+title = "GitHub - obra/superpowers-marketplace: Curated Claude Code plugin marketplace · GitHub"
+source_type = "document"
+lit_ids = ["LIT-766"]
+authors = []
+venue = "github.com"
+url = "https://github.com/obra/superpowers-marketplace"
+source_urls = ["https://github.com/obra/superpowers-marketplace"]
+verified_urls = ["https://github.com/obra/superpowers-marketplace"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-064"
+area = "agent-skills-process-learning"
+title = "obra/superpowers - 302k Stars · Global Rank #13"
+source_type = "document"
+lit_ids = ["LIT-767"]
+authors = []
+venue = "www.star-history.com"
+url = "https://www.star-history.com/obra/superpowers/"
+source_urls = ["https://www.star-history.com/obra/superpowers/"]
+verified_urls = ["https://www.star-history.com/obra/superpowers/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-065"
+area = "agent-skills-process-learning"
+title = "GitHub - agentskills/agentskills: Specification and documentation for Agent Skills · GitHub"
+source_type = "document"
+lit_ids = ["LIT-768"]
+authors = []
+venue = "github.com"
+url = "https://github.com/agentskills/agentskills"
+source_urls = ["https://github.com/agentskills/agentskills"]
+verified_urls = ["https://github.com/agentskills/agentskills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-066"
+area = "agent-skills-process-learning"
+title = "GitHub - agentsmd/agents.md: AGENTS.md — a simple, open format for guiding coding agents · GitHub"
+source_type = "document"
+lit_ids = ["LIT-769"]
+authors = []
+venue = "github.com"
+url = "https://github.com/agentsmd/agents.md"
+source_urls = ["https://github.com/agentsmd/agents.md"]
+verified_urls = ["https://github.com/agentsmd/agents.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-068"
+area = "agent-skills-process-learning"
+title = "Plugins in the SDK - Claude Code Docs"
+source_type = "document"
+lit_ids = ["LIT-770"]
+authors = ["Anthropic"]
+venue = "code.claude.com"
+url = "https://code.claude.com/docs/en/agent-sdk/plugins"
+source_urls = ["https://code.claude.com/docs/en/agent-sdk/plugins"]
+verified_urls = ["https://code.claude.com/docs/en/agent-sdk/plugins"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-069"
+area = "agent-skills-process-learning"
+title = "Plugin Developer Toolkit | Claude by Anthropic"
+source_type = "document"
+lit_ids = ["LIT-771"]
+authors = ["Anthropic"]
+venue = "claude.com"
+url = "https://claude.com/marketplace/plugins/plugin-dev"
+source_urls = ["https://claude.com/marketplace/plugins/plugin-dev"]
+verified_urls = ["https://claude.com/marketplace/plugins/plugin-dev"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-070"
+area = "agent-skills-process-learning"
+title = "OpenAI Skills | Claude Skills & Agent Skills Library"
+source_type = "document"
+lit_ids = ["LIT-772"]
+authors = []
+venue = "mcpservers.org"
+url = "https://mcpservers.org/agent-skills/author/openai"
+source_urls = ["https://mcpservers.org/agent-skills/author/openai"]
+verified_urls = ["https://mcpservers.org/agent-skills/author/openai"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-071"
+area = "agent-skills-process-learning"
+title = "GitHub - biokraft/my-cursor-framework: [ARCHIVED] Historical Cursor AI guide & rules — no longer maintained. See docs.cursor.com for current docs. · GitHub"
+source_type = "document"
+lit_ids = ["LIT-773"]
+authors = []
+venue = "github.com"
+url = "https://github.com/biokraft/my-cursor-framework"
+source_urls = ["https://github.com/biokraft/my-cursor-framework"]
+verified_urls = ["https://github.com/biokraft/my-cursor-framework"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-072"
+area = "agent-skills-process-learning"
+title = "Unlocking the full power of Copilot code review: Master your instructions files - The GitHub Blog"
+source_type = "document"
+lit_ids = ["LIT-774"]
+authors = ["GitHub"]
+venue = "github.blog"
+url = "https://github.blog/ai-and-ml/github-copilot/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files/"
+source_urls = ["https://github.blog/ai-and-ml/github-copilot/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files/"]
+verified_urls = ["https://github.blog/ai-and-ml/github-copilot/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-074"
+area = "agent-skills-process-learning"
+title = "Agents | AI Assistant Documentation"
+source_type = "document"
+lit_ids = ["LIT-775"]
+authors = ["JetBrains"]
+venue = "www.jetbrains.com"
+url = "https://www.jetbrains.com/help/ai-assistant/agents.html"
+source_urls = ["https://www.jetbrains.com/help/ai-assistant/agents.html"]
+verified_urls = ["https://www.jetbrains.com/help/ai-assistant/agents.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-075"
+area = "agent-skills-process-learning"
+title = "GitHub - VoltAgent/awesome-agent-skills: A curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more. · GitHub"
+source_type = "document"
+lit_ids = ["LIT-776"]
+authors = []
+venue = "github.com"
+url = "https://github.com/VoltAgent/awesome-agent-skills"
+source_urls = ["https://github.com/VoltAgent/awesome-agent-skills"]
+verified_urls = ["https://github.com/VoltAgent/awesome-agent-skills"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-076"
+area = "agent-skills-process-learning"
+title = "LLM Regression Testing: Gates That Survive a Model Upgrade"
+source_type = "document"
+lit_ids = ["LIT-777"]
+authors = []
+venue = "www.testmuai.com"
+url = "https://www.testmuai.com/blog/llm-regression-testing/"
+source_urls = ["https://www.testmuai.com/blog/llm-regression-testing/"]
+verified_urls = ["https://www.testmuai.com/blog/llm-regression-testing/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-077"
+area = "agent-skills-process-learning"
+title = "0.51: \"Memories\" feature - Feedback - Cursor - Community Forum"
+source_type = "document"
+lit_ids = ["LIT-778"]
+authors = ["Anysphere"]
+venue = "forum.cursor.com"
+url = "https://forum.cursor.com/t/0-51-memories-feature/98509"
+source_urls = ["https://forum.cursor.com/t/0-51-memories-feature/98509"]
+verified_urls = ["https://forum.cursor.com/t/0-51-memories-feature/98509"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-078"
+area = "agent-skills-process-learning"
+title = "Reddit"
+source_type = "document"
+lit_ids = ["LIT-779"]
+authors = []
+venue = "www.reddit.com"
+url = "https://www.reddit.com/r/AgentContext_dev/comments/1w38q0u/unlocking_elite_coding_workflows_the_best_github/"
+source_urls = ["https://www.reddit.com/r/AgentContext_dev/comments/1w38q0u/unlocking_elite_coding_workflows_the_best_github/"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r1-cite-079"
+area = "agent-skills-process-learning"
+title = "Temporal Stability and Few-Shot Prompting in Math Task Assessment"
+source_type = "paper"
+lit_ids = ["LIT-780"]
+authors = ["Danielle S. Fox", "Brenda L. Robles", "Elizabeth DiPietro Brovey", "Christian D. Schunn"]
+year = 2026
+venue = "arXiv:2605.30151"
+url = "https://arxiv.org/pdf/2605.30151"
+source_urls = ["https://arxiv.org/pdf/2605.30151"]
+verified_urls = ["https://arxiv.org/pdf/2605.30151"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-080"
+area = "agent-skills-process-learning"
+title = "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications"
+source_type = "paper"
+lit_ids = ["LIT-781"]
+authors = ["Daniel Commey"]
+year = 2026
+venue = "arXiv:2601.22025v2"
+url = "https://arxiv.org/html/2601.22025"
+source_urls = ["https://arxiv.org/html/2601.22025", "https://arxiv.org/pdf/2601.22025", "https://arxiv.org/abs/2601.22025"]
+verified_urls = ["https://arxiv.org/html/2601.22025"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-082"
+area = "agent-skills-process-learning"
+title = "Security Considerations for Multi-agent Systems"
+source_type = "paper"
+lit_ids = ["LIT-782"]
+authors = ["Tam Nguyen", "Moses Ndebugre", "Dheeraj Arremsetty"]
+year = 2026
+venue = "arXiv:2603.09002v2"
+url = "https://arxiv.org/html/2603.09002v2"
+source_urls = ["https://arxiv.org/html/2603.09002v2", "https://arxiv.org/abs/2603.09002"]
+verified_urls = ["https://arxiv.org/html/2603.09002v2"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-083"
+area = "agent-skills-process-learning"
+title = "10 CI/CD Release Failures in Custom LMs — Which Stage Catches Each"
+source_type = "document"
+lit_ids = ["LIT-783"]
+authors = []
+venue = "divinci.ai"
+url = "https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/"
+source_urls = ["https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/"]
+verified_urls = ["https://divinci.ai/blog/10-ci-cd-release-failures-in-custom-language-models/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-084"
+area = "agent-skills-process-learning"
+title = "How do you handle overlapping Codex skills in larger skill catalogs? - #12 by Vlanir - Codex - OpenAI Developer Community"
+source_type = "document"
+lit_ids = ["LIT-784"]
+authors = []
+venue = "community.openai.com"
+url = "https://community.openai.com/t/how-do-you-handle-overlapping-codex-skills-in-larger-skill-catalogs/1383626/12"
+source_urls = ["https://community.openai.com/t/how-do-you-handle-overlapping-codex-skills-in-larger-skill-catalogs/1383626/12"]
+verified_urls = ["https://community.openai.com/t/how-do-you-handle-overlapping-codex-skills-in-larger-skill-catalogs/1383626/12"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-085"
+area = "agent-skills-process-learning"
+title = "AI Coding Tools' Config Files Are Now an Attack Surface"
+source_type = "document"
+lit_ids = ["LIT-785"]
+authors = []
+venue = "yage.ai"
+url = "https://yage.ai/share/ai-coding-config-injection-en-20260422.html"
+source_urls = ["https://yage.ai/share/ai-coding-config-injection-en-20260422.html"]
+verified_urls = ["https://yage.ai/share/ai-coding-config-injection-en-20260422.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-086"
+area = "agent-skills-process-learning"
+title = "How an AGENTS.md File Becomes an Attack Path | Backslash Security"
+source_type = "document"
+lit_ids = ["LIT-786"]
+authors = []
+venue = "www.backslash.security"
+url = "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path"
+source_urls = ["https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path"]
+verified_urls = ["https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-087"
+area = "agent-skills-process-learning"
+title = "SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents"
+source_type = "paper"
+lit_ids = ["LIT-787"]
+authors = ["Xiaojun Jia", "Jie Liao", "Simeng Qin", "Jindong Gu", "Wenqi Ren", "Xiaochun Cao", "Yang Liu", "Philip Torr"]
+year = 2026
+venue = "arXiv:2602.14211v3"
+url = "https://arxiv.org/html/2602.14211v3"
+source_urls = ["https://arxiv.org/html/2602.14211v3", "https://arxiv.org/abs/2602.14211"]
+verified_urls = ["https://arxiv.org/html/2602.14211v3"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-088"
+area = "agent-skills-process-learning"
+title = "The Comprehensive Guide to Prompt Injection Attacks in 2026 | Sysdig"
+source_type = "document"
+lit_ids = ["LIT-788"]
+authors = []
+venue = "www.sysdig.com"
+url = "https://www.sysdig.com/learn-cloud-native/prompt-injection"
+source_urls = ["https://www.sysdig.com/learn-cloud-native/prompt-injection"]
+verified_urls = ["https://www.sysdig.com/learn-cloud-native/prompt-injection"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-089"
+area = "agent-skills-process-learning"
+title = "Instruction File Injection: AGENTS.md and CLAUDE.md"
+source_type = "document"
+lit_ids = ["LIT-789"]
+authors = []
+venue = "www.cybedefend.com"
+url = "https://www.cybedefend.com/en/blog/instruction-file-injection-agents-md-claude-md"
+source_urls = ["https://www.cybedefend.com/en/blog/instruction-file-injection-agents-md-claude-md"]
+verified_urls = ["https://www.cybedefend.com/en/blog/instruction-file-injection-agents-md-claude-md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-cite-090"
+area = "agent-skills-process-learning"
+title = "Prompt Engineering Is Dead. Long Live Prompt Management. | Chanl Blog | Chanl"
+source_type = "document"
+lit_ids = ["LIT-790"]
+authors = []
+venue = "www.channel.tel"
+url = "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management"
+source_urls = ["https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management"]
+verified_urls = ["https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-primary-x-15"
+area = "agent-skills-process-learning"
+title = "Temporal Stability and Few-Shot Prompting in Math Task Assessment"
+source_type = "paper"
+lit_ids = ["LIT-791"]
+authors = ["Danielle S. Fox", "Brenda L. Robles", "Elizabeth DiPietro Brovey", "Christian D. Schunn"]
+year = 2026
+venue = "arXiv:2605.30151"
+url = "https://arxiv.org/abs/2605.30151"
+source_urls = ["https://arxiv.org/abs/2605.30151"]
+verified_urls = ["https://arxiv.org/abs/2605.30151"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r1-primary-x-22"
+area = "agent-skills-process-learning"
+title = "An Empirical Study of the Non-Determinism of ChatGPT in Code Generation"
+source_type = "paper"
+lit_ids = ["LIT-792"]
+authors = ["Shuyin Ouyang", "Jie M. Zhang", "Mark Harman", "Meng Wang"]
+year = 2025
+venue = "ACM TOSEM 34(2)"
+doi = "10.1145/3697010"
+url = "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"
+source_urls = ["https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"]
+verified_urls = ["https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-001"
+area = "agent-skills-process-learning"
+title = "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-793"]
+authors = ["Guanzhi Wang", "Yuqi Xie", "Yunfan Jiang", "Ajay Mandlekar", "Chaowei Xiao", "Yuke Zhu", "Linxi Fan", "Anima Anandkumar"]
+year = 2023
+venue = "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)"
+doi = "10.48550/arXiv.2305.16291"
+url = "https://openreview.net/pdf/625b7da181479e7642abce270739da66290f0fa3.pdf"
+source_urls = ["https://openreview.net/pdf/625b7da181479e7642abce270739da66290f0fa3.pdf"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-002"
+area = "agent-skills-process-learning"
+title = "ExpeL: LLM Agents Are Experiential Learners"
+source_type = "paper"
+lit_ids = ["LIT-794"]
+authors = ["Andrew Zhao", "Daniel Huang", "Quentin Xu", "Matthieu Lin", "Yong-Jin Liu", "Gao Huang"]
+year = 2024
+venue = "AAAI 38(17):19632–19642"
+doi = "10.48550/arXiv.2308.10144"
+url = "https://arxiv.org/html/2308.10144v2"
+source_urls = ["https://arxiv.org/html/2308.10144v2"]
+verified_urls = ["https://arxiv.org/html/2308.10144v2"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-003"
+area = "agent-skills-process-learning"
+title = "DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines"
+source_type = "paper"
+lit_ids = ["LIT-795"]
+authors = ["Omar Khattab", "Arnav Singhvi", "Paridhi Maheshwari", "Zhiyuan Zhang", "Keshav Santhanam", "Sri Vardhamanan", "Saiful Haq", "Ashutosh Sharma", "Thomas T. Joshi", "Hanna Moazam", "Heather Miller", "Matei Zaharia", "Christopher Potts"]
+year = 2024
+venue = "ICLR 2024; title as proceedings landing page"
+url = "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html"
+source_urls = ["https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html", "https://proceedings.iclr.cc/paper_files/paper/2024/file/f1cf02ce09757f57c3b93c0db83181e0-Paper-Conference.pdf"]
+verified_urls = ["https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-004"
+area = "agent-skills-process-learning"
+title = "Agent Workflow Memory"
+source_type = "document"
+lit_ids = ["LIT-796"]
+authors = ["Zora Zhiruo Wang", "Jiayuan Mao", "Daniel Fried", "Graham Neubig"]
+year = 2025
+venue = "ICML 2025"
+url = "https://icml.cc/virtual/2025/poster/45496"
+source_urls = ["https://icml.cc/virtual/2025/poster/45496"]
+verified_urls = ["https://icml.cc/virtual/2025/poster/45496"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-005"
+area = "agent-skills-process-learning"
+title = "ExpeL: LLM Agents Are Experiential Learners | alphaXiv"
+source_type = "document"
+lit_ids = ["LIT-797"]
+authors = []
+venue = "www.alphaxiv.org"
+url = "https://www.alphaxiv.org/abs/2308.10144"
+source_urls = ["https://www.alphaxiv.org/abs/2308.10144"]
+verified_urls = ["https://www.alphaxiv.org/abs/2308.10144"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-006"
+area = "agent-skills-process-learning"
+title = "PROMPTBREEDER: SELF-REFERENTIAL SELF-IMPROVEMENT"
+source_type = "document"
+lit_ids = ["LIT-798"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/pdf?id=HKkiX32Zw1"
+source_urls = ["https://openreview.net/pdf?id=HKkiX32Zw1"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-007"
+area = "agent-skills-process-learning"
+title = "LARGE LANGUAGE MODELS CANNOT SELF-CORRECT"
+source_type = "document"
+lit_ids = ["LIT-799"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/pdf?id=IkmD3fKBPQ"
+source_urls = ["https://openreview.net/pdf?id=IkmD3fKBPQ"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-008"
+area = "agent-skills-process-learning"
+title = "(PDF) Judging LLM-as-a-judge with MT-Bench and Chatbot Arena"
+source_type = "document"
+lit_ids = ["LIT-800"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/371490428_Judging_LLM-as-a-judge_with_MT-Bench_and_Chatbot_Arena"
+source_urls = ["https://www.researchgate.net/publication/371490428_Judging_LLM-as-a-judge_with_MT-Bench_and_Chatbot_Arena"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-010"
+area = "agent-skills-process-learning"
+title = "Scalable Extraction of Training Data from (Production) Language Models"
+source_type = "paper"
+lit_ids = ["LIT-801"]
+authors = ["Milad Nasr", "Nicholas Carlini", "Jonathan Hayase", "Matthew Jagielski", "A. Feder Cooper", "Daphne Ippolito", "Christopher A. Choquette-Choo", "Eric Wallace", "Florian Tramèr", "Katherine Lee"]
+year = 2023
+venue = "arXiv:2311.17035v1"
+doi = "10.48550/arXiv.2311.17035"
+url = "https://arxiv.org/html/2311.17035v1"
+source_urls = ["https://arxiv.org/html/2311.17035v1", "https://arxiv.org/abs/2311.17035"]
+verified_urls = ["https://arxiv.org/html/2311.17035v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-012"
+area = "agent-skills-process-learning"
+title = "Reflexion: Language Agents with Verbal Reinforcement Learning"
+source_type = "paper"
+lit_ids = ["LIT-802"]
+authors = ["Noah Shinn", "Federico Cassano", "Ashwin Gopinath", "Karthik Narasimhan", "Shunyu Yao"]
+year = 2023
+venue = "NeurIPS 36"
+url = "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+source_urls = ["https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"]
+verified_urls = ["https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-014"
+area = "agent-skills-process-learning"
+title = "Connecting Large Language Models with Evolutionary Algorithms"
+source_type = "document"
+lit_ids = ["LIT-803"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/390212479_Connecting_Large_Language_Models_with_Evolutionary_Algorithms_Yields_Powerful_Prompt_Optimizers"
+source_urls = ["https://www.researchgate.net/publication/390212479_Connecting_Large_Language_Models_with_Evolutionary_Algorithms_Yields_Powerful_Prompt_Optimizers"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-015"
+area = "agent-skills-process-learning"
+title = "ChapterPal — AI-assisted reading and note-taking"
+source_type = "document"
+lit_ids = ["LIT-804"]
+authors = []
+venue = "www.chapterpal.com"
+url = "https://www.chapterpal.com/s/nztm73m7/agent-workflow-memory"
+source_urls = ["https://www.chapterpal.com/s/nztm73m7/agent-workflow-memory", "https://www.chapterpal.com/security-check?next=%2Fs%2Fnztm73m7%2Fagent-workflow-memory"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-016"
+area = "agent-skills-process-learning"
+title = "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-805"]
+authors = ["Guanzhi Wang", "Yuqi Xie", "Yunfan Jiang", "Ajay Mandlekar", "Chaowei Xiao", "Yuke Zhu", "Linxi Fan", "Anima Anandkumar"]
+year = 2023
+venue = "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)"
+doi = "10.48550/arXiv.2305.16291"
+url = "https://voyager.minedojo.org/"
+source_urls = ["https://voyager.minedojo.org/"]
+verified_urls = ["https://voyager.minedojo.org/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-017"
+area = "agent-skills-process-learning"
+title = "GitHub - MineDojo/Voyager: An Open-Ended Embodied Agent with Large Language Models · GitHub"
+source_type = "document"
+lit_ids = ["LIT-806"]
+authors = []
+venue = "github.com"
+url = "https://github.com/minedojo/voyager"
+source_urls = ["https://github.com/minedojo/voyager"]
+verified_urls = ["https://github.com/minedojo/voyager"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-018"
+area = "agent-skills-process-learning"
+title = "An Open-Ended Embodied Agent with Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-807"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/Voyager%3A-An-Open-Ended-Embodied-Agent-with-Large-Wang-Xie/f197bf0fc2f228483f6af3285000d54d8d97f9eb"
+source_urls = ["https://www.semanticscholar.org/paper/Voyager%3A-An-Open-Ended-Embodied-Agent-with-Large-Wang-Xie/f197bf0fc2f228483f6af3285000d54d8d97f9eb"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-019"
+area = "agent-skills-process-learning"
+title = "ExpeL: LLM Agents Are Experiential Learners"
+source_type = "paper"
+lit_ids = ["LIT-808"]
+authors = ["Andrew Zhao", "Daniel Huang", "Quentin Xu", "Matthieu Lin", "Yong-Jin Liu", "Gao Huang"]
+year = 2024
+venue = "AAAI 38(17):19632–19642"
+doi = "10.48550/arXiv.2308.10144"
+url = "https://andrewzh112.github.io/expel/"
+source_urls = ["https://andrewzh112.github.io/expel/"]
+verified_urls = ["https://andrewzh112.github.io/expel/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-020"
+area = "agent-skills-process-learning"
+title = "ExpeL: LLM Agents Are Experiential Learners - Semantic Scholar"
+source_type = "document"
+lit_ids = ["LIT-809"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/ExpeL%3A-LLM-Agents-Are-Experiential-Learners-Zhao-Huang/5e4597eb21a393b23e473cf66cb5ae8b27cab03e"
+source_urls = ["https://www.semanticscholar.org/paper/ExpeL%3A-LLM-Agents-Are-Experiential-Learners-Zhao-Huang/5e4597eb21a393b23e473cf66cb5ae8b27cab03e"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-021"
+area = "agent-skills-process-learning"
+title = "ReasoningBank: Enabling agents to learn from experience"
+source_type = "document"
+lit_ids = ["LIT-810"]
+authors = []
+venue = "research.google"
+url = "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/"
+source_urls = ["https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/"]
+verified_urls = ["https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-022"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-811"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=NTAhi2JEEE"
+source_urls = ["https://openreview.net/forum?id=NTAhi2JEEE", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DNTAhi2JEEE"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-023"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-812"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=sY5N0zY5Od"
+source_urls = ["https://openreview.net/forum?id=sY5N0zY5Od", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DsY5N0zY5Od"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-024"
+area = "agent-skills-process-learning"
+title = "ChapterPal — AI-assisted reading and note-taking"
+source_type = "document"
+lit_ids = ["LIT-813"]
+authors = []
+venue = "www.chapterpal.com"
+url = "https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs"
+source_urls = ["https://www.chapterpal.com/s/77j78wv1/optimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs", "https://www.chapterpal.com/security-check?next=%2Fs%2F77j78wv1%2Foptimizing-instructions-and-demonstrations-for-multi-stage-language-model-programs"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-025"
+area = "agent-skills-process-learning"
+title = "promptolution: A Unified, Modular Framework for Prompt Optimization | alphaXiv"
+source_type = "document"
+lit_ids = ["LIT-814"]
+authors = []
+venue = "www.alphaxiv.org"
+url = "https://www.alphaxiv.org/abs/2512.02840v1"
+source_urls = ["https://www.alphaxiv.org/abs/2512.02840v1"]
+verified_urls = ["https://www.alphaxiv.org/abs/2512.02840v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-026"
+area = "agent-skills-process-learning"
+title = "[PDF] TextGrad: Automatic \"Differentiation\" via Text - Semantic Scholar"
+source_type = "document"
+lit_ids = ["LIT-815"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a"
+source_urls = ["https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-028"
+area = "agent-skills-process-learning"
+title = "PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification"
+source_type = "paper"
+lit_ids = ["LIT-816"]
+authors = ["Ashhadul Islam", "Md Rafiul Biswas", "Samir Brahim Belhaouari", "Wajdi Zaghouani"]
+year = 2026
+venue = "NakbaNLP; ACL Anthology 2026.nakbanlp-1.28"
+url = "https://aclanthology.org/2026.nakbanlp-1.28.pdf"
+source_urls = ["https://aclanthology.org/2026.nakbanlp-1.28.pdf", "https://aclanthology.org/2026.nakbanlp-1.28/"]
+verified_urls = ["https://aclanthology.org/2026.nakbanlp-1.28.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-029"
+area = "agent-skills-process-learning"
+title = "Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges"
+source_type = "paper"
+lit_ids = ["LIT-817"]
+authors = ["Hamin Koo", "Minseon Kim", "Jaehyung Kim"]
+year = 2026
+venue = "ICLR 2026; arXiv:2511.01375v2"
+url = "https://arxiv.org/pdf/2511.01375"
+source_urls = ["https://arxiv.org/pdf/2511.01375"]
+verified_urls = ["https://arxiv.org/pdf/2511.01375"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-030"
+area = "agent-skills-process-learning"
+title = "Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges"
+source_type = "paper"
+lit_ids = ["LIT-818"]
+authors = ["Hamin Koo", "Minseon Kim", "Jaehyung Kim"]
+year = 2026
+venue = "ICLR 2026; arXiv:2511.01375v2"
+url = "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"
+source_urls = ["https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"]
+verified_urls = ["https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-031"
+area = "agent-skills-process-learning"
+title = "Connecting Large Language Models with Evolutionary Algorithms"
+source_type = "document"
+lit_ids = ["LIT-819"]
+authors = []
+venue = "iclr.cc"
+url = "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf"
+source_urls = ["https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf"]
+verified_urls = ["https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-032"
+area = "agent-skills-process-learning"
+title = "GitHub - beeevita/EvoPrompt: Official implementation of the paper Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers · GitHub"
+source_type = "document"
+lit_ids = ["LIT-820"]
+authors = []
+venue = "github.com"
+url = "https://github.com/beeevita/EvoPrompt"
+source_urls = ["https://github.com/beeevita/EvoPrompt"]
+verified_urls = ["https://github.com/beeevita/EvoPrompt"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-033"
+area = "agent-skills-process-learning"
+title = "Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution"
+source_type = "document"
+lit_ids = ["LIT-821"]
+authors = []
+venue = "blog.athina.ai"
+url = "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution"
+source_urls = ["https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution"]
+verified_urls = ["https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-034"
+area = "agent-skills-process-learning"
+title = "Self-Referential Self-Improvement Via Prompt Evolution"
+source_type = "document"
+lit_ids = ["LIT-822"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/Promptbreeder%3A-Self-Referential-Self-Improvement-Fernando-Banarse/7fe071ea76e49bc3e573beb53f07721630954247"
+source_urls = ["https://www.semanticscholar.org/paper/Promptbreeder%3A-Self-Referential-Self-Improvement-Fernando-Banarse/7fe071ea76e49bc3e573beb53f07721630954247"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-038"
+area = "agent-skills-process-learning"
+title = "Large Language Models Cannot Self-Correct Reasoning Yet"
+source_type = "paper"
+lit_ids = ["LIT-823"]
+authors = ["Jie Huang", "Xinyun Chen", "Swaroop Mishra", "Huaixiu Steven Zheng", "Adams Wei Yu", "Xinying Song", "Denny Zhou"]
+year = 2024
+venue = "ICLR 2024; arXiv:2310.01798v2"
+doi = "10.48550/arXiv.2310.01798"
+url = "https://arxiv.org/abs/2310.01798"
+source_urls = ["https://arxiv.org/abs/2310.01798", "https://arxiv.org/html/2310.01798v2"]
+verified_urls = ["https://arxiv.org/abs/2310.01798"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-039"
+area = "agent-skills-process-learning"
+title = "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"
+source_type = "paper"
+lit_ids = ["LIT-824"]
+authors = ["Lianmin Zheng", "Wei-Lin Chiang", "Ying Sheng", "Siyuan Zhuang", "Zhanghao Wu", "Yonghao Zhuang", "Zi Lin", "Zhuohan Li", "Dacheng Li", "Eric P. Xing", "Hao Zhang", "Joseph E. Gonzalez", "Ion Stoica"]
+year = 2023
+venue = "NeurIPS Datasets and Benchmarks"
+doi = "10.48550/arXiv.2306.05685"
+url = "https://arxiv.org/abs/2306.05685"
+source_urls = ["https://arxiv.org/abs/2306.05685", "https://arxiv.org/pdf/2306.05685"]
+verified_urls = ["https://arxiv.org/abs/2306.05685"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-040"
+area = "agent-skills-process-learning"
+title = "Workflow Run RO-Crate | RO-Crate profiles to capture the provenance of workflow runs"
+source_type = "document"
+lit_ids = ["LIT-825"]
+authors = []
+venue = "www.researchobject.org"
+url = "https://www.researchobject.org/workflow-run-crate/"
+source_urls = ["https://www.researchobject.org/workflow-run-crate/"]
+verified_urls = ["https://www.researchobject.org/workflow-run-crate/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-042"
+area = "agent-skills-process-learning"
+title = "Leakage and the reproducibility crisis in machine-learning-based science"
+source_type = "paper"
+lit_ids = ["LIT-826"]
+authors = ["Sayash Kapoor", "Arvind Narayanan"]
+year = 2023
+venue = "Patterns 4(9):100804"
+doi = "10.1016/j.patter.2023.100804"
+url = "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514"
+source_urls = ["https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/"]
+verified_urls = ["https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-043"
+area = "agent-skills-process-learning"
+title = "Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers"
+source_type = "paper"
+lit_ids = ["LIT-827"]
+authors = ["Qingyan Guo", "Rui Wang", "Junliang Guo", "Bei Li", "Kaitao Song", "Xu Tan", "Guoqing Liu", "Jiang Bian", "Yujiu Yang"]
+year = 2024
+venue = "ICLR 2024 (arXiv PDF version explicitly tracked)"
+url = "https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"
+source_urls = ["https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"]
+verified_urls = ["https://proceedings.iclr.cc/paper_files/paper/2024/hash/9156b0f6dfa9bbd18c79cc459ef5d61c-Abstract-Conference.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-044"
+area = "agent-skills-process-learning"
+title = "Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs"
+source_type = "paper"
+lit_ids = ["LIT-828"]
+authors = ["Krista Opsahl-Ong", "Michael J Ryan", "Josh Purtell", "David Broman", "Christopher Potts", "Matei Zaharia", "Omar Khattab"]
+year = 2024
+venue = "EMNLP 2024:9340–9366"
+doi = "10.18653/v1/2024.emnlp-main.525"
+url = "https://aclanthology.org/2024.emnlp-main.525/"
+source_urls = ["https://aclanthology.org/2024.emnlp-main.525/"]
+verified_urls = ["https://aclanthology.org/2024.emnlp-main.525/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-045"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-829"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-048"
+area = "agent-skills-process-learning"
+title = "Effective Prompt Extraction from Language Models - OpenReview"
+source_type = "document"
+lit_ids = ["LIT-830"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/pdf?id=0o95CVdNuz"
+source_urls = ["https://openreview.net/pdf?id=0o95CVdNuz"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-049"
+area = "agent-skills-process-learning"
+title = "NeurIPS  Voyager: An Open-Ended Embodied Agent with Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-831"]
+authors = []
+venue = "neurips.cc"
+url = "https://neurips.cc/virtual/2023/83778"
+source_urls = ["https://neurips.cc/virtual/2023/83778"]
+verified_urls = ["https://neurips.cc/virtual/2023/83778"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-051"
+area = "agent-skills-process-learning"
+title = "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast"
+source_type = "document"
+lit_ids = ["LIT-832"]
+authors = ["Igor Bogdanov", "Chung-Horng Lung", "Thomas Kunz", "Jie Gao", "Adrian Taylor", "Marzia Zaman"]
+year = 2026
+venue = "arXiv:2605.16233v1"
+url = "https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md"
+source_urls = ["https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md", "https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md"]
+verified_urls = ["https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-052"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-833"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-053"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-834"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-056"
+area = "agent-skills-process-learning"
+title = "TextGrad: Automatic \"Differentiation\" Via Text citation"
+source_type = "document"
+lit_ids = ["LIT-835"]
+authors = []
+venue = "duruofei.com"
+url = "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html"
+source_urls = ["https://duruofei.com/cites/Yuksekgonul2024TextGrad.html"]
+verified_urls = ["https://duruofei.com/cites/Yuksekgonul2024TextGrad.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-057"
+area = "agent-skills-process-learning"
+title = "TextualVerifier: Verify TextGrad Step-by-Step - arXiv"
+source_type = "paper"
+lit_ids = ["LIT-836"]
+authors = []
+venue = "arxiv.org"
+url = "https://arxiv.org/pdf/2511.03739"
+source_urls = ["https://arxiv.org/pdf/2511.03739"]
+verified_urls = ["https://arxiv.org/pdf/2511.03739"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-058"
+area = "agent-skills-process-learning"
+title = "Self-Improvements in Modern Agentic Systems: A Survey"
+source_type = "paper"
+lit_ids = ["LIT-837"]
+authors = []
+venue = "arxiv.org"
+url = "https://arxiv.org/html/2607.13104v1"
+source_urls = ["https://arxiv.org/html/2607.13104v1"]
+verified_urls = ["https://arxiv.org/html/2607.13104v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-059"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-838"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-060"
+area = "agent-skills-process-learning"
+title = "[PDF] Large Language Models Cannot Self-Correct Reasoning Yet"
+source_type = "document"
+lit_ids = ["LIT-839"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/Large-Language-Models-Cannot-Self-Correct-Reasoning-Huang-Chen/6d4bacb69923e1e94fb4de468b939ce6db32fb51"
+source_urls = ["https://www.semanticscholar.org/paper/Large-Language-Models-Cannot-Self-Correct-Reasoning-Huang-Chen/6d4bacb69923e1e94fb4de468b939ce6db32fb51"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-061"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-840"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-062"
+area = "agent-skills-process-learning"
+title = "Judging LLM-as-a-judge with MT-Bench and Chatbot Arena"
+source_type = "document"
+lit_ids = ["LIT-841"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/Judging-LLM-as-a-judge-with-MT-Bench-and-Chatbot-Zheng-Chiang/a0a79dad89857a96f8f71b14238e5237cbfc4787"
+source_urls = ["https://www.semanticscholar.org/paper/Judging-LLM-as-a-judge-with-MT-Bench-and-Chatbot-Zheng-Chiang/a0a79dad89857a96f8f71b14238e5237cbfc4787"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-063"
+area = "agent-skills-process-learning"
+title = "Large Language Models are not Fair Evaluators"
+source_type = "paper"
+lit_ids = ["LIT-842"]
+authors = ["Peiyi Wang", "Lei Li", "Liang Chen", "Zefan Cai", "Dawei Zhu", "Binghuai Lin", "Yunbo Cao", "Lingpeng Kong", "Qi Liu", "Tianyu Liu", "Zhifang Sui"]
+year = 2024
+venue = "ACL 2024:9440–9450"
+doi = "10.18653/v1/2024.acl-long.511"
+url = "https://arxiv.org/abs/2305.17926"
+source_urls = ["https://arxiv.org/abs/2305.17926"]
+verified_urls = ["https://arxiv.org/abs/2305.17926"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-064"
+area = "agent-skills-process-learning"
+title = "Paper page - PromptBridge: Cross-Model Prompt Transfer for Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-843"]
+authors = []
+venue = "huggingface.co"
+url = "https://huggingface.co/papers/2512.01420"
+source_urls = ["https://huggingface.co/papers/2512.01420"]
+verified_urls = ["https://huggingface.co/papers/2512.01420"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-065"
+area = "agent-skills-process-learning"
+title = "'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia, Zou) · AI RiskAtlas"
+source_type = "document"
+lit_ids = ["LIT-844"]
+authors = []
+venue = "riskatlas.principle.sg"
+url = "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift"
+source_urls = ["https://riskatlas.principle.sg/cases/chatgpt-behavior-drift"]
+verified_urls = ["https://riskatlas.principle.sg/cases/chatgpt-behavior-drift"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-066"
+area = "agent-skills-process-learning"
+title = "How Is ChatGPT’s Behavior Changing over Time?"
+source_type = "paper"
+lit_ids = ["LIT-845"]
+authors = ["Lingjiao Chen", "Matei Zaharia", "James Zou"]
+year = 2023
+venue = "arXiv:2307.09009v3; HDSR venue not independently reverified"
+url = "https://arxiv.org/abs/2307.09009"
+source_urls = ["https://arxiv.org/abs/2307.09009", "https://arxiv.org/pdf/2307.09009"]
+verified_urls = ["https://arxiv.org/abs/2307.09009"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-067"
+area = "agent-skills-process-learning"
+title = "How is ChatGPT's behavior changing over time? - Semantic Scholar"
+source_type = "document"
+lit_ids = ["LIT-846"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4"
+source_urls = ["https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-068"
+area = "agent-skills-process-learning"
+title = "Evaluating Large Language Models in Cybersecurity: A Systematic"
+source_type = "document"
+lit_ids = ["LIT-847"]
+authors = []
+venue = "www.mdpi.com"
+url = "https://www.mdpi.com/2079-9292/15/10/2222"
+source_urls = ["https://www.mdpi.com/2079-9292/15/10/2222"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-069"
+area = "agent-skills-process-learning"
+title = "POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa"
+source_type = "document"
+lit_ids = ["LIT-848"]
+authors = []
+venue = "publications.cispa.de"
+url = "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf"
+source_urls = ["https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-070"
+area = "agent-skills-process-learning"
+title = "Recording provenance of workflow runs with RO-Crate - PubMed"
+source_type = "document"
+lit_ids = ["LIT-849"]
+authors = []
+venue = "pubmed.ncbi.nlm.nih.gov"
+url = "https://pubmed.ncbi.nlm.nih.gov/39255315"
+source_urls = ["https://pubmed.ncbi.nlm.nih.gov/39255315"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-071"
+area = "agent-skills-process-learning"
+title = "Collaborative Protégé"
+source_type = "document"
+lit_ids = ["LIT-850"]
+authors = ["Tania Tudorache", "Natasha Noy"]
+year = 2007
+venue = "Protégé Conference presentation"
+url = "https://protege.stanford.edu/conference/2007/presentations/13.03_Tudorache.pdf"
+source_urls = ["https://protege.stanford.edu/conference/2007/presentations/13.03_Tudorache.pdf"]
+verified_urls = ["https://protege.stanford.edu/conference/2007/presentations/13.03_Tudorache.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-072"
+area = "agent-skills-process-learning"
+title = "WebProtégé: A Collaborative Ontology Editor and ... - PubMed - NIH"
+source_type = "document"
+lit_ids = ["LIT-851"]
+authors = []
+venue = "pubmed.ncbi.nlm.nih.gov"
+url = "https://pubmed.ncbi.nlm.nih.gov/23807872/"
+source_urls = ["https://pubmed.ncbi.nlm.nih.gov/23807872/"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-073"
+area = "agent-skills-process-learning"
+title = "(PDF) WebProtégé: A Collaborative Ontology Editor and Knowledge"
+source_type = "document"
+lit_ids = ["LIT-852"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/242653636_WebProtege_A_Collaborative_Ontology_Editor_and_Knowledge_Acquisition_Tool_for_the_Web"
+source_urls = ["https://www.researchgate.net/publication/242653636_WebProtege_A_Collaborative_Ontology_Editor_and_Knowledge_Acquisition_Tool_for_the_Web"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-074"
+area = "agent-skills-process-learning"
+title = "(PDF) LLMs4OL: Large Language Models for Ontology Learning"
+source_type = "document"
+lit_ids = ["LIT-853"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/375197011_LLMs4OL_Large_Language_Models_for_Ontology_Learning"
+source_urls = ["https://www.researchgate.net/publication/375197011_LLMs4OL_Large_Language_Models_for_Ontology_Learning"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-075"
+area = "agent-skills-process-learning"
+title = "Sören Auer"
+source_type = "document"
+lit_ids = ["LIT-854"]
+authors = []
+venue = "www.forschungsdaten.uni-mainz.de"
+url = "https://www.forschungsdaten.uni-mainz.de/wp-content/uploads/sites/281/2024/11/Auer-ORKG.pdf"
+source_urls = ["https://www.forschungsdaten.uni-mainz.de/wp-content/uploads/sites/281/2024/11/Auer-ORKG.pdf"]
+verified_urls = ["https://www.forschungsdaten.uni-mainz.de/wp-content/uploads/sites/281/2024/11/Auer-ORKG.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-076"
+area = "agent-skills-process-learning"
+title = "LLMs4OL: Large Language Models for Ontology Learning"
+source_type = "paper"
+lit_ids = ["LIT-855"]
+authors = ["Hamed Babaei Giglou", "Jennifer D’Souza", "Sören Auer"]
+year = 2023
+venue = "ISWC 2023; arXiv:2307.16648v2"
+url = "https://arxiv.org/html/2307.16648v2"
+source_urls = ["https://arxiv.org/html/2307.16648v2"]
+verified_urls = ["https://arxiv.org/html/2307.16648v2"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-077"
+area = "agent-skills-process-learning"
+title = "Navigating Ontology Development with Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-856"]
+authors = ["Mohammad Javad Saeedizade", "Eva Blomqvist"]
+year = 2024
+venue = "ESWC 2024"
+url = "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf"
+source_urls = ["https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf"]
+verified_urls = ["https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-078"
+area = "agent-skills-process-learning"
+title = "Scalable Extraction of Training Data from (Production) Language"
+source_type = "document"
+lit_ids = ["LIT-857"]
+authors = []
+venue = "www.semanticscholar.org"
+url = "https://www.semanticscholar.org/paper/Scalable-Extraction-of-Training-Data-from-Language-Nasr-Carlini/fc7ee1828030a818f52518022a39f6a3ada60222"
+source_urls = ["https://www.semanticscholar.org/paper/Scalable-Extraction-of-Training-Data-from-Language-Nasr-Carlini/fc7ee1828030a818f52518022a39f6a3ada60222"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-079"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-858"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-080"
+area = "agent-skills-process-learning"
+title = "Effective Prompt Extraction from Language Models"
+source_type = "paper"
+lit_ids = ["LIT-859"]
+authors = ["Yiming Zhang", "Nicholas Carlini", "Daphne Ippolito"]
+year = 2024
+venue = "arXiv:2307.06865; checked HTML v2; COLM venue not independently reverified"
+url = "https://arxiv.org/abs/2307.06865"
+source_urls = ["https://arxiv.org/abs/2307.06865"]
+verified_urls = ["https://arxiv.org/abs/2307.06865"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-081"
+area = "agent-skills-process-learning"
+title = "Effective Prompt Extraction from Language Models"
+source_type = "paper"
+lit_ids = ["LIT-860"]
+authors = ["Yiming Zhang", "Nicholas Carlini", "Daphne Ippolito"]
+year = 2024
+venue = "arXiv:2307.06865; checked HTML v2; COLM venue not independently reverified"
+url = "https://arxiv.org/html/2307.06865v2"
+source_urls = ["https://arxiv.org/html/2307.06865v2"]
+verified_urls = ["https://arxiv.org/html/2307.06865v2"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-082"
+area = "agent-skills-process-learning"
+title = "Leakage and the Reproducibility Crisis in Machine-Learning-Based Science - The Encyclopedia of Abstractions"
+source_type = "document"
+lit_ids = ["LIT-861"]
+authors = []
+venue = "abstractopedia.org"
+url = "https://abstractopedia.org/references/ref-7fe8b3834630/"
+source_urls = ["https://abstractopedia.org/references/ref-7fe8b3834630/"]
+verified_urls = ["https://abstractopedia.org/references/ref-7fe8b3834630/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-083"
+area = "agent-skills-process-learning"
+title = "Leakage and the reproducibility crisis in machine-learning-based"
+source_type = "document"
+lit_ids = ["LIT-862"]
+authors = []
+venue = "www.scienceopen.com"
+url = "https://www.scienceopen.com/document?vid=2c9ecce2-31d3-4445-9e23-1eff18d4fcdf"
+source_urls = ["https://www.scienceopen.com/document?vid=2c9ecce2-31d3-4445-9e23-1eff18d4fcdf"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-084"
+area = "agent-skills-process-learning"
+title = "VERA: Variational Inference Framework for Jailbreaking Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-863"]
+authors = ["Anamika Lochab", "Lu Yan", "Patrick Pynadath", "Xiangyu Zhang", "Ruqi Zhang"]
+year = 2025
+venue = "NeurIPS 2025; arXiv:2506.22666v1"
+url = "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"
+source_urls = ["https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"]
+verified_urls = ["https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-085"
+area = "agent-skills-process-learning"
+title = "VERA: Variational Inference Framework for Jailbreaking Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-864"]
+authors = ["Anamika Lochab", "Lu Yan", "Patrick Pynadath", "Xiangyu Zhang", "Ruqi Zhang"]
+year = 2025
+venue = "NeurIPS 2025; arXiv:2506.22666v1"
+url = "https://arxiv.org/html/2506.22666v1"
+source_urls = ["https://arxiv.org/html/2506.22666v1"]
+verified_urls = ["https://arxiv.org/html/2506.22666v1"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-086"
+area = "agent-skills-process-learning"
+title = "Leakage and the reproducibility crisis in machine-learning-based"
+source_type = "document"
+lit_ids = ["LIT-865"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/372931250_Leakage_and_the_reproducibility_crisis_in_machine-learning-based_science"
+source_urls = ["https://www.researchgate.net/publication/372931250_Leakage_and_the_reproducibility_crisis_in_machine-learning-based_science"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-087"
+area = "agent-skills-process-learning"
+title = "Large Language Models are not Fair Evaluators | Request PDF"
+source_type = "document"
+lit_ids = ["LIT-866"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/384214634_Large_Language_Models_are_not_Fair_Evaluators"
+source_urls = ["https://www.researchgate.net/publication/384214634_Large_Language_Models_are_not_Fair_Evaluators"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-088"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-867"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=HKkiX32Zw1"
+source_urls = ["https://openreview.net/forum?id=HKkiX32Zw1", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DHKkiX32Zw1"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-089"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-868"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=ZG3RaNIsO8"
+source_urls = ["https://openreview.net/forum?id=ZG3RaNIsO8", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DZG3RaNIsO8"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-090"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-869"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=PfYg3eRrNi"
+source_urls = ["https://openreview.net/forum?id=PfYg3eRrNi", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DPfYg3eRrNi"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-091"
+area = "agent-skills-process-learning"
+title = "An Open-Ended Embodied Agent with Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-870"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/371040596_Voyager_An_Open-Ended_Embodied_Agent_with_Large_Language_Models"
+source_urls = ["https://www.researchgate.net/publication/371040596_Voyager_An_Open-Ended_Embodied_Agent_with_Large_Language_Models"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-093"
+area = "agent-skills-process-learning"
+title = "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | alphaXiv"
+source_type = "document"
+lit_ids = ["LIT-871"]
+authors = []
+venue = "www.alphaxiv.org"
+url = "https://www.alphaxiv.org/abs/2306.05685"
+source_urls = ["https://www.alphaxiv.org/abs/2306.05685"]
+verified_urls = ["https://www.alphaxiv.org/abs/2306.05685"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-094"
+area = "agent-skills-process-learning"
+title = "Limits of Self-Correction in LLMs: An Information-Theoretic Analysis"
+source_type = "document"
+lit_ids = ["LIT-872"]
+authors = []
+venue = "www.preprints.org"
+url = "https://www.preprints.org/manuscript/202601.0892/v1"
+source_urls = ["https://www.preprints.org/manuscript/202601.0892/v1"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-095"
+area = "agent-skills-process-learning"
+title = "Large Language Models are not Fair Evaluators [Quick Review]"
+source_type = "document"
+lit_ids = ["LIT-873"]
+authors = []
+venue = "liner.com"
+url = "https://liner.com/review/large-language-models-are-not-fair-evaluators"
+source_urls = ["https://liner.com/review/large-language-models-are-not-fair-evaluators"]
+verified_urls = ["https://liner.com/review/large-language-models-are-not-fair-evaluators"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-096"
+area = "agent-skills-process-learning"
+title = "How is ChatGPT's behavior changing over time? - ResearchGate"
+source_type = "document"
+lit_ids = ["LIT-874"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/372445224_How_is_ChatGPT's_behavior_changing_over_time"
+source_urls = ["https://www.researchgate.net/publication/372445224_How_is_ChatGPT's_behavior_changing_over_time"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-097"
+area = "agent-skills-process-learning"
+title = "Adversarial testing and prompt injection attacks using the embeddings similarity approximation… - Malware News - Malware Analysis, News and Indicators"
+source_type = "document"
+lit_ids = ["LIT-875"]
+authors = []
+venue = "malware.news"
+url = "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260"
+source_urls = ["https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260"]
+verified_urls = ["https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-098"
+area = "agent-skills-process-learning"
+title = "Verifying your browser | OpenReview"
+source_type = "document"
+lit_ids = ["LIT-876"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/forum?id=nc5GgFAvtk"
+source_urls = ["https://openreview.net/forum?id=nc5GgFAvtk", "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3Dnc5GgFAvtk"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-099"
+area = "agent-skills-process-learning"
+title = "POST B: A F - OpenReview"
+source_type = "document"
+lit_ids = ["LIT-877"]
+authors = []
+venue = "openreview.net"
+url = "https://openreview.net/pdf?id=v6NNopExN4"
+source_urls = ["https://openreview.net/pdf?id=v6NNopExN4"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-100"
+area = "agent-skills-process-learning"
+title = "Workflow Run Crate | Workflow Run RO-Crate"
+source_type = "document"
+lit_ids = ["LIT-878"]
+authors = []
+venue = "www.researchobject.org"
+url = "https://www.researchobject.org/workflow-run-crate/profiles/workflow_run_crate/"
+source_urls = ["https://www.researchobject.org/workflow-run-crate/profiles/workflow_run_crate/"]
+verified_urls = ["https://www.researchobject.org/workflow-run-crate/profiles/workflow_run_crate/"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-101"
+area = "agent-skills-process-learning"
+title = "Privacy-excluded profile route"
+source_type = "document"
+lit_ids = ["LIT-879"]
+authors = []
+source_urls = []
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-102"
+area = "agent-skills-process-learning"
+title = "(PDF) Collaborative Protege. - ResearchGate"
+source_type = "document"
+lit_ids = ["LIT-880"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/221022547_Collaborative_Protege"
+source_urls = ["https://www.researchgate.net/publication/221022547_Collaborative_Protege"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-104"
+area = "agent-skills-process-learning"
+title = "Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field"
+source_type = "paper"
+lit_ids = ["LIT-881"]
+authors = ["Tanay Aggarwal", "Angelo Salatino", "Francesco Osborne", "Enrico Motta"]
+year = 2025
+venue = "arXiv:2412.08258v2 (v1 2024)"
+url = "https://arxiv.org/pdf/2412.08258"
+source_urls = ["https://arxiv.org/pdf/2412.08258"]
+verified_urls = ["https://arxiv.org/pdf/2412.08258"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-105"
+area = "agent-skills-process-learning"
+title = "A Comparative Semantic Atlas of ESWC 2026 - Comparison - ORKG | ORKG"
+source_type = "document"
+lit_ids = ["LIT-882"]
+authors = []
+venue = "orkg.org"
+url = "https://orkg.org/comparisons/R1912668"
+source_urls = ["https://orkg.org/comparisons/R1912668"]
+verified_urls = ["https://orkg.org/comparisons/R1912668"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-cite-106"
+area = "agent-skills-process-learning"
+title = "(PDF) Scalable Extraction of Training Data from (Production"
+source_type = "document"
+lit_ids = ["LIT-883"]
+authors = []
+venue = "www.researchgate.net"
+url = "https://www.researchgate.net/publication/384634634_Scalable_Extraction_of_Training_Data_from_Production_Language_Models"
+source_urls = ["https://www.researchgate.net/publication/384634634_Scalable_Extraction_of_Training_Data_from_Production_Language_Models"]
+verified_urls = []
+checked_date = "2026-10-19"
+identity_verified = false
+
+[[paper]]
+key = "gemini-r2-cite-107"
+area = "agent-skills-process-learning"
+title = "Extracting Training Data from Large Language Models"
+source_type = "document"
+lit_ids = ["LIT-884"]
+authors = []
+venue = "koh.pw"
+url = "https://koh.pw/cse599j/slides/CSE599J_2_21-24.pdf"
+source_urls = ["https://koh.pw/cse599j/slides/CSE599J_2_21-24.pdf"]
+verified_urls = ["https://koh.pw/cse599j/slides/CSE599J_2_21-24.pdf"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-10"
+area = "agent-skills-process-learning"
+title = "Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting"
+source_type = "paper"
+lit_ids = ["LIT-885"]
+authors = ["Melanie Sclar", "Yejin Choi", "Yulia Tsvetkov", "Alane Suhr"]
+year = 2024
+venue = "ICLR 2024; arXiv:2310.11324v2"
+doi = "10.48550/arXiv.2310.11324"
+url = "https://arxiv.org/abs/2310.11324"
+source_urls = ["https://arxiv.org/abs/2310.11324", "https://arxiv.org/html/2310.11324v2"]
+verified_urls = ["https://arxiv.org/abs/2310.11324"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-11"
+area = "agent-skills-process-learning"
+title = "promptolution: A Unified, Modular Framework for Prompt Optimization"
+source_type = "paper"
+lit_ids = ["LIT-886"]
+authors = ["Tom Zehle", "Timo Heiß", "Moritz Schlager", "Matthias Aßenmacher", "Matthias Feurer"]
+year = 2026
+venue = "arXiv:2512.02840v2 (v1 2025)"
+url = "https://arxiv.org/abs/2512.02840"
+source_urls = ["https://arxiv.org/abs/2512.02840"]
+verified_urls = ["https://arxiv.org/abs/2512.02840"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-12"
+area = "agent-skills-process-learning"
+title = "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast"
+source_type = "paper"
+lit_ids = ["LIT-887"]
+authors = ["Igor Bogdanov", "Chung-Horng Lung", "Thomas Kunz", "Jie Gao", "Adrian Taylor", "Marzia Zaman"]
+year = 2026
+venue = "arXiv:2605.16233v1"
+url = "https://arxiv.org/abs/2605.16233"
+source_urls = ["https://arxiv.org/abs/2605.16233", "https://arxiv.org/html/2605.16233v1"]
+verified_urls = ["https://arxiv.org/abs/2605.16233"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-19"
+area = "agent-skills-process-learning"
+title = "Optimizing generative AI by backpropagating language model feedback"
+source_type = "paper"
+lit_ids = ["LIT-888"]
+authors = ["Mert Yuksekgonul", "Federico Bianchi", "Joseph Boen", "Sheng Liu", "Pan Lu", "Zhi Huang", "Carlos Guestrin", "James Zou"]
+year = 2025
+venue = "Nature 639:609–616"
+doi = "10.1038/s41586-025-08661-4"
+url = "https://www.nature.com/articles/s41586-025-08661-4"
+source_urls = ["https://www.nature.com/articles/s41586-025-08661-4"]
+verified_urls = ["https://www.nature.com/articles/s41586-025-08661-4"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-21"
+area = "agent-skills-process-learning"
+title = "Recording provenance of workflow runs with RO-Crate"
+source_type = "paper"
+lit_ids = ["LIT-889"]
+authors = ["Simone Leo", "Michael R. Crusoe", "Laura Rodríguez-Navas", "Raül Sirvent", "Alexander Kanitz", "Paul De Geest", "Rudolf Wittner", "Luca Pireddu", "Daniel Garijo", "José M. Fernández", "Iacopo Colonnelli", "Matej Gallo", "Tazro Ohta", "Hirotaka Suetake", "Salvador Capella-Gutierrez", "Renske de Wit", "Bruno P. Kinoshita", "Stian Soiland-Reyes"]
+year = 2024
+venue = "PLOS ONE 19(9):e0309210"
+doi = "10.1371/journal.pone.0309210"
+url = "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"
+source_urls = ["https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"]
+verified_urls = ["https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-23"
+area = "agent-skills-process-learning"
+title = "LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-890"]
+authors = ["Sameer Sadruddin", "Jennifer D’Souza", "Eleni Poupaki", "Alex Watkins", "Hamed Babaei Giglou", "Anisa Rula", "Bora Karasulu", "Sören Auer", "Adrie Mackus", "Erwin Kessels"]
+year = 2025
+venue = "ESWC 2025; arXiv:2504.00752"
+url = "https://arxiv.org/html/2504.00752"
+source_urls = ["https://arxiv.org/html/2504.00752"]
+verified_urls = ["https://arxiv.org/html/2504.00752"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-x-6"
+area = "agent-skills-process-learning"
+title = "Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers"
+source_type = "paper"
+lit_ids = ["LIT-891"]
+authors = ["Qingyan Guo", "Rui Wang", "Junliang Guo", "Bei Li", "Kaitao Song", "Xu Tan", "Guoqing Liu", "Jiang Bian", "Yujiu Yang"]
+year = 2024
+venue = "ICLR 2024 (arXiv PDF version explicitly tracked)"
+url = "https://arxiv.org/pdf/2309.08532"
+source_urls = ["https://arxiv.org/pdf/2309.08532"]
+verified_urls = ["https://arxiv.org/pdf/2309.08532"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-y-1"
+area = "agent-skills-process-learning"
+title = "Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs"
+source_type = "paper"
+lit_ids = ["LIT-892"]
+authors = ["Xun Wang", "Jing Xu", "Franziska Boenisch", "Michael Backes", "Christopher A. Choquette-Choo", "Adam Dziedzic"]
+year = 2025
+venue = "ICML 2025; PMLR 267:64998–65019"
+url = "https://proceedings.mlr.press/v267/wang25ds.html"
+source_urls = ["https://proceedings.mlr.press/v267/wang25ds.html", "https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25ds/wang25ds.pdf"]
+verified_urls = ["https://proceedings.mlr.press/v267/wang25ds.html"]
+checked_date = "2026-10-19"
+identity_verified = true
+
+[[paper]]
+key = "gemini-r2-primary-y-3"
+area = "agent-skills-process-learning"
+title = "Promptbreeder: Self-Referential Self-Improvement via Prompt Evolution"
+source_type = "paper"
+lit_ids = ["LIT-893"]
+authors = ["Chrisantha Fernando", "Dylan Sunil Banarse", "Henryk Michalewski", "Simon Osindero", "Tim Rocktäschel"]
+year = 2024
+venue = "ICML 2024; PMLR 235:13481–13544"
+url = "https://proceedings.mlr.press/v235/fernando24a.html"
+source_urls = ["https://proceedings.mlr.press/v235/fernando24a.html", "https://raw.githubusercontent.com/mlresearch/v235/main/assets/fernando24a/fernando24a.pdf"]
+verified_urls = ["https://proceedings.mlr.press/v235/fernando24a.html"]
+checked_date = "2026-10-19"
+identity_verified = true

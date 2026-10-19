@@ -1,0 +1,283 @@
+{
+  "key": "r1-github-about-agent-skills",
+  "area": "agent-skills-process-learning",
+  "title": "About agent skills",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-657"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub Docs",
+  "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+  "source_urls": [
+    "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "About agent skills introduction; Next steps",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; About agent skills; GitHub Docs; Year not recorded; https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-021",
+      "outcome": "supported",
+      "primary_section": "About agent skills introduction; Next steps",
+      "primary_passage_or_finding": "GitHub describes folders containing instructions/scripts/resources loaded when relevant and links the open Agent Skills specification. This establishes documented mechanism and reuse, not a causal effectiveness result or uniform support in every Copilot surface.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P024",
+        "R1-P025",
+        "R1-P080"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 20
+      },
+      "lit_id": "LIT-657",
+      "source_citation_ids": [
+        "S21"
+      ],
+      "report_citation_ids": [
+        "S21"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-github-about-agent-skills",
+        "title": "About agent skills",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "GitHub Docs",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+            "final_url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+            "status": 200,
+            "title": "About agent skills - GitHub Docs",
+            "chars": 1818,
+            "checked_at": "2026-10-19T19:07:10.561198+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S21"
+        ],
+        "report_citation_ids": [
+          "S21"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "GitHub. *About agent skills*. GitHub Docs. Laufend aktualisiert, Stand 2026-10-19. URL: https://docs.github.com/en/copilot/concepts/agents/about-agent-skills. Zugriff: 2026-10-19. citeturn14search1",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "About agent skills introduction; Next steps",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-021",
+            "outcome": "supported",
+            "primary_section": "About agent skills introduction; Next steps",
+            "primary_passage_or_finding": "GitHub describes folders containing instructions/scripts/resources loaded when relevant and links the open Agent Skills specification. This establishes documented mechanism and reuse, not a causal effectiveness result or uniform support in every Copilot surface.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P024",
+              "R1-P025",
+              "R1-P080"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 7
+      },
+      "lit_id": "LIT-657",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "report_citation_ids": [
+        8
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-008",
+        "title": "About agent skills - GitHub Docs",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "docs.github.com",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          8
+        ],
+        "source_citation_ids": [
+          "S20"
+        ],
+        "reported_title": "About agent skills - GitHub Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+            "final_url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+            "checked_utc": "2026-10-19T19:07:40.663268+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-019",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-045",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-067",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-068",
+            "outcome": "qualified",
+            "primary_section": "About agent skills; Agent skills and MCP",
+            "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+            "primary_evidence": [
+              "R1:8"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "About agent skills; Agent skills and MCP",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "About agent skills; Agent skills and MCP",
+          "finding": "Skills-Prinzip und unterstützte Oberflächen; Seite belegt nicht alle Behauptungen zu Memory, Freigaben, Telemetrie und Enterprise-Policies.",
+          "primary_evidence": [
+            "R1:8"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,169 @@
+{
+  "key": "r1-agent-plugins-spec-1-0-0",
+  "area": "agent-skills-process-learning",
+  "title": "Agent Plugins Specification v1.0.0",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-665"
+  ],
+  "authors": [
+    "Agent Plugins Project contributors"
+  ],
+  "year": 2026,
+  "venue": "GitHub: agentplugins/agent-plugins-spec",
+  "url": "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+  "source_urls": [
+    "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+    "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md"
+  ],
+  "verified_urls": [
+    "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+    "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Sections 1, 4–8, 10–11; complete manifest fields; Design Decisions",
+    "checked_version": "2026-08-06 (release corroborated by S28)",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Agent Plugins Project contributors; Agent Plugins Specification v1.0.0; GitHub: agentplugins/agent-plugins-spec; 2026; https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-029",
+      "outcome": "qualified",
+      "primary_section": "Sections 1, 4–8, 10–11; complete manifest fields; Design Decisions",
+      "primary_passage_or_finding": "The published spec requires root plugin.json and recognized schema, uses fixed skills/mcp locations and namespaced client extensions. Version metadata is optional; unsupported schema versions require rejection. It lacks a standard publisher-signature or model-retirement field. Clients may support subsets; transport and placeholder differences prevent assuming identical behavior everywhere.",
+      "evidence_kind": "specification",
+      "report_passage_ids": [
+        "R1-P058",
+        "R1-P059",
+        "R1-P060",
+        "R1-P061",
+        "R1-P062",
+        "R1-P063",
+        "R1-P064",
+        "R1-P082",
+        "R1-P090",
+        "R1-P091",
+        "R1-P115"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 28
+      },
+      "lit_id": "LIT-665",
+      "source_citation_ids": [
+        "S29"
+      ],
+      "report_citation_ids": [
+        "S29"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-agent-plugins-spec-1-0-0",
+        "title": "Agent Plugins Specification v1.0.0",
+        "authors": [
+          "Agent Plugins Project contributors"
+        ],
+        "year": 2026,
+        "venue": "GitHub: agentplugins/agent-plugins-spec",
+        "doi": null,
+        "url": "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+        "publication_or_update": "2026-08-06 (release corroborated by S28)",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+            "final_url": "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+            "status": 200,
+            "title": "agent-plugins-spec/spec/1.0.0.md at main · agentplugins/agent-plugins-spec · GitHub",
+            "chars": 36774,
+            "checked_at": "2026-10-19T19:07:11.517922+00:00"
+          },
+          {
+            "id": "S29-raw",
+            "url": "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md",
+            "final_url": "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md",
+            "status": 200,
+            "chars": 42478,
+            "checked_at": "2026-10-19T19:07:49.541733+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md",
+          "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/main/spec/1.0.0.md"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S29"
+        ],
+        "report_citation_ids": [
+          "S29"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Agent Plugins Project. *Agent Plugins Specification v1.0.0*. `agentplugins/agent-plugins-spec`, GitHub. Published 2026-08-06. URL: https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md. Zugriff: 2026-10-19. citeturn20view2",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Sections 1, 4–8, 10–11; complete manifest fields; Design Decisions",
+          "checked_version": "2026-08-06 (release corroborated by S28)",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-029",
+            "outcome": "qualified",
+            "primary_section": "Sections 1, 4–8, 10–11; complete manifest fields; Design Decisions",
+            "primary_passage_or_finding": "The published spec requires root plugin.json and recognized schema, uses fixed skills/mcp locations and namespaced client extensions. Version metadata is optional; unsupported schema versions require rejection. It lacks a standard publisher-signature or model-retirement field. Clients may support subsets; transport and placeholder differences prevent assuming identical behavior everywhere.",
+            "evidence_kind": "specification",
+            "report_passage_ids": [
+              "R1-P058",
+              "R1-P059",
+              "R1-P060",
+              "R1-P061",
+              "R1-P062",
+              "R1-P063",
+              "R1-P064",
+              "R1-P082",
+              "R1-P090",
+              "R1-P091",
+              "R1-P115"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

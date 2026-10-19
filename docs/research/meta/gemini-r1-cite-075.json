@@ -1,0 +1,161 @@
+{
+  "key": "gemini-r1-cite-075",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - VoltAgent/awesome-agent-skills: A curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more. · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-776"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/VoltAgent/awesome-agent-skills",
+  "source_urls": [
+    "https://github.com/VoltAgent/awesome-agent-skills"
+  ],
+  "verified_urls": [
+    "https://github.com/VoltAgent/awesome-agent-skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "awesome-agent-skills README",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - VoltAgent/awesome-agent-skills: A curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more. · GitHub; github.com; Year not recorded; https://github.com/VoltAgent/awesome-agent-skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-030",
+      "outcome": "qualified",
+      "primary_section": "awesome-agent-skills README",
+      "finding": "Sammlung trägt 1000+-Selbstbeschreibung; kein geprüfter Gesamtbestand oder Portabilitätsbenchmark.",
+      "primary_evidence": [
+        "R1:75"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-068",
+      "outcome": "qualified",
+      "primary_section": "awesome-agent-skills README",
+      "finding": "Sammlung trägt 1000+-Selbstbeschreibung; kein geprüfter Gesamtbestand oder Portabilitätsbenchmark.",
+      "primary_evidence": [
+        "R1:75"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 74
+      },
+      "lit_id": "LIT-776",
+      "source_citation_ids": [
+        "S33"
+      ],
+      "report_citation_ids": [
+        75
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-075",
+        "title": "GitHub - VoltAgent/awesome-agent-skills: A curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more. · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/VoltAgent/awesome-agent-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          75
+        ],
+        "source_citation_ids": [
+          "S33"
+        ],
+        "reported_title": "GitHub - VoltAgent/awesome-agent-skills: A curated collection of",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/VoltAgent/awesome-agent-skills",
+            "final_url": "https://github.com/VoltAgent/awesome-agent-skills",
+            "checked_utc": "2026-10-19T19:07:45.182939+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "qualified",
+            "primary_section": "awesome-agent-skills README",
+            "finding": "Sammlung trägt 1000+-Selbstbeschreibung; kein geprüfter Gesamtbestand oder Portabilitätsbenchmark.",
+            "primary_evidence": [
+              "R1:75"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-068",
+            "outcome": "qualified",
+            "primary_section": "awesome-agent-skills README",
+            "finding": "Sammlung trägt 1000+-Selbstbeschreibung; kein geprüfter Gesamtbestand oder Portabilitätsbenchmark.",
+            "primary_evidence": [
+              "R1:75"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "awesome-agent-skills README",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "awesome-agent-skills README",
+          "finding": "Sammlung trägt 1000+-Selbstbeschreibung; kein geprüfter Gesamtbestand oder Portabilitätsbenchmark.",
+          "primary_evidence": [
+            "R1:75"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

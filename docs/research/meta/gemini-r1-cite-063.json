@@ -1,0 +1,179 @@
+{
+  "key": "gemini-r1-cite-063",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - obra/superpowers-marketplace: Curated Claude Code plugin marketplace · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-766"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/obra/superpowers-marketplace",
+  "source_urls": [
+    "https://github.com/obra/superpowers-marketplace"
+  ],
+  "verified_urls": [
+    "https://github.com/obra/superpowers-marketplace"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "superpowers-marketplace README",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - obra/superpowers-marketplace: Curated Claude Code plugin marketplace · GitHub; github.com; Year not recorded; https://github.com/obra/superpowers-marketplace",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-011",
+      "outcome": "supported",
+      "primary_section": "superpowers-marketplace README",
+      "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+      "primary_evidence": [
+        "R1:63"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-030",
+      "outcome": "supported",
+      "primary_section": "superpowers-marketplace README",
+      "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+      "primary_evidence": [
+        "R1:63"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-037",
+      "outcome": "supported",
+      "primary_section": "superpowers-marketplace README",
+      "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+      "primary_evidence": [
+        "R1:63"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 62
+      },
+      "lit_id": "LIT-766",
+      "source_citation_ids": [
+        "S30"
+      ],
+      "report_citation_ids": [
+        63
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-063",
+        "title": "GitHub - obra/superpowers-marketplace: Curated Claude Code plugin marketplace · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/obra/superpowers-marketplace",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          63
+        ],
+        "source_citation_ids": [
+          "S30"
+        ],
+        "reported_title": "obra/superpowers-marketplace: Curated Claude Code plugin",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/obra/superpowers-marketplace",
+            "final_url": "https://github.com/obra/superpowers-marketplace",
+            "checked_utc": "2026-10-19T19:07:44.471515+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-011",
+            "outcome": "supported",
+            "primary_section": "superpowers-marketplace README",
+            "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+            "primary_evidence": [
+              "R1:63"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "supported",
+            "primary_section": "superpowers-marketplace README",
+            "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+            "primary_evidence": [
+              "R1:63"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-037",
+            "outcome": "supported",
+            "primary_section": "superpowers-marketplace README",
+            "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+            "primary_evidence": [
+              "R1:63"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "superpowers-marketplace README",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "superpowers-marketplace README",
+          "finding": "Community-Marketplace als Git-basierter Katalog bestätigt, kein offizielles Gütesiegel.",
+          "primary_evidence": [
+            "R1:63"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

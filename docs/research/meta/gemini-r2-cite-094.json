@@ -1,0 +1,135 @@
+{
+  "key": "gemini-r2-cite-094",
+  "area": "agent-skills-process-learning",
+  "title": "Limits of Self-Correction in LLMs: An Information-Theoretic Analysis",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-872"
+  ],
+  "authors": [],
+  "venue": "www.preprints.org",
+  "url": "https://www.preprints.org/manuscript/202601.0892/v1",
+  "source_urls": [
+    "https://www.preprints.org/manuscript/202601.0892/v1"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Limits of Self-Correction in LLMs: An Information-Theoretic Analysis; www.preprints.org; Year not recorded; https://www.preprints.org/manuscript/202601.0892/v1",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-030",
+      "outcome": "unsupported",
+      "primary_section": "Supplied preprints route; no readable source body",
+      "finding": "Titel im Capture ist Limits of Self-Correction in LLMs: An Information-Theoretic Analysis, nicht CRITIC oder Self-Correction Bench. Diese Folgearbeiten sind hier nicht primär geprüft.",
+      "primary_evidence": []
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "unavailable",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 93
+      },
+      "lit_id": "LIT-872",
+      "source_citation_ids": [
+        "P11"
+      ],
+      "report_citation_ids": [
+        94
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-094",
+        "title": "Limits of Self-Correction in LLMs: An Information-Theoretic Analysis",
+        "authors": [],
+        "year": null,
+        "venue": "www.preprints.org",
+        "doi": null,
+        "url": "https://www.preprints.org/manuscript/202601.0892/v1",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          94
+        ],
+        "source_citation_ids": [
+          "P11"
+        ],
+        "reported_title": "Limits of Self-Correction in LLMs: An Information-Theoretic Analysis",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.preprints.org/manuscript/202601.0892/v1",
+            "final_url": "https://www.preprints.org/manuscript/202601.0892/v1",
+            "checked_utc": "2026-10-19T19:07:56.981913+00:00",
+            "http_status": 403,
+            "outcome": "unavailable"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "unavailable",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-030",
+            "outcome": "unsupported",
+            "primary_section": "Supplied preprints route; no readable source body",
+            "finding": "Titel im Capture ist Limits of Self-Correction in LLMs: An Information-Theoretic Analysis, nicht CRITIC oder Self-Correction Bench. Diese Folgearbeiten sind hier nicht primär geprüft.",
+            "primary_evidence": []
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Supplied preprints route; no readable source body",
+          "finding": "Titel im Capture ist Limits of Self-Correction in LLMs: An Information-Theoretic Analysis, nicht CRITIC oder Self-Correction Bench. Diese Folgearbeiten sind hier nicht primär geprüft.",
+          "primary_evidence": []
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

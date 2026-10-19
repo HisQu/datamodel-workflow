@@ -1,0 +1,415 @@
+{
+  "key": "gemini-r1-cite-005",
+  "area": "agent-skills-process-learning",
+  "title": "AGENTS.md",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-720"
+  ],
+  "authors": [
+    "AGENTS.md project"
+  ],
+  "venue": "agents.md",
+  "url": "https://agents.md/",
+  "source_urls": [
+    "https://agents.md/"
+  ],
+  "verified_urls": [
+    "https://agents.md/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "AGENTS.md; How to use, About, FAQ",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "AGENTS.md project; AGENTS.md; agents.md; Year not recorded; https://agents.md/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-001",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-002",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-009",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-012",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-015",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-017",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-020",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-025",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-027",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-029",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-032",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-039",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-058",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-067",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; How to use, About, FAQ",
+      "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+      "primary_evidence": [
+        "R1:5"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 4
+      },
+      "lit_id": "LIT-720",
+      "source_citation_ids": [
+        "S12"
+      ],
+      "report_citation_ids": [
+        5
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-005",
+        "title": "AGENTS.md",
+        "authors": [
+          "AGENTS.md project"
+        ],
+        "year": null,
+        "venue": "agents.md",
+        "doi": null,
+        "url": "https://agents.md/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          5
+        ],
+        "source_citation_ids": [
+          "S12"
+        ],
+        "reported_title": "AGENTS.md",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://agents.md/",
+            "final_url": "https://agents.md/",
+            "checked_utc": "2026-10-19T19:07:40.662561+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-012",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-015",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-017",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-020",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-025",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-027",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-029",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-032",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-039",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-058",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-067",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; How to use, About, FAQ",
+            "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+            "primary_evidence": [
+              "R1:5"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "AGENTS.md; How to use, About, FAQ",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "AGENTS.md; How to use, About, FAQ",
+          "finding": "Freies Markdown, nächstes Dokument und Nutzeranweisungen bestätigt; 88 Dateien ist die Webseitenangabe zum Schreibzeitpunkt, keine aktuelle Repository-Zählung.",
+          "primary_evidence": [
+            "R1:5"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

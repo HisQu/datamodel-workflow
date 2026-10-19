@@ -1,0 +1,163 @@
+{
+  "key": "gemini-r2-cite-081",
+  "area": "agent-skills-process-learning",
+  "title": "Effective Prompt Extraction from Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-860"
+  ],
+  "authors": [
+    "Yiming Zhang",
+    "Nicholas Carlini",
+    "Daphne Ippolito"
+  ],
+  "year": 2024,
+  "venue": "arXiv:2307.06865; checked HTML v2; COLM venue not independently reverified",
+  "url": "https://arxiv.org/html/2307.06865v2",
+  "source_urls": [
+    "https://arxiv.org/html/2307.06865v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2307.06865v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Effective Prompt Extraction v2; threat model, datasets, precision, model identification",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Yiming Zhang, Nicholas Carlini, Daphne Ippolito; Effective Prompt Extraction from Language Models; arXiv:2307.06865; checked HTML v2; COLM venue not independently reverified; 2024; https://arxiv.org/html/2307.06865v2",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-049",
+      "outcome": "qualified",
+      "primary_section": "Effective Prompt Extraction v2; threat model, datasets, precision, model identification",
+      "finding": "Prompt-Extraktion in definierten Modellen/Daten und Confidence-Selektion belegt; Precision ist keine Erfolgswahrscheinlichkeit aller Angriffe. Historische Experimente keine Garantie für heutige Dienste.",
+      "primary_evidence": [
+        "R2:81",
+        "R2:80"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 80
+      },
+      "lit_id": "LIT-860",
+      "source_citation_ids": [
+        "P24"
+      ],
+      "report_citation_ids": [
+        81
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-081",
+        "title": "Effective Prompt Extraction from Language Models",
+        "authors": [
+          "Yiming Zhang",
+          "Nicholas Carlini",
+          "Daphne Ippolito"
+        ],
+        "year": 2024,
+        "venue": "arXiv:2307.06865; checked HTML v2; COLM venue not independently reverified",
+        "doi": null,
+        "url": "https://arxiv.org/html/2307.06865v2",
+        "checked_version": "2307.06865v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          81
+        ],
+        "source_citation_ids": [
+          "P24"
+        ],
+        "reported_title": "Effective Prompt Extraction from Language Models - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2307.06865v2",
+            "final_url": "https://arxiv.org/html/2307.06865v2",
+            "checked_utc": "2026-10-19T19:07:54.951879+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-049",
+            "outcome": "qualified",
+            "primary_section": "Effective Prompt Extraction v2; threat model, datasets, precision, model identification",
+            "finding": "Prompt-Extraktion in definierten Modellen/Daten und Confidence-Selektion belegt; Precision ist keine Erfolgswahrscheinlichkeit aller Angriffe. Historische Experimente keine Garantie für heutige Dienste.",
+            "primary_evidence": [
+              "R2:81",
+              "R2:80"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Effective Prompt Extraction v2; threat model, datasets, precision, model identification",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Effective Prompt Extraction v2; threat model, datasets, precision, model identification",
+          "finding": "Prompt-Extraktion in definierten Modellen/Daten und Confidence-Selektion belegt; Precision ist keine Erfolgswahrscheinlichkeit aller Angriffe. Historische Experimente keine Garantie für heutige Dienste.",
+          "primary_evidence": [
+            "R2:81",
+            "R2:80"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2307.06865",
+      "title": "Effective Prompt Extraction from Language Models",
+      "urls": [
+        "https://arxiv.org/html/2307.06865v2"
+      ],
+      "identifiers": [
+        "arxiv:2307.06865"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

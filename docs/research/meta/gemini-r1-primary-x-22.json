@@ -1,0 +1,245 @@
+{
+  "key": "gemini-r1-primary-x-22",
+  "area": "agent-skills-process-learning",
+  "title": "An Empirical Study of the Non-Determinism of ChatGPT in Code Generation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-792"
+  ],
+  "authors": [
+    "Shuyin Ouyang",
+    "Jie M. Zhang",
+    "Mark Harman",
+    "Meng Wang"
+  ],
+  "year": 2025,
+  "venue": "ACM TOSEM 34(2)",
+  "doi": "10.1145/3697010",
+  "url": "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf",
+  "source_urls": [
+    "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"
+  ],
+  "verified_urls": [
+    "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "LLM Regression Testing; rerun, metadata, bisect"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Shuyin Ouyang, Jie M. Zhang, Mark Harman, Meng Wang; An Empirical Study of the Non-Determinism of ChatGPT in Code Generation; ACM TOSEM 34(2); 2025; 10.1145/3697010",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-042",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+    },
+    {
+      "claim_id": "R1-CL-052",
+      "outcome": "qualified",
+      "finding": "Primärpaper enthält +8 in Results, aber gerundetes 58→67 im Abstract; interne Inkonsistenz erhalten. Nur Taskklassifikation. TOSEM-Original bestätigt fünf ChatGPT-Generierungen pro Aufgabe, 829 Aufgaben insgesamt und Ausgabegleichheitsmetrik; kein generelles statistisches Verbot von Einzelruns.",
+      "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+    },
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+    },
+    {
+      "claim_id": "R1-CL-056",
+      "outcome": "unsupported",
+      "finding": "Nichtfinden in ausgewählten Dokumentseiten beweist keine vollständige Abwesenheit im Markt.",
+      "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+    },
+    {
+      "claim_id": "R1-CL-064",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": []
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 4
+      },
+      "lit_id": "LIT-792",
+      "source_citation_ids": [
+        "S1",
+        "S13",
+        "S17",
+        "S20",
+        "S26",
+        "S28",
+        "S36",
+        "S39",
+        "S40",
+        "S41",
+        "S42",
+        "S5",
+        "S6",
+        "S9"
+      ],
+      "report_citation_ids": [
+        4,
+        6,
+        7,
+        9,
+        13,
+        14,
+        20,
+        23,
+        28,
+        38,
+        58,
+        76,
+        79,
+        80,
+        81,
+        82,
+        83
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-primary-x-22",
+        "title": "An Empirical Study of the Non-Determinism of ChatGPT in Code Generation",
+        "authors": [
+          "Shuyin Ouyang",
+          "Jie M. Zhang",
+          "Mark Harman",
+          "Meng Wang"
+        ],
+        "year": 2025,
+        "venue": "ACM TOSEM 34(2)",
+        "doi": "10.1145/3697010",
+        "url": "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R1",
+        "source_citation_ids": [
+          "S1",
+          "S13",
+          "S17",
+          "S20",
+          "S26",
+          "S28",
+          "S36",
+          "S39",
+          "S40",
+          "S41",
+          "S42",
+          "S5",
+          "S6",
+          "S9"
+        ],
+        "report_citation_ids": [
+          4,
+          6,
+          7,
+          9,
+          13,
+          14,
+          20,
+          23,
+          28,
+          38,
+          58,
+          76,
+          79,
+          80,
+          81,
+          82,
+          83
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf",
+            "checked_utc": "2026-10-19T19:09:04.690743+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-042",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+          },
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "finding": "Primärpaper enthält +8 in Results, aber gerundetes 58→67 im Abstract; interne Inkonsistenz erhalten. Nur Taskklassifikation. TOSEM-Original bestätigt fünf ChatGPT-Generierungen pro Aufgabe, 829 Aufgaben insgesamt und Ausgabegleichheitsmetrik; kein generelles statistisches Verbot von Einzelruns.",
+            "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+          },
+          {
+            "claim_id": "R1-CL-056",
+            "outcome": "unsupported",
+            "finding": "Nichtfinden in ausgewählten Dokumentseiten beweist keine vollständige Abwesenheit im Markt.",
+            "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+          },
+          {
+            "claim_id": "R1-CL-064",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "LLM Regression Testing; rerun, metadata, bisect"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "LLM Regression Testing; rerun, metadata, bisect"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1145/3697010",
+      "title": "An Empirical Study of the Non-Determinism of ChatGPT in Code Generation",
+      "urls": [
+        "https://kclpure.kcl.ac.uk/ws/files/365277933/An_Empirical_Study_of_the_Non-Determinism_of_ChatGPT_in_Code_Generation_Version_of_Record.pdf"
+      ],
+      "identifiers": [
+        "doi:10.1145/3697010"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

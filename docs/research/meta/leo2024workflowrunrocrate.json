@@ -1,0 +1,216 @@
+{
+  "key": "leo2024workflowrunrocrate",
+  "area": "agent-skills-process-learning",
+  "title": "Recording provenance of workflow runs with RO-Crate",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-710"
+  ],
+  "authors": [
+    "Leo, Simone",
+    "Crusoe, Michael R.",
+    "Rodríguez-Navas, Laura",
+    "Sirvent, Raül",
+    "Kanitz, Alexander",
+    "De Geest, Paul",
+    "Wittner, Rudolf",
+    "Pireddu, Luca",
+    "Garijo, Daniel",
+    "Fernández, José M.",
+    "Colonnelli, Iacopo",
+    "Gallo, Matej",
+    "Ohta, Tazro",
+    "Suetake, Hirotaka",
+    "Capella-Gutierrez, Salvador",
+    "de Wit, Renske",
+    "Kinoshita, Bruno P.",
+    "Soiland-Reyes, Stian"
+  ],
+  "year": 2024,
+  "venue": "PLOS ONE 19:e0309210",
+  "doi": "10.1371/journal.pone.0309210",
+  "url": "https://doi.org/10.1371/journal.pone.0309210",
+  "source_urls": [
+    "https://doi.org/10.1371/journal.pone.0309210",
+    "https://arxiv.org/html/2312.07852",
+    "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1371/journal.pone.0309210",
+    "https://arxiv.org/html/2312.07852"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "PLOS ONE publisher fulltext, abstract, profiles section and W3C PROV comparison; arXiv:2312.07852v2 §§2 and 5.2",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Leo, Simone, Crusoe, Michael R., Rodríguez-Navas, Laura, Sirvent, Raül, Kanitz, Alexander, De Geest, Paul, Wittner, Rudolf, Pireddu, Luca, Garijo, Daniel, Fernández, José M., Colonnelli, Iacopo, Gallo, Matej, Ohta, Tazro, Suetake, Hirotaka, Capella-Gutierrez, Salvador, de Wit, Renske, Kinoshita, Bruno P., Soiland-Reyes, Stian; Recording provenance of workflow runs with RO-Crate; PLOS ONE 19:e0309210; 2024; 10.1371/journal.pone.0309210",
+  "summary": "Process Run, Workflow Run and Provenance Run profiles represent increasing execution detail, including inputs, outputs and software. §5.2 explicitly relates the approach to W3C PROV while explaining different emphases. Metadata packaging is not proof of workflow reproducibility or authorization.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L082",
+      "report_line": 82,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+    },
+    {
+      "claim_id": "C-R2-L084",
+      "report_line": 84,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+    },
+    {
+      "claim_id": "C-R2-L121",
+      "report_line": 121,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Eighteen authors/title match; PLOS ONE 19, e0309210 (10 September 2024), DOI 10.1371/journal.pone.0309210.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 27
+      },
+      "lit_id": "LIT-710",
+      "source_citation_ids": [
+        "P28"
+      ],
+      "report_citation_ids": [
+        "R2:P28"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "leo2024workflowrunrocrate",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Recording provenance of workflow runs with RO-Crate",
+        "authors": [
+          "Leo, Simone",
+          "Crusoe, Michael R.",
+          "Rodríguez-Navas, Laura",
+          "Sirvent, Raül",
+          "Kanitz, Alexander",
+          "De Geest, Paul",
+          "Wittner, Rudolf",
+          "Pireddu, Luca",
+          "Garijo, Daniel",
+          "Fernández, José M.",
+          "Colonnelli, Iacopo",
+          "Gallo, Matej",
+          "Ohta, Tazro",
+          "Suetake, Hirotaka",
+          "Capella-Gutierrez, Salvador",
+          "de Wit, Renske",
+          "Kinoshita, Bruno P.",
+          "Soiland-Reyes, Stian"
+        ],
+        "year": 2024,
+        "venue": "PLOS ONE 19:e0309210",
+        "doi": "10.1371/journal.pone.0309210",
+        "arxiv": "2312.07852",
+        "url": "https://doi.org/10.1371/journal.pone.0309210",
+        "source_citation_ids": [
+          "P28"
+        ],
+        "report_citation_ids": [
+          "R2:P28"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2312.07852",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://doi.org/10.1371/journal.pone.0309210",
+            "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+            "checked_at": "2026-10-19T19:07:34.971623+00:00",
+            "status": 200,
+            "title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2312.07852",
+            "final_url": "https://arxiv.org/html/2312.07852",
+            "checked_at": "2026-10-19T19:07:35.071271+00:00",
+            "status": 200,
+            "title": "Abstract",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://doi.org/10.1371/journal.pone.0309210",
+          "https://arxiv.org/html/2312.07852"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Eighteen authors/title match; PLOS ONE 19, e0309210 (10 September 2024), DOI 10.1371/journal.pone.0309210.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "PLOS ONE publisher fulltext, abstract, profiles section and W3C PROV comparison; arXiv:2312.07852v2 §§2 and 5.2",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L082",
+            "report_line": 82,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+          },
+          {
+            "claim_id": "C-R2-L084",
+            "report_line": 84,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+          },
+          {
+            "claim_id": "C-R2-L121",
+            "report_line": 121,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "Process Run, Workflow Run and Provenance Run profiles represent increasing execution detail, including inputs, outputs and software. §5.2 explicitly relates the approach to W3C PROV while explaining different emphases. Metadata packaging is not proof of workflow reproducibility or authorization.",
+        "inspected_version": "arXiv:2312.07852v2"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2312.07852",
+      "title": "Recording provenance of workflow runs with RO-Crate",
+      "urls": [
+        "https://doi.org/10.1371/journal.pone.0309210"
+      ],
+      "identifiers": [
+        "arxiv:2312.07852",
+        "doi:10.1371/journal.pone.0309210"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

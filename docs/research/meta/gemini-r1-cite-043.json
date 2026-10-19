@@ -1,0 +1,269 @@
+{
+  "key": "gemini-r1-cite-043",
+  "area": "agent-skills-process-learning",
+  "title": "Codex Skills: 1,649 Skills for OpenAI Codex",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-748"
+  ],
+  "authors": [],
+  "venue": "www.gradually.ai",
+  "url": "https://www.gradually.ai/en/codex-skills/",
+  "source_urls": [
+    "https://www.gradually.ai/en/codex-skills/"
+  ],
+  "verified_urls": [
+    "https://www.gradually.ai/en/codex-skills/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Codex Skills directory; release notes and current heading",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Codex Skills: 1,649 Skills for OpenAI Codex; www.gradually.ai; Year not recorded; https://www.gradually.ai/en/codex-skills/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-006",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-011",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-016",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-017",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-023",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-024",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-028",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-067",
+      "outcome": "qualified",
+      "primary_section": "Codex Skills directory; release notes and current heading",
+      "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+      "primary_evidence": [
+        "R1:23"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 42
+      },
+      "lit_id": "LIT-748",
+      "source_citation_ids": [
+        "S33"
+      ],
+      "report_citation_ids": [
+        43
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-043",
+        "title": "Codex Skills: 1,649 Skills for OpenAI Codex",
+        "authors": [],
+        "year": null,
+        "venue": "www.gradually.ai",
+        "doi": null,
+        "url": "https://www.gradually.ai/en/codex-skills/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          43
+        ],
+        "source_citation_ids": [
+          "S33"
+        ],
+        "reported_title": "421 Skills for OpenAI Codex - Gradually AI",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.gradually.ai/en/codex-skills/",
+            "final_url": "https://www.gradually.ai/en/codex-skills/",
+            "checked_utc": "2026-10-19T19:07:42.863376+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-011",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-016",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-017",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-023",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-024",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-028",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-067",
+            "outcome": "qualified",
+            "primary_section": "Codex Skills directory; release notes and current heading",
+            "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Codex Skills directory; release notes and current heading",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Codex Skills directory; release notes and current heading",
+          "finding": "Sekundärverzeichnis, aktuell 1649 im Titel und historische 421 im Changelog. Kein offizieller OpenAI-Capability- oder Qualitätsnachweis.",
+          "primary_evidence": [
+            "R1:23"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

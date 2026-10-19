@@ -1,0 +1,343 @@
+{
+  "key": "r1-cursor-rules",
+  "area": "agent-skills-process-learning",
+  "title": "Rules",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-651"
+  ],
+  "authors": [
+    "Cursor / Anysphere"
+  ],
+  "venue": "Cursor Docs",
+  "url": "https://cursor.com/docs/rules",
+  "source_urls": [
+    "https://cursor.com/docs/rules"
+  ],
+  "verified_urls": [
+    "https://cursor.com/docs/rules"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Project rules / Rule anatomy; Team Rules / Format and Precedence; AGENTS.md; User Rules; FAQ",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Cursor / Anysphere; Rules; Cursor Docs; Year not recorded; https://cursor.com/docs/rules",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-015",
+      "outcome": "qualified",
+      "primary_section": "Project rules / Rule anatomy; Team Rules / Format and Precedence; AGENTS.md; User Rules; FAQ",
+      "primary_passage_or_finding": "Project/User/Team and nested AGENTS.md mechanisms and always/intelligent/file/manual modes are documented. Team precedence is Team then Project then User; guidance alone is explicitly not a security control. Applicability is Agent Chat, not all Cursor features. No transactional mid-session rule snapshot contract was found in these sections.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P001",
+        "R1-P017",
+        "R1-P018",
+        "R1-P019",
+        "R1-P079",
+        "R1-P086",
+        "R1-P099",
+        "R1-P117",
+        "R1-P122"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 14
+      },
+      "lit_id": "LIT-651",
+      "source_citation_ids": [
+        "S15"
+      ],
+      "report_citation_ids": [
+        "S15"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-cursor-rules",
+        "title": "Rules",
+        "authors": [
+          "Cursor / Anysphere"
+        ],
+        "year": null,
+        "venue": "Cursor Docs",
+        "doi": null,
+        "url": "https://cursor.com/docs/rules",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://cursor.com/docs/rules",
+            "final_url": "https://cursor.com/docs/rules",
+            "status": 200,
+            "title": "Rules | Cursor Docs",
+            "chars": 14801,
+            "checked_at": "2026-10-19T19:07:10.354450+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://cursor.com/docs/rules"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S15"
+        ],
+        "report_citation_ids": [
+          "S15"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Cursor / Anysphere. *Rules*. Cursor Docs. Laufend aktualisiert, Stand 2026-10-19. URL: https://cursor.com/docs/rules. Zugriff: 2026-10-19. citeturn22view6",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Project rules / Rule anatomy; Team Rules / Format and Precedence; AGENTS.md; User Rules; FAQ",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-015",
+            "outcome": "qualified",
+            "primary_section": "Project rules / Rule anatomy; Team Rules / Format and Precedence; AGENTS.md; User Rules; FAQ",
+            "primary_passage_or_finding": "Project/User/Team and nested AGENTS.md mechanisms and always/intelligent/file/manual modes are documented. Team precedence is Team then Project then User; guidance alone is explicitly not a security control. Applicability is Agent Chat, not all Cursor features. No transactional mid-session rule snapshot contract was found in these sections.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P001",
+              "R1-P017",
+              "R1-P018",
+              "R1-P019",
+              "R1-P079",
+              "R1-P086",
+              "R1-P099",
+              "R1-P117",
+              "R1-P122"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 6
+      },
+      "lit_id": "LIT-651",
+      "source_citation_ids": [
+        "S17"
+      ],
+      "report_citation_ids": [
+        7
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-007",
+        "title": "Rules | Cursor Docs",
+        "authors": [
+          "Anysphere"
+        ],
+        "year": null,
+        "venue": "cursor.com",
+        "doi": null,
+        "url": "https://cursor.com/docs/rules",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          7
+        ],
+        "source_citation_ids": [
+          "S17"
+        ],
+        "reported_title": "Rules | Cursor Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://cursor.com/docs/rules",
+            "final_url": "https://cursor.com/docs/rules",
+            "checked_utc": "2026-10-19T19:07:40.662972+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-005",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-018",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-025",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-026",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-032",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-042",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-043",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-046",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-058",
+            "outcome": "qualified",
+            "primary_section": "Rules; Project rules, Team Rules, Best practices",
+            "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+            "primary_evidence": [
+              "R1:7",
+              "R1:28"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Rules; Project rules, Team Rules, Best practices",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Rules; Project rules, Team Rules, Best practices",
+          "finding": "Vier Aktivierungsarten und Team vor Project vor User bestätigt. Aktuelle Primärseite bestätigt keine RULE.md-Ablösung; historische Community-Kopie nicht als heutige Spezifikation behandeln.",
+          "primary_evidence": [
+            "R1:7",
+            "R1:28"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

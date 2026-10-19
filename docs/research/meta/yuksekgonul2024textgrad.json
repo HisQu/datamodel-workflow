@@ -1,0 +1,524 @@
+{
+  "key": "yuksekgonul2024textgrad",
+  "area": "agent-skills-process-learning",
+  "title": "TextGrad: Automatic “Differentiation” via Text",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-693"
+  ],
+  "authors": [
+    "Yuksekgonul, Mert",
+    "Bianchi, Federico",
+    "Boen, Joseph",
+    "Liu, Sheng",
+    "Huang, Zhi",
+    "Guestrin, Carlos",
+    "Zou, James"
+  ],
+  "year": 2024,
+  "venue": "arXiv preprint 2024; Nature 639:609–616 (2025) published revision",
+  "url": "https://arxiv.org/abs/2406.07496",
+  "source_urls": [
+    "https://arxiv.org/abs/2406.07496",
+    "https://arxiv.org/html/2406.07496",
+    "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none",
+    "https://www.nature.com/articles/s41586-025-08661-4",
+    "https://www.nature.com/articles/s41586-025-08661-4.xml",
+    "https://arxiv.org/html/2406.07496v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2406.07496",
+    "https://arxiv.org/html/2406.07496",
+    "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2406.07496v1, §§2–3 and §5; Nature publisher abstract, author list and publication details via web-readable URL",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Yuksekgonul, Mert, Bianchi, Federico, Boen, Joseph, Liu, Sheng, Huang, Zhi, Guestrin, Carlos, Zou, James; TextGrad: Automatic “Differentiation” via Text; arXiv preprint 2024; Nature 639:609–616 (2025) published revision; 2024; https://arxiv.org/abs/2406.07496",
+  "summary": "Textual feedback backpropagation through computation graphs is supported. The report’s preprint-only treatment is outdated: a published Nature version exists. Feedback/scoring differs by application, and the preprint describes scientific applications as in-silico proof of concept requiring experimental or clinical validation. No Nature fulltext access is claimed.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L025",
+      "report_line": 25,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P9 §5–6/Table 2 supports joint search and reported headline but uses both single- and multi-stage programs, five runs and dataset exceptions; “13 percentage points” is stronger than the abstract’s “13% accuracy” without a named comparator. P10 has a 2025 Nature version, so preprint-only status is contradicted."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L031",
+      "report_line": 31,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+    },
+    {
+      "claim_id": "C-R2-L041",
+      "report_line": 41,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P10 v1 §2–3 and §5 supports textual-graph feedback and task-specific evaluation. Preprint-only status is contradicted by the Nature publication. The absence of a universal seed protocol is not evidence of no uncertainty reporting."
+    },
+    {
+      "claim_id": "C-R2-L058",
+      "report_line": 58,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P6 §2; P8 §3–4; P21 §3. Adaptive search and response-noise dominance/heterogeneous-data dilution are supported. The general overfitting statement is a risk inference; P16 §5.2 supplies contrary local evidence (no worse seed-to-held-out performance) and should be added."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "corrected",
+    "bibliography_note": "Keep the seven-author 2024 preprint version. Add its published version: Mert Yuksekgonul; Federico Bianchi; Joseph Boen; Sheng Liu; Pan Lu; Zhi Huang; Carlos Guestrin; James Zou. Optimizing generative AI by backpropagating language model feedback. Nature 639:609–616 (2025), published 19 March, DOI 10.1038/s41586-025-08661-4. Pan Lu is additional to the preprint list.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 9
+      },
+      "lit_id": "LIT-693",
+      "source_citation_ids": [
+        "P10"
+      ],
+      "report_citation_ids": [
+        "R2:P10"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "yuksekgonul2024textgrad",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "TextGrad: Automatic “Differentiation” via Text",
+        "authors": [
+          "Yuksekgonul, Mert",
+          "Bianchi, Federico",
+          "Boen, Joseph",
+          "Liu, Sheng",
+          "Huang, Zhi",
+          "Guestrin, Carlos",
+          "Zou, James"
+        ],
+        "year": 2024,
+        "venue": "arXiv preprint 2024; Nature 639:609–616 (2025) published revision",
+        "doi": null,
+        "arxiv": "2406.07496",
+        "url": "https://arxiv.org/abs/2406.07496",
+        "source_citation_ids": [
+          "P10"
+        ],
+        "report_citation_ids": [
+          "R2:P10"
+        ],
+        "related_report_citation_ids": [
+          "R2-Gemini:P7"
+        ],
+        "identity_token": "arxiv:2406.07496",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2406.07496",
+            "final_url": "https://arxiv.org/abs/2406.07496",
+            "checked_at": "2026-10-19T19:07:27.866073+00:00",
+            "status": 200,
+            "title": "[2406.07496] TextGrad: Automatic \"Differentiation\" via Text",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2406.07496",
+            "final_url": "https://arxiv.org/html/2406.07496",
+            "checked_at": "2026-10-19T19:07:27.866773+00:00",
+            "status": 200,
+            "title": ": Automatic “Differentiation” via Text",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://www.nature.com/articles/s41586-025-08661-4",
+            "final_url": "https://www.nature.com/articles/s41586-025-08661-4",
+            "checked_at": "2026-10-19T19:08:30.534121+00:00",
+            "status": 200,
+            "title": "Client Challenge",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://www.nature.com/articles/s41586-025-08661-4.xml",
+            "final_url": "https://www.nature.com/articles/s41586-025-08661-4.xml",
+            "checked_at": "2026-10-19T19:09:35.955178+00:00",
+            "status": 200,
+            "title": "Client Challenge",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none",
+            "final_url": "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none",
+            "checked_at": "2026-10-19T19:12:30.769446+00:00",
+            "status": 200,
+            "title": "Client Challenge",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none",
+            "checked_date": "2026-10-19",
+            "content_access": "readable_metadata_and_abstract",
+            "note": "Web open returned author list, title, volume/pages, publication date, abstract and subscription boundary. Direct terminal retrieval returned Client Challenge.",
+            "method": "web tool"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2406.07496",
+          "https://arxiv.org/html/2406.07496",
+          "https://www.nature.com/articles/s41586-025-08661-4?error=cookies_not_supported&code=none"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "corrected",
+          "bibliography_note": "Keep the seven-author 2024 preprint version. Add its published version: Mert Yuksekgonul; Federico Bianchi; Joseph Boen; Sheng Liu; Pan Lu; Zhi Huang; Carlos Guestrin; James Zou. Optimizing generative AI by backpropagating language model feedback. Nature 639:609–616 (2025), published 19 March, DOI 10.1038/s41586-025-08661-4. Pan Lu is additional to the preprint list.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2406.07496v1, §§2–3 and §5; Nature publisher abstract, author list and publication details via web-readable URL",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L025",
+            "report_line": 25,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P9 §5–6/Table 2 supports joint search and reported headline but uses both single- and multi-stage programs, five runs and dataset exceptions; “13 percentage points” is stronger than the abstract’s “13% accuracy” without a named comparator. P10 has a 2025 Nature version, so preprint-only status is contradicted."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L031",
+            "report_line": 31,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+          },
+          {
+            "claim_id": "C-R2-L041",
+            "report_line": 41,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P10 v1 §2–3 and §5 supports textual-graph feedback and task-specific evaluation. Preprint-only status is contradicted by the Nature publication. The absence of a universal seed protocol is not evidence of no uncertainty reporting."
+          },
+          {
+            "claim_id": "C-R2-L058",
+            "report_line": 58,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P6 §2; P8 §3–4; P21 §3. Adaptive search and response-noise dominance/heterogeneous-data dilution are supported. The general overfitting statement is a risk inference; P16 §5.2 supplies contrary local evidence (no worse seed-to-held-out performance) and should be added."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          }
+        ],
+        "source_claim_assessment": "Textual feedback backpropagation through computation graphs is supported. The report’s preprint-only treatment is outdated: a published Nature version exists. Feedback/scoring differs by application, and the preprint describes scientific applications as in-silico proof of concept requiring experimental or clinical validation. No Nature fulltext access is claimed.",
+        "inspected_version": "arXiv:2406.07496v1",
+        "related_published_version": {
+          "title": "Optimizing generative AI by backpropagating language model feedback",
+          "authors": [
+            "Mert Yuksekgonul",
+            "Federico Bianchi",
+            "Joseph Boen",
+            "Sheng Liu",
+            "Pan Lu",
+            "Zhi Huang",
+            "Carlos Guestrin",
+            "James Zou"
+          ],
+          "year": 2025,
+          "venue": "Nature 639:609–616",
+          "doi": "10.1038/s41586-025-08661-4",
+          "url": "https://www.nature.com/articles/s41586-025-08661-4",
+          "reading_scope": "publisher metadata and abstract only; preprint mechanism sections read separately"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 12
+      },
+      "lit_id": "LIT-693",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        13
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-013",
+        "title": "TextGrad: Automatic \"Differentiation\" via Text",
+        "authors": [
+          "Mert Yuksekgonul",
+          "Federico Bianchi",
+          "Joseph Boen",
+          "Sheng Liu",
+          "Zhi Huang",
+          "Carlos Guestrin",
+          "James Zou"
+        ],
+        "year": 2024,
+        "venue": "arXiv:2406.07496v1",
+        "doi": null,
+        "url": "https://arxiv.org/html/2406.07496v1",
+        "checked_version": "2406.07496v1",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          13
+        ],
+        "source_citation_ids": [
+          "P7"
+        ],
+        "reported_title": ": Automatic “Differentiation” via Text - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2406.07496v1",
+            "final_url": "https://arxiv.org/html/2406.07496v1",
+            "checked_utc": "2026-10-19T19:07:48.654858+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-024",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+          "primary_evidence": [
+            "R2:13",
+            "R2:27",
+            "X:19"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 26
+      },
+      "lit_id": "LIT-693",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        27
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-027",
+        "title": "TextGrad: Automatic \"Differentiation\" via Text",
+        "authors": [
+          "Mert Yuksekgonul",
+          "Federico Bianchi",
+          "Joseph Boen",
+          "Sheng Liu",
+          "Zhi Huang",
+          "Carlos Guestrin",
+          "James Zou"
+        ],
+        "year": 2024,
+        "venue": "arXiv:2406.07496v1",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2406.07496",
+        "checked_version": "2406.07496v1",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          27
+        ],
+        "source_citation_ids": [
+          "P7"
+        ],
+        "reported_title": "[2406.07496] TextGrad: Automatic \"Differentiation\" via Text - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2406.07496",
+            "final_url": "https://arxiv.org/abs/2406.07496",
+            "checked_utc": "2026-10-19T19:07:50.391712+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-024",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+          "primary_evidence": [
+            "R2:13",
+            "R2:27",
+            "X:19"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2406.07496",
+      "title": "TextGrad: Automatic “Differentiation” via Text",
+      "urls": [
+        "https://arxiv.org/abs/2406.07496"
+      ],
+      "identifiers": [
+        "arxiv:2406.07496",
+        "doi:10.1038/s41586-025-08661-4"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

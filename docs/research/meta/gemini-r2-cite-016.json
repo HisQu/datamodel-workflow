@@ -1,0 +1,239 @@
+{
+  "key": "gemini-r2-cite-016",
+  "area": "agent-skills-process-learning",
+  "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-805"
+  ],
+  "authors": [
+    "Guanzhi Wang",
+    "Yuqi Xie",
+    "Yunfan Jiang",
+    "Ajay Mandlekar",
+    "Chaowei Xiao",
+    "Yuke Zhu",
+    "Linxi Fan",
+    "Anima Anandkumar"
+  ],
+  "year": 2023,
+  "venue": "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)",
+  "doi": "10.48550/arXiv.2305.16291",
+  "url": "https://voyager.minedojo.org/",
+  "source_urls": [
+    "https://voyager.minedojo.org/"
+  ],
+  "verified_urls": [
+    "https://voyager.minedojo.org/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao, Yuke Zhu, Linxi Fan, Anima Anandkumar; Voyager: An Open-Ended Embodied Agent with Large Language Models; arXiv; NeurIPS ALOE workshop (journal venue not confirmed); 2023; 10.48550/arXiv.2305.16291",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-003",
+      "outcome": "qualified",
+      "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+      "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+      "primary_evidence": [
+        "X:1",
+        "R2:16",
+        "R2:35"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-015",
+      "outcome": "qualified",
+      "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+      "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+      "primary_evidence": [
+        "X:1",
+        "R2:16",
+        "R2:35"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-017",
+      "outcome": "qualified",
+      "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+      "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+      "primary_evidence": [
+        "X:1",
+        "R2:16",
+        "R2:35"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-018",
+      "outcome": "qualified",
+      "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+      "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+      "primary_evidence": [
+        "X:1",
+        "R2:16",
+        "R2:35"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 15
+      },
+      "lit_id": "LIT-805",
+      "source_citation_ids": [
+        "P1"
+      ],
+      "report_citation_ids": [
+        16
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-016",
+        "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+        "authors": [
+          "Guanzhi Wang",
+          "Yuqi Xie",
+          "Yunfan Jiang",
+          "Ajay Mandlekar",
+          "Chaowei Xiao",
+          "Yuke Zhu",
+          "Linxi Fan",
+          "Anima Anandkumar"
+        ],
+        "year": 2023,
+        "venue": "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)",
+        "doi": "10.48550/arXiv.2305.16291",
+        "url": "https://voyager.minedojo.org/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          16
+        ],
+        "source_citation_ids": [
+          "P1"
+        ],
+        "reported_title": "Voyager | An Open-Ended Embodied Agent with Large Language",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://voyager.minedojo.org/",
+            "final_url": "https://voyager.minedojo.org/",
+            "checked_utc": "2026-10-19T19:07:48.938139+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-003",
+            "outcome": "qualified",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+            "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+            "primary_evidence": [
+              "X:1",
+              "R2:16",
+              "R2:35"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-015",
+            "outcome": "qualified",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+            "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+            "primary_evidence": [
+              "X:1",
+              "R2:16",
+              "R2:35"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-017",
+            "outcome": "qualified",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+            "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+            "primary_evidence": [
+              "X:1",
+              "R2:16",
+              "R2:35"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-018",
+            "outcome": "qualified",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+            "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+            "primary_evidence": [
+              "X:1",
+              "R2:16",
+              "R2:35"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+          "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+          "primary_evidence": [
+            "X:1",
+            "R2:16",
+            "R2:35"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2305.16291",
+      "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+      "urls": [
+        "https://voyager.minedojo.org/"
+      ],
+      "identifiers": [
+        "arxiv:2305.16291"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

@@ -1,0 +1,388 @@
+{
+  "key": "yang2024opro",
+  "area": "agent-skills-process-learning",
+  "title": "Large Language Models as Optimizers",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-690"
+  ],
+  "authors": [
+    "Yang, Chengrun",
+    "Wang, Xuezhi",
+    "Lu, Yifeng",
+    "Liu, Hanxiao",
+    "Le, Quoc V.",
+    "Zhou, Denny",
+    "Chen, Xinyun"
+  ],
+  "year": 2024,
+  "venue": "ICLR 2024",
+  "url": "https://arxiv.org/abs/2309.03409",
+  "source_urls": [
+    "https://arxiv.org/abs/2309.03409",
+    "https://arxiv.org/html/2309.03409",
+    "https://arxiv.org/html/2309.03409v3"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2309.03409",
+    "https://arxiv.org/html/2309.03409"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2309.03409v3, abstract and §§2,4–5; arXiv Comments field",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Yang, Chengrun, Wang, Xuezhi, Lu, Yifeng, Liu, Hanxiao, Le, Quoc V., Zhou, Denny, Chen, Xinyun; Large Language Models as Optimizers; ICLR 2024; 2024; https://arxiv.org/abs/2309.03409",
+  "summary": "OPRO feeds prior candidates and values into an LM optimizer, then evaluates new solutions. This supports the mechanism, not a guarantee that every optimized prompt transfers.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L021",
+      "report_line": 21,
+      "outcome": "supported",
+      "primary_section_and_scope": "P5 §3; P6 §2 and §3.2/results; P7 §2/§4. Candidate scoring, textual edits/search and score-history optimization are supported. Up to 31% is a paper-specific headline, not a percentage-point guarantee."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L058",
+      "report_line": 58,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P6 §2; P8 §3–4; P21 §3. Adaptive search and response-noise dominance/heterogeneous-data dilution are supported. The general overfitting statement is a risk inference; P16 §5.2 supplies contrary local evidence (no worse seed-to-held-out performance) and should be added."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Seven authors and title match. Comments explicitly identify ICLR 2024; arXiv first submission is 2023.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 6
+      },
+      "lit_id": "LIT-690",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        "R2:P7"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "yang2024opro",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Large Language Models as Optimizers",
+        "authors": [
+          "Yang, Chengrun",
+          "Wang, Xuezhi",
+          "Lu, Yifeng",
+          "Liu, Hanxiao",
+          "Le, Quoc V.",
+          "Zhou, Denny",
+          "Chen, Xinyun"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024",
+        "doi": null,
+        "arxiv": "2309.03409",
+        "url": "https://arxiv.org/abs/2309.03409",
+        "source_citation_ids": [
+          "P7"
+        ],
+        "report_citation_ids": [
+          "R2:P7"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2309.03409",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2309.03409",
+            "final_url": "https://arxiv.org/abs/2309.03409",
+            "checked_at": "2026-10-19T19:07:27.025706+00:00",
+            "status": 200,
+            "title": "[2309.03409] Large Language Models as Optimizers",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2309.03409",
+            "final_url": "https://arxiv.org/html/2309.03409",
+            "checked_at": "2026-10-19T19:07:27.373109+00:00",
+            "status": 200,
+            "title": "Large Language Models as Optimizers",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2309.03409",
+          "https://arxiv.org/html/2309.03409"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Seven authors and title match. Comments explicitly identify ICLR 2024; arXiv first submission is 2023.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2309.03409v3, abstract and §§2,4–5; arXiv Comments field",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L021",
+            "report_line": 21,
+            "outcome": "supported",
+            "primary_section_and_scope": "P5 §3; P6 §2 and §3.2/results; P7 §2/§4. Candidate scoring, textual edits/search and score-history optimization are supported. Up to 31% is a paper-specific headline, not a percentage-point guarantee."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L058",
+            "report_line": 58,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P6 §2; P8 §3–4; P21 §3. Adaptive search and response-noise dominance/heterogeneous-data dilution are supported. The general overfitting statement is a risk inference; P16 §5.2 supplies contrary local evidence (no worse seed-to-held-out performance) and should be added."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          }
+        ],
+        "source_claim_assessment": "OPRO feeds prior candidates and values into an LM optimizer, then evaluates new solutions. This supports the mechanism, not a guarantee that every optimized prompt transfers.",
+        "inspected_version": "arXiv:2309.03409v3"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 15
+      },
+      "lit_id": "LIT-690",
+      "source_citation_ids": [
+        "P10",
+        "P28",
+        "P5",
+        "P6"
+      ],
+      "report_citation_ids": [
+        3,
+        23,
+        24,
+        25
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-9",
+        "title": "Large Language Models as Optimizers",
+        "authors": [
+          "Chengrun Yang",
+          "Xuezhi Wang",
+          "Yifeng Lu",
+          "Hanxiao Liu",
+          "Quoc V. Le",
+          "Denny Zhou",
+          "Xinyun Chen"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2309.03409v3",
+        "doi": "10.48550/arXiv.2309.03409",
+        "url": "https://arxiv.org/abs/2309.03409",
+        "checked_version": "2309.03409v3",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P10",
+          "P28",
+          "P5",
+          "P6"
+        ],
+        "report_citation_ids": [
+          3,
+          23,
+          24,
+          25
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2309.03409",
+            "checked_utc": "2026-10-19T19:09:02.773464+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 21
+      },
+      "lit_id": "LIT-690",
+      "source_citation_ids": [
+        "P10",
+        "P28",
+        "P5",
+        "P6"
+      ],
+      "report_citation_ids": [
+        3,
+        23,
+        24,
+        25
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-y-8",
+        "title": "Large Language Models as Optimizers",
+        "authors": [
+          "Chengrun Yang",
+          "Xuezhi Wang",
+          "Yifeng Lu",
+          "Hanxiao Liu",
+          "Quoc V. Le",
+          "Denny Zhou",
+          "Xinyun Chen"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2309.03409v3",
+        "doi": "10.48550/arXiv.2309.03409",
+        "url": "https://arxiv.org/html/2309.03409v3",
+        "checked_version": "2309.03409v3",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P10",
+          "P28",
+          "P5",
+          "P6"
+        ],
+        "report_citation_ids": [
+          3,
+          23,
+          24,
+          25
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2309.03409v3",
+            "checked_utc": "2026-10-19T19:11:08.057635+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "promptolution abstract and version identity; OPRO separate abstract"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "promptolution abstract and version identity; OPRO separate abstract"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2309.03409",
+      "title": "Large Language Models as Optimizers",
+      "urls": [
+        "https://arxiv.org/abs/2309.03409"
+      ],
+      "identifiers": [
+        "arxiv:2309.03409"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

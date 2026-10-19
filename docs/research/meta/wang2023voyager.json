@@ -1,0 +1,645 @@
+{
+  "key": "wang2023voyager",
+  "area": "agent-skills-process-learning",
+  "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-684"
+  ],
+  "authors": [
+    "Wang, Guanzhi",
+    "Xie, Yuqi",
+    "Jiang, Yunfan",
+    "Mandlekar, Ajay",
+    "Xiao, Chaowei",
+    "Zhu, Yuke",
+    "Fan, Linxi",
+    "Anandkumar, Anima"
+  ],
+  "year": 2024,
+  "venue": "Transactions on Machine Learning Research (March 2024); arXiv preprint 2023",
+  "url": "https://arxiv.org/abs/2305.16291",
+  "source_urls": [
+    "https://arxiv.org/abs/2305.16291",
+    "https://arxiv.org/html/2305.16291",
+    "https://openreview.net/forum?id=ehfRiF0R3a",
+    "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DehfRiF0R3a",
+    "https://openreview.net/pdf?id=ehfRiF0R3a",
+    "https://arxiv.org/pdf/2305.16291"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2305.16291",
+    "https://arxiv.org/html/2305.16291"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2305.16291v2, §§2–4, Tables 1–2, Appendix B.4 and B.5; TMLR publisher PDF indexed title/header only",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Wang, Guanzhi, Xie, Yuqi, Jiang, Yunfan, Mandlekar, Ajay, Xiao, Chaowei, Zhu, Yuke, Fan, Linxi, Anandkumar, Anima; Voyager: An Open-Ended Embodied Agent with Large Language Models; Transactions on Machine Learning Research (March 2024); arXiv preprint 2023; 2024; https://arxiv.org/abs/2305.16291",
+  "summary": "Minecraft exploration and new-world skill transfer are supported. Table 1 explicitly averages three trials and gives ± values; Table 2 also reports three trials. The report understates uncertainty reporting. GPT-4 self-verification participates in acquisition, so environmental item/distance metrics are more independent than the entire learning loop. Appendix B.5 reports similar performance for GPT-4-0314 and GPT-4-0613: retain this positive model-version result.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L015",
+      "report_line": 15,
+      "outcome": "supported",
+      "primary_section_and_scope": "P1 §§2–3 and Table 2; P14 v1 §§3–5/Tables 1–3. Mechanisms, cross-task/agent tests and ablations match. ProcMEM must be version-pinned; its acceptance gate is empirical rather than a deployment guarantee."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L035",
+      "report_line": 35,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3.1–3.3, Tables 1–2 and Appendix B.4. Three trials and ± values are present. Environmental item/distance metrics are distinct from GPT-4 self-verification in acquisition. Minecraft scope and new-world transfer are supported."
+    },
+    {
+      "claim_id": "C-R2-L074",
+      "report_line": 74,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P16 §5, Appendix C/Figure 6: model/task-dependent rankings and hardcoding case study support scoped sensitivity, not universal larger-model harm. Version-recording/revalidation is a governance recommendation. Add P11 §4/Table 2 and P1 Appendix B.5 positive portability counterevidence."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    },
+    {
+      "claim_id": "C-R2-L120",
+      "report_line": 120,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P16 Appendix C; P19 §5; P20 §4 support interaction-specific sensitivity. Documentation/revalidation after a model upgrade is a proposed policy; P1 Appendix B.5 and P11 Table 2 show that upgrades/transfers can also preserve or improve behavior."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "corrected",
+    "bibliography_note": "The 2023 arXiv citation exists, but the late-2026 review should acknowledge Transactions on Machine Learning Research, March 2024. Retain the original arXiv identity; do not mint a second Voyager source.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 0
+      },
+      "lit_id": "LIT-684",
+      "source_citation_ids": [
+        "P1"
+      ],
+      "report_citation_ids": [
+        "R2:P1"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "wang2023voyager",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+        "authors": [
+          "Wang, Guanzhi",
+          "Xie, Yuqi",
+          "Jiang, Yunfan",
+          "Mandlekar, Ajay",
+          "Xiao, Chaowei",
+          "Zhu, Yuke",
+          "Fan, Linxi",
+          "Anandkumar, Anima"
+        ],
+        "year": 2024,
+        "venue": "Transactions on Machine Learning Research (March 2024); arXiv preprint 2023",
+        "doi": null,
+        "arxiv": "2305.16291",
+        "url": "https://arxiv.org/abs/2305.16291",
+        "source_citation_ids": [
+          "P1"
+        ],
+        "report_citation_ids": [
+          "R2:P1"
+        ],
+        "related_report_citation_ids": [
+          "R2-Gemini:P1"
+        ],
+        "identity_token": "arxiv:2305.16291",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2305.16291",
+            "final_url": "https://arxiv.org/abs/2305.16291",
+            "checked_at": "2026-10-19T19:07:26.354363+00:00",
+            "status": 200,
+            "title": "[2305.16291] Voyager: An Open-Ended Embodied Agent with Large Language Models",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2305.16291",
+            "final_url": "https://arxiv.org/html/2305.16291",
+            "checked_at": "2026-10-19T19:07:26.355010+00:00",
+            "status": 200,
+            "title": "Voyager: An Open-Ended Embodied Agentwith Large Language Models",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://openreview.net/forum?id=ehfRiF0R3a",
+            "final_url": "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3DehfRiF0R3a",
+            "checked_at": "2026-10-19T19:08:30.497294+00:00",
+            "status": 200,
+            "title": "Verifying your browser | OpenReview",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://openreview.net/pdf?id=ehfRiF0R3a",
+            "checked_at": "2026-10-19T19:09:35.849880+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://openreview.net/pdf?id=ehfRiF0R3a",
+            "checked_date": "2026-10-19",
+            "content_access": "primary_index_only",
+            "note": "Publisher PDF title, author list and March 2024 TMLR header returned by search; direct open was a browser challenge.",
+            "method": "web tool"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2305.16291",
+          "https://arxiv.org/html/2305.16291"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "corrected",
+          "bibliography_note": "The 2023 arXiv citation exists, but the late-2026 review should acknowledge Transactions on Machine Learning Research, March 2024. Retain the original arXiv identity; do not mint a second Voyager source.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2305.16291v2, §§2–4, Tables 1–2, Appendix B.4 and B.5; TMLR publisher PDF indexed title/header only",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L015",
+            "report_line": 15,
+            "outcome": "supported",
+            "primary_section_and_scope": "P1 §§2–3 and Table 2; P14 v1 §§3–5/Tables 1–3. Mechanisms, cross-task/agent tests and ablations match. ProcMEM must be version-pinned; its acceptance gate is empirical rather than a deployment guarantee."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L035",
+            "report_line": 35,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3.1–3.3, Tables 1–2 and Appendix B.4. Three trials and ± values are present. Environmental item/distance metrics are distinct from GPT-4 self-verification in acquisition. Minecraft scope and new-world transfer are supported."
+          },
+          {
+            "claim_id": "C-R2-L074",
+            "report_line": 74,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P16 §5, Appendix C/Figure 6: model/task-dependent rankings and hardcoding case study support scoped sensitivity, not universal larger-model harm. Version-recording/revalidation is a governance recommendation. Add P11 §4/Table 2 and P1 Appendix B.5 positive portability counterevidence."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          },
+          {
+            "claim_id": "C-R2-L120",
+            "report_line": 120,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P16 Appendix C; P19 §5; P20 §4 support interaction-specific sensitivity. Documentation/revalidation after a model upgrade is a proposed policy; P1 Appendix B.5 and P11 Table 2 show that upgrades/transfers can also preserve or improve behavior."
+          }
+        ],
+        "source_claim_assessment": "Minecraft exploration and new-world skill transfer are supported. Table 1 explicitly averages three trials and gives ± values; Table 2 also reports three trials. The report understates uncertainty reporting. GPT-4 self-verification participates in acquisition, so environmental item/distance metrics are more independent than the entire learning loop. Appendix B.5 reports similar performance for GPT-4-0314 and GPT-4-0613: retain this positive model-version result.",
+        "inspected_version": "arXiv:2305.16291v2"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 34
+      },
+      "lit_id": "LIT-684",
+      "source_citation_ids": [
+        "P1"
+      ],
+      "report_citation_ids": [
+        35
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-035",
+        "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+        "authors": [
+          "Guanzhi Wang",
+          "Yuqi Xie",
+          "Yunfan Jiang",
+          "Ajay Mandlekar",
+          "Chaowei Xiao",
+          "Yuke Zhu",
+          "Linxi Fan",
+          "Anima Anandkumar"
+        ],
+        "year": 2023,
+        "venue": "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)",
+        "doi": "10.48550/arXiv.2305.16291",
+        "url": "https://arxiv.org/abs/2305.16291",
+        "checked_version": "2305.16291v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          35
+        ],
+        "source_citation_ids": [
+          "P1"
+        ],
+        "reported_title": "Voyager: An Open-Ended Embodied Agent with Large Language",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2305.16291",
+            "final_url": "https://arxiv.org/abs/2305.16291",
+            "checked_utc": "2026-10-19T19:07:50.912605+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-018",
+            "outcome": "qualified",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+            "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+            "primary_evidence": [
+              "X:1",
+              "R2:16",
+              "R2:35"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer",
+          "finding": "Codebibliothek, GPT-4-Kritiker und Minecraft-Transfer belegt. Drei Trials/160 Iterationen; keine DMW- oder allgemeine Selbstlern-Garantie. Citation-network-Folgearbeiten nicht durch diesen Paperbeleg validiert.",
+          "primary_evidence": [
+            "X:1",
+            "R2:16",
+            "R2:35"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 0
+      },
+      "lit_id": "LIT-684",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P17",
+        "P18",
+        "P19",
+        "P2",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P29",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9"
+      ],
+      "report_citation_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        23,
+        24,
+        28,
+        31,
+        34,
+        35,
+        40,
+        45,
+        48,
+        51,
+        55,
+        69,
+        71,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        96,
+        100
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-1",
+        "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+        "authors": [
+          "Guanzhi Wang",
+          "Yuqi Xie",
+          "Yunfan Jiang",
+          "Ajay Mandlekar",
+          "Chaowei Xiao",
+          "Yuke Zhu",
+          "Linxi Fan",
+          "Anima Anandkumar"
+        ],
+        "year": 2023,
+        "venue": "arXiv; NeurIPS ALOE workshop (journal venue not confirmed)",
+        "doi": "10.48550/arXiv.2305.16291",
+        "url": "https://arxiv.org/pdf/2305.16291",
+        "checked_version": "2305.16291v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P17",
+          "P18",
+          "P19",
+          "P2",
+          "P20",
+          "P21",
+          "P23",
+          "P24",
+          "P29",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8",
+          "P9"
+        ],
+        "report_citation_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          23,
+          24,
+          28,
+          31,
+          34,
+          35,
+          40,
+          45,
+          48,
+          51,
+          55,
+          69,
+          71,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          96,
+          100
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2305.16291",
+            "checked_utc": "2026-10-19T19:09:02.771340+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "finding": "MIPRO fünf von sieben Programme belegt; Suchtrials/Programmanzahl beweisen keine unabhängige Wiederholungsvarianz.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-003",
+            "outcome": "unsupported",
+            "finding": "Aufzählung zitierender Arbeiten ist keine Primärprüfung ihrer Aussagen. Genannte Folgearbeiten werden nicht als bestätigte Evidenz übernommen.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-010",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-015",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-016",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-017",
+            "outcome": "qualified",
+            "finding": "Reviewdiskussionen liefern Browser-Challenge. Methoden/Ergebnisse aus Primärpaper prüfbar, behauptete individuelle Reviewerurteile nicht.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-018",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-031",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "finding": "Promptbreeder final: Vergleich hängt von Modell/Baseline ab; ADDSUB wird von davinci PS+ geschlagen, kombinatorische eigene Baseline 8/8. Kein modellübergreifender Nullsatz.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-036",
+            "outcome": "qualified",
+            "finding": "FORGE meint Memory-Ersetzung. Paper berichtet positive Returns; Nichttesten anderer Angreifer ist keine erwiesene Nichtgeneralisation.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-045",
+            "outcome": "qualified",
+            "finding": "Aktuelle Profilrevision0.6 unterstützt RO-Crate1.3; PLOS2024 verweist auf Profile0.5, daher nicht historische Fassung gleichsetzen.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+            "primary_section": "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "Voyager; §2 curriculum, iterative prompting, skill library; §3 exploration and transfer"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2305.16291",
+      "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+      "urls": [
+        "https://arxiv.org/abs/2305.16291"
+      ],
+      "identifiers": [
+        "arxiv:2305.16291"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

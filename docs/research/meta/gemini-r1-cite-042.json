@@ -1,0 +1,145 @@
+{
+  "key": "gemini-r1-cite-042",
+  "area": "agent-skills-process-learning",
+  "title": "Hinzufügen von Agent-Fähigkeiten für GitHub Copilot - GitHub Enterprise Cloud Docs",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-747"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "docs.github.com",
+  "url": "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+  "source_urls": [
+    "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Adding agent skills; SKILL.md and loading",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; Hinzufügen von Agent-Fähigkeiten für GitHub Copilot - GitHub Enterprise Cloud Docs; docs.github.com; Year not recorded; https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-006",
+      "outcome": "supported",
+      "primary_section": "Adding agent skills; SKILL.md and loading",
+      "finding": "Deutschsprachige Enterprise-Cloud-Dokumentation bestätigt Skill-Paket und bedarfsabhängiges Laden; eigener Seitenrecord.",
+      "primary_evidence": [
+        "R1:42"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 41
+      },
+      "lit_id": "LIT-747",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "report_citation_ids": [
+        42
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-042",
+        "title": "Hinzufügen von Agent-Fähigkeiten für GitHub Copilot - GitHub Enterprise Cloud Docs",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "docs.github.com",
+        "doi": null,
+        "url": "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          42
+        ],
+        "source_citation_ids": [
+          "S20"
+        ],
+        "reported_title": "Hinzufügen von Agent-Fähigkeiten für GitHub Copilot",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "final_url": "https://docs.github.com/de/enterprise-cloud@latest/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "checked_utc": "2026-10-19T19:07:42.837540+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "supported",
+            "primary_section": "Adding agent skills; SKILL.md and loading",
+            "finding": "Deutschsprachige Enterprise-Cloud-Dokumentation bestätigt Skill-Paket und bedarfsabhängiges Laden; eigener Seitenrecord.",
+            "primary_evidence": [
+              "R1:42"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Adding agent skills; SKILL.md and loading",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Adding agent skills; SKILL.md and loading",
+          "finding": "Deutschsprachige Enterprise-Cloud-Dokumentation bestätigt Skill-Paket und bedarfsabhängiges Laden; eigener Seitenrecord.",
+          "primary_evidence": [
+            "R1:42"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

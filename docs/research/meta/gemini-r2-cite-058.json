@@ -1,0 +1,155 @@
+{
+  "key": "gemini-r2-cite-058",
+  "area": "agent-skills-process-learning",
+  "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-837"
+  ],
+  "authors": [],
+  "venue": "arxiv.org",
+  "url": "https://arxiv.org/html/2607.13104v1",
+  "source_urls": [
+    "https://arxiv.org/html/2607.13104v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2607.13104v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Self-Improvements in Modern Agentic Systems; taxonomy",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Self-Improvements in Modern Agentic Systems: A Survey; arxiv.org; Year not recorded; https://arxiv.org/html/2607.13104v1",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-026",
+      "outcome": "qualified",
+      "primary_section": "Self-Improvements in Modern Agentic Systems; taxonomy",
+      "finding": "Eigenständige Survey von 2026, kein ursprünglicher Promptbreeder-Beitrag von 2024; nur sekundäre Orientierung.",
+      "primary_evidence": [
+        "R2:58"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 57
+      },
+      "lit_id": "LIT-837",
+      "source_citation_ids": [
+        "P9"
+      ],
+      "report_citation_ids": [
+        58
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-058",
+        "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+        "authors": [],
+        "year": null,
+        "venue": "arxiv.org",
+        "doi": null,
+        "url": "https://arxiv.org/html/2607.13104v1",
+        "checked_version": "2607.13104v1",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          58
+        ],
+        "source_citation_ids": [
+          "P9"
+        ],
+        "reported_title": "Self-Improvements in Modern Agentic Systems: A Survey - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2607.13104v1",
+            "final_url": "https://arxiv.org/html/2607.13104v1",
+            "checked_utc": "2026-10-19T19:07:53.204675+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-026",
+            "outcome": "qualified",
+            "primary_section": "Self-Improvements in Modern Agentic Systems; taxonomy",
+            "finding": "Eigenständige Survey von 2026, kein ursprünglicher Promptbreeder-Beitrag von 2024; nur sekundäre Orientierung.",
+            "primary_evidence": [
+              "R2:58"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Self-Improvements in Modern Agentic Systems; taxonomy",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Self-Improvements in Modern Agentic Systems; taxonomy",
+          "finding": "Eigenständige Survey von 2026, kein ursprünglicher Promptbreeder-Beitrag von 2024; nur sekundäre Orientierung.",
+          "primary_evidence": [
+            "R2:58"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2607.13104",
+      "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+      "urls": [
+        "https://arxiv.org/html/2607.13104v1"
+      ],
+      "identifiers": [
+        "arxiv:2607.13104"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

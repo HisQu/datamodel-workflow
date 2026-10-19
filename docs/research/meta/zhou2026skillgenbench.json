@@ -1,0 +1,271 @@
+{
+  "key": "zhou2026skillgenbench",
+  "area": "agent-skills-process-learning",
+  "title": "SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-701"
+  ],
+  "authors": [
+    "Zhou, Yifan",
+    "Zhang, Zhentao",
+    "Cheng, Ziming",
+    "Zhang, Shuo",
+    "Lan, Qizhen",
+    "Chen, Zhangquan",
+    "Yang, Zhi",
+    "Xu, Qianyu",
+    "Chen, Ronghao",
+    "Wang, Huacan",
+    "Hu, Sen"
+  ],
+  "year": 2026,
+  "venue": "arXiv preprint",
+  "url": "https://arxiv.org/abs/2605.18693",
+  "source_urls": [
+    "https://arxiv.org/abs/2605.18693",
+    "https://arxiv.org/html/2605.18693"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2605.18693",
+    "https://arxiv.org/html/2605.18693"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2605.18693v1, §§3–4, Table 2, Appendix A.3/Table 4, B and E",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Zhou, Yifan, Zhang, Zhentao, Cheng, Ziming, Zhang, Shuo, Lan, Qizhen, Chen, Zhangquan, Yang, Zhi, Xu, Qianyu, Chen, Ronghao, Wang, Huacan, Hu, Sen; SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents; arXiv preprint; 2026; https://arxiv.org/abs/2605.18693",
+  "summary": "Task-conditioned and task-agnostic hidden-downstream generation, fixed harnesses/pinned environments and execution-based checks are supported. Main outcome is pass@3 across 187 tasks under 1,800 seconds per instance; this is not single-attempt accuracy. Appendix B fixes downstream execution to MiniMax-2.5 through Claude Code CLI 2.1.85 / claude-agent-sdk 0.1.64 in Docker, without GPU requests, temperature 0 and 16,384 max output tokens. Appendix A.3 bootstraps tasks 2,000 times for 95% CIs (about ±5 points), and explicitly says most method differences are not distinguishable at this scale. Task bootstrap does not measure independent acquisition-run variance. Diagnostics can include judge-based signals.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L011",
+      "report_line": 11,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+    },
+    {
+      "claim_id": "C-R2-L031",
+      "report_line": 31,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+    },
+    {
+      "claim_id": "C-R2-L048",
+      "report_line": 48,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P18 §3.2–3.4, §4.1 and Appendix A.3. The primary outcome is pass@3, not single-shot pass rate; 2,000 task-bootstrap resamples give CIs. This assesses task sampling uncertainty rather than independent skill-generation variance. Auxiliary diagnostics can use LM judges."
+    },
+    {
+      "claim_id": "C-R2-L050",
+      "report_line": 50,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4; P18 §3.2/Appendix A.3; P25 §5. The proposed evaluation chain is methodological synthesis. No cited paper empirically proves that the entire combined checklist is necessary/sufficient for all procedural systems."
+    },
+    {
+      "claim_id": "C-R2-L084",
+      "report_line": 84,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L111",
+      "report_line": 111,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4 and P18 §3.2 support separating acquisition from frozen/hidden deployment. The additional three-way selection/test protocol is a sensible proposal, explicitly implemented in P11 §4 and P9 §5 rather than demonstrated by every cited benchmark."
+    },
+    {
+      "claim_id": "C-R2-L114",
+      "report_line": 114,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P18 Appendix A.3 supplies task bootstrap CIs; P15 v1 Appendix E supplies bootstrap CIs and negative tasks. These do not by themselves validate every proposed hierarchical uncertainty method or measure acquisition-run variability."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Eleven-author fulltext header writes Qianyu Xu; abstract metadata incorrectly concatenates QianyuXu. The report’s Xu, Qianyu is correct. Title/year/arXiv match.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 17
+      },
+      "lit_id": "LIT-701",
+      "source_citation_ids": [
+        "P18"
+      ],
+      "report_citation_ids": [
+        "R2:P18"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "zhou2026skillgenbench",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents",
+        "authors": [
+          "Zhou, Yifan",
+          "Zhang, Zhentao",
+          "Cheng, Ziming",
+          "Zhang, Shuo",
+          "Lan, Qizhen",
+          "Chen, Zhangquan",
+          "Yang, Zhi",
+          "Xu, Qianyu",
+          "Chen, Ronghao",
+          "Wang, Huacan",
+          "Hu, Sen"
+        ],
+        "year": 2026,
+        "venue": "arXiv preprint",
+        "doi": null,
+        "arxiv": "2605.18693",
+        "url": "https://arxiv.org/abs/2605.18693",
+        "source_citation_ids": [
+          "P18"
+        ],
+        "report_citation_ids": [
+          "R2:P18"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2605.18693",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2605.18693",
+            "final_url": "https://arxiv.org/abs/2605.18693",
+            "checked_at": "2026-10-19T19:07:32.493762+00:00",
+            "status": 200,
+            "title": "[2605.18693] SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2605.18693",
+            "final_url": "https://arxiv.org/html/2605.18693",
+            "checked_at": "2026-10-19T19:07:32.556386+00:00",
+            "status": 200,
+            "title": "SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2605.18693",
+          "https://arxiv.org/html/2605.18693"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Eleven-author fulltext header writes Qianyu Xu; abstract metadata incorrectly concatenates QianyuXu. The report’s Xu, Qianyu is correct. Title/year/arXiv match.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2605.18693v1, §§3–4, Table 2, Appendix A.3/Table 4, B and E",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L011",
+            "report_line": 11,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+          },
+          {
+            "claim_id": "C-R2-L031",
+            "report_line": 31,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+          },
+          {
+            "claim_id": "C-R2-L048",
+            "report_line": 48,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P18 §3.2–3.4, §4.1 and Appendix A.3. The primary outcome is pass@3, not single-shot pass rate; 2,000 task-bootstrap resamples give CIs. This assesses task sampling uncertainty rather than independent skill-generation variance. Auxiliary diagnostics can use LM judges."
+          },
+          {
+            "claim_id": "C-R2-L050",
+            "report_line": 50,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4; P18 §3.2/Appendix A.3; P25 §5. The proposed evaluation chain is methodological synthesis. No cited paper empirically proves that the entire combined checklist is necessary/sufficient for all procedural systems."
+          },
+          {
+            "claim_id": "C-R2-L084",
+            "report_line": 84,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L111",
+            "report_line": 111,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4 and P18 §3.2 support separating acquisition from frozen/hidden deployment. The additional three-way selection/test protocol is a sensible proposal, explicitly implemented in P11 §4 and P9 §5 rather than demonstrated by every cited benchmark."
+          },
+          {
+            "claim_id": "C-R2-L114",
+            "report_line": 114,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P18 Appendix A.3 supplies task bootstrap CIs; P15 v1 Appendix E supplies bootstrap CIs and negative tasks. These do not by themselves validate every proposed hierarchical uncertainty method or measure acquisition-run variability."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "Task-conditioned and task-agnostic hidden-downstream generation, fixed harnesses/pinned environments and execution-based checks are supported. Main outcome is pass@3 across 187 tasks under 1,800 seconds per instance; this is not single-attempt accuracy. Appendix B fixes downstream execution to MiniMax-2.5 through Claude Code CLI 2.1.85 / claude-agent-sdk 0.1.64 in Docker, without GPU requests, temperature 0 and 16,384 max output tokens. Appendix A.3 bootstraps tasks 2,000 times for 95% CIs (about ±5 points), and explicitly says most method differences are not distinguishable at this scale. Task bootstrap does not measure independent acquisition-run variance. Diagnostics can include judge-based signals.",
+        "inspected_version": "arXiv:2605.18693v1"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2605.18693",
+      "title": "SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents",
+      "urls": [
+        "https://arxiv.org/abs/2605.18693"
+      ],
+      "identifiers": [
+        "arxiv:2605.18693"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

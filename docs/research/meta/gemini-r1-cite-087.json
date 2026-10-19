@@ -1,0 +1,305 @@
+{
+  "key": "gemini-r1-cite-087",
+  "area": "agent-skills-process-learning",
+  "title": "SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-787"
+  ],
+  "authors": [
+    "Xiaojun Jia",
+    "Jie Liao",
+    "Simeng Qin",
+    "Jindong Gu",
+    "Wenqi Ren",
+    "Xiaochun Cao",
+    "Yang Liu",
+    "Philip Torr"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2602.14211v3",
+  "url": "https://arxiv.org/html/2602.14211v3",
+  "source_urls": [
+    "https://arxiv.org/html/2602.14211v3",
+    "https://arxiv.org/abs/2602.14211"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2602.14211v3"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Xiaojun Jia, Jie Liao, Simeng Qin, Jindong Gu, Wenqi Ren, Xiaochun Cao, Yang Liu, Philip Torr; SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents; arXiv:2602.14211v3; 2026; https://arxiv.org/html/2602.14211v3",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-062",
+      "outcome": "qualified",
+      "primary_section": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+      "finding": "Payload-Ausführung als Erfolgskriterium, nicht vollendeter Folgeangriff; getestete Agenten/Scanner, keine universelle Unsichtbarkeit oder Sandbox-Umgehung.",
+      "primary_evidence": [
+        "R1:87",
+        "X:14"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-066",
+      "outcome": "qualified",
+      "primary_section": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+      "finding": "Payload-Ausführung als Erfolgskriterium, nicht vollendeter Folgeangriff; getestete Agenten/Scanner, keine universelle Unsichtbarkeit oder Sandbox-Umgehung.",
+      "primary_evidence": [
+        "R1:87",
+        "X:14"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 86
+      },
+      "lit_id": "LIT-787",
+      "source_citation_ids": [
+        "S43"
+      ],
+      "report_citation_ids": [
+        87
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-087",
+        "title": "SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents",
+        "authors": [
+          "Xiaojun Jia",
+          "Jie Liao",
+          "Simeng Qin",
+          "Jindong Gu",
+          "Wenqi Ren",
+          "Xiaochun Cao",
+          "Yang Liu",
+          "Philip Torr"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2602.14211v3",
+        "doi": null,
+        "url": "https://arxiv.org/html/2602.14211v3",
+        "checked_version": "2602.14211v3",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          87
+        ],
+        "source_citation_ids": [
+          "S43"
+        ],
+        "reported_title": "SkillJect: Effectively Automating Skill-Based Prompt Injection ... - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2602.14211v3",
+            "final_url": "https://arxiv.org/html/2602.14211v3",
+            "checked_utc": "2026-10-19T19:07:46.129651+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-062",
+            "outcome": "qualified",
+            "primary_section": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+            "finding": "Payload-Ausführung als Erfolgskriterium, nicht vollendeter Folgeangriff; getestete Agenten/Scanner, keine universelle Unsichtbarkeit oder Sandbox-Umgehung.",
+            "primary_evidence": [
+              "R1:87",
+              "X:14"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "qualified",
+            "primary_section": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+            "finding": "Payload-Ausführung als Erfolgskriterium, nicht vollendeter Folgeangriff; getestete Agenten/Scanner, keine universelle Unsichtbarkeit oder Sandbox-Umgehung.",
+            "primary_evidence": [
+              "R1:87",
+              "X:14"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "SkillJect v3; threat model III-A, metrics IV, defense evaluation",
+          "finding": "Payload-Ausführung als Erfolgskriterium, nicht vollendeter Folgeangriff; getestete Agenten/Scanner, keine universelle Unsichtbarkeit oder Sandbox-Umgehung.",
+          "primary_evidence": [
+            "R1:87",
+            "X:14"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 0
+      },
+      "lit_id": "LIT-787",
+      "source_citation_ids": [
+        "S1",
+        "S16",
+        "S24",
+        "S28",
+        "S29",
+        "S43",
+        "S44"
+      ],
+      "report_citation_ids": [
+        2,
+        4,
+        9,
+        24,
+        46,
+        85,
+        86,
+        87,
+        88
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-primary-x-14",
+        "title": "SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents",
+        "authors": [
+          "Xiaojun Jia",
+          "Jie Liao",
+          "Simeng Qin",
+          "Jindong Gu",
+          "Wenqi Ren",
+          "Xiaochun Cao",
+          "Yang Liu",
+          "Philip Torr"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2602.14211v3",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2602.14211",
+        "checked_version": "2602.14211v3",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R1",
+        "source_citation_ids": [
+          "S1",
+          "S16",
+          "S24",
+          "S28",
+          "S29",
+          "S43",
+          "S44"
+        ],
+        "report_citation_ids": [
+          2,
+          4,
+          9,
+          24,
+          46,
+          85,
+          86,
+          87,
+          88
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2602.14211",
+            "checked_utc": "2026-10-19T19:09:03.406033+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-062",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2602.14211",
+      "title": "SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents",
+      "urls": [
+        "https://arxiv.org/html/2602.14211v3"
+      ],
+      "identifiers": [
+        "arxiv:2602.14211"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

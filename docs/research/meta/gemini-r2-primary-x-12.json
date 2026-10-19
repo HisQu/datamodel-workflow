@@ -1,0 +1,342 @@
+{
+  "key": "gemini-r2-primary-x-12",
+  "area": "agent-skills-process-learning",
+  "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-887"
+  ],
+  "authors": [
+    "Igor Bogdanov",
+    "Chung-Horng Lung",
+    "Thomas Kunz",
+    "Jie Gao",
+    "Adrian Taylor",
+    "Marzia Zaman"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2605.16233v1",
+  "url": "https://arxiv.org/abs/2605.16233",
+  "source_urls": [
+    "https://arxiv.org/abs/2605.16233",
+    "https://arxiv.org/html/2605.16233v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2605.16233"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Igor Bogdanov, Chung-Horng Lung, Thomas Kunz, Jie Gao, Adrian Taylor, Marzia Zaman; FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast; arXiv:2605.16233v1; 2026; https://arxiv.org/abs/2605.16233",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-028",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    },
+    {
+      "claim_id": "R2-CL-035",
+      "outcome": "qualified",
+      "finding": "Promptbreeder final: Vergleich hängt von Modell/Baseline ab; ADDSUB wird von davinci PS+ geschlagen, kombinatorische eigene Baseline 8/8. Kein modellübergreifender Nullsatz.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    },
+    {
+      "claim_id": "R2-CL-036",
+      "outcome": "qualified",
+      "finding": "FORGE meint Memory-Ersetzung. Paper berichtet positive Returns; Nichttesten anderer Angreifer ist keine erwiesene Nichtgeneralisation.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ]
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 3
+      },
+      "lit_id": "LIT-887",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P29",
+        "P3",
+        "P5",
+        "P6",
+        "P9"
+      ],
+      "report_citation_ids": [
+        5,
+        6,
+        7,
+        11,
+        17,
+        19,
+        23,
+        24,
+        51,
+        55,
+        87,
+        88,
+        91,
+        93
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-12",
+        "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+        "authors": [
+          "Igor Bogdanov",
+          "Chung-Horng Lung",
+          "Thomas Kunz",
+          "Jie Gao",
+          "Adrian Taylor",
+          "Marzia Zaman"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2605.16233v1",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2605.16233",
+        "checked_version": "2605.16233v1",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P29",
+          "P3",
+          "P5",
+          "P6",
+          "P9"
+        ],
+        "report_citation_ids": [
+          5,
+          6,
+          7,
+          11,
+          17,
+          19,
+          23,
+          24,
+          51,
+          55,
+          87,
+          88,
+          91,
+          93
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2605.16233",
+            "checked_utc": "2026-10-19T19:09:02.778024+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "finding": "Promptbreeder final: Vergleich hängt von Modell/Baseline ab; ADDSUB wird von davinci PS+ geschlagen, kombinatorische eigene Baseline 8/8. Kein modellübergreifender Nullsatz.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R2-CL-036",
+            "outcome": "qualified",
+            "finding": "FORGE meint Memory-Ersetzung. Paper berichtet positive Returns; Nichttesten anderer Angreifer ist keine erwiesene Nichtgeneralisation.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 20
+      },
+      "lit_id": "LIT-887",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P29",
+        "P3",
+        "P5",
+        "P6",
+        "P9"
+      ],
+      "report_citation_ids": [
+        5,
+        6,
+        7,
+        11,
+        17,
+        19,
+        23,
+        24,
+        51,
+        55,
+        87,
+        88,
+        91,
+        93
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-y-7",
+        "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+        "authors": [
+          "Igor Bogdanov",
+          "Chung-Horng Lung",
+          "Thomas Kunz",
+          "Jie Gao",
+          "Adrian Taylor",
+          "Marzia Zaman"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2605.16233v1",
+        "doi": null,
+        "url": "https://arxiv.org/html/2605.16233v1",
+        "checked_version": "2605.16233v1",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P29",
+          "P3",
+          "P5",
+          "P6",
+          "P9"
+        ],
+        "report_citation_ids": [
+          5,
+          6,
+          7,
+          11,
+          17,
+          19,
+          23,
+          24,
+          51,
+          55,
+          87,
+          88,
+          91,
+          93
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2605.16233v1",
+            "checked_utc": "2026-10-19T19:11:08.043337+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations"
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "finding": "Promptbreeder final: Vergleich hängt von Modell/Baseline ab; ADDSUB wird von davinci PS+ geschlagen, kombinatorische eigene Baseline 8/8. Kein modellübergreifender Nullsatz.",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations"
+          },
+          {
+            "claim_id": "R2-CL-036",
+            "outcome": "qualified",
+            "finding": "FORGE meint Memory-Ersetzung. Paper berichtet positive Returns; Nichttesten anderer Angreifer ist keine erwiesene Nichtgeneralisation.",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "FORGE v1; §3 population broadcast, evaluation, limitations"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2605.16233",
+      "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+      "urls": [
+        "https://arxiv.org/abs/2605.16233"
+      ],
+      "identifiers": [
+        "arxiv:2605.16233"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

@@ -1,0 +1,143 @@
+{
+  "key": "gemini-r2-cite-084",
+  "area": "agent-skills-process-learning",
+  "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-863"
+  ],
+  "authors": [
+    "Anamika Lochab",
+    "Lu Yan",
+    "Patrick Pynadath",
+    "Xiangyu Zhang",
+    "Ruqi Zhang"
+  ],
+  "year": 2025,
+  "venue": "NeurIPS 2025; arXiv:2506.22666v1",
+  "url": "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf",
+  "source_urls": [
+    "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"
+  ],
+  "verified_urls": [
+    "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "VERA; title, method, target-model evaluation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anamika Lochab, Lu Yan, Patrick Pynadath, Xiangyu Zhang, Ruqi Zhang; VERA: Variational Inference Framework for Jailbreaking Large Language Models; NeurIPS 2025; arXiv:2506.22666v1; 2025; https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 83
+      },
+      "lit_id": "LIT-863",
+      "source_citation_ids": [
+        "P26"
+      ],
+      "report_citation_ids": [
+        84
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-084",
+        "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+        "authors": [
+          "Anamika Lochab",
+          "Lu Yan",
+          "Patrick Pynadath",
+          "Xiangyu Zhang",
+          "Ruqi Zhang"
+        ],
+        "year": 2025,
+        "venue": "NeurIPS 2025; arXiv:2506.22666v1",
+        "doi": null,
+        "url": "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          84
+        ],
+        "source_citation_ids": [
+          "P26"
+        ],
+        "reported_title": "VERA: Variational Inference Framework for Jailbreaking Large",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf",
+            "final_url": "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf",
+            "checked_utc": "2026-10-19T19:07:55.038580+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "VERA; title, method, target-model evaluation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "VERA; title, method, target-model evaluation",
+          "finding": "Autoren Lochab/Yan/Pynadath/Zhang/Zhang; exakter Titel Variational Inference Framework for Jailbreaking Large Language Models. Gelernter Angreifer hat Parametertraining; kein ausschließlich nichtparametrisches Verfahren.",
+          "primary_evidence": [
+            "R2:84",
+            "R2:85"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-cite-084",
+      "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+      "urls": [
+        "https://papers.neurips.cc/paper_files/paper/2025/file/7fca55fcdefb3f77ec61a9f3240cd52d-Paper-Conference.pdf"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

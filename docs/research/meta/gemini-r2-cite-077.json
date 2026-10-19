@@ -1,0 +1,218 @@
+{
+  "key": "gemini-r2-cite-077",
+  "area": "agent-skills-process-learning",
+  "title": "Navigating Ontology Development with Large Language Models",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-856"
+  ],
+  "authors": [
+    "Mohammad Javad Saeedizade",
+    "Eva Blomqvist"
+  ],
+  "year": 2024,
+  "venue": "ESWC 2024",
+  "url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+  "source_urls": [
+    "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf"
+  ],
+  "verified_urls": [
+    "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Navigating Ontology Development; title, methods, discussion",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Mohammad Javad Saeedizade, Eva Blomqvist; Navigating Ontology Development with Large Language Models; ESWC 2024; 2024; https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-041",
+      "outcome": "qualified",
+      "primary_section": "Navigating Ontology Development; title, methods, discussion",
+      "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+      "primary_evidence": [
+        "R2:77"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-042",
+      "outcome": "qualified",
+      "primary_section": "Navigating Ontology Development; title, methods, discussion",
+      "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+      "primary_evidence": [
+        "R2:77"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-043",
+      "outcome": "qualified",
+      "primary_section": "Navigating Ontology Development; title, methods, discussion",
+      "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+      "primary_evidence": [
+        "R2:77"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-044",
+      "outcome": "qualified",
+      "primary_section": "Navigating Ontology Development; title, methods, discussion",
+      "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+      "primary_evidence": [
+        "R2:77"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-053",
+      "outcome": "qualified",
+      "primary_section": "Navigating Ontology Development; title, methods, discussion",
+      "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+      "primary_evidence": [
+        "R2:77"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 76
+      },
+      "lit_id": "LIT-856",
+      "source_citation_ids": [
+        "P22"
+      ],
+      "report_citation_ids": [
+        77
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-077",
+        "title": "Navigating Ontology Development with Large Language Models",
+        "authors": [
+          "Mohammad Javad Saeedizade",
+          "Eva Blomqvist"
+        ],
+        "year": 2024,
+        "venue": "ESWC 2024",
+        "doi": null,
+        "url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          77
+        ],
+        "source_citation_ids": [
+          "P22"
+        ],
+        "reported_title": "Navigating Ontology Development with Large Language Models",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+            "final_url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+            "checked_utc": "2026-10-19T19:07:54.943810+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-041",
+            "outcome": "qualified",
+            "primary_section": "Navigating Ontology Development; title, methods, discussion",
+            "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+            "primary_evidence": [
+              "R2:77"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-042",
+            "outcome": "qualified",
+            "primary_section": "Navigating Ontology Development; title, methods, discussion",
+            "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+            "primary_evidence": [
+              "R2:77"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-043",
+            "outcome": "qualified",
+            "primary_section": "Navigating Ontology Development; title, methods, discussion",
+            "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+            "primary_evidence": [
+              "R2:77"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-044",
+            "outcome": "qualified",
+            "primary_section": "Navigating Ontology Development; title, methods, discussion",
+            "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+            "primary_evidence": [
+              "R2:77"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-053",
+            "outcome": "qualified",
+            "primary_section": "Navigating Ontology Development; title, methods, discussion",
+            "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+            "primary_evidence": [
+              "R2:77"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Navigating Ontology Development; title, methods, discussion",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Navigating Ontology Development; title, methods, discussion",
+          "finding": "Autoren Mohammad Javad Saeedizade und Eva Blomqvist, ESWC 2024; kein allgemeiner Governance- oder SHACL-Standard.",
+          "primary_evidence": [
+            "R2:77"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

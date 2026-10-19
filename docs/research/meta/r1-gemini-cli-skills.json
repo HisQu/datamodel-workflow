@@ -1,0 +1,150 @@
+{
+  "key": "r1-gemini-cli-skills",
+  "area": "agent-skills-process-learning",
+  "title": "Agent Skills",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-666"
+  ],
+  "authors": [
+    "Google / Gemini CLI Project"
+  ],
+  "year": 2026,
+  "venue": "Gemini CLI Docs",
+  "url": "https://geminicli.com/docs/cli/skills/",
+  "source_urls": [
+    "https://geminicli.com/docs/cli/skills/"
+  ],
+  "verified_urls": [
+    "https://geminicli.com/docs/cli/skills/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "How it works; Discovery tiers; Managing skills; page-wide announcement banner",
+    "checked_version": "2026-04-30 updated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Google / Gemini CLI Project; Agent Skills; Gemini CLI Docs; 2026; https://geminicli.com/docs/cli/skills/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-030",
+      "outcome": "qualified",
+      "primary_section": "How it works; Discovery tiers; Managing skills; page-wide announcement banner",
+      "primary_passage_or_finding": "The page documents metadata discovery, activate_skill, consent and staged resource access; user/workspace .gemini and .agents aliases have explicit precedence. The banner says unpaid-tier and Google One users moved to Antigravity CLI June 18, 2026; this must not be generalized to all Gemini CLI users or Antigravity implementation behavior.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P002",
+        "R1-P031",
+        "R1-P032",
+        "R1-P033",
+        "R1-P036",
+        "R1-P083",
+        "R1-P118"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 29
+      },
+      "lit_id": "LIT-666",
+      "source_citation_ids": [
+        "S30"
+      ],
+      "report_citation_ids": [
+        "S30"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-gemini-cli-skills",
+        "title": "Agent Skills",
+        "authors": [
+          "Google / Gemini CLI Project"
+        ],
+        "year": 2026,
+        "venue": "Gemini CLI Docs",
+        "doi": null,
+        "url": "https://geminicli.com/docs/cli/skills/",
+        "publication_or_update": "2026-04-30 updated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://geminicli.com/docs/cli/skills/",
+            "final_url": "https://geminicli.com/docs/cli/skills/",
+            "status": 200,
+            "title": "Agent Skills | Gemini CLI",
+            "chars": 5523,
+            "checked_at": "2026-10-19T19:07:11.366690+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://geminicli.com/docs/cli/skills/"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S30"
+        ],
+        "report_citation_ids": [
+          "S30"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Google / Gemini CLI Project. *Agent Skills*. Gemini CLI Docs. 2026-04-30. URL: https://geminicli.com/docs/cli/skills/. Zugriff: 2026-10-19. citeturn14search17turn23view7",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "How it works; Discovery tiers; Managing skills; page-wide announcement banner",
+          "checked_version": "2026-04-30 updated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-030",
+            "outcome": "qualified",
+            "primary_section": "How it works; Discovery tiers; Managing skills; page-wide announcement banner",
+            "primary_passage_or_finding": "The page documents metadata discovery, activate_skill, consent and staged resource access; user/workspace .gemini and .agents aliases have explicit precedence. The banner says unpaid-tier and Google One users moved to Antigravity CLI June 18, 2026; this must not be generalized to all Gemini CLI users or Antigravity implementation behavior.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P002",
+              "R1-P031",
+              "R1-P032",
+              "R1-P033",
+              "R1-P036",
+              "R1-P083",
+              "R1-P118"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

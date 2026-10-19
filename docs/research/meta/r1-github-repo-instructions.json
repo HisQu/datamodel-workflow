@@ -1,0 +1,150 @@
+{
+  "key": "r1-github-repo-instructions",
+  "area": "agent-skills-process-learning",
+  "title": "Adding repository custom instructions for GitHub Copilot",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-660"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub Docs",
+  "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+  "source_urls": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+    "https://docs.github.com/en/copilot/how-tos/custom-instructions/adding-repository-custom-instructions-for-github-copilot"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Repository custom instruction types; Creating path-specific instructions; Agent instructions",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; Adding repository custom instructions for GitHub Copilot; GitHub Docs; Year not recorded; https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-024",
+      "outcome": "supported",
+      "primary_section": "Repository custom instruction types; Creating path-specific instructions; Agent instructions",
+      "primary_passage_or_finding": "Repository-wide guidance, applyTo glob-scoped .instructions.md and nearest AGENTS.md precedence are documented, with root CLAUDE.md/GEMINI.md alternatives. The retrieved page redirects from the supplied how-to route. Feature support must remain scoped to the described Copilot environment.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P001",
+        "R1-P024",
+        "R1-P025",
+        "R1-P026",
+        "R1-P080",
+        "R1-P086",
+        "R1-P122"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 23
+      },
+      "lit_id": "LIT-660",
+      "source_citation_ids": [
+        "S24"
+      ],
+      "report_citation_ids": [
+        "S24"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-github-repo-instructions",
+        "title": "Adding repository custom instructions for GitHub Copilot",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "GitHub Docs",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/how-tos/custom-instructions/adding-repository-custom-instructions-for-github-copilot",
+            "final_url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+            "status": 200,
+            "title": "Adding repository custom instructions for GitHub Copilot - GitHub Docs",
+            "chars": 14130,
+            "checked_at": "2026-10-19T19:07:11.263022+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S24"
+        ],
+        "report_citation_ids": [
+          "S24"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "GitHub. *Adding repository custom instructions for GitHub Copilot*. GitHub Docs. Laufend aktualisiert, Stand 2026-10-19. URL: https://docs.github.com/en/copilot/how-tos/custom-instructions/adding-repository-custom-instructions-for-github-copilot. Zugriff: 2026-10-19. citeturn9view4",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Repository custom instruction types; Creating path-specific instructions; Agent instructions",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-024",
+            "outcome": "supported",
+            "primary_section": "Repository custom instruction types; Creating path-specific instructions; Agent instructions",
+            "primary_passage_or_finding": "Repository-wide guidance, applyTo glob-scoped .instructions.md and nearest AGENTS.md precedence are documented, with root CLAUDE.md/GEMINI.md alternatives. The retrieved page redirects from the supplied how-to route. Feature support must remain scoped to the described Copilot environment.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P001",
+              "R1-P024",
+              "R1-P025",
+              "R1-P026",
+              "R1-P080",
+              "R1-P086",
+              "R1-P122"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

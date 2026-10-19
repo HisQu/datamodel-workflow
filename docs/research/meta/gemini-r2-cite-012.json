@@ -1,0 +1,212 @@
+{
+  "key": "gemini-r2-cite-012",
+  "area": "agent-skills-process-learning",
+  "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-802"
+  ],
+  "authors": [
+    "Noah Shinn",
+    "Federico Cassano",
+    "Ashwin Gopinath",
+    "Karthik Narasimhan",
+    "Shunyu Yao"
+  ],
+  "year": 2023,
+  "venue": "NeurIPS 36",
+  "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+  "source_urls": [
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+  ],
+  "verified_urls": [
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Noah Shinn, Federico Cassano, Ashwin Gopinath, Karthik Narasimhan, Shunyu Yao; Reflexion: Language Agents with Verbal Reinforcement Learning; NeurIPS 36; 2023; https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-002",
+      "outcome": "qualified",
+      "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+      "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+      "primary_evidence": [
+        "X:2",
+        "R2:12",
+        "R2:50"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-004",
+      "outcome": "qualified",
+      "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+      "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+      "primary_evidence": [
+        "X:2",
+        "R2:12",
+        "R2:50"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-019",
+      "outcome": "qualified",
+      "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+      "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+      "primary_evidence": [
+        "X:2",
+        "R2:12",
+        "R2:50"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 11
+      },
+      "lit_id": "LIT-802",
+      "source_citation_ids": [
+        "P2"
+      ],
+      "report_citation_ids": [
+        12
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-012",
+        "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "authors": [
+          "Noah Shinn",
+          "Federico Cassano",
+          "Ashwin Gopinath",
+          "Karthik Narasimhan",
+          "Shunyu Yao"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS 36",
+        "doi": null,
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          12
+        ],
+        "source_citation_ids": [
+          "P2"
+        ],
+        "reported_title": "Reflexion: language agents with verbal reinforcement learning",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+            "final_url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+            "checked_utc": "2026-10-19T19:07:48.353335+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+            "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+            "primary_evidence": [
+              "X:2",
+              "R2:12",
+              "R2:50"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-004",
+            "outcome": "qualified",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+            "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+            "primary_evidence": [
+              "X:2",
+              "R2:12",
+              "R2:50"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-019",
+            "outcome": "qualified",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+            "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+            "primary_evidence": [
+              "X:2",
+              "R2:12",
+              "R2:50"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+          "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+          "primary_evidence": [
+            "X:2",
+            "R2:12",
+            "R2:50"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2303.11366",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "urls": [
+        "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

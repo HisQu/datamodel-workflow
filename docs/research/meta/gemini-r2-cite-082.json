@@ -1,0 +1,124 @@
+{
+  "key": "gemini-r2-cite-082",
+  "area": "agent-skills-process-learning",
+  "title": "Leakage and the Reproducibility Crisis in Machine-Learning-Based Science - The Encyclopedia of Abstractions",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-861"
+  ],
+  "authors": [],
+  "venue": "abstractopedia.org",
+  "url": "https://abstractopedia.org/references/ref-7fe8b3834630/",
+  "source_urls": [
+    "https://abstractopedia.org/references/ref-7fe8b3834630/"
+  ],
+  "verified_urls": [
+    "https://abstractopedia.org/references/ref-7fe8b3834630/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Leakage and the Reproducibility Crisis in Machine-Learning-Based Science - The Encyclopedia of Abstractions; abstractopedia.org; Year not recorded; https://abstractopedia.org/references/ref-7fe8b3834630/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 81
+      },
+      "lit_id": "LIT-861",
+      "source_citation_ids": [
+        "P25"
+      ],
+      "report_citation_ids": [
+        82
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-082",
+        "title": "Leakage and the Reproducibility Crisis in Machine-Learning-Based Science - The Encyclopedia of Abstractions",
+        "authors": [],
+        "year": null,
+        "venue": "abstractopedia.org",
+        "doi": null,
+        "url": "https://abstractopedia.org/references/ref-7fe8b3834630/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          82
+        ],
+        "source_citation_ids": [
+          "P25"
+        ],
+        "reported_title": "Leakage and the Reproducibility Crisis in Machine-Learning-Based",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://abstractopedia.org/references/ref-7fe8b3834630/",
+            "final_url": "https://abstractopedia.org/references/ref-7fe8b3834630/",
+            "checked_utc": "2026-10-19T19:07:55.010689+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+          "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+          "primary_evidence": [
+            "X:20",
+            "R2:42"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

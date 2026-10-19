@@ -1,0 +1,161 @@
+{
+  "key": "r1-github-custom-instructions",
+  "area": "agent-skills-process-learning",
+  "title": "Custom instructions for GitHub Copilot",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-659"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub Docs",
+  "url": "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions",
+  "source_urls": [
+    "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions",
+    "https://docs.github.com/en/copilot/concepts/customizing-copilot/about-custom-instructions-for-github-copilot",
+    "https://docs.github.com/en/copilot/concepts/prompting/response-customization"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Types of custom instructions; About organization custom instructions; Precedence of custom instructions",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; Custom instructions for GitHub Copilot; GitHub Docs; Year not recorded; https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-023",
+      "outcome": "qualified",
+      "primary_section": "Types of custom instructions; About organization custom instructions; Precedence of custom instructions",
+      "primary_passage_or_finding": "The supplied route is 404; a recovered official page supports personal/repository/organisation scopes and client-dependent precedence. GitHub.com Chat has an ordered policy, while most other clients combine files without a general precedence order. Organisation support is limited to named GitHub.com features; do not infer support in every IDE or universal enterprise-wide skill governance.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P001",
+        "R1-P024",
+        "R1-P025",
+        "R1-P026",
+        "R1-P080",
+        "R1-P085",
+        "R1-P087",
+        "R1-P122"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "corrected",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": "404 supplied URL; recover official current title and canonical page.",
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 22
+      },
+      "lit_id": "LIT-659",
+      "source_citation_ids": [
+        "S23"
+      ],
+      "report_citation_ids": [
+        "S23"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-github-custom-instructions",
+        "title": "Custom instructions for GitHub Copilot",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "GitHub Docs",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/concepts/customizing-copilot/about-custom-instructions-for-github-copilot",
+            "final_url": "https://docs.github.com/en/copilot/concepts/customizing-copilot/about-custom-instructions-for-github-copilot",
+            "status": 404,
+            "title": "404 - GitHub Docs",
+            "chars": 99,
+            "checked_at": "2026-10-19T19:07:10.674578+00:00"
+          },
+          {
+            "id": "S23-alt",
+            "url": "https://docs.github.com/en/copilot/concepts/prompting/response-customization",
+            "final_url": "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions",
+            "status": 200,
+            "chars": 12060,
+            "checked_at": "2026-10-19T19:07:50.297267+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://docs.github.com/en/copilot/concepts/prompting-and-context/custom-instructions"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "404 supplied URL; recover official current title and canonical page.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S23"
+        ],
+        "report_citation_ids": [
+          "S23"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "GitHub. *About custom instructions for GitHub Copilot*. GitHub Docs. Laufend aktualisiert, Stand 2026-10-19. URL: https://docs.github.com/en/copilot/concepts/customizing-copilot/about-custom-instructions-for-github-copilot. Zugriff: 2026-10-19. citeturn9view3",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Types of custom instructions; About organization custom instructions; Precedence of custom instructions",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-023",
+            "outcome": "qualified",
+            "primary_section": "Types of custom instructions; About organization custom instructions; Precedence of custom instructions",
+            "primary_passage_or_finding": "The supplied route is 404; a recovered official page supports personal/repository/organisation scopes and client-dependent precedence. GitHub.com Chat has an ordered policy, while most other clients combine files without a general precedence order. Organisation support is limited to named GitHub.com features; do not infer support in every IDE or universal enterprise-wide skill governance.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P001",
+              "R1-P024",
+              "R1-P025",
+              "R1-P026",
+              "R1-P080",
+              "R1-P085",
+              "R1-P087",
+              "R1-P122"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

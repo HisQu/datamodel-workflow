@@ -1,0 +1,341 @@
+{
+  "key": "gemini-r1-cite-001",
+  "area": "agent-skills-process-learning",
+  "title": "Agent Skills Explained: What They Are, What They Aren't, and How to Use Them - DEV Community",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-717"
+  ],
+  "authors": [],
+  "venue": "dev.to",
+  "url": "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9",
+  "source_urls": [
+    "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9"
+  ],
+  "verified_urls": [
+    "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Agent Skills Explained; progressive disclosure example",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Agent Skills Explained: What They Are, What They Aren't, and How to Use Them - DEV Community; dev.to; Year not recorded; https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-001",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-009",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-010",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-012",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-013",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-014",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-022",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-023",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-031",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-033",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-051",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "Agent Skills Explained; progressive disclosure example",
+      "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+      "primary_evidence": [
+        "R1:4"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 0
+      },
+      "lit_id": "LIT-717",
+      "source_citation_ids": [
+        "S36"
+      ],
+      "report_citation_ids": [
+        1
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-001",
+        "title": "Agent Skills Explained: What They Are, What They Aren't, and How to Use Them - DEV Community",
+        "authors": [],
+        "year": null,
+        "venue": "dev.to",
+        "doi": null,
+        "url": "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          1
+        ],
+        "source_citation_ids": [
+          "S36"
+        ],
+        "reported_title": "Agent Skills Explained: What They Are, What They Aren't, and How",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9",
+            "final_url": "https://dev.to/loc_carrre_0d798813c662/agent-skills-explained-what-they-are-what-they-arent-and-how-to-use-them-bf9",
+            "checked_utc": "2026-10-19T19:07:40.661508+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-012",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-013",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-014",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-022",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-023",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-031",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-051",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "Agent Skills Explained; progressive disclosure example",
+            "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Agent Skills Explained; progressive disclosure example",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Agent Skills Explained; progressive disclosure example",
+          "finding": "Praktikererklärung und Rechenbeispiel; keine kontrollierte Messung der Marktadoption oder Aufmerksamkeitsqualität.",
+          "primary_evidence": [
+            "R1:4"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,145 @@
+{
+  "key": "gemini-r1-cite-069",
+  "area": "agent-skills-process-learning",
+  "title": "Plugin Developer Toolkit | Claude by Anthropic",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-771"
+  ],
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "claude.com",
+  "url": "https://claude.com/marketplace/plugins/plugin-dev",
+  "source_urls": [
+    "https://claude.com/marketplace/plugins/plugin-dev"
+  ],
+  "verified_urls": [
+    "https://claude.com/marketplace/plugins/plugin-dev"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Plugin Developer Toolkit; description",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anthropic; Plugin Developer Toolkit | Claude by Anthropic; claude.com; Year not recorded; https://claude.com/marketplace/plugins/plugin-dev",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-016",
+      "outcome": "qualified",
+      "primary_section": "Plugin Developer Toolkit; description",
+      "finding": "Toolkit und sieben spezialisierte Skills beschrieben; exakte Installationszahl fehlt.",
+      "primary_evidence": [
+        "R1:69"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 68
+      },
+      "lit_id": "LIT-771",
+      "source_citation_ids": [
+        "S10"
+      ],
+      "report_citation_ids": [
+        69
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-069",
+        "title": "Plugin Developer Toolkit | Claude by Anthropic",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "claude.com",
+        "doi": null,
+        "url": "https://claude.com/marketplace/plugins/plugin-dev",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          69
+        ],
+        "source_citation_ids": [
+          "S10"
+        ],
+        "reported_title": "Plugin Developer Toolkit | Claude by Anthropic",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://claude.com/marketplace/plugins/plugin-dev",
+            "final_url": "https://claude.com/marketplace/plugins/plugin-dev",
+            "checked_utc": "2026-10-19T19:07:44.937751+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-016",
+            "outcome": "qualified",
+            "primary_section": "Plugin Developer Toolkit; description",
+            "finding": "Toolkit und sieben spezialisierte Skills beschrieben; exakte Installationszahl fehlt.",
+            "primary_evidence": [
+              "R1:69"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Plugin Developer Toolkit; description",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Plugin Developer Toolkit; description",
+          "finding": "Toolkit und sieben spezialisierte Skills beschrieben; exakte Installationszahl fehlt.",
+          "primary_evidence": [
+            "R1:69"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

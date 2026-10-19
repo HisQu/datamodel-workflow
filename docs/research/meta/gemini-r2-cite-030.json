@@ -1,0 +1,201 @@
+{
+  "key": "gemini-r2-cite-030",
+  "area": "agent-skills-process-learning",
+  "title": "Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-818"
+  ],
+  "authors": [
+    "Hamin Koo",
+    "Minseon Kim",
+    "Jaehyung Kim"
+  ],
+  "year": 2026,
+  "venue": "ICLR 2026; arXiv:2511.01375v2",
+  "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf",
+  "source_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"
+  ],
+  "verified_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "AMIS; title page, §3 bi-level method, evaluation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Hamin Koo, Minseon Kim, Jaehyung Kim; Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; ICLR 2026; arXiv:2511.01375v2; 2026; https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-008",
+      "outcome": "qualified",
+      "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+      "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+      "primary_evidence": [
+        "R2:29",
+        "R2:30"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-024",
+      "outcome": "qualified",
+      "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+      "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+      "primary_evidence": [
+        "R2:29",
+        "R2:30"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "qualified",
+      "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+      "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+      "primary_evidence": [
+        "R2:29",
+        "R2:30"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 29
+      },
+      "lit_id": "LIT-818",
+      "source_citation_ids": [
+        "P27"
+      ],
+      "report_citation_ids": [
+        30
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-030",
+        "title": "Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges",
+        "authors": [
+          "Hamin Koo",
+          "Minseon Kim",
+          "Jaehyung Kim"
+        ],
+        "year": 2026,
+        "venue": "ICLR 2026; arXiv:2511.01375v2",
+        "doi": null,
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          30
+        ],
+        "source_citation_ids": [
+          "P27"
+        ],
+        "reported_title": "align to misalign: automatic llm jailbreak - ICLR Proceedings",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf",
+            "final_url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf",
+            "checked_utc": "2026-10-19T19:07:50.557700+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+            "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+            "primary_evidence": [
+              "R2:29",
+              "R2:30"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-024",
+            "outcome": "qualified",
+            "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+            "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+            "primary_evidence": [
+              "R2:29",
+              "R2:30"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+            "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+            "primary_evidence": [
+              "R2:29",
+              "R2:30"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "AMIS; title page, §3 bi-level method, evaluation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "AMIS; title page, §3 bi-level method, evaluation",
+          "finding": "Richtiger Titel Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges; Koo/Kim/Kim, ICLR 2026. Kein generischer Beweis positiven benignen Workflowtransfers.",
+          "primary_evidence": [
+            "R2:29",
+            "R2:30"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2511.01375",
+      "title": "Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges",
+      "urls": [
+        "https://proceedings.iclr.cc/paper_files/paper/2026/file/3df9edcb460354a28a310c8b66dd1d7a-Paper-Conference.pdf"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

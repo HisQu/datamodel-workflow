@@ -1,0 +1,176 @@
+{
+  "key": "gemini-r2-cite-033",
+  "area": "agent-skills-process-learning",
+  "title": "Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-821"
+  ],
+  "authors": [],
+  "venue": "blog.athina.ai",
+  "url": "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution",
+  "source_urls": [
+    "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution"
+  ],
+  "verified_urls": [
+    "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution; blog.athina.ai; Year not recorded; https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-009",
+      "outcome": "qualified",
+      "primary_section": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+      "finding": "Task-/Mutation-Population und Kopierdegeneration bei sichtbaren Fitnesswerten belegt. 7-von-8 nicht aus nichtlesbarer Reviewdiskussion übernehmen; Modell-/Baselinevergleich beachten. Folgearbeiten SePO/MemAPO nicht durch diese Zitation belegt.",
+      "primary_evidence": [
+        "X:3",
+        "Y:3",
+        "Y:4",
+        "R2:37"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-026",
+      "outcome": "qualified",
+      "primary_section": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+      "finding": "Task-/Mutation-Population und Kopierdegeneration bei sichtbaren Fitnesswerten belegt. 7-von-8 nicht aus nichtlesbarer Reviewdiskussion übernehmen; Modell-/Baselinevergleich beachten. Folgearbeiten SePO/MemAPO nicht durch diese Zitation belegt.",
+      "primary_evidence": [
+        "X:3",
+        "Y:3",
+        "Y:4",
+        "R2:37"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 32
+      },
+      "lit_id": "LIT-821",
+      "source_citation_ids": [
+        "P9"
+      ],
+      "report_citation_ids": [
+        33
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-033",
+        "title": "Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution",
+        "authors": [],
+        "year": null,
+        "venue": "blog.athina.ai",
+        "doi": null,
+        "url": "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          33
+        ],
+        "source_citation_ids": [
+          "P9"
+        ],
+        "reported_title": "Promptbreeder: Self-Referential Self-Improvement Via Prompt",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution",
+            "final_url": "https://blog.athina.ai/promptbreeder-self-referential-self-improvement-via-prompt-evolution",
+            "checked_utc": "2026-10-19T19:07:50.621441+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-009",
+            "outcome": "qualified",
+            "primary_section": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+            "finding": "Task-/Mutation-Population und Kopierdegeneration bei sichtbaren Fitnesswerten belegt. 7-von-8 nicht aus nichtlesbarer Reviewdiskussion übernehmen; Modell-/Baselinevergleich beachten. Folgearbeiten SePO/MemAPO nicht durch diese Zitation belegt.",
+            "primary_evidence": [
+              "X:3",
+              "Y:3",
+              "Y:4",
+              "R2:37"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-026",
+            "outcome": "qualified",
+            "primary_section": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+            "finding": "Task-/Mutation-Population und Kopierdegeneration bei sichtbaren Fitnesswerten belegt. 7-von-8 nicht aus nichtlesbarer Reviewdiskussion übernehmen; Modell-/Baselinevergleich beachten. Folgearbeiten SePO/MemAPO nicht durch diese Zitation belegt.",
+            "primary_evidence": [
+              "X:3",
+              "Y:3",
+              "Y:4",
+              "R2:37"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Promptbreeder; §3 evolution/EDA/hypermutation; §4 Table 1; final ICML proceedings",
+          "finding": "Task-/Mutation-Population und Kopierdegeneration bei sichtbaren Fitnesswerten belegt. 7-von-8 nicht aus nichtlesbarer Reviewdiskussion übernehmen; Modell-/Baselinevergleich beachten. Folgearbeiten SePO/MemAPO nicht durch diese Zitation belegt.",
+          "primary_evidence": [
+            "X:3",
+            "Y:3",
+            "Y:4",
+            "R2:37"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,292 @@
+{
+  "key": "r1-superpowers",
+  "area": "agent-skills-process-learning",
+  "title": "Superpowers — An agentic skills framework and software development methodology",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-676"
+  ],
+  "authors": [
+    "Jesse Vincent and Superpowers / Prime Radiant contributors"
+  ],
+  "venue": "GitHub repository",
+  "url": "https://github.com/obra/superpowers",
+  "source_urls": [
+    "https://github.com/obra/superpowers"
+  ],
+  "verified_urls": [
+    "https://github.com/obra/superpowers"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "README / How it works; Basic Workflow; Community; What’s Inside; Contributing; Updating",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Jesse Vincent and Superpowers / Prime Radiant contributors; Superpowers — An agentic skills framework and software development methodology; GitHub repository; Year not recorded; https://github.com/obra/superpowers",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-040",
+      "outcome": "qualified",
+      "primary_section": "README / How it works; Basic Workflow; Community; What’s Inside; Contributing; Updating",
+      "primary_passage_or_finding": "The repository documents staged brainstorming, planning, implementation/testing/review skills and attributes the project to Jesse Vincent and collaborators. Its efficacy language is practitioner assertion. It also links skill-behavior eval infrastructure; the report should not imply community collections lack eval tooling merely because no independent comparative result is supplied.",
+      "evidence_kind": "practitioner repository",
+      "report_passage_ids": [
+        "R1-P072",
+        "R1-P073",
+        "R1-P074",
+        "R1-P075",
+        "R1-P076",
+        "R1-P077",
+        "R1-P078",
+        "R1-P109"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 39
+      },
+      "lit_id": "LIT-676",
+      "source_citation_ids": [
+        "S40"
+      ],
+      "report_citation_ids": [
+        "S40"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-superpowers",
+        "title": "Superpowers — An agentic skills framework and software development methodology",
+        "authors": [
+          "Jesse Vincent and Superpowers / Prime Radiant contributors"
+        ],
+        "year": null,
+        "venue": "GitHub repository",
+        "doi": null,
+        "url": "https://github.com/obra/superpowers",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/obra/superpowers",
+            "final_url": "https://github.com/obra/superpowers",
+            "status": 200,
+            "title": "GitHub - obra/superpowers: An agentic skills framework & software development methodology that works. · GitHub",
+            "chars": 13886,
+            "checked_at": "2026-10-19T19:07:12.676140+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://github.com/obra/superpowers"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S40"
+        ],
+        "report_citation_ids": [
+          "S40"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Jesse Vincent / obra contributors. *Superpowers — An agentic skills framework & software development methodology*. GitHub repository. Repository-Stand 2026-10-19. URL: https://github.com/obra/superpowers. Zugriff: 2026-10-19. citeturn20view1",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README / How it works; Basic Workflow; Community; What’s Inside; Contributing; Updating",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-040",
+            "outcome": "qualified",
+            "primary_section": "README / How it works; Basic Workflow; Community; What’s Inside; Contributing; Updating",
+            "primary_passage_or_finding": "The repository documents staged brainstorming, planning, implementation/testing/review skills and attributes the project to Jesse Vincent and collaborators. Its efficacy language is practitioner assertion. It also links skill-behavior eval infrastructure; the report should not imply community collections lack eval tooling merely because no independent comparative result is supplied.",
+            "evidence_kind": "practitioner repository",
+            "report_passage_ids": [
+              "R1-P072",
+              "R1-P073",
+              "R1-P074",
+              "R1-P075",
+              "R1-P076",
+              "R1-P077",
+              "R1-P078",
+              "R1-P109"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 10
+      },
+      "lit_id": "LIT-676",
+      "source_citation_ids": [
+        "S30"
+      ],
+      "report_citation_ids": [
+        11
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-011",
+        "title": "GitHub - obra/superpowers: An agentic skills framework & software development methodology that works. · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/obra/superpowers",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          11
+        ],
+        "source_citation_ids": [
+          "S30"
+        ],
+        "reported_title": "None",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/obra/superpowers",
+            "final_url": "https://github.com/obra/superpowers",
+            "checked_utc": "2026-10-19T19:07:40.664086+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-011",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-024",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-047",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-060",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "README; The Basic Workflow, What's Inside",
+            "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+            "primary_evidence": [
+              "R1:11"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README; The Basic Workflow, What's Inside",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "README; The Basic Workflow, What's Inside",
+          "finding": "Workflow und Meta-Diagnose tatsächlich beschrieben. README sagt für kleine Änderungen Zustimmung im Chat, nicht immer ein separates Designdokument. Keine unabhängige Wirksamkeitsstudie.",
+          "primary_evidence": [
+            "R1:11"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

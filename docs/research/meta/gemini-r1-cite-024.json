@@ -1,0 +1,252 @@
+{
+  "key": "gemini-r1-cite-024",
+  "area": "agent-skills-process-learning",
+  "title": "Contributor Guide",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-730"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/openai/openai-agents-python/blob/main/AGENTS.md",
+  "source_urls": [
+    "https://github.com/openai/openai-agents-python/blob/main/AGENTS.md",
+    "https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "AGENTS.md; Security checklist, CI/CD and supply chain",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Contributor Guide; github.com; Year not recorded; https://github.com/openai/openai-agents-python/blob/main/AGENTS.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-015",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-036",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-039",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-063",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-066",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+      "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+      "primary_evidence": [
+        "R1:24"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 23
+      },
+      "lit_id": "LIT-730",
+      "source_citation_ids": [
+        "S16"
+      ],
+      "report_citation_ids": [
+        24
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-024",
+        "title": "Contributor Guide",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/openai/openai-agents-python/blob/main/AGENTS.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          24
+        ],
+        "source_citation_ids": [
+          "S16"
+        ],
+        "reported_title": "openai-agents-python/AGENTS.md at main - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md",
+            "final_url": "https://raw.githubusercontent.com/openai/openai-agents-python/main/AGENTS.md",
+            "checked_utc": "2026-10-19T19:07:41.793686+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-015",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-036",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-039",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-063",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+            "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+            "primary_evidence": [
+              "R1:24"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "AGENTS.md; Security checklist, CI/CD and supply chain",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "AGENTS.md; Security checklist, CI/CD and supply chain",
+          "finding": "Repo-eigene Regeln zu CODEOWNERS, SHA-Pins, OIDC und untrusted inputs bestätigt. Kein Produktbeleg, dass alle Enterprise-Skill-Repositories diese Maßnahmen durchsetzen.",
+          "primary_evidence": [
+            "R1:24"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,215 @@
+{
+  "key": "gemini-r1-cite-085",
+  "area": "agent-skills-process-learning",
+  "title": "AI Coding Tools' Config Files Are Now an Attack Surface",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-785"
+  ],
+  "authors": [],
+  "venue": "yage.ai",
+  "url": "https://yage.ai/share/ai-coding-config-injection-en-20260422.html",
+  "source_urls": [
+    "https://yage.ai/share/ai-coding-config-injection-en-20260422.html"
+  ],
+  "verified_urls": [
+    "https://yage.ai/share/ai-coding-config-injection-en-20260422.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "AI coding config files; incident summaries",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; AI Coding Tools' Config Files Are Now an Attack Surface; yage.ai; Year not recorded; https://yage.ai/share/ai-coding-config-injection-en-20260422.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-061",
+      "outcome": "qualified",
+      "primary_section": "AI coding config files; incident summaries",
+      "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-062",
+      "outcome": "qualified",
+      "primary_section": "AI coding config files; incident summaries",
+      "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-063",
+      "outcome": "qualified",
+      "primary_section": "AI coding config files; incident summaries",
+      "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-066",
+      "outcome": "qualified",
+      "primary_section": "AI coding config files; incident summaries",
+      "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "AI coding config files; incident summaries",
+      "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 84
+      },
+      "lit_id": "LIT-785",
+      "source_citation_ids": [
+        "S44"
+      ],
+      "report_citation_ids": [
+        85
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-085",
+        "title": "AI Coding Tools' Config Files Are Now an Attack Surface",
+        "authors": [],
+        "year": null,
+        "venue": "yage.ai",
+        "doi": null,
+        "url": "https://yage.ai/share/ai-coding-config-injection-en-20260422.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          85
+        ],
+        "source_citation_ids": [
+          "S44"
+        ],
+        "reported_title": "AI Coding Tools' Config Files Are Now an Attack Surface",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://yage.ai/share/ai-coding-config-injection-en-20260422.html",
+            "final_url": "https://yage.ai/share/ai-coding-config-injection-en-20260422.html",
+            "checked_utc": "2026-10-19T19:07:45.762156+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-061",
+            "outcome": "qualified",
+            "primary_section": "AI coding config files; incident summaries",
+            "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-062",
+            "outcome": "qualified",
+            "primary_section": "AI coding config files; incident summaries",
+            "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-063",
+            "outcome": "qualified",
+            "primary_section": "AI coding config files; incident summaries",
+            "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "qualified",
+            "primary_section": "AI coding config files; incident summaries",
+            "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "AI coding config files; incident summaries",
+            "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "AI coding config files; incident summaries",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "AI coding config files; incident summaries",
+          "finding": "Sekundäre Sammlung von NVIDIA/EmbraceTheRed-Vorfällen. Originalvorfälle hier nicht unabhängig nachvollzogen; nur als Sekundärbericht führen.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

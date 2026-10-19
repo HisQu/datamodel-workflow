@@ -1,0 +1,147 @@
+{
+  "key": "edps2020research",
+  "area": "agent-skills-process-learning",
+  "title": "A Preliminary Opinion on data protection and scientific research",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-716"
+  ],
+  "authors": [
+    "European Data Protection Supervisor"
+  ],
+  "year": 2020,
+  "venue": "European Data Protection Supervisor preliminary opinion, 6 January 2020",
+  "url": "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+  "source_urls": [
+    "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+    "https://edps.europa.eu/sites/edp/files/publication/20-01-06_opinion_research_en.pdf",
+    "https://www.edps.europa.eu/data-protection/our-work/publications/opinions/preliminary-opinion-data-protection-and-scientific_en"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "unread",
+  "read": "official EDPS indexed title/date and limited indexed introduction/§7.3 excerpts only; all attempted original PDF/landing routes returned 403",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "European Data Protection Supervisor; A Preliminary Opinion on data protection and scientific research; European Data Protection Supervisor preliminary opinion, 6 January 2020; 2020; https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+  "summary": "Identity is verified, but no complete opinion PDF was read. Its own detailed passage on ethical versus GDPR consent is therefore not passage-verified here. That distinction is directly supported instead by P32 §4.1.3 and P31 §7.2. Do not cite this audit as a full reading of the opinion.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L094",
+      "report_line": 94,
+      "outcome": "qualified",
+      "primary_section_and_scope": "Directly supported by P32 §4.1.3 (research participation consent versus GDPR consent) and P31 §7.2. P34 detailed passage could not be read (403), so original P30–P34 broad citation bundle is insufficient as a passage-specific reference. Narrow the citation to the directly inspected sections."
+    },
+    {
+      "claim_id": "C-R2-L122",
+      "report_line": 122,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P31 §2–5; P32 §§3–4/8; P33 §6 substantiate lawful processing and safeguards. P30’s complete article checklist and P34 full opinion were not accessible; report the limitation and keep legal, ethical and proposed publication controls distinct."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "European Data Protection Supervisor; A Preliminary Opinion on data protection and scientific research; 6 January 2020. Real official document; inaccessible fulltext is an access limitation, not an unresolved identity.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 33
+      },
+      "lit_id": "LIT-716",
+      "source_citation_ids": [
+        "P34"
+      ],
+      "report_citation_ids": [
+        "R2:P34"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "edps2020research",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "A Preliminary Opinion on data protection and scientific research",
+        "authors": [
+          "European Data Protection Supervisor"
+        ],
+        "year": 2020,
+        "venue": "European Data Protection Supervisor preliminary opinion, 6 January 2020",
+        "doi": null,
+        "arxiv": null,
+        "url": "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+        "source_citation_ids": [
+          "P34"
+        ],
+        "report_citation_ids": [
+          "R2:P34"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+            "checked_at": "2026-10-19T19:07:35.291735+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://edps.europa.eu/sites/edp/files/publication/20-01-06_opinion_research_en.pdf",
+            "checked_at": "2026-10-19T19:08:30.654277+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://www.edps.europa.eu/data-protection/our-work/publications/opinions/preliminary-opinion-data-protection-and-scientific_en",
+            "checked_at": "2026-10-19T19:09:36.320827+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://www.edps.europa.eu/sites/default/files/publication/20-01-06_opinion_research_en.pdf",
+            "checked_date": "2026-10-19",
+            "content_access": "primary_index_only",
+            "note": "Official indexed title/date, introduction and §7.3 excerpts. Live PDF 403; no full opinion reading.",
+            "method": "web tool"
+          }
+        ],
+        "verified_urls": [],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "European Data Protection Supervisor; A Preliminary Opinion on data protection and scientific research; 6 January 2020. Real official document; inaccessible fulltext is an access limitation, not an unresolved identity.",
+          "claim_support_separate": true
+        },
+        "reading_status": "unread",
+        "reading_scope": "official EDPS indexed title/date and limited indexed introduction/§7.3 excerpts only; all attempted original PDF/landing routes returned 403",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L094",
+            "report_line": 94,
+            "outcome": "qualified",
+            "primary_section_and_scope": "Directly supported by P32 §4.1.3 (research participation consent versus GDPR consent) and P31 §7.2. P34 detailed passage could not be read (403), so original P30–P34 broad citation bundle is insufficient as a passage-specific reference. Narrow the citation to the directly inspected sections."
+          },
+          {
+            "claim_id": "C-R2-L122",
+            "report_line": 122,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P31 §2–5; P32 §§3–4/8; P33 §6 substantiate lawful processing and safeguards. P30’s complete article checklist and P34 full opinion were not accessible; report the limitation and keep legal, ethical and proposed publication controls distinct."
+          }
+        ],
+        "source_claim_assessment": "Identity is verified, but no complete opinion PDF was read. Its own detailed passage on ethical versus GDPR consent is therefore not passage-verified here. That distinction is directly supported instead by P32 §4.1.3 and P31 §7.2. Do not cite this audit as a full reading of the opinion.",
+        "inspected_version": "official EDPS indexed title/date and limited indexed introduction/§7.3 excerpts only; all attempted original PDF/landing routes returned 403"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

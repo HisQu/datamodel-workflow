@@ -1,0 +1,258 @@
+{
+  "key": "gemini-r2-primary-x-23",
+  "area": "agent-skills-process-learning",
+  "title": "LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-890"
+  ],
+  "authors": [
+    "Sameer Sadruddin",
+    "Jennifer D’Souza",
+    "Eleni Poupaki",
+    "Alex Watkins",
+    "Hamed Babaei Giglou",
+    "Anisa Rula",
+    "Bora Karasulu",
+    "Sören Auer",
+    "Adrie Mackus",
+    "Erwin Kessels"
+  ],
+  "year": 2025,
+  "venue": "ESWC 2025; arXiv:2504.00752",
+  "url": "https://arxiv.org/html/2504.00752",
+  "source_urls": [
+    "https://arxiv.org/html/2504.00752"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2504.00752"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Sameer Sadruddin, Jennifer D’Souza, Eleni Poupaki, Alex Watkins, Hamed Babaei Giglou, Anisa Rula, Bora Karasulu, Sören Auer, Adrie Mackus, Erwin Kessels; LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models; ESWC 2025; arXiv:2504.00752; 2025; https://arxiv.org/html/2504.00752",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-042",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+    },
+    {
+      "claim_id": "R2-CL-043",
+      "outcome": "contradicted",
+      "finding": "Change tracking protokolliert Änderungen und gemeinsame Sichtbarkeit; daraus folgt kein universelles Vorab-Approval.",
+      "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+    },
+    {
+      "claim_id": "R2-CL-044",
+      "outcome": "unsupported",
+      "finding": "In LLMs4SchemaDiscovery und Navigating-Paper keine angegebene SHACL-Pflicht gefunden; ORKG-Vergleichsseite belegt diese Prozesspflicht nicht. Zahl gehört zum separaten Scholarly-Ontology-Paper; Standard/CoT und one-/two-way Tabellen differenzieren, keine Ontologiegesamtqualität.",
+      "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+    },
+    {
+      "claim_id": "R2-CL-062",
+      "outcome": "qualified",
+      "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+      "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ]
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 9
+      },
+      "lit_id": "LIT-890",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24"
+      ],
+      "report_citation_ids": [
+        7,
+        9,
+        10,
+        11,
+        17,
+        40,
+        45,
+        48,
+        69,
+        71,
+        73,
+        74,
+        75,
+        77,
+        93,
+        95,
+        96,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-23",
+        "title": "LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models",
+        "authors": [
+          "Sameer Sadruddin",
+          "Jennifer D’Souza",
+          "Eleni Poupaki",
+          "Alex Watkins",
+          "Hamed Babaei Giglou",
+          "Anisa Rula",
+          "Bora Karasulu",
+          "Sören Auer",
+          "Adrie Mackus",
+          "Erwin Kessels"
+        ],
+        "year": 2025,
+        "venue": "ESWC 2025; arXiv:2504.00752",
+        "doi": null,
+        "url": "https://arxiv.org/html/2504.00752",
+        "checked_version": "2504.00752v1",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P18",
+          "P19",
+          "P20",
+          "P21",
+          "P22",
+          "P23",
+          "P24"
+        ],
+        "report_citation_ids": [
+          7,
+          9,
+          10,
+          11,
+          17,
+          40,
+          45,
+          48,
+          69,
+          71,
+          73,
+          74,
+          75,
+          77,
+          93,
+          95,
+          96,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2504.00752",
+            "checked_utc": "2026-10-19T19:09:04.751251+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-042",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+          },
+          {
+            "claim_id": "R2-CL-043",
+            "outcome": "contradicted",
+            "finding": "Change tracking protokolliert Änderungen und gemeinsame Sichtbarkeit; daraus folgt kein universelles Vorab-Approval.",
+            "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+          },
+          {
+            "claim_id": "R2-CL-044",
+            "outcome": "unsupported",
+            "finding": "In LLMs4SchemaDiscovery und Navigating-Paper keine angegebene SHACL-Pflicht gefunden; ORKG-Vergleichsseite belegt diese Prozesspflicht nicht. Zahl gehört zum separaten Scholarly-Ontology-Paper; Standard/CoT und one-/two-way Tabellen differenzieren, keine Ontologiegesamtqualität.",
+            "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+            "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2504.00752",
+      "title": "LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models",
+      "urls": [
+        "https://arxiv.org/html/2504.00752"
+      ],
+      "identifiers": [
+        "arxiv:2504.00752"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

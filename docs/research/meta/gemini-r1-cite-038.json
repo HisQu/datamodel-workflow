@@ -1,0 +1,254 @@
+{
+  "key": "gemini-r1-cite-038",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub Copilot documentation - GitHub Docs",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-744"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "docs.github.com",
+  "url": "https://docs.github.com/copilot",
+  "source_urls": [
+    "https://docs.github.com/copilot",
+    "https://docs.github.com/en/copilot"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Copilot documentation; allgemeine Einstiegsseite",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; GitHub Copilot documentation - GitHub Docs; docs.github.com; Year not recorded; https://docs.github.com/copilot",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-006",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-010",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-019",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-026",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-045",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-049",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-056",
+      "outcome": "unsupported",
+      "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+      "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 37
+      },
+      "lit_id": "LIT-744",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "report_citation_ids": [
+        38
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-038",
+        "title": "GitHub Copilot documentation - GitHub Docs",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "docs.github.com",
+        "doi": null,
+        "url": "https://docs.github.com/copilot",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          38
+        ],
+        "source_citation_ids": [
+          "S20"
+        ],
+        "reported_title": "GitHub Copilot documentation",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/copilot",
+            "final_url": "https://docs.github.com/en/copilot",
+            "checked_utc": "2026-10-19T19:07:42.623325+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-019",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-026",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-045",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-056",
+            "outcome": "unsupported",
+            "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+            "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Copilot documentation; allgemeine Einstiegsseite",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Copilot documentation; allgemeine Einstiegsseite",
+          "finding": "Allgemeiner Dokumentationsindex belegt die zugeordneten konkreten Auditlogs, Memory-Kontrollen, Enterprise-Policies und OpenTelemetry nicht.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

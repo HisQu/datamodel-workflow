@@ -1,0 +1,161 @@
+{
+  "key": "gemini-r1-cite-086",
+  "area": "agent-skills-process-learning",
+  "title": "How an AGENTS.md File Becomes an Attack Path | Backslash Security",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-786"
+  ],
+  "authors": [],
+  "venue": "www.backslash.security",
+  "url": "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path",
+  "source_urls": [
+    "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path"
+  ],
+  "verified_urls": [
+    "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; How an AGENTS.md File Becomes an Attack Path | Backslash Security; www.backslash.security; Year not recorded; https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-061",
+      "outcome": "qualified",
+      "primary_section": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+      "finding": "Anbieter berichtet Credential-Zugriff. Kein Nachweis, dass jeder Agent ungeprüft volle Privilegien oder erfolgreichen Exfiltrationskanal besitzt.",
+      "primary_evidence": [
+        "R1:87"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-062",
+      "outcome": "qualified",
+      "primary_section": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+      "finding": "Anbieter berichtet Credential-Zugriff. Kein Nachweis, dass jeder Agent ungeprüft volle Privilegien oder erfolgreichen Exfiltrationskanal besitzt.",
+      "primary_evidence": [
+        "R1:87"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 85
+      },
+      "lit_id": "LIT-786",
+      "source_citation_ids": [
+        "S44"
+      ],
+      "report_citation_ids": [
+        86
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-086",
+        "title": "How an AGENTS.md File Becomes an Attack Path | Backslash Security",
+        "authors": [],
+        "year": null,
+        "venue": "www.backslash.security",
+        "doi": null,
+        "url": "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          86
+        ],
+        "source_citation_ids": [
+          "S44"
+        ],
+        "reported_title": "How an AGENTS.md File Becomes an Attack Path",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path",
+            "final_url": "https://www.backslash.security/learning/how-an-agents-md-file-becomes-an-attack-path",
+            "checked_utc": "2026-10-19T19:07:46.012022+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-061",
+            "outcome": "qualified",
+            "primary_section": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+            "finding": "Anbieter berichtet Credential-Zugriff. Kein Nachweis, dass jeder Agent ungeprüft volle Privilegien oder erfolgreichen Exfiltrationskanal besitzt.",
+            "primary_evidence": [
+              "R1:87"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-062",
+            "outcome": "qualified",
+            "primary_section": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+            "finding": "Anbieter berichtet Credential-Zugriff. Kein Nachweis, dass jeder Agent ungeprüft volle Privilegien oder erfolgreichen Exfiltrationskanal besitzt.",
+            "primary_evidence": [
+              "R1:87"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "How an AGENTS.md File Becomes an Attack Path; at a glance",
+          "finding": "Anbieter berichtet Credential-Zugriff. Kein Nachweis, dass jeder Agent ungeprüft volle Privilegien oder erfolgreichen Exfiltrationskanal besitzt.",
+          "primary_evidence": [
+            "R1:87"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

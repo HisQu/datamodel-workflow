@@ -1,0 +1,226 @@
+{
+  "key": "gemini-r1-cite-022",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - openai/skills: Skills Catalog for Codex · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-729"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/openai/skills",
+  "source_urls": [
+    "https://github.com/openai/skills"
+  ],
+  "verified_urls": [
+    "https://github.com/openai/skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "README; Important, Installing Skills",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - openai/skills: Skills Catalog for Codex · GitHub; github.com; Year not recorded; https://github.com/openai/skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "qualified",
+      "primary_section": "README; Important, Installing Skills",
+      "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+      "primary_evidence": [
+        "R1:22",
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-017",
+      "outcome": "qualified",
+      "primary_section": "README; Important, Installing Skills",
+      "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+      "primary_evidence": [
+        "R1:22",
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-028",
+      "outcome": "qualified",
+      "primary_section": "README; Important, Installing Skills",
+      "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+      "primary_evidence": [
+        "R1:22",
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-041",
+      "outcome": "qualified",
+      "primary_section": "README; Important, Installing Skills",
+      "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+      "primary_evidence": [
+        "R1:22",
+        "R1:23"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-057",
+      "outcome": "qualified",
+      "primary_section": "README; Important, Installing Skills",
+      "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+      "primary_evidence": [
+        "R1:22",
+        "R1:23"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 21
+      },
+      "lit_id": "LIT-729",
+      "source_citation_ids": [
+        "S14"
+      ],
+      "report_citation_ids": [
+        22
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-022",
+        "title": "GitHub - openai/skills: Skills Catalog for Codex · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/openai/skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          22
+        ],
+        "source_citation_ids": [
+          "S14"
+        ],
+        "reported_title": "openai/skills: Skills Catalog for Codex - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/openai/skills",
+            "final_url": "https://github.com/openai/skills",
+            "checked_utc": "2026-10-19T19:07:41.624583+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "README; Important, Installing Skills",
+            "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+            "primary_evidence": [
+              "R1:22",
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-017",
+            "outcome": "qualified",
+            "primary_section": "README; Important, Installing Skills",
+            "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+            "primary_evidence": [
+              "R1:22",
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-028",
+            "outcome": "qualified",
+            "primary_section": "README; Important, Installing Skills",
+            "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+            "primary_evidence": [
+              "R1:22",
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-041",
+            "outcome": "qualified",
+            "primary_section": "README; Important, Installing Skills",
+            "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+            "primary_evidence": [
+              "R1:22",
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "qualified",
+            "primary_section": "README; Important, Installing Skills",
+            "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+            "primary_evidence": [
+              "R1:22",
+              "R1:23"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README; Important, Installing Skills",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "README; Important, Installing Skills",
+          "finding": "Deprecation zugunsten Plugins und alter Restart-Hinweis bestätigt. Aktuelle Build-skills-Dokumentation erkennt Installationen automatisch; Versionen nicht zusammenziehen.",
+          "primary_evidence": [
+            "R1:22",
+            "R1:23"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

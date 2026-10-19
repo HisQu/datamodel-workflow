@@ -1,0 +1,142 @@
+{
+  "key": "gemini-r2-cite-076",
+  "area": "agent-skills-process-learning",
+  "title": "LLMs4OL: Large Language Models for Ontology Learning",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-855"
+  ],
+  "authors": [
+    "Hamed Babaei Giglou",
+    "Jennifer D’Souza",
+    "Sören Auer"
+  ],
+  "year": 2023,
+  "venue": "ISWC 2023; arXiv:2307.16648v2",
+  "url": "https://arxiv.org/html/2307.16648v2",
+  "source_urls": [
+    "https://arxiv.org/html/2307.16648v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2307.16648v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza, Sören Auer; LLMs4OL: Large Language Models for Ontology Learning; ISWC 2023; arXiv:2307.16648v2; 2023; https://arxiv.org/html/2307.16648v2",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 75
+      },
+      "lit_id": "LIT-855",
+      "source_citation_ids": [
+        "P21"
+      ],
+      "report_citation_ids": [
+        76
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-076",
+        "title": "LLMs4OL: Large Language Models for Ontology Learning",
+        "authors": [
+          "Hamed Babaei Giglou",
+          "Jennifer D’Souza",
+          "Sören Auer"
+        ],
+        "year": 2023,
+        "venue": "ISWC 2023; arXiv:2307.16648v2",
+        "doi": null,
+        "url": "https://arxiv.org/html/2307.16648v2",
+        "checked_version": "2307.16648v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          76
+        ],
+        "source_citation_ids": [
+          "P21"
+        ],
+        "reported_title": "LLMs4OL: Large Language Models‌ for Ontology Learning - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2307.16648v2",
+            "final_url": "https://arxiv.org/html/2307.16648v2",
+            "checked_utc": "2026-10-19T19:07:54.751789+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "LLMs4OL abstract/evaluation; SchemaDiscovery abstract/method; ORKG slides",
+          "finding": "P21 bündelt zwei Arbeiten und Folien; separat führen. SchemaDiscovery/HITL bestätigt, SHACL-Pflicht in geprüfter Arbeit nicht gefunden; Autorenprofil wird nicht gelesen.",
+          "primary_evidence": [
+            "R2:76",
+            "X:23",
+            "R2:75"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2307.16648",
+      "title": "LLMs4OL: Large Language Models for Ontology Learning",
+      "urls": [
+        "https://arxiv.org/html/2307.16648v2"
+      ],
+      "identifiers": [
+        "arxiv:2307.16648"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

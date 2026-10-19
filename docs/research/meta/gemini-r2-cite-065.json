@@ -1,0 +1,166 @@
+{
+  "key": "gemini-r2-cite-065",
+  "area": "agent-skills-process-learning",
+  "title": "'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia, Zou) · AI RiskAtlas",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-844"
+  ],
+  "authors": [],
+  "venue": "riskatlas.principle.sg",
+  "url": "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift",
+  "source_urls": [
+    "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift"
+  ],
+  "verified_urls": [
+    "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; 'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia, Zou) · AI RiskAtlas; riskatlas.principle.sg; Year not recorded; https://riskatlas.principle.sg/cases/chatgpt-behavior-drift",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-041",
+      "outcome": "qualified",
+      "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+      "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+      "primary_evidence": [
+        "X:8",
+        "R2:66"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-056",
+      "outcome": "qualified",
+      "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+      "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+      "primary_evidence": [
+        "X:8",
+        "R2:66"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 64
+      },
+      "lit_id": "LIT-844",
+      "source_citation_ids": [
+        "P15"
+      ],
+      "report_citation_ids": [
+        65
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-065",
+        "title": "'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia, Zou) · AI RiskAtlas",
+        "authors": [],
+        "year": null,
+        "venue": "riskatlas.principle.sg",
+        "doi": null,
+        "url": "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          65
+        ],
+        "source_citation_ids": [
+          "P15"
+        ],
+        "reported_title": "'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift",
+            "final_url": "https://riskatlas.principle.sg/cases/chatgpt-behavior-drift",
+            "checked_utc": "2026-10-19T19:07:53.505156+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-041",
+            "outcome": "qualified",
+            "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+            "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+            "primary_evidence": [
+              "X:8",
+              "R2:66"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-056",
+            "outcome": "qualified",
+            "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+            "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+            "primary_evidence": [
+              "X:8",
+              "R2:66"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+          "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+          "primary_evidence": [
+            "X:8",
+            "R2:66"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

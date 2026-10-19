@@ -1,0 +1,606 @@
+{
+  "key": "gemini-r2-cite-003",
+  "area": "agent-skills-process-learning",
+  "title": "DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-795"
+  ],
+  "authors": [
+    "Omar Khattab",
+    "Arnav Singhvi",
+    "Paridhi Maheshwari",
+    "Zhiyuan Zhang",
+    "Keshav Santhanam",
+    "Sri Vardhamanan",
+    "Saiful Haq",
+    "Ashutosh Sharma",
+    "Thomas T. Joshi",
+    "Hanna Moazam",
+    "Heather Miller",
+    "Matei Zaharia",
+    "Christopher Potts"
+  ],
+  "year": 2024,
+  "venue": "ICLR 2024; title as proceedings landing page",
+  "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+  "source_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+    "https://proceedings.iclr.cc/paper_files/paper/2024/file/f1cf02ce09757f57c3b93c0db83181e0-Paper-Conference.pdf"
+  ],
+  "verified_urls": [
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Omar Khattab, Arnav Singhvi, Paridhi Maheshwari, Zhiyuan Zhang, Keshav Santhanam, Sri Vardhamanan, Saiful Haq, Ashutosh Sharma, Thomas T. Joshi, Hanna Moazam, Heather Miller, Matei Zaharia, Christopher Potts; DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines; ICLR 2024; title as proceedings landing page; 2024; https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-001",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-002",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-007",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-022",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-040",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-045",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-061",
+      "outcome": "qualified",
+      "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+      "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+      "primary_evidence": [
+        "Z:1",
+        "R2:3"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 2
+      },
+      "lit_id": "LIT-795",
+      "source_citation_ids": [
+        "P5"
+      ],
+      "report_citation_ids": [
+        3
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-003",
+        "title": "DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines",
+        "authors": [
+          "Omar Khattab",
+          "Arnav Singhvi",
+          "Paridhi Maheshwari",
+          "Zhiyuan Zhang",
+          "Keshav Santhanam",
+          "Sri Vardhamanan",
+          "Saiful Haq",
+          "Ashutosh Sharma",
+          "Thomas T. Joshi",
+          "Hanna Moazam",
+          "Heather Miller",
+          "Matei Zaharia",
+          "Christopher Potts"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; title as proceedings landing page",
+        "doi": null,
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          3
+        ],
+        "source_citation_ids": [
+          "P5"
+        ],
+        "reported_title": "DSPy: Compiling Declarative Language Model Calls into State-of",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+            "final_url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html",
+            "checked_utc": "2026-10-19T19:07:46.811378+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-022",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-040",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-045",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+            "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+            "primary_evidence": [
+              "Z:1",
+              "R2:3"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup",
+          "finding": "Compiler und target-model metric belegt. 200 train/300 dev/1000 test gilt für HotPotQA; GSM8K hat 200 train/300 dev/1.3k test. Reviewerbehauptungen auf Challenge-Seite nicht lesbar. Proceedings-HTML nennt State-of-the-Art, zugehöriges PDF Self-Improving Pipelines.",
+          "primary_evidence": [
+            "Z:1",
+            "R2:3"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 23
+      },
+      "lit_id": "LIT-795",
+      "source_citation_ids": [
+        "P1",
+        "P10",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P17",
+        "P18",
+        "P19",
+        "P2",
+        "P20",
+        "P22",
+        "P23",
+        "P24",
+        "P25",
+        "P28",
+        "P29",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9"
+      ],
+      "report_citation_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        19,
+        22,
+        23,
+        24,
+        25,
+        28,
+        31,
+        32,
+        40,
+        42,
+        48,
+        51,
+        69,
+        77,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        99,
+        100,
+        103
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-z-1",
+        "title": "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines",
+        "authors": [
+          "Omar Khattab",
+          "Arnav Singhvi",
+          "Paridhi Maheshwari",
+          "Zhiyuan Zhang",
+          "Keshav Santhanam",
+          "Sri Vardhamanan",
+          "Saiful Haq",
+          "Ashutosh Sharma",
+          "Thomas T. Joshi",
+          "Hanna Moazam",
+          "Heather Miller",
+          "Matei Zaharia",
+          "Christopher Potts"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; title as linked final PDF",
+        "doi": null,
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2024/file/f1cf02ce09757f57c3b93c0db83181e0-Paper-Conference.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P17",
+          "P18",
+          "P19",
+          "P2",
+          "P20",
+          "P22",
+          "P23",
+          "P24",
+          "P25",
+          "P28",
+          "P29",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8",
+          "P9"
+        ],
+        "report_citation_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          19,
+          22,
+          23,
+          24,
+          25,
+          28,
+          31,
+          32,
+          40,
+          42,
+          48,
+          51,
+          69,
+          77,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          99,
+          100,
+          103
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2024/file/f1cf02ce09757f57c3b93c0db83181e0-Paper-Conference.pdf",
+            "checked_utc": "2026-10-19T19:18:39.164093+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "finding": "MIPRO fünf von sieben Programme belegt; Suchtrials/Programmanzahl beweisen keine unabhängige Wiederholungsvarianz.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-010",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-011",
+            "outcome": "qualified",
+            "finding": "DSPy 300 dev/1000 test trifft auf HotPotQA zu; für GSM8K 300 dev/1.3k test. Beide nutzen 200 Trainingsbeispiele; finaler ICLR-PDF kontrolliert. HotPotQA: 200 train/300 dev/1000 test nach 70/30-Aufteilung; nicht auf sämtliche DSPy-Aufgaben übertragen.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-013",
+            "outcome": "qualified",
+            "finding": "Reviewdiskussionen liefern Browser-Challenge. Methoden/Ergebnisse aus Primärpaper prüfbar, behauptete individuelle Reviewerurteile nicht.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-016",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-017",
+            "outcome": "qualified",
+            "finding": "Reviewdiskussionen liefern Browser-Challenge. Methoden/Ergebnisse aus Primärpaper prüfbar, behauptete individuelle Reviewerurteile nicht.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-022",
+            "outcome": "qualified",
+            "finding": "Reviewdiskussionen liefern Browser-Challenge. Methoden/Ergebnisse aus Primärpaper prüfbar, behauptete individuelle Reviewerurteile nicht.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-034",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-040",
+            "outcome": "contradicted",
+            "finding": "POST §5 beschreibt feste Transferbudgets 5000/8000 (zusätzlich 6000 Llama2), keine Evaluationsintervalle.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-045",
+            "outcome": "qualified",
+            "finding": "Aktuelle Profilrevision0.6 unterstützt RO-Crate1.3; PLOS2024 verweist auf Profile0.5, daher nicht historische Fassung gleichsetzen.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-050",
+            "outcome": "unsupported",
+            "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-053",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-057",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "DSPy; §4 experiments, GSM8K and HotPotQA setup"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-cite-003",
+      "title": "DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines",
+      "urls": [
+        "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

@@ -1,0 +1,379 @@
+{
+  "key": "tudorache2013webprotege",
+  "area": "agent-skills-process-learning",
+  "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-711"
+  ],
+  "authors": [
+    "Tudorache, Tania",
+    "Nyulas, Csongor",
+    "Noy, Natalya F.",
+    "Musen, Mark A"
+  ],
+  "year": 2013,
+  "venue": "Semantic Web 4(1):89–99",
+  "doi": "10.3233/SW-2012-0057",
+  "url": "https://doi.org/10.3233/SW-2012-0057",
+  "source_urls": [
+    "https://doi.org/10.3233/SW-2012-0057",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/",
+    "https://www.semantic-web-journal.net/content/webprot%C3%A9g%C3%A9-collaborative-ontology-editor-and-knowledge-acquisition-tool-web",
+    "https://semantic-web-journal.net/sites/default/files/swj210_0.pdf"
+  ],
+  "verified_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "author manuscript in PMC3691821, §3.2 Collaboration Support, §4 Architecture and §6 Discussion",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Tudorache, Tania, Nyulas, Csongor, Noy, Natalya F., Musen, Mark A; WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web; Semantic Web 4(1):89–99; 2013; 10.3233/SW-2012-0057",
+  "summary": "Change tracking, discussion/notes, access controls and collaborative ontology work are supported. These features do not show that every change requires prior human approval or validate the proposed skill lifecycle. The report’s patch/PR analogy is an inference.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L078",
+      "report_line": 78,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P29 §3.2/§4 supports history/discussion/access control. It does not establish a universal prior-approval rule or a validated LLM skill release protocol. The patch/PR analogy and “only afterwards shared” lifecycle are proposals, not measurements in WebProtégé."
+    },
+    {
+      "claim_id": "C-R2-L082",
+      "report_line": 82,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+    },
+    {
+      "claim_id": "C-R2-L084",
+      "report_line": 84,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+    },
+    {
+      "claim_id": "C-R2-L121",
+      "report_line": 121,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Tania Tudorache; Csongor Nyulas; Natalya F. Noy; Mark A. Musen. Semantic Web 4(1):89–99 (2013), DOI 10.3233/SW-2012-0057. Publisher route 403; public author manuscript read via PMC.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 28
+      },
+      "lit_id": "LIT-711",
+      "source_citation_ids": [
+        "P29"
+      ],
+      "report_citation_ids": [
+        "R2:P29"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "tudorache2013webprotege",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web",
+        "authors": [
+          "Tudorache, Tania",
+          "Nyulas, Csongor",
+          "Noy, Natalya F.",
+          "Musen, Mark A"
+        ],
+        "year": 2013,
+        "venue": "Semantic Web 4(1):89–99",
+        "doi": "10.3233/SW-2012-0057",
+        "arxiv": null,
+        "url": "https://doi.org/10.3233/SW-2012-0057",
+        "source_citation_ids": [
+          "P29"
+        ],
+        "report_citation_ids": [
+          "R2:P29"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "doi:10.3233/sw-2012-0057",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://doi.org/10.3233/SW-2012-0057",
+            "checked_at": "2026-10-19T19:07:35.079851+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/",
+            "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/",
+            "checked_at": "2026-10-19T19:08:30.594339+00:00",
+            "status": 200,
+            "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web - PMC",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC3691821/"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Tania Tudorache; Csongor Nyulas; Natalya F. Noy; Mark A. Musen. Semantic Web 4(1):89–99 (2013), DOI 10.3233/SW-2012-0057. Publisher route 403; public author manuscript read via PMC.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "author manuscript in PMC3691821, §3.2 Collaboration Support, §4 Architecture and §6 Discussion",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L078",
+            "report_line": 78,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P29 §3.2/§4 supports history/discussion/access control. It does not establish a universal prior-approval rule or a validated LLM skill release protocol. The patch/PR analogy and “only afterwards shared” lifecycle are proposals, not measurements in WebProtégé."
+          },
+          {
+            "claim_id": "C-R2-L082",
+            "report_line": 82,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+          },
+          {
+            "claim_id": "C-R2-L084",
+            "report_line": 84,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+          },
+          {
+            "claim_id": "C-R2-L121",
+            "report_line": 121,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "Change tracking, discussion/notes, access controls and collaborative ontology work are supported. These features do not show that every change requires prior human approval or validate the proposed skill lifecycle. The report’s patch/PR analogy is an inference.",
+        "inspected_version": "author manuscript in PMC3691821, §3.2 Collaboration Support, §4 Architecture and §6 Discussion"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 40
+      },
+      "lit_id": "LIT-711",
+      "source_citation_ids": [
+        "P20"
+      ],
+      "report_citation_ids": [
+        41
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-041",
+        "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web",
+        "authors": [
+          "Tania Tudorache",
+          "Csongor Nyulas",
+          "Natalya F. Noy",
+          "Mark A. Musen"
+        ],
+        "year": 2013,
+        "venue": "Semantic Web 4(1):89–99; supplied manuscript predates publication",
+        "doi": "10.3233/SW-2012-0057",
+        "url": "https://www.semantic-web-journal.net/content/webprot%C3%A9g%C3%A9-collaborative-ontology-editor-and-knowledge-acquisition-tool-web",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          41
+        ],
+        "source_citation_ids": [
+          "P20"
+        ],
+        "reported_title": "WebProtégé: A Collaborative Ontology Editor and Knowledge",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.semantic-web-journal.net/content/webprot%C3%A9g%C3%A9-collaborative-ontology-editor-and-knowledge-acquisition-tool-web",
+            "final_url": "https://www.semantic-web-journal.net/content/webprot%C3%A9g%C3%A9-collaborative-ontology-editor-and-knowledge-acquisition-tool-web",
+            "checked_utc": "2026-10-19T19:07:51.382591+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+          "finding": "Tracking, Diskussionen, Abstimmung und Zugriffspolitik belegt. Tracking protokolliert auch vollzogene Änderungen; keine universelle Freigabe vor jedem Schreibzugriff. 2007-Folien und 2013-Paper separate Komponenten.",
+          "primary_evidence": [
+            "R2:41",
+            "R2:71",
+            "R2:103"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 102
+      },
+      "lit_id": "LIT-711",
+      "source_citation_ids": [
+        "P20"
+      ],
+      "report_citation_ids": [
+        103
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-103",
+        "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web",
+        "authors": [
+          "Tania Tudorache",
+          "Csongor Nyulas",
+          "Natalya F. Noy",
+          "Mark A. Musen"
+        ],
+        "year": 2013,
+        "venue": "Semantic Web 4(1):89–99; supplied manuscript predates publication",
+        "doi": "10.3233/SW-2012-0057",
+        "url": "https://semantic-web-journal.net/sites/default/files/swj210_0.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          103
+        ],
+        "source_citation_ids": [
+          "P20"
+        ],
+        "reported_title": "A Collaborative Ontology Editor and Knowledge Acquisition Tool for",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://semantic-web-journal.net/sites/default/files/swj210_0.pdf",
+            "final_url": "https://semantic-web-journal.net/sites/default/files/swj210_0.pdf",
+            "checked_utc": "2026-10-19T19:07:57.762951+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-043",
+            "outcome": "qualified",
+            "primary_section": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+            "finding": "Tracking, Diskussionen, Abstimmung und Zugriffspolitik belegt. Tracking protokolliert auch vollzogene Änderungen; keine universelle Freigabe vor jedem Schreibzugriff. 2007-Folien und 2013-Paper separate Komponenten.",
+            "primary_evidence": [
+              "R2:41",
+              "R2:71",
+              "R2:103"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-050",
+            "outcome": "qualified",
+            "primary_section": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+            "finding": "Tracking, Diskussionen, Abstimmung und Zugriffspolitik belegt. Tracking protokolliert auch vollzogene Änderungen; keine universelle Freigabe vor jedem Schreibzugriff. 2007-Folien und 2013-Paper separate Komponenten.",
+            "primary_evidence": [
+              "R2:41",
+              "R2:71",
+              "R2:103"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Collaborative Protégé 2007; WebProtégé sections collaboration and access policy",
+          "finding": "Tracking, Diskussionen, Abstimmung und Zugriffspolitik belegt. Tracking protokolliert auch vollzogene Änderungen; keine universelle Freigabe vor jedem Schreibzugriff. 2007-Folien und 2013-Paper separate Komponenten.",
+          "primary_evidence": [
+            "R2:41",
+            "R2:71",
+            "R2:103"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/sw-2012-0057",
+      "title": "WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web",
+      "urls": [
+        "https://doi.org/10.3233/SW-2012-0057"
+      ],
+      "identifiers": [
+        "doi:10.3233/sw-2012-0057"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

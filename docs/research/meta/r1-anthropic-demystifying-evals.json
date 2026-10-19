@@ -1,0 +1,142 @@
+{
+  "key": "r1-anthropic-demystifying-evals",
+  "area": "agent-skills-process-learning",
+  "title": "Demystifying evals for AI agents",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-681"
+  ],
+  "authors": [
+    "Anthropic"
+  ],
+  "year": 2026,
+  "venue": "Engineering at Anthropic",
+  "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+  "source_urls": [
+    "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+  ],
+  "verified_urls": [
+    "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Definitions; How to evaluate AI agents / coding agents; Step 7 Monitor for capability eval saturation",
+    "checked_version": "2026-01-09",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anthropic; Demystifying evals for AI agents; Engineering at Anthropic; 2026; https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-045",
+      "outcome": "supported",
+      "primary_section": "Definitions; How to evaluate AI agents / coding agents; Step 7 Monitor for capability eval saturation",
+      "primary_passage_or_finding": "The article distinguishes outcome and transcript graders and warns that saturated evals can hide capability improvements. This is general evaluation guidance, not a skill-specific A/B benchmark or proof that a particular instruction collection helps.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P008",
+        "R1-P107",
+        "R1-P109"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 44
+      },
+      "lit_id": "LIT-681",
+      "source_citation_ids": [
+        "S45"
+      ],
+      "report_citation_ids": [
+        "S45"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-anthropic-demystifying-evals",
+        "title": "Demystifying evals for AI agents",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": 2026,
+        "venue": "Engineering at Anthropic",
+        "doi": null,
+        "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+        "publication_or_update": "2026-01-09",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+            "final_url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+            "status": 200,
+            "title": "Demystifying evals for AI agents \\ Anthropic",
+            "chars": 40185,
+            "checked_at": "2026-10-19T19:07:12.727044+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S45"
+        ],
+        "report_citation_ids": [
+          "S45"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Anthropic. *Demystifying evals for AI agents*. Engineering at Anthropic. 2026-01-09. URL: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents. Zugriff: 2026-10-19. citeturn0search31",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Definitions; How to evaluate AI agents / coding agents; Step 7 Monitor for capability eval saturation",
+          "checked_version": "2026-01-09",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-045",
+            "outcome": "supported",
+            "primary_section": "Definitions; How to evaluate AI agents / coding agents; Step 7 Monitor for capability eval saturation",
+            "primary_passage_or_finding": "The article distinguishes outcome and transcript graders and warns that saturated evals can hide capability improvements. This is general evaluation guidance, not a skill-specific A/B benchmark or proof that a particular instruction collection helps.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P008",
+              "R1-P107",
+              "R1-P109"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

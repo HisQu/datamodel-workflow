@@ -1,0 +1,214 @@
+{
+  "key": "edpb2020consent",
+  "area": "agent-skills-process-learning",
+  "title": "Guidelines 05/2020 on consent under Regulation 2016/679",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-713"
+  ],
+  "authors": [
+    "European Data Protection Board"
+  ],
+  "year": 2020,
+  "venue": "EDPB Guidelines 05/2020 v1.1, adopted 4 May 2020",
+  "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+  "source_urls": [
+    "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+    "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+    "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf"
+  ],
+  "verified_urls": [
+    "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+    "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+    "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "EDPB official Guidelines 05/2020 PDF, §2, §§3.1–3.4, §5.1–5.2 and §7.2",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "European Data Protection Board; Guidelines 05/2020 on consent under Regulation 2016/679; EDPB Guidelines 05/2020 v1.1, adopted 4 May 2020; 2020; https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+  "summary": "Consent must be freely given, specific, informed and unambiguous; demonstrability and withdrawal conditions are supported. §3.1.1 explains power imbalance. Consent is one legal basis, not a universal requirement for every research data use. Ethical participation agreement is distinct from GDPR legal consent.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L086",
+      "report_line": 86,
+      "outcome": "not_verifiable",
+      "primary_section_and_scope": "P30 direct EUR-Lex HTML/PDF inaccessible (202/JavaScript challenge); only indexed official excerpts available. Detailed article-by-article list is not freshly verified against the full law. P31 §2–3 and P32 §§2–4/8 support core lawfulness/consent/safeguard principles, but do not silently substitute for checking every cited article. Applicability needs scope/exceptions."
+    },
+    {
+      "claim_id": "C-R2-L088",
+      "report_line": 88,
+      "outcome": "supported",
+      "primary_section_and_scope": "P32 §§3.1.1 and 4 explicitly separate research-purpose compatibility from lawfulness and special-category conditions; P31 §2 identifies consent as only one basis. The extraction purpose is not a new legal basis. No claim that every reuse requires a new consent is warranted."
+    },
+    {
+      "claim_id": "C-R2-L092",
+      "report_line": 92,
+      "outcome": "supported",
+      "primary_section_and_scope": "P31 §§2–3 and 5.2 supports consent criteria/withdrawal; P33 §§1 and 6.2 supports employee imbalance and exceptional free consent. Practical warning against universal opt-in is an inference; other lawful bases remain context-dependent."
+    },
+    {
+      "claim_id": "C-R2-L094",
+      "report_line": 94,
+      "outcome": "qualified",
+      "primary_section_and_scope": "Directly supported by P32 §4.1.3 (research participation consent versus GDPR consent) and P31 §7.2. P34 detailed passage could not be read (403), so original P30–P34 broad citation bundle is insufficient as a passage-specific reference. Narrow the citation to the directly inspected sections."
+    },
+    {
+      "claim_id": "C-R2-L096",
+      "report_line": 96,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P32 §8.3 and §4.1, P31 §2, and official P30 indexed Recital 26 distinguish pseudonymisation from anonymity. Whether any actual skill identifies a person is contextual. A privacy/memorisation check is a proposed control, not an empirically validated skill-screening method established by these sources."
+    },
+    {
+      "claim_id": "C-R2-L122",
+      "report_line": 122,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P31 §2–5; P32 §§3–4/8; P33 §6 substantiate lawful processing and safeguards. P30’s complete article checklist and P34 full opinion were not accessible; report the limitation and keep legal, ethical and proposed publication controls distinct."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "European Data Protection Board; Guidelines 05/2020 on consent under Regulation 2016/679, version 1.1, adopted 4 May 2020. Official landing and actual guidelines PDF retrieved; the separate 2026 summary is not substituted for the 2020 text.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 30
+      },
+      "lit_id": "LIT-713",
+      "source_citation_ids": [
+        "P31"
+      ],
+      "report_citation_ids": [
+        "R2:P31"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "edpb2020consent",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Guidelines 05/2020 on consent under Regulation 2016/679",
+        "authors": [
+          "European Data Protection Board"
+        ],
+        "year": 2020,
+        "venue": "EDPB Guidelines 05/2020 v1.1, adopted 4 May 2020",
+        "doi": null,
+        "arxiv": null,
+        "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+        "source_citation_ids": [
+          "P31"
+        ],
+        "report_citation_ids": [
+          "R2:P31"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+            "final_url": "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+            "checked_at": "2026-10-19T19:07:35.268758+00:00",
+            "status": 200,
+            "title": "Guidelines 05/2020 on consent under Regulation 2016/679 | European Data Protection Board",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+            "final_url": "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+            "checked_at": "2026-10-19T19:08:30.823171+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+            "final_url": "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+            "checked_at": "2026-10-19T19:08:30.898244+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf",
+            "final_url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf",
+            "checked_at": "2026-10-19T19:08:31.159276+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf",
+            "final_url": "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf",
+            "checked_at": "2026-10-19T19:08:31.211882+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en",
+          "https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf",
+          "https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "European Data Protection Board; Guidelines 05/2020 on consent under Regulation 2016/679, version 1.1, adopted 4 May 2020. Official landing and actual guidelines PDF retrieved; the separate 2026 summary is not substituted for the 2020 text.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "EDPB official Guidelines 05/2020 PDF, §2, §§3.1–3.4, §5.1–5.2 and §7.2",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L086",
+            "report_line": 86,
+            "outcome": "not_verifiable",
+            "primary_section_and_scope": "P30 direct EUR-Lex HTML/PDF inaccessible (202/JavaScript challenge); only indexed official excerpts available. Detailed article-by-article list is not freshly verified against the full law. P31 §2–3 and P32 §§2–4/8 support core lawfulness/consent/safeguard principles, but do not silently substitute for checking every cited article. Applicability needs scope/exceptions."
+          },
+          {
+            "claim_id": "C-R2-L088",
+            "report_line": 88,
+            "outcome": "supported",
+            "primary_section_and_scope": "P32 §§3.1.1 and 4 explicitly separate research-purpose compatibility from lawfulness and special-category conditions; P31 §2 identifies consent as only one basis. The extraction purpose is not a new legal basis. No claim that every reuse requires a new consent is warranted."
+          },
+          {
+            "claim_id": "C-R2-L092",
+            "report_line": 92,
+            "outcome": "supported",
+            "primary_section_and_scope": "P31 §§2–3 and 5.2 supports consent criteria/withdrawal; P33 §§1 and 6.2 supports employee imbalance and exceptional free consent. Practical warning against universal opt-in is an inference; other lawful bases remain context-dependent."
+          },
+          {
+            "claim_id": "C-R2-L094",
+            "report_line": 94,
+            "outcome": "qualified",
+            "primary_section_and_scope": "Directly supported by P32 §4.1.3 (research participation consent versus GDPR consent) and P31 §7.2. P34 detailed passage could not be read (403), so original P30–P34 broad citation bundle is insufficient as a passage-specific reference. Narrow the citation to the directly inspected sections."
+          },
+          {
+            "claim_id": "C-R2-L096",
+            "report_line": 96,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P32 §8.3 and §4.1, P31 §2, and official P30 indexed Recital 26 distinguish pseudonymisation from anonymity. Whether any actual skill identifies a person is contextual. A privacy/memorisation check is a proposed control, not an empirically validated skill-screening method established by these sources."
+          },
+          {
+            "claim_id": "C-R2-L122",
+            "report_line": 122,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P31 §2–5; P32 §§3–4/8; P33 §6 substantiate lawful processing and safeguards. P30’s complete article checklist and P34 full opinion were not accessible; report the limitation and keep legal, ethical and proposed publication controls distinct."
+          }
+        ],
+        "source_claim_assessment": "Consent must be freely given, specific, informed and unambiguous; demonstrability and withdrawal conditions are supported. §3.1.1 explains power imbalance. Consent is one legal basis, not a universal requirement for every research data use. Ethical participation agreement is distinct from GDPR legal consent.",
+        "inspected_version": "EDPB official Guidelines 05/2020 PDF, §2, §§3.1–3.4, §5.1–5.2 and §7.2"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

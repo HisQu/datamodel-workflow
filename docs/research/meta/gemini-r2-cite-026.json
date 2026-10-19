@@ -1,0 +1,169 @@
+{
+  "key": "gemini-r2-cite-026",
+  "area": "agent-skills-process-learning",
+  "title": "[PDF] TextGrad: Automatic \"Differentiation\" via Text - Semantic Scholar",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-815"
+  ],
+  "authors": [],
+  "venue": "www.semanticscholar.org",
+  "url": "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a",
+  "source_urls": [
+    "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; [PDF] TextGrad: Automatic \"Differentiation\" via Text - Semantic Scholar; www.semanticscholar.org; Year not recorded; https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-008",
+      "outcome": "qualified",
+      "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+      "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+      "primary_evidence": [
+        "R2:13",
+        "R2:27",
+        "X:19"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-024",
+      "outcome": "qualified",
+      "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+      "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+      "primary_evidence": [
+        "R2:13",
+        "R2:27",
+        "X:19"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "unavailable",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 25
+      },
+      "lit_id": "LIT-815",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        26
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-026",
+        "title": "[PDF] TextGrad: Automatic \"Differentiation\" via Text - Semantic Scholar",
+        "authors": [],
+        "year": null,
+        "venue": "www.semanticscholar.org",
+        "doi": null,
+        "url": "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          26
+        ],
+        "source_citation_ids": [
+          "P7"
+        ],
+        "reported_title": "[PDF] TextGrad: Automatic \"Differentiation\" via Text - Semantic Scholar",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a",
+            "final_url": "https://www.semanticscholar.org/paper/TextGrad%3A-Automatic-%22Differentiation%22-via-Text-Yuksekgonul-Bianchi/f91c987921cbb63666d7f22a9071693e51e8d16a",
+            "checked_utc": "2026-10-19T19:07:50.295160+00:00",
+            "http_status": 202,
+            "outcome": "unavailable"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "unavailable",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-024",
+            "outcome": "qualified",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+            "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+            "primary_evidence": [
+              "R2:13",
+              "R2:27",
+              "X:19"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+          "primary_evidence": [
+            "R2:13",
+            "R2:27",
+            "X:19"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

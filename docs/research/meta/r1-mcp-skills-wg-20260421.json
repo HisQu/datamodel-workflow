@@ -1,0 +1,136 @@
+{
+  "key": "r1-mcp-skills-wg-20260421",
+  "area": "agent-skills-process-learning",
+  "title": "Skills Over MCP Working Group - April 21st 2026 Office Hours Notes",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-646"
+  ],
+  "authors": [
+    "Model Context Protocol Skills Over MCP Working Group",
+    "posted by olaservo"
+  ],
+  "year": 2026,
+  "venue": "GitHub discussion #2628",
+  "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628",
+  "source_urls": [
+    "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"
+  ],
+  "verified_urls": [
+    "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Summary; Client survey / Test setup and Findings; Alternative SEP; Discussion points",
+    "checked_version": "2026-04-22",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Model Context Protocol Skills Over MCP Working Group, posted by olaservo; Skills Over MCP Working Group - April 21st 2026 Office Hours Notes; GitHub discussion #2628; 2026; https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-009",
+      "outcome": "qualified",
+      "primary_section": "Summary; Client survey / Test setup and Findings; Alternative SEP; Discussion points",
+      "primary_passage_or_finding": "The missing source URL resolves to meeting notes for April 21, posted April 22. They record resource-based versus first-class-primitive proposals, only happy-path smoke tests in four lightly forked clients, and portability/security objections. They are historical discussion, not a final specification or independent adoption benchmark.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "corrected",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": "Add missing exact URL; distinguish April 21 meeting date from April 22 posting date.",
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 8
+      },
+      "lit_id": "LIT-646",
+      "source_citation_ids": [
+        "S9"
+      ],
+      "report_citation_ids": [
+        "S9"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-mcp-skills-wg-20260421",
+        "title": "Skills Over MCP Working Group - April 21st 2026 Office Hours Notes",
+        "authors": [
+          "Model Context Protocol Skills Over MCP Working Group",
+          "posted by olaservo"
+        ],
+        "year": 2026,
+        "venue": "GitHub discussion #2628",
+        "doi": null,
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628",
+        "publication_or_update": "2026-04-22",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "id": "S9",
+            "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628",
+            "final_url": "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628",
+            "status": 200,
+            "chars": 11562,
+            "checked_at": "2026-10-19T19:07:49.596303+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2628"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "Add missing exact URL; distinguish April 21 meeting date from April 22 posting date.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S9"
+        ],
+        "report_citation_ids": [
+          "S9"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Model Context Protocol Skills Working Group. *Skills Working Group meeting notes, April 21, 2026*. MCP Working Group repository/notes. 2026-04-21. Zugriff: 2026-10-19. citeturn1search12",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Summary; Client survey / Test setup and Findings; Alternative SEP; Discussion points",
+          "checked_version": "2026-04-22",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-009",
+            "outcome": "qualified",
+            "primary_section": "Summary; Client survey / Test setup and Findings; Alternative SEP; Discussion points",
+            "primary_passage_or_finding": "The missing source URL resolves to meeting notes for April 21, posted April 22. They record resource-based versus first-class-primitive proposals, only happy-path smoke tests in four lightly forked clients, and portability/security objections. They are historical discussion, not a final specification or independent adoption benchmark.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "bibliography-only; source finding checked, no report-body claim attributed"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

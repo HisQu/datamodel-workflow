@@ -1,0 +1,122 @@
+{
+  "key": "gemini-r2-cite-067",
+  "area": "agent-skills-process-learning",
+  "title": "How is ChatGPT's behavior changing over time? - Semantic Scholar",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-846"
+  ],
+  "authors": [],
+  "venue": "www.semanticscholar.org",
+  "url": "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4",
+  "source_urls": [
+    "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; How is ChatGPT's behavior changing over time? - Semantic Scholar; www.semanticscholar.org; Year not recorded; https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "unavailable",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 66
+      },
+      "lit_id": "LIT-846",
+      "source_citation_ids": [
+        "P15"
+      ],
+      "report_citation_ids": [
+        67
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-067",
+        "title": "How is ChatGPT's behavior changing over time? - Semantic Scholar",
+        "authors": [],
+        "year": null,
+        "venue": "www.semanticscholar.org",
+        "doi": null,
+        "url": "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          67
+        ],
+        "source_citation_ids": [
+          "P15"
+        ],
+        "reported_title": "How is ChatGPT's behavior changing over time? - Semantic Scholar",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4",
+            "final_url": "https://www.semanticscholar.org/paper/How-is-ChatGPT%27s-behavior-changing-over-time-Chen-Zaharia/e51d38bbabca719cd9c845d1e004c724e9cbdfa4",
+            "checked_utc": "2026-10-19T19:07:53.636269+00:00",
+            "http_status": 202,
+            "outcome": "unavailable"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "unavailable",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Chen/Zaharia/Zou; 2023 snapshots, prime/composite and code evaluation",
+          "finding": "Datierte Snapshot-Unterschiede bestätigt. Codezahl misst direkt ausführbare Ausgaben und Formatierung, nicht nur semantische Fähigkeit. GPT-5.4/klinische Folgearbeiten sind durch 2023-Paper nicht belegt.",
+          "primary_evidence": [
+            "X:8",
+            "R2:66"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

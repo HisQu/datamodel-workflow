@@ -1,0 +1,164 @@
+{
+  "key": "gemini-r2-cite-068",
+  "area": "agent-skills-process-learning",
+  "title": "Evaluating Large Language Models in Cybersecurity: A Systematic",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-847"
+  ],
+  "authors": [],
+  "venue": "www.mdpi.com",
+  "url": "https://www.mdpi.com/2079-9292/15/10/2222",
+  "source_urls": [
+    "https://www.mdpi.com/2079-9292/15/10/2222"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Evaluating Large Language Models in Cybersecurity: A Systematic; www.mdpi.com; Year not recorded; https://www.mdpi.com/2079-9292/15/10/2222",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-037",
+      "outcome": "unsupported",
+      "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible",
+      "finding": "Zitierte MDPI-Seite ist laut Capture eine Cybersecurity-Review, nicht Sclar. Echte Arbeit 2310.11324v2, ICLR 2024, FormatSpread; Primärkorrektur erlaubt bounded formatting claim.",
+      "primary_evidence": [
+        "X:10",
+        "Y:9"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "unsupported",
+      "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible",
+      "finding": "Zitierte MDPI-Seite ist laut Capture eine Cybersecurity-Review, nicht Sclar. Echte Arbeit 2310.11324v2, ICLR 2024, FormatSpread; Primärkorrektur erlaubt bounded formatting claim.",
+      "primary_evidence": [
+        "X:10",
+        "Y:9"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "unavailable",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 67
+      },
+      "lit_id": "LIT-847",
+      "source_citation_ids": [
+        "P16"
+      ],
+      "report_citation_ids": [
+        68
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-068",
+        "title": "Evaluating Large Language Models in Cybersecurity: A Systematic",
+        "authors": [],
+        "year": null,
+        "venue": "www.mdpi.com",
+        "doi": null,
+        "url": "https://www.mdpi.com/2079-9292/15/10/2222",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          68
+        ],
+        "source_citation_ids": [
+          "P16"
+        ],
+        "reported_title": "Evaluating Large Language Models in Cybersecurity: A Systematic",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.mdpi.com/2079-9292/15/10/2222",
+            "final_url": "https://www.mdpi.com/2079-9292/15/10/2222",
+            "checked_utc": "2026-10-19T19:07:53.855007+00:00",
+            "http_status": 403,
+            "outcome": "unavailable"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "unavailable",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "unsupported",
+            "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible",
+            "finding": "Zitierte MDPI-Seite ist laut Capture eine Cybersecurity-Review, nicht Sclar. Echte Arbeit 2310.11324v2, ICLR 2024, FormatSpread; Primärkorrektur erlaubt bounded formatting claim.",
+            "primary_evidence": [
+              "X:10",
+              "Y:9"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "unsupported",
+            "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible",
+            "finding": "Zitierte MDPI-Seite ist laut Capture eine Cybersecurity-Review, nicht Sclar. Echte Arbeit 2310.11324v2, ICLR 2024, FormatSpread; Primärkorrektur erlaubt bounded formatting claim.",
+            "primary_evidence": [
+              "X:10",
+              "Y:9"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible",
+          "finding": "Zitierte MDPI-Seite ist laut Capture eine Cybersecurity-Review, nicht Sclar. Echte Arbeit 2310.11324v2, ICLR 2024, FormatSpread; Primärkorrektur erlaubt bounded formatting claim.",
+          "primary_evidence": [
+            "X:10",
+            "Y:9"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

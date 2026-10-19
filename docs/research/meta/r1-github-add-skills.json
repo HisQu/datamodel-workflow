@@ -1,0 +1,252 @@
+{
+  "key": "r1-github-add-skills",
+  "area": "agent-skills-process-learning",
+  "title": "Adding agent skills for GitHub Copilot",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-658"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub Docs",
+  "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+  "source_urls": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Creating a skill; Managing skills with GitHub CLI / Installing, Updating, Publishing; How Copilot uses agent skills",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; Adding agent skills for GitHub Copilot; GitHub Docs; Year not recorded; https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-022",
+      "outcome": "supported",
+      "primary_section": "Creating a skill; Managing skills with GitHub CLI / Installing, Updating, Publishing; How Copilot uses agent skills",
+      "primary_passage_or_finding": "Project and personal locations, gh skill search/preview/install/update/publish, @TAG/@SHA and --pin, provenance metadata and skipped pinned updates are documented. gh skill is public preview and requires CLI 2.90.0+. The warning explicitly says GitHub does not verify these skills; inspect before installing.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P002",
+        "R1-P024",
+        "R1-P025",
+        "R1-P027",
+        "R1-P030",
+        "R1-P080",
+        "R1-P083",
+        "R1-P090",
+        "R1-P114",
+        "R1-P120"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 21
+      },
+      "lit_id": "LIT-658",
+      "source_citation_ids": [
+        "S22"
+      ],
+      "report_citation_ids": [
+        "S22"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-github-add-skills",
+        "title": "Adding agent skills for GitHub Copilot",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "GitHub Docs",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "final_url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "status": 200,
+            "title": "Adding agent skills for GitHub Copilot - GitHub Docs",
+            "chars": 10527,
+            "checked_at": "2026-10-19T19:07:10.649159+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S22"
+        ],
+        "report_citation_ids": [
+          "S22"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "GitHub. *Adding agent skills for GitHub Copilot*. GitHub Docs. Laufend aktualisiert, Stand 2026-10-19. URL: https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills. Zugriff: 2026-10-19. citeturn22view9",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Creating a skill; Managing skills with GitHub CLI / Installing, Updating, Publishing; How Copilot uses agent skills",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-022",
+            "outcome": "supported",
+            "primary_section": "Creating a skill; Managing skills with GitHub CLI / Installing, Updating, Publishing; How Copilot uses agent skills",
+            "primary_passage_or_finding": "Project and personal locations, gh skill search/preview/install/update/publish, @TAG/@SHA and --pin, provenance metadata and skipped pinned updates are documented. gh skill is public preview and requires CLI 2.90.0+. The warning explicitly says GitHub does not verify these skills; inspect before installing.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P002",
+              "R1-P024",
+              "R1-P025",
+              "R1-P027",
+              "R1-P030",
+              "R1-P080",
+              "R1-P083",
+              "R1-P090",
+              "R1-P114",
+              "R1-P120"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 38
+      },
+      "lit_id": "LIT-658",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "report_citation_ids": [
+        39
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-039",
+        "title": "Adding agent skills for GitHub Copilot - GitHub Docs",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "docs.github.com",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          39
+        ],
+        "source_citation_ids": [
+          "S20"
+        ],
+        "reported_title": "Adding agent skills for GitHub Copilot",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "final_url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills",
+            "checked_utc": "2026-10-19T19:07:42.663308+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "qualified",
+            "primary_section": "Adding agent skills; create and add a skill",
+            "finding": "Skill-Erstellung und Plattformscopes, kein Beleg der zugeschriebenen umfassenden Enterprise-Governance.",
+            "primary_evidence": [
+              "R1:39"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-026",
+            "outcome": "qualified",
+            "primary_section": "Adding agent skills; create and add a skill",
+            "finding": "Skill-Erstellung und Plattformscopes, kein Beleg der zugeschriebenen umfassenden Enterprise-Governance.",
+            "primary_evidence": [
+              "R1:39"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Adding agent skills; create and add a skill",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Adding agent skills; create and add a skill",
+          "finding": "Skill-Erstellung und Plattformscopes, kein Beleg der zugeschriebenen umfassenden Enterprise-Governance.",
+          "primary_evidence": [
+            "R1:39"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

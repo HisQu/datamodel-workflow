@@ -1,0 +1,198 @@
+{
+  "key": "gemini-r2-cite-051",
+  "area": "agent-skills-process-learning",
+  "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-832"
+  ],
+  "authors": [
+    "Igor Bogdanov",
+    "Chung-Horng Lung",
+    "Thomas Kunz",
+    "Jie Gao",
+    "Adrian Taylor",
+    "Marzia Zaman"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2605.16233v1",
+  "url": "https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+  "source_urls": [
+    "https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+    "https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "FORGE v1; §3 population broadcast, evaluation, limitations",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Igor Bogdanov, Chung-Horng Lung, Thomas Kunz, Jie Gao, Adrian Taylor, Marzia Zaman; FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast; arXiv:2605.16233v1; 2026; https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-028",
+      "outcome": "qualified",
+      "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+      "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+      "primary_evidence": [
+        "X:12",
+        "Y:7"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-035",
+      "outcome": "qualified",
+      "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+      "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+      "primary_evidence": [
+        "X:12",
+        "Y:7"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-036",
+      "outcome": "qualified",
+      "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+      "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+      "primary_evidence": [
+        "X:12",
+        "Y:7"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 50
+      },
+      "lit_id": "LIT-832",
+      "source_citation_ids": [
+        "P29"
+      ],
+      "report_citation_ids": [
+        51
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-051",
+        "title": "FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast",
+        "authors": [
+          "Igor Bogdanov",
+          "Chung-Horng Lung",
+          "Thomas Kunz",
+          "Jie Gao",
+          "Adrian Taylor",
+          "Marzia Zaman"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2605.16233v1",
+        "doi": null,
+        "url": "https://github.com/will-rice/llm-self-improvement-papers/blob/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          51
+        ],
+        "source_citation_ids": [
+          "P29"
+        ],
+        "reported_title": "llm-self-improvement-papers/papers/arxiv-2605-16233v1 - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+            "final_url": "https://raw.githubusercontent.com/will-rice/llm-self-improvement-papers/main/papers/arxiv-2605-16233v1--e9df79b9c654.md",
+            "checked_utc": "2026-10-19T19:07:52.344638+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+            "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+            "primary_evidence": [
+              "X:12",
+              "Y:7"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-035",
+            "outcome": "qualified",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+            "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+            "primary_evidence": [
+              "X:12",
+              "Y:7"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-036",
+            "outcome": "qualified",
+            "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+            "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+            "primary_evidence": [
+              "X:12",
+              "Y:7"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "FORGE v1; §3 population broadcast, evaluation, limitations",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "FORGE v1; §3 population broadcast, evaluation, limitations",
+          "finding": "Titel/Autoren korrigieren. Destructive bedeutet Ersetzen lokaler Memory-Artefakte, nicht gemessene Gesamtverschlechterung; Studie berichtet Verbesserungen. B_line/30 Schritte begrenzen externe Validität; fehlender Test ist kein bewiesener Transferfehlschlag.",
+          "primary_evidence": [
+            "X:12",
+            "Y:7"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

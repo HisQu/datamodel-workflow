@@ -1,0 +1,189 @@
+{
+  "key": "r1-jia2026-skillject-v1",
+  "area": "agent-skills-process-learning",
+  "title": "SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-678"
+  ],
+  "authors": [
+    "Xiaojun Jia",
+    "Jie Liao",
+    "Simeng Qin",
+    "Jindong Gu",
+    "Wenqi Ren",
+    "Xiaochun Cao",
+    "Yang Liu",
+    "Philip Torr"
+  ],
+  "year": 2026,
+  "venue": "arXiv preprint 2602.14211v1",
+  "doi": "10.48550/arXiv.2602.14211",
+  "url": "https://arxiv.org/abs/2602.14211v1",
+  "source_urls": [
+    "https://arxiv.org/abs/2602.14211v1",
+    "https://arxiv.org/abs/2602.14211",
+    "https://arxiv.org/html/2602.14211v3"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2602.14211",
+    "https://arxiv.org/html/2602.14211v3",
+    "https://arxiv.org/abs/2602.14211v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "v1 arXiv title/authors/abstract; v3 identity/history and fulltext Sections III–IV, Tables I–III",
+    "checked_version": "2026-02-15",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Xiaojun Jia, Jie Liao, Simeng Qin, Jindong Gu, Wenqi Ren, Xiaochun Cao, Yang Liu, Philip Torr; SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement; arXiv preprint 2602.14211v1; 2026; 10.48550/arXiv.2602.14211",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-042",
+      "outcome": "qualified",
+      "primary_section": "v1 arXiv title/authors/abstract; v3 identity/history and fulltext Sections III–IV, Tables I–III",
+      "primary_passage_or_finding": "The supplied title is exact for v1; the unversioned URL now serves v3 (June 16), titled SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents. Both describe closed-loop attacks. The inspected v3 measures helper-script execution, not realization of all downstream harm; its sandboxed Claude Code/OpenClaw tests are not universal production rates. Keep revision evidence separate.",
+      "evidence_kind": "preprint",
+      "report_passage_ids": [
+        "R1-P110",
+        "R1-P121"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 41
+      },
+      "lit_id": "LIT-678",
+      "source_citation_ids": [
+        "S42"
+      ],
+      "report_citation_ids": [
+        "S42"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-jia2026-skillject-v1",
+        "title": "SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement",
+        "authors": [
+          "Xiaojun Jia",
+          "Jie Liao",
+          "Simeng Qin",
+          "Jindong Gu",
+          "Wenqi Ren",
+          "Xiaochun Cao",
+          "Yang Liu",
+          "Philip Torr"
+        ],
+        "year": 2026,
+        "venue": "arXiv preprint 2602.14211v1",
+        "doi": "10.48550/arXiv.2602.14211",
+        "url": "https://arxiv.org/abs/2602.14211v1",
+        "publication_or_update": "2026-02-15",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2602.14211",
+            "final_url": "https://arxiv.org/abs/2602.14211",
+            "status": 200,
+            "title": "[2602.14211] SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents",
+            "chars": 5030,
+            "checked_at": "2026-10-19T19:07:12.448423+00:00"
+          },
+          {
+            "id": "S42-full",
+            "url": "https://arxiv.org/html/2602.14211v3",
+            "final_url": "https://arxiv.org/html/2602.14211v3",
+            "status": 200,
+            "chars": 115634,
+            "checked_at": "2026-10-19T19:07:49.543530+00:00"
+          },
+          {
+            "id": "S42-v1",
+            "url": "https://arxiv.org/abs/2602.14211v1",
+            "final_url": "https://arxiv.org/abs/2602.14211v1",
+            "status": 200,
+            "chars": 4670,
+            "checked_at": "2026-10-19T19:07:49.334474+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2602.14211",
+          "https://arxiv.org/html/2602.14211v3",
+          "https://arxiv.org/abs/2602.14211v1"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S42"
+        ],
+        "report_citation_ids": [
+          "S42"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Xiaojun Jia, Jie Liao, Simeng Qin, Jindong Gu, Wenqi Ren, Xiaochun Cao, Yang Liu, Philip Torr. *SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement*. arXiv:2602.14211. 2026-02-15. URL: https://arxiv.org/abs/2602.14211. Zugriff: 2026-10-19. citeturn21academia40",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "v1 arXiv title/authors/abstract; v3 identity/history and fulltext Sections III–IV, Tables I–III",
+          "checked_version": "2026-02-15",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-042",
+            "outcome": "qualified",
+            "primary_section": "v1 arXiv title/authors/abstract; v3 identity/history and fulltext Sections III–IV, Tables I–III",
+            "primary_passage_or_finding": "The supplied title is exact for v1; the unversioned URL now serves v3 (June 16), titled SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents. Both describe closed-loop attacks. The inspected v3 measures helper-script execution, not realization of all downstream harm; its sandboxed Claude Code/OpenClaw tests are not universal production rates. Keep revision evidence separate.",
+            "evidence_kind": "preprint",
+            "report_passage_ids": [
+              "R1-P110",
+              "R1-P121"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2602.14211",
+      "title": "SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement",
+      "urls": [
+        "https://arxiv.org/abs/2602.14211v1"
+      ],
+      "identifiers": [
+        "arxiv:2602.14211"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

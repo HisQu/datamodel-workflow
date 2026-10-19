@@ -1,0 +1,332 @@
+{
+  "key": "gemini-r2-cite-004",
+  "area": "agent-skills-process-learning",
+  "title": "Agent Workflow Memory",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-796"
+  ],
+  "authors": [
+    "Zora Zhiruo Wang",
+    "Jiayuan Mao",
+    "Daniel Fried",
+    "Graham Neubig"
+  ],
+  "year": 2025,
+  "venue": "ICML 2025",
+  "url": "https://icml.cc/virtual/2025/poster/45496",
+  "source_urls": [
+    "https://icml.cc/virtual/2025/poster/45496"
+  ],
+  "verified_urls": [
+    "https://icml.cc/virtual/2025/poster/45496"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Zora Zhiruo Wang, Jiayuan Mao, Daniel Fried, Graham Neubig; Agent Workflow Memory; ICML 2025; 2025; https://icml.cc/virtual/2025/poster/45496",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-001",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-002",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-006",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-014",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-015",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-016",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-021",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-058",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-061",
+      "outcome": "qualified",
+      "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+      "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+      "primary_evidence": [
+        "X:4",
+        "R2:4",
+        "R2:54"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 3
+      },
+      "lit_id": "LIT-796",
+      "source_citation_ids": [
+        "P4"
+      ],
+      "report_citation_ids": [
+        4
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-004",
+        "title": "Agent Workflow Memory",
+        "authors": [
+          "Zora Zhiruo Wang",
+          "Jiayuan Mao",
+          "Daniel Fried",
+          "Graham Neubig"
+        ],
+        "year": 2025,
+        "venue": "ICML 2025",
+        "doi": null,
+        "url": "https://icml.cc/virtual/2025/poster/45496",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          4
+        ],
+        "source_citation_ids": [
+          "P4"
+        ],
+        "reported_title": "ICML Poster Agent Workflow Memory",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://icml.cc/virtual/2025/poster/45496",
+            "final_url": "https://icml.cc/virtual/2025/poster/45496",
+            "checked_utc": "2026-10-19T19:07:46.855312+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-006",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-014",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-015",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-016",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-021",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-058",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+            "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+            "primary_evidence": [
+              "X:4",
+              "R2:4",
+              "R2:54"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "AWM; §2 methods, §3 WebArena/Mind2Web, analysis and limitations",
+          "finding": "Online/Offline und GPT-4-Evaluator bestätigt; +12 Punkte/51.1 Prozent und 7.6 Prozent relative SteP-Steigerung. ChapterPal liefert nur App-Shell, OpenReview Challenge; behauptete Reviewerurteile nicht belegt.",
+          "primary_evidence": [
+            "X:4",
+            "R2:4",
+            "R2:54"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

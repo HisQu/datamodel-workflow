@@ -1,0 +1,149 @@
+{
+  "key": "r1-github-cli-reference",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub Copilot CLI command reference",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-663"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub Docs",
+  "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+  "source_urls": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Slash commands / chronicle and skills entries",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; GitHub Copilot CLI command reference; GitHub Docs; Year not recorded; https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-027",
+      "outcome": "supported",
+      "primary_section": "Slash commands / chronicle and skills entries",
+      "primary_passage_or_finding": "The command table documents /skills reload and /chronicle skills create, skills review and skills status for usage-derived repository proposals. Those command descriptions support the report's bounded claim, not every detail of proposal approval internals.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P024",
+        "R1-P027",
+        "R1-P028",
+        "R1-P030",
+        "R1-P096",
+        "R1-P101",
+        "R1-P114"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 26
+      },
+      "lit_id": "LIT-663",
+      "source_citation_ids": [
+        "S27"
+      ],
+      "report_citation_ids": [
+        "S27"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-github-cli-reference",
+        "title": "GitHub Copilot CLI command reference",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "GitHub Docs",
+        "doi": null,
+        "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+            "final_url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+            "status": 200,
+            "title": "GitHub Copilot CLI command reference - GitHub Docs",
+            "chars": 146031,
+            "checked_at": "2026-10-19T19:07:14.921202+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S27"
+        ],
+        "report_citation_ids": [
+          "S27"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "GitHub. *GitHub Copilot CLI command reference*. GitHub Docs. Stand 2026-10-19. URL: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference. Zugriff: 2026-10-19. citeturn17view0",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Slash commands / chronicle and skills entries",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-027",
+            "outcome": "supported",
+            "primary_section": "Slash commands / chronicle and skills entries",
+            "primary_passage_or_finding": "The command table documents /skills reload and /chronicle skills create, skills review and skills status for usage-derived repository proposals. Those command descriptions support the report's bounded claim, not every detail of proposal approval internals.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P024",
+              "R1-P027",
+              "R1-P028",
+              "R1-P030",
+              "R1-P096",
+              "R1-P101",
+              "R1-P114"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

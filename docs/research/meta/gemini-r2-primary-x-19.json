@@ -1,0 +1,227 @@
+{
+  "key": "gemini-r2-primary-x-19",
+  "area": "agent-skills-process-learning",
+  "title": "Optimizing generative AI by backpropagating language model feedback",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-888"
+  ],
+  "authors": [
+    "Mert Yuksekgonul",
+    "Federico Bianchi",
+    "Joseph Boen",
+    "Sheng Liu",
+    "Pan Lu",
+    "Zhi Huang",
+    "Carlos Guestrin",
+    "James Zou"
+  ],
+  "year": 2025,
+  "venue": "Nature 639:609–616",
+  "doi": "10.1038/s41586-025-08661-4",
+  "url": "https://www.nature.com/articles/s41586-025-08661-4",
+  "source_urls": [
+    "https://www.nature.com/articles/s41586-025-08661-4"
+  ],
+  "verified_urls": [
+    "https://www.nature.com/articles/s41586-025-08661-4"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Mert Yuksekgonul, Federico Bianchi, Joseph Boen, Sheng Liu, Pan Lu, Zhi Huang, Carlos Guestrin, James Zou; Optimizing generative AI by backpropagating language model feedback; Nature 639:609–616; 2025; 10.1038/s41586-025-08661-4",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-002",
+      "outcome": "qualified",
+      "finding": "MIPRO fünf von sieben Programme belegt; Suchtrials/Programmanzahl beweisen keine unabhängige Wiederholungsvarianz.",
+      "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+    },
+    {
+      "claim_id": "R2-CL-008",
+      "outcome": "qualified",
+      "finding": "Preprint-Status nach Identität/Version bewerten; TextGrad hat Nature-Fassung. Keine peer-reviewte Aussage allein aus Preprintlabel ableiten.",
+      "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+    },
+    {
+      "claim_id": "R2-CL-024",
+      "outcome": "qualified",
+      "finding": "TextGrad ist 2025 peer-reviewt in Nature erschienen; Preprintrevision bleibt separate Identität.",
+      "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": []
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 5
+      },
+      "lit_id": "LIT-888",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P17",
+        "P2",
+        "P27",
+        "P3",
+        "P4",
+        "P5",
+        "P7",
+        "P8",
+        "P9"
+      ],
+      "report_citation_ids": [
+        1,
+        3,
+        4,
+        5,
+        7,
+        12,
+        13,
+        14,
+        15,
+        26,
+        27,
+        28,
+        29,
+        30,
+        34
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-19",
+        "title": "Optimizing generative AI by backpropagating language model feedback",
+        "authors": [
+          "Mert Yuksekgonul",
+          "Federico Bianchi",
+          "Joseph Boen",
+          "Sheng Liu",
+          "Zhi Huang",
+          "Carlos Guestrin",
+          "James Zou"
+        ],
+        "year": 2025,
+        "venue": "Nature 639:609–616",
+        "doi": "10.1038/s41586-025-08661-4",
+        "url": "https://www.nature.com/articles/s41586-025-08661-4",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P17",
+          "P2",
+          "P27",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8",
+          "P9"
+        ],
+        "report_citation_ids": [
+          1,
+          3,
+          4,
+          5,
+          7,
+          12,
+          13,
+          14,
+          15,
+          26,
+          27,
+          28,
+          29,
+          30,
+          34
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.nature.com/articles/s41586-025-08661-4",
+            "checked_utc": "2026-10-19T19:09:04.124162+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "finding": "MIPRO fünf von sieben Programme belegt; Suchtrials/Programmanzahl beweisen keine unabhängige Wiederholungsvarianz.",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+          },
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "finding": "Preprint-Status nach Identität/Version bewerten; TextGrad hat Nature-Fassung. Keine peer-reviewte Aussage allein aus Preprintlabel ableiten.",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+          },
+          {
+            "claim_id": "R2-CL-024",
+            "outcome": "qualified",
+            "finding": "TextGrad ist 2025 peer-reviewt in Nature erschienen; Preprintrevision bleibt separate Identität.",
+            "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2406.07496",
+      "title": "Optimizing generative AI by backpropagating language model feedback",
+      "urls": [
+        "https://www.nature.com/articles/s41586-025-08661-4"
+      ],
+      "identifiers": [
+        "doi:10.1038/s41586-025-08661-4"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {},
+  "bibliographic_correction": {
+    "basis": "2026-10-20-r1-r2/r2-sources.json",
+    "source_citation_ids": [
+      "P10"
+    ],
+    "field": "authors",
+    "finding": "Use the R2 publication-specific eight-author list. The Gemini seven-author attribution remains unchanged in source_entry; publication reading is limited to publisher metadata and abstract.",
+    "reading_scope": "publisher metadata and abstract only; preprint mechanism sections read separately"
+  }
+}

@@ -1,0 +1,316 @@
+{
+  "key": "r1-pstack",
+  "area": "agent-skills-process-learning",
+  "title": "pstack — standalone mirror; Skills and principles for rigorous AI-assisted engineering",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-675"
+  ],
+  "authors": [
+    "backnotprop/pstack contributors",
+    "README persona poteto"
+  ],
+  "venue": "GitHub repository",
+  "url": "https://github.com/backnotprop/pstack",
+  "source_urls": [
+    "https://github.com/backnotprop/pstack"
+  ],
+  "verified_urls": [
+    "https://github.com/backnotprop/pstack"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "README / standalone mirror; pstack introduction; usage; skills and model routing",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "backnotprop/pstack contributors, README persona poteto; pstack — standalone mirror; Skills and principles for rigorous AI-assisted engineering; GitHub repository; Year not recorded; https://github.com/backnotprop/pstack",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-039",
+      "outcome": "qualified",
+      "primary_section": "README / standalone mirror; pstack introduction; usage; skills and model routing",
+      "primary_passage_or_finding": "The public README presents a mirror of cursor/plugins/pstack, daily-use practitioner claims and role/workflow model routing. It does not independently establish that backnotprop equals named individual Lauren Tan; preserve that report attribution as unverified. Current instructions include evaluation workflows, but no independent causal benchmark was inspected.",
+      "evidence_kind": "practitioner repository",
+      "report_passage_ids": [
+        "R1-P065",
+        "R1-P066",
+        "R1-P067",
+        "R1-P068",
+        "R1-P069",
+        "R1-P070",
+        "R1-P071",
+        "R1-P089",
+        "R1-P109"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "corrected",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": "Use repository contributors as the verifiable author; the report’s person/handle equivalence is not established in the inspected primary README.",
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date.",
+    "unverified_subclaim": "Report names Lauren Tan; inspected README identifies persona poteto and repository contributors but does not establish that equivalence."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 38
+      },
+      "lit_id": "LIT-675",
+      "source_citation_ids": [
+        "S39"
+      ],
+      "report_citation_ids": [
+        "S39"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-pstack",
+        "title": "pstack — standalone mirror; Skills and principles for rigorous AI-assisted engineering",
+        "authors": [
+          "backnotprop/pstack contributors",
+          "README persona poteto"
+        ],
+        "year": null,
+        "venue": "GitHub repository",
+        "doi": null,
+        "url": "https://github.com/backnotprop/pstack",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/backnotprop/pstack",
+            "final_url": "https://github.com/backnotprop/pstack",
+            "status": 200,
+            "title": "GitHub - backnotprop/pstack: Use pstack with claude, codex, pi - Skills and principles for rigorous AI-assisted engineering · GitHub",
+            "chars": 23441,
+            "checked_at": "2026-10-19T19:07:12.539757+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://github.com/backnotprop/pstack"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "Use repository contributors as the verifiable author; the report’s person/handle equivalence is not established in the inspected primary README.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date.",
+          "unverified_subclaim": "Report names Lauren Tan; inspected README identifies persona poteto and repository contributors but does not establish that equivalence."
+        },
+        "source_citation_ids": [
+          "S39"
+        ],
+        "report_citation_ids": [
+          "S39"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Lauren Tan / backnotprop contributors. *pstack — Skills and principles for rigorous AI-assisted engineering*. GitHub repository. Repository-Stand 2026-10-19. URL: https://github.com/backnotprop/pstack. Zugriff: 2026-10-19. citeturn20view0",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README / standalone mirror; pstack introduction; usage; skills and model routing",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-039",
+            "outcome": "qualified",
+            "primary_section": "README / standalone mirror; pstack introduction; usage; skills and model routing",
+            "primary_passage_or_finding": "The public README presents a mirror of cursor/plugins/pstack, daily-use practitioner claims and role/workflow model routing. It does not independently establish that backnotprop equals named individual Lauren Tan; preserve that report attribution as unverified. Current instructions include evaluation workflows, but no independent causal benchmark was inspected.",
+            "evidence_kind": "practitioner repository",
+            "report_passage_ids": [
+              "R1-P065",
+              "R1-P066",
+              "R1-P067",
+              "R1-P068",
+              "R1-P069",
+              "R1-P070",
+              "R1-P071",
+              "R1-P089",
+              "R1-P109"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 11
+      },
+      "lit_id": "LIT-675",
+      "source_citation_ids": [
+        "S31"
+      ],
+      "report_citation_ids": [
+        12
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-012",
+        "title": "GitHub - backnotprop/pstack: Use pstack with claude, codex, pi - Skills and principles for rigorous AI-assisted engineering · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/backnotprop/pstack",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          12
+        ],
+        "source_citation_ids": [
+          "S31"
+        ],
+        "reported_title": "Use pstack with claude, codex, pi - Skills and principles for ... - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/backnotprop/pstack",
+            "final_url": "https://github.com/backnotprop/pstack",
+            "checked_utc": "2026-10-19T19:07:40.664831+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-011",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-024",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-030",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-035",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-047",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-059",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+            "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+            "primary_evidence": [
+              "R1:12"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "README; Skills, Principles, Playbooks, model configuration",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "README; Skills, Principles, Playbooks, model configuration",
+          "finding": "Sammlung und Routingkonventionen sind Projektdesign; kein Beleg universeller Zuverlässigkeit, notwendiger Modelltrennung oder Marktführerschaft.",
+          "primary_evidence": [
+            "R1:12"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

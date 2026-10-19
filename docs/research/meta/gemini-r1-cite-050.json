@@ -1,0 +1,144 @@
+{
+  "key": "gemini-r1-cite-050",
+  "area": "agent-skills-process-learning",
+  "title": "Gemini CLI Project Context",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-755"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md",
+  "source_urls": [
+    "https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "GEMINI.md; testing and nightly suites",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Gemini CLI Project Context; github.com; Year not recorded; https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-007",
+      "outcome": "qualified",
+      "primary_section": "GEMINI.md; testing and nightly suites",
+      "finding": "test:memory und test:perf sind Repository-CI-Prüfungen; keine automatische Erkennung semantisch veralteter Instruktionen.",
+      "primary_evidence": [
+        "R1:50"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 49
+      },
+      "lit_id": "LIT-755",
+      "source_citation_ids": [
+        "S23"
+      ],
+      "report_citation_ids": [
+        50
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-050",
+        "title": "Gemini CLI Project Context",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/google-gemini/gemini-cli/blob/main/GEMINI.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          50
+        ],
+        "source_citation_ids": [
+          "S23"
+        ],
+        "reported_title": "gemini-cli/GEMINI.md at main · google-gemini/gemini-cli - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md",
+            "final_url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/GEMINI.md",
+            "checked_utc": "2026-10-19T19:07:43.678608+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-007",
+            "outcome": "qualified",
+            "primary_section": "GEMINI.md; testing and nightly suites",
+            "finding": "test:memory und test:perf sind Repository-CI-Prüfungen; keine automatische Erkennung semantisch veralteter Instruktionen.",
+            "primary_evidence": [
+              "R1:50"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "GEMINI.md; testing and nightly suites",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "GEMINI.md; testing and nightly suites",
+          "finding": "test:memory und test:perf sind Repository-CI-Prüfungen; keine automatische Erkennung semantisch veralteter Instruktionen.",
+          "primary_evidence": [
+            "R1:50"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

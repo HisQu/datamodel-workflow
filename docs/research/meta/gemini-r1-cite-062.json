@@ -1,0 +1,145 @@
+{
+  "key": "gemini-r1-cite-062",
+  "area": "agent-skills-process-learning",
+  "title": "Build with Agent Skills - Model Context Protocol",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-765"
+  ],
+  "authors": [
+    "Model Context Protocol project"
+  ],
+  "venue": "modelcontextprotocol.io",
+  "url": "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills",
+  "source_urls": [
+    "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Build with Agent Skills; test and ship",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Model Context Protocol project; Build with Agent Skills - Model Context Protocol; modelcontextprotocol.io; Year not recorded; https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-010",
+      "outcome": "supported",
+      "primary_section": "Build with Agent Skills; test and ship",
+      "finding": "Agent Skills als Build-Hilfe und MCP Inspector zum interaktiven Testen beschrieben.",
+      "primary_evidence": [
+        "R1:62"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 61
+      },
+      "lit_id": "LIT-765",
+      "source_citation_ids": [
+        "S27"
+      ],
+      "report_citation_ids": [
+        62
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-062",
+        "title": "Build with Agent Skills - Model Context Protocol",
+        "authors": [
+          "Model Context Protocol project"
+        ],
+        "year": null,
+        "venue": "modelcontextprotocol.io",
+        "doi": null,
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          62
+        ],
+        "source_citation_ids": [
+          "S27"
+        ],
+        "reported_title": "Build with Agent Skills - Model Context Protocol",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills",
+            "final_url": "https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills",
+            "checked_utc": "2026-10-19T19:07:44.449919+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "supported",
+            "primary_section": "Build with Agent Skills; test and ship",
+            "finding": "Agent Skills als Build-Hilfe und MCP Inspector zum interaktiven Testen beschrieben.",
+            "primary_evidence": [
+              "R1:62"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Build with Agent Skills; test and ship",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Build with Agent Skills; test and ship",
+          "finding": "Agent Skills als Build-Hilfe und MCP Inspector zum interaktiven Testen beschrieben.",
+          "primary_evidence": [
+            "R1:62"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

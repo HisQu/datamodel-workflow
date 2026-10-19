@@ -1,0 +1,247 @@
+{
+  "key": "r1-jetbrains-agent-instructions",
+  "area": "agent-skills-process-learning",
+  "title": "Agent instructions",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-673"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "year": 2026,
+  "venue": "AI Assistant Documentation",
+  "url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Instruction files vs. Project rules; How to use it",
+    "checked_version": "2026-07-22 updated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; Agent instructions; AI Assistant Documentation; 2026; https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-037",
+      "outcome": "supported",
+      "primary_section": "Instruction files vs. Project rules; How to use it",
+      "primary_passage_or_finding": "The page distinguishes agent-owned repository AGENTS.md/CLAUDE.md from IDE Project rules for AI Assistant chat. File names/placement vary by agent; do not collapse the two mechanisms into uniform cross-agent policy.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P001",
+        "R1-P037",
+        "R1-P038",
+        "R1-P039",
+        "R1-P041",
+        "R1-P080",
+        "R1-P108"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 36
+      },
+      "lit_id": "LIT-673",
+      "source_citation_ids": [
+        "S37"
+      ],
+      "report_citation_ids": [
+        "S37"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-jetbrains-agent-instructions",
+        "title": "Agent instructions",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": 2026,
+        "venue": "AI Assistant Documentation",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+        "publication_or_update": "2026-07-22 updated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+            "status": 200,
+            "title": "Agent instructions | AI Assistant Documentation",
+            "chars": 2615,
+            "checked_at": "2026-10-19T19:07:11.958671+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S37"
+        ],
+        "report_citation_ids": [
+          "S37"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "JetBrains. *Agent instructions*. AI Assistant Documentation. Aktualisiert 2026-07-22. URL: https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html. Zugriff: 2026-10-19. citeturn23view6turn12view1",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Instruction files vs. Project rules; How to use it",
+          "checked_version": "2026-07-22 updated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-037",
+            "outcome": "supported",
+            "primary_section": "Instruction files vs. Project rules; How to use it",
+            "primary_passage_or_finding": "The page distinguishes agent-owned repository AGENTS.md/CLAUDE.md from IDE Project rules for AI Assistant chat. File names/placement vary by agent; do not collapse the two mechanisms into uniform cross-agent policy.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P001",
+              "R1-P037",
+              "R1-P038",
+              "R1-P039",
+              "R1-P041",
+              "R1-P080",
+              "R1-P108"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 53
+      },
+      "lit_id": "LIT-673",
+      "source_citation_ids": [
+        "S25"
+      ],
+      "report_citation_ids": [
+        54
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-054",
+        "title": "Agent instructions | AI Assistant Documentation",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": null,
+        "venue": "www.jetbrains.com",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          54
+        ],
+        "source_citation_ids": [
+          "S25"
+        ],
+        "reported_title": "Agent instructions | AI Assistant Documentation - JetBrains",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/configure-agent-behavior.html",
+            "checked_utc": "2026-10-19T19:07:43.878326+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-008",
+            "outcome": "supported",
+            "primary_section": "Agent instructions; Project rules vs instruction files",
+            "finding": "IDE-Project-Rules nur AI-Assistant-Chat, Dateien werden vom ausgewählten Agenten verwendet.",
+            "primary_evidence": [
+              "R1:54"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-021",
+            "outcome": "supported",
+            "primary_section": "Agent instructions; Project rules vs instruction files",
+            "finding": "IDE-Project-Rules nur AI-Assistant-Chat, Dateien werden vom ausgewählten Agenten verwendet.",
+            "primary_evidence": [
+              "R1:54"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Agent instructions; Project rules vs instruction files",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Agent instructions; Project rules vs instruction files",
+          "finding": "IDE-Project-Rules nur AI-Assistant-Chat, Dateien werden vom ausgewählten Agenten verwendet.",
+          "primary_evidence": [
+            "R1:54"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

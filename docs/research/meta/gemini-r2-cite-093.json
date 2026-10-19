@@ -1,0 +1,246 @@
+{
+  "key": "gemini-r2-cite-093",
+  "area": "agent-skills-process-learning",
+  "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | alphaXiv",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-871"
+  ],
+  "authors": [],
+  "venue": "www.alphaxiv.org",
+  "url": "https://www.alphaxiv.org/abs/2306.05685",
+  "source_urls": [
+    "https://www.alphaxiv.org/abs/2306.05685"
+  ],
+  "verified_urls": [
+    "https://www.alphaxiv.org/abs/2306.05685"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Mirror bibliographic identity and abstract only (not paper tables/method fulltext)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | alphaXiv; www.alphaxiv.org; Year not recorded; https://www.alphaxiv.org/abs/2306.05685",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-028",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-032",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-033",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-052",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-055",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-062",
+      "outcome": "qualified",
+      "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+      "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+      "primary_evidence": [
+        "X:7",
+        "R2:39"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 92
+      },
+      "lit_id": "LIT-871",
+      "source_citation_ids": [
+        "P12"
+      ],
+      "report_citation_ids": [
+        93
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-093",
+        "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | alphaXiv",
+        "authors": [],
+        "year": null,
+        "venue": "www.alphaxiv.org",
+        "doi": null,
+        "url": "https://www.alphaxiv.org/abs/2306.05685",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          93
+        ],
+        "source_citation_ids": [
+          "P12"
+        ],
+        "reported_title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.alphaxiv.org/abs/2306.05685",
+            "final_url": "https://www.alphaxiv.org/abs/2306.05685",
+            "checked_utc": "2026-10-19T19:07:56.980712+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-032",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-033",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-052",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-055",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+            "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+            "primary_evidence": [
+              "X:7",
+              "R2:39"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Mirror bibliographic identity and abstract only (not paper tables/method fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+          "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+          "primary_evidence": [
+            "X:7",
+            "R2:39"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

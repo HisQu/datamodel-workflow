@@ -1,0 +1,198 @@
+{
+  "key": "gemini-r1-cite-045",
+  "area": "agent-skills-process-learning",
+  "title": "Extension reference",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-750"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md",
+  "source_urls": [
+    "https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Extensions reference; Install, Update, manifest settings",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Extension reference; github.com; Year not recorded; https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-007",
+      "outcome": "supported",
+      "primary_section": "Extensions reference; Install, Update, manifest settings",
+      "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+      "primary_evidence": [
+        "R1:45"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-020",
+      "outcome": "supported",
+      "primary_section": "Extensions reference; Install, Update, manifest settings",
+      "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+      "primary_evidence": [
+        "R1:45"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-038",
+      "outcome": "supported",
+      "primary_section": "Extensions reference; Install, Update, manifest settings",
+      "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+      "primary_evidence": [
+        "R1:45"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-041",
+      "outcome": "supported",
+      "primary_section": "Extensions reference; Install, Update, manifest settings",
+      "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+      "primary_evidence": [
+        "R1:45"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 44
+      },
+      "lit_id": "LIT-750",
+      "source_citation_ids": [
+        "S24"
+      ],
+      "report_citation_ids": [
+        45
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-045",
+        "title": "Extension reference",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/google-gemini/gemini-cli/blob/main/docs/extensions/reference.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          45
+        ],
+        "source_citation_ids": [
+          "S24"
+        ],
+        "reported_title": "gemini-cli/docs/extensions/reference.md at main - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md",
+            "final_url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/extensions/reference.md",
+            "checked_utc": "2026-10-19T19:07:43.100248+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-007",
+            "outcome": "supported",
+            "primary_section": "Extensions reference; Install, Update, manifest settings",
+            "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+            "primary_evidence": [
+              "R1:45"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-020",
+            "outcome": "supported",
+            "primary_section": "Extensions reference; Install, Update, manifest settings",
+            "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+            "primary_evidence": [
+              "R1:45"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-038",
+            "outcome": "supported",
+            "primary_section": "Extensions reference; Install, Update, manifest settings",
+            "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+            "primary_evidence": [
+              "R1:45"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-041",
+            "outcome": "supported",
+            "primary_section": "Extensions reference; Install, Update, manifest settings",
+            "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+            "primary_evidence": [
+              "R1:45"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Extensions reference; Install, Update, manifest settings",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Extensions reference; Install, Update, manifest settings",
+          "finding": "--ref, --auto-update, Neustart, excludeTools und sensitive-Keychain dokumentiert. Branch-Pin ist veränderlich; keine Immutable-Garantie.",
+          "primary_evidence": [
+            "R1:45"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,278 @@
+{
+  "key": "gemini-r1-cite-082",
+  "area": "agent-skills-process-learning",
+  "title": "Security Considerations for Multi-agent Systems",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-782"
+  ],
+  "authors": [
+    "Tam Nguyen",
+    "Moses Ndebugre",
+    "Dheeraj Arremsetty"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2603.09002v2",
+  "url": "https://arxiv.org/html/2603.09002v2",
+  "source_urls": [
+    "https://arxiv.org/html/2603.09002v2",
+    "https://arxiv.org/abs/2603.09002"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2603.09002v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Security Considerations; RND_14_2 taxonomy entry",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Tam Nguyen, Moses Ndebugre, Dheeraj Arremsetty; Security Considerations for Multi-agent Systems; arXiv:2603.09002v2; 2026; https://arxiv.org/html/2603.09002v2",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-053",
+      "outcome": "qualified",
+      "primary_section": "Security Considerations; RND_14_2 taxonomy entry",
+      "finding": "Autoren Nguyen, Ndebugre, Arremsetty; Taxonomie beschreibt mögliches Baseline-Risiko, keine kontrollierte Messung veralteter Skill-Klauseln.",
+      "primary_evidence": [
+        "R1:82",
+        "X:17"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "qualified",
+      "primary_section": "Security Considerations; RND_14_2 taxonomy entry",
+      "finding": "Autoren Nguyen, Ndebugre, Arremsetty; Taxonomie beschreibt mögliches Baseline-Risiko, keine kontrollierte Messung veralteter Skill-Klauseln.",
+      "primary_evidence": [
+        "R1:82",
+        "X:17"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 81
+      },
+      "lit_id": "LIT-782",
+      "source_citation_ids": [
+        "S41"
+      ],
+      "report_citation_ids": [
+        82
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-082",
+        "title": "Security Considerations for Multi-agent Systems",
+        "authors": [
+          "Tam Nguyen",
+          "Moses Ndebugre",
+          "Dheeraj Arremsetty"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2603.09002v2",
+        "doi": null,
+        "url": "https://arxiv.org/html/2603.09002v2",
+        "checked_version": "2603.09002v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          82
+        ],
+        "source_citation_ids": [
+          "S41"
+        ],
+        "reported_title": "Security Considerations for Multi-agent Systems** A Crew Scaler",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2603.09002v2",
+            "final_url": "https://arxiv.org/html/2603.09002v2",
+            "checked_utc": "2026-10-19T19:07:45.691415+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-053",
+            "outcome": "qualified",
+            "primary_section": "Security Considerations; RND_14_2 taxonomy entry",
+            "finding": "Autoren Nguyen, Ndebugre, Arremsetty; Taxonomie beschreibt mögliches Baseline-Risiko, keine kontrollierte Messung veralteter Skill-Klauseln.",
+            "primary_evidence": [
+              "R1:82",
+              "X:17"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "primary_section": "Security Considerations; RND_14_2 taxonomy entry",
+            "finding": "Autoren Nguyen, Ndebugre, Arremsetty; Taxonomie beschreibt mögliches Baseline-Risiko, keine kontrollierte Messung veralteter Skill-Klauseln.",
+            "primary_evidence": [
+              "R1:82",
+              "X:17"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Security Considerations; RND_14_2 taxonomy entry",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Security Considerations; RND_14_2 taxonomy entry",
+          "finding": "Autoren Nguyen, Ndebugre, Arremsetty; Taxonomie beschreibt mögliches Baseline-Risiko, keine kontrollierte Messung veralteter Skill-Klauseln.",
+          "primary_evidence": [
+            "R1:82",
+            "X:17"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 3
+      },
+      "lit_id": "LIT-782",
+      "source_citation_ids": [
+        "S39",
+        "S40",
+        "S41",
+        "S42"
+      ],
+      "report_citation_ids": [
+        76,
+        79,
+        80,
+        81,
+        82,
+        83
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-primary-x-17",
+        "title": "Security Considerations for Multi-agent Systems",
+        "authors": [
+          "Tam Nguyen",
+          "Moses Ndebugre",
+          "Dheeraj Arremsetty"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2603.09002v2",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2603.09002",
+        "checked_version": "2603.09002v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R1",
+        "source_citation_ids": [
+          "S39",
+          "S40",
+          "S41",
+          "S42"
+        ],
+        "report_citation_ids": [
+          76,
+          79,
+          80,
+          81,
+          82,
+          83
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2603.09002",
+            "checked_utc": "2026-10-19T19:09:03.821179+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-053",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2603.09002",
+      "title": "Security Considerations for Multi-agent Systems",
+      "urls": [
+        "https://arxiv.org/html/2603.09002v2"
+      ],
+      "identifiers": [
+        "arxiv:2603.09002"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

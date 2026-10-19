@@ -80,6 +80,288 @@
         }
       ],
       "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 9
+      },
+      "lit_id": "LIT-063",
+      "source_citation_ids": [
+        "S10"
+      ],
+      "report_citation_ids": [
+        "S10"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "openaindbuildskills",
+        "title": "Build skills",
+        "authors": [
+          "OpenAI"
+        ],
+        "year": null,
+        "venue": "ChatGPT Learn",
+        "doi": null,
+        "url": "https://learn.chatgpt.com/docs/build-skills",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://developers.openai.com/codex/skills/",
+            "final_url": "https://learn.chatgpt.com/docs/build-skills",
+            "status": 200,
+            "title": "Build skills | ChatGPT Learn",
+            "chars": 8559,
+            "checked_at": "2026-10-19T19:07:09.730046+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://learn.chatgpt.com/docs/build-skills"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "Supplied Codex route redirects to ChatGPT Learn; correct current venue/canonical URL.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S10"
+        ],
+        "report_citation_ids": [
+          "S10"
+        ],
+        "existing_lit_ids": [
+          "LIT-063"
+        ],
+        "new_lit_id": null,
+        "supplied_bibliography": "OpenAI. *Build skills*. OpenAI Developers / Codex documentation. Laufend aktualisierte Dokumentation, Stand 2026-10-19. URL: https://developers.openai.com/codex/skills/. Zugriff: 2026-10-19. citeturn3view0",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Progressive disclosure; How ChatGPT and Codex use skills; Where Codex loads local skills; Distribute skills with plugins; Optional metadata",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-010",
+            "outcome": "qualified",
+            "primary_section": "Progressive disclosure; How ChatGPT and Codex use skills; Where Codex loads local skills; Distribute skills with plugins; Optional metadata",
+            "primary_passage_or_finding": "Explicit and implicit invocation, plugins and skill-creator are documented. The current authoritative local discovery table lists .agents/skills up to repository root and $HOME/.agents/skills, plus admin/system scopes; the report's .codex/skills scope row is not supported as the current general discovery rule. Codex detects skill changes automatically, separately from the AGENTS.md startup chain.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P010",
+              "R1-P012",
+              "R1-P079"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 22
+      },
+      "lit_id": "LIT-063",
+      "source_citation_ids": [
+        "S13"
+      ],
+      "report_citation_ids": [
+        23
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "openaindbuildskills",
+        "title": "Build skills | ChatGPT Learn",
+        "authors": [
+          "OpenAI"
+        ],
+        "year": null,
+        "venue": "learn.chatgpt.com",
+        "doi": null,
+        "url": "https://learn.chatgpt.com/docs/build-skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-063"
+        ],
+        "existing_key": "openaindbuildskills",
+        "report_id": "R1",
+        "report_citation_ids": [
+          23
+        ],
+        "source_citation_ids": [
+          "S13"
+        ],
+        "reported_title": "Build skills - ChatGPT Learn",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://learn.chatgpt.com/docs/build-skills",
+            "final_url": "https://learn.chatgpt.com/docs/build-skills",
+            "checked_utc": "2026-10-19T19:07:41.712526+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-017",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-025",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-028",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-029",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-034",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-043",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-046",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-056",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-065",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-068",
+            "outcome": "qualified",
+            "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+            "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+            "primary_evidence": [
+              "R1:23"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Build skills; directory layout, Where Codex loads local skills, Optional metadata",
+          "finding": "10k initiales Budget, .agents/skills, Auto-Erkennung und agents/openai.yaml für UI/Policy/Dependencies bestätigt. agents/ ist kein Beleg einer Skill-internen Subagent-Definition; .codex/skills ist hier nicht aktuelle Repo-Konvention.",
+          "primary_evidence": [
+            "R1:23"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
     }
   ]
 }

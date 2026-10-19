@@ -1,0 +1,286 @@
+{
+  "key": "gemini-r1-cite-058",
+  "area": "agent-skills-process-learning",
+  "title": "What Are Agent Skills and How To Use Them",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-762"
+  ],
+  "authors": [],
+  "venue": "strapi.io",
+  "url": "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them",
+  "source_urls": [
+    "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them"
+  ],
+  "verified_urls": [
+    "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "What Are Agent Skills; validation and degree of freedom",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; What Are Agent Skills and How To Use Them; strapi.io; Year not recorded; https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-009",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-013",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-014",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-033",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-049",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-059",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-060",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-064",
+      "outcome": "qualified",
+      "primary_section": "What Are Agent Skills; validation and degree of freedom",
+      "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+      "primary_evidence": [
+        "R1:4",
+        "R1:57"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 57
+      },
+      "lit_id": "LIT-762",
+      "source_citation_ids": [
+        "S36"
+      ],
+      "report_citation_ids": [
+        58
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-058",
+        "title": "What Are Agent Skills and How To Use Them",
+        "authors": [],
+        "year": null,
+        "venue": "strapi.io",
+        "doi": null,
+        "url": "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          58
+        ],
+        "source_citation_ids": [
+          "S36"
+        ],
+        "reported_title": "What Are Agent Skills and How To Use Them - Strapi",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them",
+            "final_url": "https://strapi.io/blog/what-are-agent-skills-and-how-to-use-them",
+            "checked_utc": "2026-10-19T19:07:44.176582+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-013",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-014",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-049",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-059",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-060",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-064",
+            "outcome": "qualified",
+            "primary_section": "What Are Agent Skills; validation and degree of freedom",
+            "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+            "primary_evidence": [
+              "R1:4",
+              "R1:57"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "What Are Agent Skills; validation and degree of freedom",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "What Are Agent Skills; validation and degree of freedom",
+          "finding": "Sekundärer Leitfaden; Validator-Kommando und Freiheitsgrade erklärt, keine unabhängige Qualitätsstudie.",
+          "primary_evidence": [
+            "R1:4",
+            "R1:57"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

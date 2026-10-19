@@ -1,0 +1,154 @@
+{
+  "key": "r1-rolink2026-skill-manager",
+  "area": "agent-skills-process-learning",
+  "title": "Introducing the Skill Manager and Skill Repository",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-674"
+  ],
+  "authors": [
+    "Dominique Rolink"
+  ],
+  "year": 2026,
+  "venue": "The JetBrains Blog",
+  "url": "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+  "source_urls": [
+    "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+    "https://blog.jetbrains.com/ai/2026/04/introducing-skill-manager-and-skill-repository/"
+  ],
+  "verified_urls": [
+    "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Skills Manager; Skill repository; Transparency and limitations",
+    "checked_version": "2026-04-28",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Dominique Rolink; Introducing the Skill Manager and Skill Repository; The JetBrains Blog; 2026; https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-038",
+      "outcome": "qualified",
+      "primary_section": "Skills Manager; Skill repository; Transparency and limitations",
+      "primary_passage_or_finding": "The supplied URL is 404; the corrected official slug adds the article “the” to the title and supports the claimed IDE/project/agent scopes and screening for injection, exfiltration and malicious patterns. IDE-wide storage is currently Claude Agent/Codex only, with Junie/other ACP agents future support; screening is a vendor process claim.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P037",
+        "R1-P040",
+        "R1-P094",
+        "R1-P108",
+        "R1-P120"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "corrected",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": "404 supplied slug; correct URL and exact article title.",
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 37
+      },
+      "lit_id": "LIT-674",
+      "source_citation_ids": [
+        "S38"
+      ],
+      "report_citation_ids": [
+        "S38"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-rolink2026-skill-manager",
+        "title": "Introducing the Skill Manager and Skill Repository",
+        "authors": [
+          "Dominique Rolink"
+        ],
+        "year": 2026,
+        "venue": "The JetBrains Blog",
+        "doi": null,
+        "url": "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+        "publication_or_update": "2026-04-28",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://blog.jetbrains.com/ai/2026/04/introducing-skill-manager-and-skill-repository/",
+            "final_url": "https://blog.jetbrains.com/ai/2026/04/introducing-skill-manager-and-skill-repository/",
+            "status": 404,
+            "title": "404 Page Not Found",
+            "chars": 100,
+            "checked_at": "2026-10-19T19:07:12.199768+00:00"
+          },
+          {
+            "id": "S38-alt",
+            "url": "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+            "final_url": "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/",
+            "status": 200,
+            "checked_at": "2026-10-19T19:09:29.015926+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://blog.jetbrains.com/ai/2026/04/skill-manager-and-skill-repository/"
+        ],
+        "verification": {
+          "bibliography_outcome": "corrected",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": "404 supplied slug; correct URL and exact article title.",
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S38"
+        ],
+        "report_citation_ids": [
+          "S38"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Dominique Rolink / JetBrains. *Introducing Skill Manager and Skill Repository*. JetBrains Blog. 2026-04-28. URL: https://blog.jetbrains.com/ai/2026/04/introducing-skill-manager-and-skill-repository/. Zugriff: 2026-10-19. citeturn12view3",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Skills Manager; Skill repository; Transparency and limitations",
+          "checked_version": "2026-04-28",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-038",
+            "outcome": "qualified",
+            "primary_section": "Skills Manager; Skill repository; Transparency and limitations",
+            "primary_passage_or_finding": "The supplied URL is 404; the corrected official slug adds the article “the” to the title and supports the claimed IDE/project/agent scopes and screening for injection, exfiltration and malicious patterns. IDE-wide storage is currently Claude Agent/Codex only, with Junie/other ACP agents future support; screening is a vendor process claim.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P037",
+              "R1-P040",
+              "R1-P094",
+              "R1-P108",
+              "R1-P120"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

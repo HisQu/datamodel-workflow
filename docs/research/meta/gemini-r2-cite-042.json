@@ -1,0 +1,290 @@
+{
+  "key": "gemini-r2-cite-042",
+  "area": "agent-skills-process-learning",
+  "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-826"
+  ],
+  "authors": [
+    "Sayash Kapoor",
+    "Arvind Narayanan"
+  ],
+  "year": 2023,
+  "venue": "Patterns 4(9):100804",
+  "doi": "10.1016/j.patter.2023.100804",
+  "url": "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514",
+  "source_urls": [
+    "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/"
+  ],
+  "verified_urls": [
+    "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Sayash Kapoor, Arvind Narayanan; Leakage and the reproducibility crisis in machine-learning-based science; Patterns 4(9):100804; 2023; 10.1016/j.patter.2023.100804",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-052",
+      "outcome": "qualified",
+      "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+      "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+      "primary_evidence": [
+        "X:20",
+        "R2:42"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-053",
+      "outcome": "qualified",
+      "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+      "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+      "primary_evidence": [
+        "X:20",
+        "R2:42"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 41
+      },
+      "lit_id": "LIT-826",
+      "source_citation_ids": [
+        "P25"
+      ],
+      "report_citation_ids": [
+        42
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-042",
+        "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+        "authors": [
+          "Sayash Kapoor",
+          "Arvind Narayanan"
+        ],
+        "year": 2023,
+        "venue": "Patterns 4(9):100804",
+        "doi": "10.1016/j.patter.2023.100804",
+        "url": "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          42
+        ],
+        "source_citation_ids": [
+          "P25"
+        ],
+        "reported_title": "Leakage and the reproducibility crisis in machine-learning-based",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514",
+            "final_url": "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514",
+            "checked_utc": "2026-10-19T19:07:51.711331+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-052",
+            "outcome": "qualified",
+            "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+            "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+            "primary_evidence": [
+              "X:20",
+              "R2:42"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-053",
+            "outcome": "qualified",
+            "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+            "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+            "primary_evidence": [
+              "X:20",
+              "R2:42"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations",
+          "finding": "Patterns 4(9):100804, 2023 und Risiken fehlerhafter Splits bestätigt. Keine alleinige Rechtsquelle und keine Pflicht bestimmter DMW-Governance.",
+          "primary_evidence": [
+            "X:20",
+            "R2:42"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 7
+      },
+      "lit_id": "LIT-826",
+      "source_citation_ids": [
+        "P11",
+        "P12",
+        "P13",
+        "P22",
+        "P25",
+        "P3",
+        "P5",
+        "P6"
+      ],
+      "report_citation_ids": [
+        5,
+        7,
+        11,
+        23,
+        24,
+        42,
+        77,
+        86,
+        93
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-20",
+        "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+        "authors": [
+          "Sayash Kapoor",
+          "Arvind Narayanan"
+        ],
+        "year": 2023,
+        "venue": "Patterns 4(9):100804",
+        "doi": "10.1016/j.patter.2023.100804",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P11",
+          "P12",
+          "P13",
+          "P22",
+          "P25",
+          "P3",
+          "P5",
+          "P6"
+        ],
+        "report_citation_ids": [
+          5,
+          7,
+          11,
+          23,
+          24,
+          42,
+          77,
+          86,
+          93
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/",
+            "checked_utc": "2026-10-19T19:09:04.443082+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-011",
+            "outcome": "qualified",
+            "finding": "DSPy 300 dev/1000 test trifft auf HotPotQA zu; für GSM8K 300 dev/1.3k test. Beide nutzen 200 Trainingsbeispiele; finaler ICLR-PDF kontrolliert. HotPotQA: 200 train/300 dev/1000 test nach 70/30-Aufteilung; nicht auf sämtliche DSPy-Aufgaben übertragen.",
+            "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations"
+          },
+          {
+            "claim_id": "R2-CL-052",
+            "outcome": "qualified",
+            "finding": "Empfehlung des Gemini-Berichts, kein verbindlicher Standard der zitierten Papers. AWM-Onlineadaptation benötigt explizites Streamdesign statt fingierter unveränderlicher Testphase.",
+            "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations"
+          },
+          {
+            "claim_id": "R2-CL-053",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Kapoor/Narayanan; leakage definition, examples, recommendations"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "Kapoor/Narayanan; leakage definition, examples, recommendations"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1016/j.patter.2023.100804",
+      "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+      "urls": [
+        "https://cienciaclimatica.igp.gob.pe/publicaciones/9af756a1-69ba-4c59-9734-77c6c52d9514"
+      ],
+      "identifiers": [
+        "doi:10.1016/j.patter.2023.100804"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

@@ -1,0 +1,137 @@
+{
+  "key": "gemini-r2-cite-057",
+  "area": "agent-skills-process-learning",
+  "title": "TextualVerifier: Verify TextGrad Step-by-Step - arXiv",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-836"
+  ],
+  "authors": [],
+  "venue": "arxiv.org",
+  "url": "https://arxiv.org/pdf/2511.03739",
+  "source_urls": [
+    "https://arxiv.org/pdf/2511.03739"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2511.03739"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; TextualVerifier: Verify TextGrad Step-by-Step - arXiv; arxiv.org; Year not recorded; https://arxiv.org/pdf/2511.03739",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 56
+      },
+      "lit_id": "LIT-836",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        57
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-057",
+        "title": "TextualVerifier: Verify TextGrad Step-by-Step - arXiv",
+        "authors": [],
+        "year": null,
+        "venue": "arxiv.org",
+        "doi": null,
+        "url": "https://arxiv.org/pdf/2511.03739",
+        "checked_version": "2511.03739v1",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          57
+        ],
+        "source_citation_ids": [
+          "P7"
+        ],
+        "reported_title": "TextualVerifier: Verify TextGrad Step-by-Step - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2511.03739",
+            "final_url": "https://arxiv.org/pdf/2511.03739",
+            "checked_utc": "2026-10-19T19:07:53.160753+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+          "primary_evidence": [
+            "R2:13",
+            "R2:27",
+            "X:19"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2511.03739",
+      "title": "TextualVerifier: Verify TextGrad Step-by-Step - arXiv",
+      "urls": [
+        "https://arxiv.org/pdf/2511.03739"
+      ],
+      "identifiers": [
+        "arxiv:2511.03739"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

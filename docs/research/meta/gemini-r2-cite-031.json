@@ -1,0 +1,224 @@
+{
+  "key": "gemini-r2-cite-031",
+  "area": "agent-skills-process-learning",
+  "title": "Connecting Large Language Models with Evolutionary Algorithms",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-819"
+  ],
+  "authors": [],
+  "venue": "iclr.cc",
+  "url": "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf",
+  "source_urls": [
+    "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf"
+  ],
+  "verified_urls": [
+    "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Connecting Large Language Models with Evolutionary Algorithms; iclr.cc; Year not recorded; https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-009",
+      "outcome": "qualified",
+      "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+      "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+      "primary_evidence": [
+        "X:6",
+        "R2:31",
+        "R2:32",
+        "R2:43"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-016",
+      "outcome": "qualified",
+      "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+      "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+      "primary_evidence": [
+        "X:6",
+        "R2:31",
+        "R2:32",
+        "R2:43"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-025",
+      "outcome": "qualified",
+      "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+      "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+      "primary_evidence": [
+        "X:6",
+        "R2:31",
+        "R2:32",
+        "R2:43"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-034",
+      "outcome": "qualified",
+      "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+      "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+      "primary_evidence": [
+        "X:6",
+        "R2:31",
+        "R2:32",
+        "R2:43"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 30
+      },
+      "lit_id": "LIT-819",
+      "source_citation_ids": [
+        "P8"
+      ],
+      "report_citation_ids": [
+        31
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-031",
+        "title": "Connecting Large Language Models with Evolutionary Algorithms",
+        "authors": [],
+        "year": null,
+        "venue": "iclr.cc",
+        "doi": null,
+        "url": "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          31
+        ],
+        "source_citation_ids": [
+          "P8"
+        ],
+        "reported_title": "Connecting Large Language Models with Evolutionary Algorithms",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf",
+            "final_url": "https://iclr.cc/media/iclr-2024/Slides/18405_6NAETS9.pdf",
+            "checked_utc": "2026-10-19T19:07:50.559391+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-009",
+            "outcome": "qualified",
+            "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+            "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+            "primary_evidence": [
+              "X:6",
+              "R2:31",
+              "R2:32",
+              "R2:43"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-016",
+            "outcome": "qualified",
+            "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+            "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+            "primary_evidence": [
+              "X:6",
+              "R2:31",
+              "R2:32",
+              "R2:43"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-025",
+            "outcome": "qualified",
+            "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+            "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+            "primary_evidence": [
+              "X:6",
+              "R2:31",
+              "R2:32",
+              "R2:43"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-034",
+            "outcome": "qualified",
+            "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+            "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+            "primary_evidence": [
+              "X:6",
+              "R2:31",
+              "R2:32",
+              "R2:43"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "EvoPrompt; §3 GA/DE, §4 evaluation, appendix budgets",
+          "finding": "31 Datensätze und LLM-Evolutionsoperatoren bestätigt. Reviewdiskussion nicht lesbar; Populationskurve allein beweist keine unabhängige Run-to-run-Varianz.",
+          "primary_evidence": [
+            "X:6",
+            "R2:31",
+            "R2:32",
+            "R2:43"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

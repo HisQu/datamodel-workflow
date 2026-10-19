@@ -1,0 +1,145 @@
+{
+  "key": "gemini-r1-cite-068",
+  "area": "agent-skills-process-learning",
+  "title": "Plugins in the SDK - Claude Code Docs",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-770"
+  ],
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "code.claude.com",
+  "url": "https://code.claude.com/docs/en/agent-sdk/plugins",
+  "source_urls": [
+    "https://code.claude.com/docs/en/agent-sdk/plugins"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/agent-sdk/plugins"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Plugins in the SDK; load plugins",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anthropic; Plugins in the SDK - Claude Code Docs; code.claude.com; Year not recorded; https://code.claude.com/docs/en/agent-sdk/plugins",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-016",
+      "outcome": "supported",
+      "primary_section": "Plugins in the SDK; load plugins",
+      "finding": "SDK lädt lokale Pluginverzeichnisse und Komponenten; eigenständiger Oberflächenscope.",
+      "primary_evidence": [
+        "R1:68"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 67
+      },
+      "lit_id": "LIT-770",
+      "source_citation_ids": [
+        "S8"
+      ],
+      "report_citation_ids": [
+        68
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-068",
+        "title": "Plugins in the SDK - Claude Code Docs",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "code.claude.com",
+        "doi": null,
+        "url": "https://code.claude.com/docs/en/agent-sdk/plugins",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          68
+        ],
+        "source_citation_ids": [
+          "S8"
+        ],
+        "reported_title": "Plugins in the SDK - Claude Code Docs",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://code.claude.com/docs/en/agent-sdk/plugins",
+            "final_url": "https://code.claude.com/docs/en/agent-sdk/plugins",
+            "checked_utc": "2026-10-19T19:07:44.843545+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-016",
+            "outcome": "supported",
+            "primary_section": "Plugins in the SDK; load plugins",
+            "finding": "SDK lädt lokale Pluginverzeichnisse und Komponenten; eigenständiger Oberflächenscope.",
+            "primary_evidence": [
+              "R1:68"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Plugins in the SDK; load plugins",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Plugins in the SDK; load plugins",
+          "finding": "SDK lädt lokale Pluginverzeichnisse und Komponenten; eigenständiger Oberflächenscope.",
+          "primary_evidence": [
+            "R1:68"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

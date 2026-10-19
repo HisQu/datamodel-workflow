@@ -1,5 +1,20 @@
 # DMW research wiki
 
+Current corpus: **745 allocated LIT IDs, highest ID LIT-893; 741 canonical records/metadata/source notes; 152 scholarly paper components and two separately recorded theses**. ID gaps remain intentional. Identity states: **680 verified, 61 unresolved/provisional**. Reading: **677 skimmed, 64 unread, zero read/studied**. See [[Agent skills and process learning]], [[Papers by area]], [[LIT aliases]], [[Primary paper components]] and [[Corpus validation]].
+
+The four new R1/R2 audits add 253 canonical records/IDs (LIT-641–LIT-893); 54 of 307 manifest rows reuse canonical sources. Six preceding-baseline records gain separately attributed evidence. All original metadata fields, existing IDs and source-note bytes remain intact. The four supplying models are unspecified. No primary reading, retrieval, experiments or project decisions were performed by catalogue integration.
+
+- [[Original Agent instruction packaging]]: 46 bibliography entries, plus one audit supplement; 38 verified / eight corrected / zero unresolved bibliography identities.
+- [[Original Procedural learning]]: 34 bibliography entries; 29 verified / five corrected / zero unresolved bibliography identities.
+- [[Gemini Agent instruction packaging]]: 90 numbered citations, 44 bibliography entries, five supplemental routes and 69 claim bundles.
+- [[Gemini Procedural learning]]: 107 numbered citations, 29 bibliography entries, 24 supplemental routes and 62 claim bundles.
+
+All four denominators resolve through the [citation allocation map](../2026-10-20-r1-r2/catalogue-map.json). Gemini bibliography clusters split into their source routes; blocked routes and explicit revisions stay distinct. Seven excluded profile citations have sanitized unread placeholders. The seven Gemini reports together account for 543 numbered citation positions. Claim-bundle, route, bibliography and scholarly-component totals are separate.
+
+## Earlier five-report baseline accounting
+
+The following historical counts describe the unchanged preceding integration, before the R1/R2 additions. Its 492 allocated IDs had highest ID LIT-640.
+
 492 distinct LIT IDs: **135 original + 357 newly defined Gemini IDs**. They map to **488 catalog records, 488 JSON metadata files and 488 source notes**: 135 original records plus 353 new canonical records. There are **98 distinct identified primary research-paper components**, including the original 32, plus **two separately recorded theses**. [[Primary paper components]] shows the identity grouping.
 
 **474 verified and 14 unresolved/provisional canonical identities**; by LIT alias, 478 verified and 14 unresolved/provisional. Original records: 134 verified, one unresolved. New canonical records: 340 verified, 13 unresolved/provisional; new LIT IDs: 344 verified, 13 unresolved/provisional. Verified identity never implies full-text reading or claim support.

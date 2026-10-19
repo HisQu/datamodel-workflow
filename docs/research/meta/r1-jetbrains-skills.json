@@ -1,0 +1,156 @@
+{
+  "key": "r1-jetbrains-skills",
+  "area": "agent-skills-process-learning",
+  "title": "Skills",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-671"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "year": 2026,
+  "venue": "AI Assistant Documentation",
+  "url": "https://www.jetbrains.com/help/ai-assistant/agent-skills.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/agent-skills.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/agent-skills.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Configure skills sources; Install skills; Manage installed skills; Use skills",
+    "checked_version": "2026-10-07 updated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; Skills; AI Assistant Documentation; 2026; https://www.jetbrains.com/help/ai-assistant/agent-skills.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-035",
+      "outcome": "supported",
+      "primary_section": "Configure skills sources; Install skills; Manage installed skills; Use skills",
+      "primary_passage_or_finding": "Skills Manager documents IDE/project/agent-specific installs, local and GitHub registry sources, disable/uninstall, and automatic or $ invocation. Current supported agents are Claude Agent and Codex. No general signatures, pinning, task-effect eval suite or model-retirement mechanism is specified in these inspected sections.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P037",
+        "R1-P038",
+        "R1-P040",
+        "R1-P041",
+        "R1-P042",
+        "R1-P043",
+        "R1-P080",
+        "R1-P099",
+        "R1-P108",
+        "R1-P114"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 34
+      },
+      "lit_id": "LIT-671",
+      "source_citation_ids": [
+        "S35"
+      ],
+      "report_citation_ids": [
+        "S35"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-jetbrains-skills",
+        "title": "Skills",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": 2026,
+        "venue": "AI Assistant Documentation",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/agent-skills.html",
+        "publication_or_update": "2026-10-07 updated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/agent-skills.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/agent-skills.html",
+            "status": 200,
+            "title": "Skills | AI Assistant Documentation",
+            "chars": 6443,
+            "checked_at": "2026-10-19T19:07:11.844869+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://www.jetbrains.com/help/ai-assistant/agent-skills.html"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S35"
+        ],
+        "report_citation_ids": [
+          "S35"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "JetBrains. *Skills*. AI Assistant Documentation. Aktualisiert 2026-10-07. URL: https://www.jetbrains.com/help/ai-assistant/agent-skills.html. Zugriff: 2026-10-19. citeturn23view5",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Configure skills sources; Install skills; Manage installed skills; Use skills",
+          "checked_version": "2026-10-07 updated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-035",
+            "outcome": "supported",
+            "primary_section": "Configure skills sources; Install skills; Manage installed skills; Use skills",
+            "primary_passage_or_finding": "Skills Manager documents IDE/project/agent-specific installs, local and GitHub registry sources, disable/uninstall, and automatic or $ invocation. Current supported agents are Claude Agent and Codex. No general signatures, pinning, task-effect eval suite or model-retirement mechanism is specified in these inspected sections.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P037",
+              "R1-P038",
+              "R1-P040",
+              "R1-P041",
+              "R1-P042",
+              "R1-P043",
+              "R1-P080",
+              "R1-P099",
+              "R1-P108",
+              "R1-P114"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

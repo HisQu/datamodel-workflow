@@ -1,0 +1,32 @@
+{
+  "canonical_records": 741,
+  "lit_aliases": 745,
+  "alias_map_rows": 745,
+  "highest_lit_id": 893,
+  "reading_status": {
+    "skimmed": 677,
+    "unread": 64
+  },
+  "identity_verified": {
+    "True": 680,
+    "False": 61
+  },
+  "errors": [],
+  "protected_byte_exact_files": 540,
+  "original_source_notes_byte_exact": 488,
+  "original_metadata_fields_preserved": 488,
+  "wiki_links": 7655,
+  "local_links": 3188,
+  "mapped_source_rows": 307,
+  "post_qa_affected_checks": {
+    "readme_gemini_audit_count": 7,
+    "default_cp1252_preflight": "PASS; ASCII-safe JSON",
+    "schema_documentation_counts": "741 records / 745 aliases / 152 components",
+    "original_reports_and_source_notes": "byte-exact"
+  },
+  "cleanup": {
+    "owned_scratch_files_removed": 4050,
+    "logical_bytes_reclaimed": 37314876,
+    "retained_audit_payloads_and_reusable_caches": true
+  }
+}

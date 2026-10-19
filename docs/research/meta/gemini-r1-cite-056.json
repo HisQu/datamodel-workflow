@@ -1,0 +1,145 @@
+{
+  "key": "gemini-r1-cite-056",
+  "area": "agent-skills-process-learning",
+  "title": "Codex | AI Assistant Documentation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-760"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "venue": "www.jetbrains.com",
+  "url": "https://www.jetbrains.com/help/ai-assistant/codex-agent.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/codex-agent.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/codex-agent.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Codex; skills, model and reasoning level",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; Codex | AI Assistant Documentation; www.jetbrains.com; Year not recorded; https://www.jetbrains.com/help/ai-assistant/codex-agent.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-008",
+      "outcome": "supported",
+      "primary_section": "Codex; skills, model and reasoning level",
+      "finding": "JetBrains-Integration unterstützt Skill-Installer sowie Modell-/Reasoning-Auswahl; produktspezifische Dokumentation.",
+      "primary_evidence": [
+        "R1:56"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 55
+      },
+      "lit_id": "LIT-760",
+      "source_citation_ids": [
+        "S25"
+      ],
+      "report_citation_ids": [
+        56
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-056",
+        "title": "Codex | AI Assistant Documentation",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": null,
+        "venue": "www.jetbrains.com",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/codex-agent.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          56
+        ],
+        "source_citation_ids": [
+          "S25"
+        ],
+        "reported_title": "Codex | AI Assistant Documentation - JetBrains",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/codex-agent.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/codex-agent.html",
+            "checked_utc": "2026-10-19T19:07:44.056806+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-008",
+            "outcome": "supported",
+            "primary_section": "Codex; skills, model and reasoning level",
+            "finding": "JetBrains-Integration unterstützt Skill-Installer sowie Modell-/Reasoning-Auswahl; produktspezifische Dokumentation.",
+            "primary_evidence": [
+              "R1:56"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Codex; skills, model and reasoning level",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Codex; skills, model and reasoning level",
+          "finding": "JetBrains-Integration unterstützt Skill-Installer sowie Modell-/Reasoning-Auswahl; produktspezifische Dokumentation.",
+          "primary_evidence": [
+            "R1:56"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,521 @@
+{
+  "key": "wang2024fairevaluators",
+  "area": "agent-skills-process-learning",
+  "title": "Large Language Models are not Fair Evaluators",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-705"
+  ],
+  "authors": [
+    "Wang, Peiyi",
+    "Li, Lei",
+    "Chen, Liang",
+    "Cai, Zefan",
+    "Zhu, Dawei",
+    "Lin, Binghuai",
+    "Cao, Yunbo",
+    "Kong, Lingpeng",
+    "Liu, Qi",
+    "Liu, Tianyu",
+    "Sui, Zhifang"
+  ],
+  "year": 2024,
+  "venue": "ACL 2024:9440–9450",
+  "doi": "10.18653/v1/2024.acl-long.511",
+  "url": "https://aclanthology.org/2024.acl-long.511/",
+  "source_urls": [
+    "https://aclanthology.org/2024.acl-long.511/",
+    "https://aclanthology.org/2024.acl-long.511.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2024.acl-long.511/",
+    "https://aclanthology.org/2024.acl-long.511.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "ACL 2024 PDF, abstract, §2/Table 2 and calibration methods/results",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Wang, Peiyi, Li, Lei, Chen, Liang, Cai, Zefan, Zhu, Dawei, Lin, Binghuai, Cao, Yunbo, Kong, Lingpeng, Liu, Qi, Liu, Tianyu, Sui, Zhifang; Large Language Models are not Fair Evaluators; ACL 2024:9440–9450; 2024; 10.18653/v1/2024.acl-long.511",
+  "summary": "Order reversal changes pairwise outcomes. Table 2 gives ChatGPT-as-evaluator, Vicuna-13B versus ChatGPT, 2.5% versus 82.5% depending on position, 66/80 conflicting cases. The abstract also describes beating ChatGPT on 66/80. Distinguish that selected-order demonstration from an order-balanced estimate of model quality.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L011",
+      "report_line": 11,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+    },
+    {
+      "claim_id": "C-R2-L052",
+      "report_line": 52,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P22 §3; P23 §2; P24 §2–3; P25 §3–5. Judge biases/reporting gaps support caution. Best-of-many-run selection correction and hierarchical uncertainty are reasonable recommendations, but were not independently validated as a complete statistical protocol by this citation bundle."
+    },
+    {
+      "claim_id": "C-R2-L064",
+      "report_line": 64,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+    },
+    {
+      "claim_id": "C-R2-L066",
+      "report_line": 66,
+      "outcome": "supported",
+      "primary_section_and_scope": "P22 §3 and §4.2/Table 4: >80% agreement coexists with documented biases. P23 §2/Table 2: 66/80 order-conflicting queries and position-selected wins in the illustrative ChatGPT/Vicuna setting. Balanced quality rankings must not be equated with that adversarial placement result."
+    },
+    {
+      "claim_id": "C-R2-L104",
+      "report_line": 104,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P22 §3; P23 calibration methods; P24 §2–3; P25 §5 support reporting judge/version/prompt/settings and order calibration. The complete minimum checklist is synthesis; independence and human calibration remain task-specific."
+    },
+    {
+      "claim_id": "C-R2-L117",
+      "report_line": 117,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P22 §3/§4; P23 §2/calibration; P24 §2–3 document biases. Independent final scoring and calibration are sensible recommendations, not a guarantee that a different model family removes bias."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "Eleven authors, title, ACL 2024 pages 9440–9450 and DOI 10.18653/v1/2024.acl-long.511 match.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 22
+      },
+      "lit_id": "LIT-705",
+      "source_citation_ids": [
+        "P23"
+      ],
+      "report_citation_ids": [
+        "R2:P23"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "wang2024fairevaluators",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Large Language Models are not Fair Evaluators",
+        "authors": [
+          "Wang, Peiyi",
+          "Li, Lei",
+          "Chen, Liang",
+          "Cai, Zefan",
+          "Zhu, Dawei",
+          "Lin, Binghuai",
+          "Cao, Yunbo",
+          "Kong, Lingpeng",
+          "Liu, Qi",
+          "Liu, Tianyu",
+          "Sui, Zhifang"
+        ],
+        "year": 2024,
+        "venue": "ACL 2024:9440–9450",
+        "doi": "10.18653/v1/2024.acl-long.511",
+        "arxiv": null,
+        "url": "https://aclanthology.org/2024.acl-long.511/",
+        "source_citation_ids": [
+          "P23"
+        ],
+        "report_citation_ids": [
+          "R2:P23"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "doi:10.18653/v1/2024.acl-long.511",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2024.acl-long.511/",
+            "final_url": "https://aclanthology.org/2024.acl-long.511/",
+            "checked_at": "2026-10-19T19:07:33.760199+00:00",
+            "status": 200,
+            "title": "Large Language Models are not Fair Evaluators - ACL Anthology",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://aclanthology.org/2024.acl-long.511.pdf",
+            "final_url": "https://aclanthology.org/2024.acl-long.511.pdf",
+            "checked_at": "2026-10-19T19:07:33.780874+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://aclanthology.org/2024.acl-long.511/",
+          "https://aclanthology.org/2024.acl-long.511.pdf"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "Eleven authors, title, ACL 2024 pages 9440–9450 and DOI 10.18653/v1/2024.acl-long.511 match.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "ACL 2024 PDF, abstract, §2/Table 2 and calibration methods/results",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L011",
+            "report_line": 11,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P17 §4.4/§5.3; P18 §3.2/§4. Nonparametric artifact adaptation with bounded benefits is a defensible synthesis. Freezing is a strong transfer-test design, not the only legitimate evaluation of online adaptation."
+          },
+          {
+            "claim_id": "C-R2-L052",
+            "report_line": 52,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P22 §3; P23 §2; P24 §2–3; P25 §3–5. Judge biases/reporting gaps support caution. Best-of-many-run selection correction and hierarchical uncertainty are reasonable recommendations, but were not independently validated as a complete statistical protocol by this citation bundle."
+          },
+          {
+            "claim_id": "C-R2-L064",
+            "report_line": 64,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+          },
+          {
+            "claim_id": "C-R2-L066",
+            "report_line": 66,
+            "outcome": "supported",
+            "primary_section_and_scope": "P22 §3 and §4.2/Table 4: >80% agreement coexists with documented biases. P23 §2/Table 2: 66/80 order-conflicting queries and position-selected wins in the illustrative ChatGPT/Vicuna setting. Balanced quality rankings must not be equated with that adversarial placement result."
+          },
+          {
+            "claim_id": "C-R2-L104",
+            "report_line": 104,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P22 §3; P23 calibration methods; P24 §2–3; P25 §5 support reporting judge/version/prompt/settings and order calibration. The complete minimum checklist is synthesis; independence and human calibration remain task-specific."
+          },
+          {
+            "claim_id": "C-R2-L117",
+            "report_line": 117,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P22 §3/§4; P23 §2/calibration; P24 §2–3 document biases. Independent final scoring and calibration are sensible recommendations, not a guarantee that a different model family removes bias."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "Order reversal changes pairwise outcomes. Table 2 gives ChatGPT-as-evaluator, Vicuna-13B versus ChatGPT, 2.5% versus 82.5% depending on position, 66/80 conflicting cases. The abstract also describes beating ChatGPT on 66/80. Distinguish that selected-order demonstration from an order-balanced estimate of model quality.",
+        "inspected_version": "ACL 2024 PDF, abstract, §2/Table 2 and calibration methods/results"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 10
+      },
+      "lit_id": "LIT-705",
+      "source_citation_ids": [
+        "P13"
+      ],
+      "report_citation_ids": [
+        11
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-011",
+        "title": "Large Language Models are not Fair Evaluators",
+        "authors": [
+          "Peiyi Wang",
+          "Lei Li",
+          "Liang Chen",
+          "Zefan Cai",
+          "Dawei Zhu",
+          "Binghuai Lin",
+          "Yunbo Cao",
+          "Lingpeng Kong",
+          "Qi Liu",
+          "Tianyu Liu",
+          "Zhifang Sui"
+        ],
+        "year": 2024,
+        "venue": "ACL 2024:9440–9450",
+        "doi": "10.18653/v1/2024.acl-long.511",
+        "url": "https://aclanthology.org/2024.acl-long.511.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          11
+        ],
+        "source_citation_ids": [
+          "P13"
+        ],
+        "reported_title": "Large Language Models are not Fair Evaluators - ACL Anthology",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2024.acl-long.511.pdf",
+            "final_url": "https://aclanthology.org/2024.acl-long.511.pdf",
+            "checked_utc": "2026-10-19T19:07:48.258759+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-013",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-032",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-033",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-044",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-052",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-055",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+            "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+            "primary_evidence": [
+              "R2:11",
+              "R2:47",
+              "R2:63"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+          "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+          "primary_evidence": [
+            "R2:11",
+            "R2:47",
+            "R2:63"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 46
+      },
+      "lit_id": "LIT-705",
+      "source_citation_ids": [
+        "P13"
+      ],
+      "report_citation_ids": [
+        47
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-047",
+        "title": "Large Language Models are not Fair Evaluators",
+        "authors": [
+          "Peiyi Wang",
+          "Lei Li",
+          "Liang Chen",
+          "Zefan Cai",
+          "Dawei Zhu",
+          "Binghuai Lin",
+          "Yunbo Cao",
+          "Lingpeng Kong",
+          "Qi Liu",
+          "Tianyu Liu",
+          "Zhifang Sui"
+        ],
+        "year": 2024,
+        "venue": "ACL 2024:9440–9450",
+        "doi": "10.18653/v1/2024.acl-long.511",
+        "url": "https://aclanthology.org/2024.acl-long.511/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          47
+        ],
+        "source_citation_ids": [
+          "P13"
+        ],
+        "reported_title": "Large Language Models are not Fair Evaluators - ACL Anthology",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2024.acl-long.511/",
+            "final_url": "https://aclanthology.org/2024.acl-long.511/",
+            "checked_utc": "2026-10-19T19:07:52.127624+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+          "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+          "primary_evidence": [
+            "R2:11",
+            "R2:47",
+            "R2:63"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.18653/v1/2024.acl-long.511",
+      "title": "Large Language Models are not Fair Evaluators",
+      "urls": [
+        "https://aclanthology.org/2024.acl-long.511/"
+      ],
+      "identifiers": [
+        "doi:10.18653/v1/2024.acl-long.511"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

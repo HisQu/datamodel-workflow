@@ -58,5 +58,204 @@
   "version_evidence": "fullcitation",
   "version": "MCP 2026-07-28",
   "version_date": "2026-07-28",
-  "version_date_kind": "protocol revision label"
+  "version_date_kind": "protocol revision label",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 5
+      },
+      "lit_id": "LIT-065",
+      "source_citation_ids": [
+        "S6"
+      ],
+      "report_citation_ids": [
+        "S6"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "mcp2026revision",
+        "title": "Specification, revision 2026-07-28",
+        "authors": [
+          "Model Context Protocol maintainers"
+        ],
+        "year": 2026,
+        "venue": "Model Context Protocol",
+        "doi": null,
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+        "publication_or_update": "2026-07-28",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+            "final_url": "https://modelcontextprotocol.io/specification/2026-07-28",
+            "status": 200,
+            "title": "Specification - Model Context Protocol",
+            "chars": 4435,
+            "checked_at": "2026-10-19T19:07:09.308050+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://modelcontextprotocol.io/specification/2026-07-28"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S6"
+        ],
+        "report_citation_ids": [
+          "S6"
+        ],
+        "existing_lit_ids": [
+          "LIT-065"
+        ],
+        "new_lit_id": null,
+        "supplied_bibliography": "Model Context Protocol Project. *Model Context Protocol Specification, 2026-07-28*. modelcontextprotocol.io. 2026-07-28. URL: https://modelcontextprotocol.io/specification/2026-07-28. Zugriff: 2026-10-19. citeturn1search5",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Protocol overview; Features; Extensions",
+          "checked_version": "2026-07-28",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-006",
+            "outcome": "supported",
+            "primary_section": "Protocol overview; Features; Extensions",
+            "primary_passage_or_finding": "The dated revision exists and distinguishes core prompts/resources/tools from optional extensions. It is a protocol specification, not proof that each host implements the Skills extension, an organisation-scope hierarchy, or task-effect evaluation.",
+            "evidence_kind": "specification",
+            "report_passage_ids": [
+              "R1-P051",
+              "R1-P052",
+              "R1-P055",
+              "R1-P081"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 9
+      },
+      "lit_id": "LIT-065",
+      "source_citation_ids": [
+        "S27"
+      ],
+      "report_citation_ids": [
+        10
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "mcp2026revision",
+        "title": "Specification - Model Context Protocol",
+        "authors": [
+          "Model Context Protocol project"
+        ],
+        "year": null,
+        "venue": "modelcontextprotocol.io",
+        "doi": null,
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-065"
+        ],
+        "existing_key": "mcp2026revision",
+        "report_id": "R1",
+        "report_citation_ids": [
+          10
+        ],
+        "source_citation_ids": [
+          "S27"
+        ],
+        "reported_title": "Specification - What is the Model Context Protocol (MCP)?",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+            "final_url": "https://modelcontextprotocol.io/specification/2026-07-28",
+            "checked_utc": "2026-10-19T19:07:40.663732+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "qualified",
+            "primary_section": "Specification; Core architecture, extensions",
+            "finding": "MCP und Skills-over-MCP-Erweiterung existieren. Tools, Resources und Prompts sind die Kernprimitive; Skills ersetzt Tools nicht als drittes Primitiv.",
+            "primary_evidence": [
+              "R1:10",
+              "R1:60"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "qualified",
+            "primary_section": "Specification; Core architecture, extensions",
+            "finding": "MCP und Skills-over-MCP-Erweiterung existieren. Tools, Resources und Prompts sind die Kernprimitive; Skills ersetzt Tools nicht als drittes Primitiv.",
+            "primary_evidence": [
+              "R1:10",
+              "R1:60"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-022",
+            "outcome": "qualified",
+            "primary_section": "Specification; Core architecture, extensions",
+            "finding": "MCP und Skills-over-MCP-Erweiterung existieren. Tools, Resources und Prompts sind die Kernprimitive; Skills ersetzt Tools nicht als drittes Primitiv.",
+            "primary_evidence": [
+              "R1:10",
+              "R1:60"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Specification; Core architecture, extensions",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Specification; Core architecture, extensions",
+          "finding": "MCP und Skills-over-MCP-Erweiterung existieren. Tools, Resources und Prompts sind die Kernprimitive; Skills ersetzt Tools nicht als drittes Primitiv.",
+          "primary_evidence": [
+            "R1:10",
+            "R1:60"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ]
 }

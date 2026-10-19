@@ -1,0 +1,502 @@
+{
+  "key": "gemini-r2-primary-y-1",
+  "area": "agent-skills-process-learning",
+  "title": "Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-892"
+  ],
+  "authors": [
+    "Xun Wang",
+    "Jing Xu",
+    "Franziska Boenisch",
+    "Michael Backes",
+    "Christopher A. Choquette-Choo",
+    "Adam Dziedzic"
+  ],
+  "year": 2025,
+  "venue": "ICML 2025; PMLR 267:64998–65019",
+  "url": "https://proceedings.mlr.press/v267/wang25ds.html",
+  "source_urls": [
+    "https://proceedings.mlr.press/v267/wang25ds.html",
+    "https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25ds/wang25ds.pdf"
+  ],
+  "verified_urls": [
+    "https://proceedings.mlr.press/v267/wang25ds.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Xun Wang, Jing Xu, Franziska Boenisch, Michael Backes, Christopher A. Choquette-Choo, Adam Dziedzic; Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs; ICML 2025; PMLR 267:64998–65019; 2025; https://proceedings.mlr.press/v267/wang25ds.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-037",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-040",
+      "outcome": "contradicted",
+      "finding": "POST §5 beschreibt feste Transferbudgets 5000/8000 (zusätzlich 6000 Llama2), keine Evaluationsintervalle.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-047",
+      "outcome": "unsupported",
+      "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-048",
+      "outcome": "unsupported",
+      "finding": "Aufzählung zitierender Arbeiten ist keine Primärprüfung ihrer Aussagen. Genannte Folgearbeiten werden nicht als bestätigte Evidenz übernommen.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-049",
+      "outcome": "qualified",
+      "finding": "Prompt-Extraction v2 beschreibt historische Bing/ChatGPT-Experimente; konkrete heutige Claude-3-Fähigkeit nicht daraus verifiziert. Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-050",
+      "outcome": "unsupported",
+      "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-051",
+      "outcome": "unsupported",
+      "finding": "Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste. ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    },
+    {
+      "claim_id": "R2-CL-062",
+      "outcome": "qualified",
+      "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+      "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ]
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 16
+      },
+      "lit_id": "LIT-892",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "report_citation_ids": [
+        3,
+        5,
+        7,
+        9,
+        10,
+        11,
+        15,
+        17,
+        23,
+        40,
+        45,
+        48,
+        68,
+        69,
+        71,
+        78,
+        81,
+        93,
+        96,
+        99,
+        100,
+        102,
+        103,
+        106,
+        107
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-y-1",
+        "title": "Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs",
+        "authors": [
+          "Xun Wang",
+          "Jing Xu",
+          "Franziska Boenisch",
+          "Michael Backes",
+          "Christopher A. Choquette-Choo",
+          "Adam Dziedzic"
+        ],
+        "year": 2025,
+        "venue": "ICML 2025; PMLR 267:64998–65019",
+        "doi": null,
+        "url": "https://proceedings.mlr.press/v267/wang25ds.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P16",
+          "P18",
+          "P19",
+          "P20",
+          "P21",
+          "P23",
+          "P24",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "report_citation_ids": [
+          3,
+          5,
+          7,
+          9,
+          10,
+          11,
+          15,
+          17,
+          23,
+          40,
+          45,
+          48,
+          68,
+          69,
+          71,
+          78,
+          81,
+          93,
+          96,
+          99,
+          100,
+          102,
+          103,
+          106,
+          107
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://proceedings.mlr.press/v267/wang25ds.html",
+            "checked_utc": "2026-10-19T19:11:07.945975+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-040",
+            "outcome": "contradicted",
+            "finding": "POST §5 beschreibt feste Transferbudgets 5000/8000 (zusätzlich 6000 Llama2), keine Evaluationsintervalle.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-047",
+            "outcome": "unsupported",
+            "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-048",
+            "outcome": "unsupported",
+            "finding": "Aufzählung zitierender Arbeiten ist keine Primärprüfung ihrer Aussagen. Genannte Folgearbeiten werden nicht als bestätigte Evidenz übernommen.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-049",
+            "outcome": "qualified",
+            "finding": "Prompt-Extraction v2 beschreibt historische Bing/ChatGPT-Experimente; konkrete heutige Claude-3-Fähigkeit nicht daraus verifiziert. Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-050",
+            "outcome": "unsupported",
+            "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-051",
+            "outcome": "unsupported",
+            "finding": "Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste. ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+            "primary_section": "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "Publisher/conference landing page: title, authors, abstract, bibliography; fulltext checked separately where listed"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 17
+      },
+      "lit_id": "LIT-892",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "report_citation_ids": [
+        3,
+        5,
+        7,
+        9,
+        10,
+        11,
+        15,
+        17,
+        23,
+        40,
+        45,
+        48,
+        68,
+        69,
+        71,
+        78,
+        81,
+        93,
+        96,
+        99,
+        100,
+        102,
+        103,
+        106,
+        107
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-y-2",
+        "title": "Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs",
+        "authors": [
+          "Xun Wang",
+          "Jing Xu",
+          "Franziska Boenisch",
+          "Michael Backes",
+          "Christopher A. Choquette-Choo",
+          "Adam Dziedzic"
+        ],
+        "year": 2025,
+        "venue": "ICML 2025; PMLR 267:64998–65019",
+        "doi": null,
+        "url": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25ds/wang25ds.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P16",
+          "P18",
+          "P19",
+          "P20",
+          "P21",
+          "P23",
+          "P24",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "report_citation_ids": [
+          3,
+          5,
+          7,
+          9,
+          10,
+          11,
+          15,
+          17,
+          23,
+          40,
+          45,
+          48,
+          68,
+          69,
+          71,
+          78,
+          81,
+          93,
+          96,
+          99,
+          100,
+          102,
+          103,
+          106,
+          107
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25ds/wang25ds.pdf",
+            "checked_utc": "2026-10-19T19:11:07.972545+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-040",
+            "outcome": "contradicted",
+            "finding": "POST §5 beschreibt feste Transferbudgets 5000/8000 (zusätzlich 6000 Llama2), keine Evaluationsintervalle.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-047",
+            "outcome": "unsupported",
+            "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-048",
+            "outcome": "unsupported",
+            "finding": "Aufzählung zitierender Arbeiten ist keine Primärprüfung ihrer Aussagen. Genannte Folgearbeiten werden nicht als bestätigte Evidenz übernommen.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-049",
+            "outcome": "qualified",
+            "finding": "Prompt-Extraction v2 beschreibt historische Bing/ChatGPT-Experimente; konkrete heutige Claude-3-Fähigkeit nicht daraus verifiziert. Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-050",
+            "outcome": "unsupported",
+            "finding": "ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-051",
+            "outcome": "unsupported",
+            "finding": "Confidence-Selektion/Precision ist keine Extraktions-Erfolgsrate für alle Prompts, Modelle oder heutigen Dienste. ML-Papers/Provenienzprofile sind keine Rechtsquelle. Offizieller EUR-Lex-Zugriff lieferte Challenge/202; konkrete Rechtsfolgen einschließlich Consent/Erasure nicht verifiziert und nicht als Rechtsrat übernommen.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-primary-y-1",
+      "title": "Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs",
+      "urls": [
+        "https://proceedings.mlr.press/v267/wang25ds.html"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

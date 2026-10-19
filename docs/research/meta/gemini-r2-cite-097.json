@@ -1,0 +1,137 @@
+{
+  "key": "gemini-r2-cite-097",
+  "area": "agent-skills-process-learning",
+  "title": "Adversarial testing and prompt injection attacks using the embeddings similarity approximation… - Malware News - Malware Analysis, News and Indicators",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-875"
+  ],
+  "authors": [],
+  "venue": "malware.news",
+  "url": "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260",
+  "source_urls": [
+    "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260"
+  ],
+  "verified_urls": [
+    "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Malware News article",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Adversarial testing and prompt injection attacks using the embeddings similarity approximation… - Malware News - Malware Analysis, News and Indicators; malware.news; Year not recorded; https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "unsupported",
+      "primary_section": "Malware News article",
+      "finding": "Sekundärer Artikel zu anderem Angriff; kein Primärbeleg der konkreten VERA-Transfermatrix.",
+      "primary_evidence": []
+    }
+  ],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 96
+      },
+      "lit_id": "LIT-875",
+      "source_citation_ids": [
+        "P26"
+      ],
+      "report_citation_ids": [
+        97
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-097",
+        "title": "Adversarial testing and prompt injection attacks using the embeddings similarity approximation… - Malware News - Malware Analysis, News and Indicators",
+        "authors": [],
+        "year": null,
+        "venue": "malware.news",
+        "doi": null,
+        "url": "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          97
+        ],
+        "source_citation_ids": [
+          "P26"
+        ],
+        "reported_title": "Adversarial testing and prompt injection attacks using the",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260",
+            "final_url": "https://malware.news/t/adversarial-testing-and-prompt-injection-attacks-using-the-embeddings-similarity-approximation/88260",
+            "checked_utc": "2026-10-19T19:07:56.988514+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "unsupported",
+            "primary_section": "Malware News article",
+            "finding": "Sekundärer Artikel zu anderem Angriff; kein Primärbeleg der konkreten VERA-Transfermatrix.",
+            "primary_evidence": []
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Malware News article",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Malware News article",
+          "finding": "Sekundärer Artikel zu anderem Angriff; kein Primärbeleg der konkreten VERA-Transfermatrix.",
+          "primary_evidence": []
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

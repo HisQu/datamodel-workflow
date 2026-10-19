@@ -1,0 +1,144 @@
+{
+  "key": "gemini-r1-cite-033",
+  "area": "agent-skills-process-learning",
+  "title": "Cursor Rules vs CLAUDE.md — AgentLint Blog",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-739"
+  ],
+  "authors": [],
+  "venue": "www.agentlint.app",
+  "url": "https://www.agentlint.app/blog/cursor-rules-vs-claude-md",
+  "source_urls": [
+    "https://www.agentlint.app/blog/cursor-rules-vs-claude-md",
+    "https://www.agentlint.app/blog/cursor-rules-vs-claude-md/"
+  ],
+  "verified_urls": [
+    "https://www.agentlint.app/blog/cursor-rules-vs-claude-md/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Cursor Rules vs CLAUDE.md; Trigger examples",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Cursor Rules vs CLAUDE.md — AgentLint Blog; www.agentlint.app; Year not recorded; https://www.agentlint.app/blog/cursor-rules-vs-claude-md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-005",
+      "outcome": "qualified",
+      "primary_section": "Cursor Rules vs CLAUDE.md; Trigger examples",
+      "finding": "Anbieter erklärt Globs/alwaysApply und eigenes Linting; Aktivierungssemantik wird durch Herstellerseite gestützt, Effekt des Linters nicht unabhängig getestet.",
+      "primary_evidence": [
+        "R1:7"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 32
+      },
+      "lit_id": "LIT-739",
+      "source_citation_ids": [
+        "S37"
+      ],
+      "report_citation_ids": [
+        33
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-033",
+        "title": "Cursor Rules vs CLAUDE.md — AgentLint Blog",
+        "authors": [],
+        "year": null,
+        "venue": "www.agentlint.app",
+        "doi": null,
+        "url": "https://www.agentlint.app/blog/cursor-rules-vs-claude-md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          33
+        ],
+        "source_citation_ids": [
+          "S37"
+        ],
+        "reported_title": "Cursor Rules vs CLAUDE.md — AgentLint Blog",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.agentlint.app/blog/cursor-rules-vs-claude-md",
+            "final_url": "https://www.agentlint.app/blog/cursor-rules-vs-claude-md/",
+            "checked_utc": "2026-10-19T19:07:42.359273+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-005",
+            "outcome": "qualified",
+            "primary_section": "Cursor Rules vs CLAUDE.md; Trigger examples",
+            "finding": "Anbieter erklärt Globs/alwaysApply und eigenes Linting; Aktivierungssemantik wird durch Herstellerseite gestützt, Effekt des Linters nicht unabhängig getestet.",
+            "primary_evidence": [
+              "R1:7"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Cursor Rules vs CLAUDE.md; Trigger examples",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Cursor Rules vs CLAUDE.md; Trigger examples",
+          "finding": "Anbieter erklärt Globs/alwaysApply und eigenes Linting; Aktivierungssemantik wird durch Herstellerseite gestützt, Effekt des Linters nicht unabhängig getestet.",
+          "primary_evidence": [
+            "R1:7"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

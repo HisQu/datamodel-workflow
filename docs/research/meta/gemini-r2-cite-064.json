@@ -1,0 +1,124 @@
+{
+  "key": "gemini-r2-cite-064",
+  "area": "agent-skills-process-learning",
+  "title": "Paper page - PromptBridge: Cross-Model Prompt Transfer for Large Language Models",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-843"
+  ],
+  "authors": [],
+  "venue": "huggingface.co",
+  "url": "https://huggingface.co/papers/2512.01420",
+  "source_urls": [
+    "https://huggingface.co/papers/2512.01420"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/papers/2512.01420"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Mirror bibliographic identity and abstract only (not paper tables/method fulltext)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Paper page - PromptBridge: Cross-Model Prompt Transfer for Large Language Models; huggingface.co; Year not recorded; https://huggingface.co/papers/2512.01420",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 63
+      },
+      "lit_id": "LIT-843",
+      "source_citation_ids": [
+        "P14"
+      ],
+      "report_citation_ids": [
+        64
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-064",
+        "title": "Paper page - PromptBridge: Cross-Model Prompt Transfer for Large Language Models",
+        "authors": [],
+        "year": null,
+        "venue": "huggingface.co",
+        "doi": null,
+        "url": "https://huggingface.co/papers/2512.01420",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          64
+        ],
+        "source_citation_ids": [
+          "P14"
+        ],
+        "reported_title": "Paper page - PromptBridge: Cross-Model Prompt Transfer for Large",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://huggingface.co/papers/2512.01420",
+            "final_url": "https://huggingface.co/papers/2512.01420",
+            "checked_utc": "2026-10-19T19:07:53.454850+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Mirror bibliographic identity and abstract only (not paper tables/method fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "PromptBridge v1; §1 example, method, Appendix A.1",
+          "finding": "Titel ist Cross-Model Prompt Transfer for Large Language Models. HumanEval 99.39/68.70/79.47/96.95 bestätigt, 10.77/2.44 sind Punktdifferenzen; Optimalität gilt nur innerhalb der untersuchten Suche.",
+          "primary_evidence": [
+            "R2:9",
+            "R2:64"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

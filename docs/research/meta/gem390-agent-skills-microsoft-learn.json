@@ -75,6 +75,141 @@
           ]
         }
       ]
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 8
+      },
+      "lit_id": "LIT-390",
+      "source_citation_ids": [
+        "S28"
+      ],
+      "report_citation_ids": [
+        9
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gem390-agent-skills-microsoft-learn",
+        "title": "Agent Skills | Microsoft Learn",
+        "authors": [
+          "Microsoft"
+        ],
+        "year": null,
+        "venue": "learn.microsoft.com",
+        "doi": null,
+        "url": "https://learn.microsoft.com/en-us/agent-framework/agents/skills",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-390"
+        ],
+        "existing_key": "gem390-agent-skills-microsoft-learn",
+        "report_id": "R1",
+        "report_citation_ids": [
+          9
+        ],
+        "source_citation_ids": [
+          "S28"
+        ],
+        "reported_title": "Agent Skills | Microsoft Learn",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://learn.microsoft.com/en-us/agent-framework/agents/skills",
+            "final_url": "https://learn.microsoft.com/en-us/agent-framework/agents/skills",
+            "checked_utc": "2026-10-19T19:07:40.663521+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-023",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-042",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "supported",
+            "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+            "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+            "primary_evidence": [
+              "R1:9"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Agent Skills; File-based, Code-defined, Dynamic resources and scripts",
+          "finding": "InlineSkill und AgentInlineSkill sowie dynamische Ressourcen und In-process-Skripte bestätigt; keine gemessene Effektgröße.",
+          "primary_evidence": [
+            "R1:9"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
     }
   ],
   "audit": {

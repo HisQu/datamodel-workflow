@@ -1,0 +1,71 @@
+{
+  "key": "gemini-r2-cite-053",
+  "area": "agent-skills-process-learning",
+  "title": "Privacy-excluded profile route",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-834"
+  ],
+  "authors": [],
+  "source_urls": [],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No personal/profile content accessed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Privacy-excluded profile route; Venue not recorded; Year not recorded; Locator withheld/unknown",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "unresolvable",
+    "access": "not_attempted_privacy"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 52
+      },
+      "lit_id": "LIT-834",
+      "source_citation_ids": [
+        "P4"
+      ],
+      "report_citation_ids": [
+        53
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-053",
+        "title": "Privacy-excluded profile route",
+        "authors": [],
+        "source_citation_ids": [
+          "P4"
+        ],
+        "report_citation_ids": [
+          53
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "access": "not_attempted_privacy"
+        },
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No personal/profile content accessed."
+        },
+        "claim_checks": [],
+        "privacy_limit": "Profile locator, query parameters and personal profile metadata withheld. Original citation position remains accounted; profile is not primary claim evidence."
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

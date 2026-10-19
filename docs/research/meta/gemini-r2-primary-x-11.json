@@ -1,0 +1,156 @@
+{
+  "key": "gemini-r2-primary-x-11",
+  "area": "agent-skills-process-learning",
+  "title": "promptolution: A Unified, Modular Framework for Prompt Optimization",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-886"
+  ],
+  "authors": [
+    "Tom Zehle",
+    "Timo Heiß",
+    "Moritz Schlager",
+    "Matthias Aßenmacher",
+    "Matthias Feurer"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2512.02840v2 (v1 2025)",
+  "url": "https://arxiv.org/abs/2512.02840",
+  "source_urls": [
+    "https://arxiv.org/abs/2512.02840"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2512.02840"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Tom Zehle, Timo Heiß, Moritz Schlager, Matthias Aßenmacher, Matthias Feurer; promptolution: A Unified, Modular Framework for Prompt Optimization; arXiv:2512.02840v2 (v1 2025); 2026; https://arxiv.org/abs/2512.02840",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-007",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ]
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 2
+      },
+      "lit_id": "LIT-886",
+      "source_citation_ids": [
+        "P10",
+        "P28",
+        "P5",
+        "P6"
+      ],
+      "report_citation_ids": [
+        3,
+        23,
+        24,
+        25
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-11",
+        "title": "promptolution: A Unified, Modular Framework for Prompt Optimization",
+        "authors": [
+          "Tom Zehle",
+          "Timo Heiß",
+          "Moritz Schlager",
+          "Matthias Aßenmacher",
+          "Matthias Feurer"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2512.02840v2 (v1 2025)",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2512.02840",
+        "checked_version": "2512.02840v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P10",
+          "P28",
+          "P5",
+          "P6"
+        ],
+        "report_citation_ids": [
+          3,
+          23,
+          24,
+          25
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2512.02840",
+            "checked_utc": "2026-10-19T19:09:02.775419+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-007",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2512.02840",
+      "title": "promptolution: A Unified, Modular Framework for Prompt Optimization",
+      "urls": [
+        "https://arxiv.org/abs/2512.02840"
+      ],
+      "identifiers": [
+        "arxiv:2512.02840"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

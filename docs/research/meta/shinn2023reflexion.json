@@ -1,0 +1,451 @@
+{
+  "key": "shinn2023reflexion",
+  "area": "agent-skills-process-learning",
+  "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-686"
+  ],
+  "authors": [
+    "Shinn, Noah",
+    "Cassano, Federico",
+    "Gopinath, Ashwin",
+    "Narasimhan, Karthik",
+    "Yao, Shunyu"
+  ],
+  "year": 2023,
+  "venue": "NeurIPS 36:8634–8652",
+  "doi": "10.52202/075280-0377",
+  "url": "https://arxiv.org/abs/2303.11366",
+  "source_urls": [
+    "https://arxiv.org/abs/2303.11366",
+    "https://arxiv.org/html/2303.11366",
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+    "https://arxiv.org/pdf/2303.11366"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2303.11366",
+    "https://arxiv.org/html/2303.11366",
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2303.11366v4, §§3–5; NeurIPS 2023 landing-page citation metadata",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Shinn, Noah, Cassano, Federico, Gopinath, Ashwin, Narasimhan, Karthik, Yao, Shunyu; Reflexion: Language Agents with Verbal Reinforcement Learning; NeurIPS 36:8634–8652; 2023; 10.52202/075280-0377",
+  "summary": "Verbal reflection stored in episodic memory without weight updates is supported. §4 uses repeated trials on the same task, environment feedback and code tests; feedback can also be internally simulated. This is not itself evidence of deployment on a fresh distribution or of universally calibrated self-criticism.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L017",
+      "report_line": 17,
+      "outcome": "supported",
+      "primary_section_and_scope": "P2 §4; P3 §3; P4 §2. Distinguish cross-task insight retrieval, same-task retry reflection, and within-output refinement. The shared-organization distinction is the report’s inference."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L037",
+      "report_line": 37,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P3 §3–4 supports episodic reflection, retry evaluation and mixed internal/external feedback. The “humane signals” wording describes framework flexibility; this audit did not establish human feedback as a measured condition for each experiment. No uniform repeated-optimizer-seed protocol was established."
+    },
+    {
+      "claim_id": "C-R2-L064",
+      "report_line": 64,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "The five-author NeurIPS publication matches the report. The arXiv record also lists Edward Berman, who is absent from the five-author proceedings record. Preserve version-specific authors rather than silently replacing the published list with arXiv metadata. Publisher DOI is 10.52202/075280-0377.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 2
+      },
+      "lit_id": "LIT-686",
+      "source_citation_ids": [
+        "P3"
+      ],
+      "report_citation_ids": [
+        "R2:P3"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "shinn2023reflexion",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "authors": [
+          "Shinn, Noah",
+          "Cassano, Federico",
+          "Gopinath, Ashwin",
+          "Narasimhan, Karthik",
+          "Yao, Shunyu"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS 36:8634–8652",
+        "doi": "10.52202/075280-0377",
+        "arxiv": "2303.11366",
+        "url": "https://arxiv.org/abs/2303.11366",
+        "source_citation_ids": [
+          "P3"
+        ],
+        "report_citation_ids": [
+          "R2:P3"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2303.11366",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2303.11366",
+            "final_url": "https://arxiv.org/abs/2303.11366",
+            "checked_at": "2026-10-19T19:07:26.356122+00:00",
+            "status": 200,
+            "title": "[2303.11366] Reflexion: Language Agents with Verbal Reinforcement Learning",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2303.11366",
+            "final_url": "https://arxiv.org/html/2303.11366",
+            "checked_at": "2026-10-19T19:07:26.356462+00:00",
+            "status": 200,
+            "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+            "final_url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html",
+            "checked_at": "2026-10-19T19:08:30.497923+00:00",
+            "status": 200,
+            "title": "Reflexion: language agents with verbal reinforcement learning",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2303.11366",
+          "https://arxiv.org/html/2303.11366",
+          "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "The five-author NeurIPS publication matches the report. The arXiv record also lists Edward Berman, who is absent from the five-author proceedings record. Preserve version-specific authors rather than silently replacing the published list with arXiv metadata. Publisher DOI is 10.52202/075280-0377.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2303.11366v4, §§3–5; NeurIPS 2023 landing-page citation metadata",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L017",
+            "report_line": 17,
+            "outcome": "supported",
+            "primary_section_and_scope": "P2 §4; P3 §3; P4 §2. Distinguish cross-task insight retrieval, same-task retry reflection, and within-output refinement. The shared-organization distinction is the report’s inference."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L037",
+            "report_line": 37,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P3 §3–4 supports episodic reflection, retry evaluation and mixed internal/external feedback. The “humane signals” wording describes framework flexibility; this audit did not establish human feedback as a measured condition for each experiment. No uniform repeated-optimizer-seed protocol was established."
+          },
+          {
+            "claim_id": "C-R2-L064",
+            "report_line": 64,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          }
+        ],
+        "source_claim_assessment": "Verbal reflection stored in episodic memory without weight updates is supported. §4 uses repeated trials on the same task, environment feedback and code tests; feedback can also be internally simulated. This is not itself evidence of deployment on a fresh distribution or of universally calibrated self-criticism.",
+        "inspected_version": "arXiv:2303.11366v4"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 49
+      },
+      "lit_id": "LIT-686",
+      "source_citation_ids": [
+        "P2"
+      ],
+      "report_citation_ids": [
+        50
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-050",
+        "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "authors": [
+          "Noah Shinn",
+          "Federico Cassano",
+          "Ashwin Gopinath",
+          "Karthik Narasimhan",
+          "Shunyu Yao"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS 36",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2303.11366",
+        "checked_version": "2303.11366v4",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          50
+        ],
+        "source_citation_ids": [
+          "P2"
+        ],
+        "reported_title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2303.11366",
+            "final_url": "https://arxiv.org/abs/2303.11366",
+            "checked_utc": "2026-10-19T19:07:52.234350+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-019",
+            "outcome": "qualified",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+            "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+            "primary_evidence": [
+              "X:2",
+              "R2:12",
+              "R2:50"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks",
+          "finding": "Evaluator kann Environment, Heuristik oder Selbstbewertung sein; nicht pauschal unabhängiger Oracle. Original verwendet bis zu 12 ALFWorld-Trials, keine einheitliche R1–R3-WebShop-Studie.",
+          "primary_evidence": [
+            "X:2",
+            "R2:12",
+            "R2:50"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 6
+      },
+      "lit_id": "LIT-686",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P7",
+        "P8"
+      ],
+      "report_citation_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        12,
+        13,
+        14,
+        15,
+        50
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-2",
+        "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "authors": [
+          "Noah Shinn",
+          "Federico Cassano",
+          "Ashwin Gopinath",
+          "Karthik Narasimhan",
+          "Shunyu Yao"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS 36",
+        "doi": null,
+        "url": "https://arxiv.org/pdf/2303.11366",
+        "checked_version": "2303.11366v4",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P7",
+          "P8"
+        ],
+        "report_citation_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          12,
+          13,
+          14,
+          15,
+          50
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2303.11366",
+            "checked_utc": "2026-10-19T19:09:02.771668+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-002",
+            "outcome": "qualified",
+            "finding": "MIPRO fünf von sieben Programme belegt; Suchtrials/Programmanzahl beweisen keine unabhängige Wiederholungsvarianz.",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks"
+          },
+          {
+            "claim_id": "R2-CL-004",
+            "outcome": "qualified",
+            "finding": "Original-Reflexion verwendet unterschiedliche Trialbudgets, ALFWorld bis zwölf; WebShop-Vergleich stammt aus ExpeL, nicht Original-Reflexion.",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks"
+          },
+          {
+            "claim_id": "R2-CL-019",
+            "outcome": "qualified",
+            "finding": "Original-Reflexion verwendet unterschiedliche Trialbudgets, ALFWorld bis zwölf; WebShop-Vergleich stammt aus ExpeL, nicht Original-Reflexion.",
+            "primary_section": "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "Reflexion; §2 actor/evaluator/reflection, §3 benchmarks"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2303.11366",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "urls": [
+        "https://arxiv.org/abs/2303.11366"
+      ],
+      "identifiers": [
+        "arxiv:2303.11366"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

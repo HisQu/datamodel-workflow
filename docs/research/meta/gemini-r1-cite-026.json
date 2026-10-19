@@ -1,0 +1,162 @@
+{
+  "key": "gemini-r1-cite-026",
+  "area": "agent-skills-process-learning",
+  "title": "AGENTS.md",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-732"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/openai/codex/blob/main/docs/agents_md.md",
+  "source_urls": [
+    "https://github.com/openai/codex/blob/main/docs/agents_md.md",
+    "https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "docs/agents_md.md; vollständige aktuelle Datei",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; AGENTS.md; github.com; Year not recorded; https://github.com/openai/codex/blob/main/docs/agents_md.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "unsupported",
+      "primary_section": "docs/agents_md.md; vollständige aktuelle Datei",
+      "finding": "Datei enthält nur Link zur Dokumentation. Angegebener Commit bb72e15 und Entfernung eines Experiments aus diesem aktuellen Pfad nicht nachgewiesen.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-057",
+      "outcome": "unsupported",
+      "primary_section": "docs/agents_md.md; vollständige aktuelle Datei",
+      "finding": "Datei enthält nur Link zur Dokumentation. Angegebener Commit bb72e15 und Entfernung eines Experiments aus diesem aktuellen Pfad nicht nachgewiesen.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "corrected",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 25
+      },
+      "lit_id": "LIT-732",
+      "source_citation_ids": [
+        "S15"
+      ],
+      "report_citation_ids": [
+        26
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-026",
+        "title": "AGENTS.md",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/openai/codex/blob/main/docs/agents_md.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          26
+        ],
+        "source_citation_ids": [
+          "S15"
+        ],
+        "reported_title": "codex/docs/agents_md.md at main · openai/codex - GitHub",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md",
+            "final_url": "https://raw.githubusercontent.com/openai/codex/main/docs/agents_md.md",
+            "checked_utc": "2026-10-19T19:07:41.833558+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "corrected",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "unsupported",
+            "primary_section": "docs/agents_md.md; vollständige aktuelle Datei",
+            "finding": "Datei enthält nur Link zur Dokumentation. Angegebener Commit bb72e15 und Entfernung eines Experiments aus diesem aktuellen Pfad nicht nachgewiesen.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-057",
+            "outcome": "unsupported",
+            "primary_section": "docs/agents_md.md; vollständige aktuelle Datei",
+            "finding": "Datei enthält nur Link zur Dokumentation. Angegebener Commit bb72e15 und Entfernung eines Experiments aus diesem aktuellen Pfad nicht nachgewiesen.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "docs/agents_md.md; vollständige aktuelle Datei",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "docs/agents_md.md; vollständige aktuelle Datei",
+          "finding": "Datei enthält nur Link zur Dokumentation. Angegebener Commit bb72e15 und Entfernung eines Experiments aus diesem aktuellen Pfad nicht nachgewiesen.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

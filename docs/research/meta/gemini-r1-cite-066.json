@@ -1,0 +1,146 @@
+{
+  "key": "gemini-r1-cite-066",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub - agentsmd/agents.md: AGENTS.md — a simple, open format for guiding coding agents · GitHub",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-769"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/agentsmd/agents.md",
+  "source_urls": [
+    "https://github.com/agentsmd/agents.md"
+  ],
+  "verified_urls": [
+    "https://github.com/agentsmd/agents.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "agentsmd repository README",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; GitHub - agentsmd/agents.md: AGENTS.md — a simple, open format for guiding coding agents · GitHub; github.com; Year not recorded; https://github.com/agentsmd/agents.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-015",
+      "outcome": "supported",
+      "primary_section": "agentsmd repository README",
+      "finding": "Offizielles AGENTS.md-Projektrepository identifiziert; Spezifikation ohne verpflichtendes Schema.",
+      "primary_evidence": [
+        "R1:5",
+        "R1:66"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 65
+      },
+      "lit_id": "LIT-769",
+      "source_citation_ids": [
+        "S12"
+      ],
+      "report_citation_ids": [
+        66
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-066",
+        "title": "GitHub - agentsmd/agents.md: AGENTS.md — a simple, open format for guiding coding agents · GitHub",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/agentsmd/agents.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          66
+        ],
+        "source_citation_ids": [
+          "S12"
+        ],
+        "reported_title": "AGENTS.md — a simple, open format for guiding coding agents",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/agentsmd/agents.md",
+            "final_url": "https://github.com/agentsmd/agents.md",
+            "checked_utc": "2026-10-19T19:07:44.692495+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-015",
+            "outcome": "supported",
+            "primary_section": "agentsmd repository README",
+            "finding": "Offizielles AGENTS.md-Projektrepository identifiziert; Spezifikation ohne verpflichtendes Schema.",
+            "primary_evidence": [
+              "R1:5",
+              "R1:66"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "agentsmd repository README",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "agentsmd repository README",
+          "finding": "Offizielles AGENTS.md-Projektrepository identifiziert; Spezifikation ohne verpflichtendes Schema.",
+          "primary_evidence": [
+            "R1:5",
+            "R1:66"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

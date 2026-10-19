@@ -141,6 +141,412 @@
           ]
         }
       ]
+    },
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 4
+      },
+      "lit_id": "LIT-060",
+      "source_citation_ids": [
+        "S5"
+      ],
+      "report_citation_ids": [
+        "S5"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "agentskillsndformat",
+        "title": "Specification",
+        "authors": [
+          "Agent Skills maintainers"
+        ],
+        "year": null,
+        "venue": "Agent Skills",
+        "doi": null,
+        "url": "https://agentskills.io/specification",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://agentskills.io/specification",
+            "final_url": "https://agentskills.io/specification",
+            "status": 200,
+            "title": "Specification - Agent Skills",
+            "chars": 6232,
+            "checked_at": "2026-10-19T19:07:09.346834+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://agentskills.io/specification"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S5"
+        ],
+        "report_citation_ids": [
+          "S5"
+        ],
+        "existing_lit_ids": [
+          "LIT-060"
+        ],
+        "new_lit_id": null,
+        "supplied_bibliography": "Agent Skills Project. *Agent Skills Specification*. agentskills.io. Aktuelle Spezifikationsfassung, abgerufen 2026-10-19; auf der Seite kein eindeutiges Publikationsdatum ausgewiesen. URL: https://agentskills.io/specification. Zugriff: 2026-10-19. citeturn22view3",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Directory structure; Frontmatter (all fields); metadata; Progressive disclosure; Validation",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-005",
+            "outcome": "supported",
+            "primary_section": "Directory structure; Frontmatter (all fields); metadata; Progressive disclosure; Validation",
+            "primary_passage_or_finding": "Required name/description, optional scripts/references/assets, roughly 100-token discovery metadata, recommended instruction body below 5,000 tokens and optional arbitrary metadata are specified. No first-class normative scope, model-generation targeting, signature, evaluation or retirement field is defined. This does not prohibit custom metadata such as version or a host-specific lifecycle.",
+            "evidence_kind": "specification",
+            "report_passage_ids": [
+              "R1-P044",
+              "R1-P045",
+              "R1-P046",
+              "R1-P047",
+              "R1-P048",
+              "R1-P049",
+              "R1-P050",
+              "R1-P088",
+              "R1-P089",
+              "R1-P115"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 3
+      },
+      "lit_id": "LIT-060",
+      "source_citation_ids": [
+        "S1"
+      ],
+      "report_citation_ids": [
+        4
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "agentskillsndformat",
+        "title": "Specification - Agent Skills",
+        "authors": [
+          "Agent Skills Project"
+        ],
+        "year": null,
+        "venue": "agentskills.io",
+        "doi": null,
+        "url": "https://agentskills.io/specification",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-060"
+        ],
+        "existing_key": "agentskillsndformat",
+        "report_id": "R1",
+        "report_citation_ids": [
+          4
+        ],
+        "source_citation_ids": [
+          "S1"
+        ],
+        "reported_title": "Specification - Agent Skills",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://agentskills.io/specification",
+            "final_url": "https://agentskills.io/specification",
+            "checked_utc": "2026-10-19T19:07:40.662362+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-001",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-002",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-003",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-013",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-014",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-031",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-035",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-039",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-042",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-058",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-065",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-066",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-067",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "supported",
+            "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+            "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+            "primary_evidence": [
+              "R1:4"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Specification; Directory structure, Frontmatter, Progressive disclosure",
+          "finding": "SKILL.md, Pflichtfelder, Grenzen und optionale Ressourcen bestätigt. Empfehlungen sind keine erzwungenen Laufzeitgrenzen; Metadaten sind keine Modellrouter.",
+          "primary_evidence": [
+            "R1:4"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 15
+      },
+      "lit_id": "LIT-060",
+      "source_citation_ids": [
+        "S1"
+      ],
+      "report_citation_ids": [
+        16
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "agentskillsndformat",
+        "title": "Agent Skills Overview - Agent Skills",
+        "authors": [
+          "Agent Skills Project"
+        ],
+        "year": null,
+        "venue": "agentskills.io",
+        "doi": null,
+        "url": "https://agentskills.io/home",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [
+          "LIT-060"
+        ],
+        "existing_key": "agentskillsndformat",
+        "report_id": "R1",
+        "report_citation_ids": [
+          16
+        ],
+        "source_citation_ids": [
+          "S1"
+        ],
+        "reported_title": "Agent Skills Overview - Agent Skills",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://agentskills.io/home",
+            "final_url": "https://agentskills.io/home",
+            "checked_utc": "2026-10-19T19:07:41.308762+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-003",
+            "outcome": "supported",
+            "primary_section": "Agent Skills Overview; How skills work",
+            "finding": "Portables Skill-Format und bedarfsabhängiges Laden beschrieben, keine globale Durchsetzung oder Erfolgsgarantie.",
+            "primary_evidence": [
+              "R1:16"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Agent Skills Overview; How skills work",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Agent Skills Overview; How skills work",
+          "finding": "Portables Skill-Format und bedarfsabhängiges Laden beschrieben, keine globale Durchsetzung oder Erfolgsgarantie.",
+          "primary_evidence": [
+            "R1:16"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
     }
   ]
 }

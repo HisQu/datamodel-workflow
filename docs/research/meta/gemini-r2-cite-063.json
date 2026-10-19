@@ -1,0 +1,155 @@
+{
+  "key": "gemini-r2-cite-063",
+  "area": "agent-skills-process-learning",
+  "title": "Large Language Models are not Fair Evaluators",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-842"
+  ],
+  "authors": [
+    "Peiyi Wang",
+    "Lei Li",
+    "Liang Chen",
+    "Zefan Cai",
+    "Dawei Zhu",
+    "Binghuai Lin",
+    "Yunbo Cao",
+    "Lingpeng Kong",
+    "Qi Liu",
+    "Tianyu Liu",
+    "Zhifang Sui"
+  ],
+  "year": 2024,
+  "venue": "ACL 2024:9440–9450",
+  "doi": "10.18653/v1/2024.acl-long.511",
+  "url": "https://arxiv.org/abs/2305.17926",
+  "source_urls": [
+    "https://arxiv.org/abs/2305.17926"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2305.17926"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Peiyi Wang, Lei Li, Liang Chen, Zefan Cai, Dawei Zhu, Binghuai Lin, Yunbo Cao, Lingpeng Kong, Qi Liu, Tianyu Liu, Zhifang Sui; Large Language Models are not Fair Evaluators; ACL 2024:9440–9450; 2024; 10.18653/v1/2024.acl-long.511",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 62
+      },
+      "lit_id": "LIT-842",
+      "source_citation_ids": [
+        "P13"
+      ],
+      "report_citation_ids": [
+        63
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-063",
+        "title": "Large Language Models are not Fair Evaluators",
+        "authors": [
+          "Peiyi Wang",
+          "Lei Li",
+          "Liang Chen",
+          "Zefan Cai",
+          "Dawei Zhu",
+          "Binghuai Lin",
+          "Yunbo Cao",
+          "Lingpeng Kong",
+          "Qi Liu",
+          "Tianyu Liu",
+          "Zhifang Sui"
+        ],
+        "year": 2024,
+        "venue": "ACL 2024:9440–9450",
+        "doi": "10.18653/v1/2024.acl-long.511",
+        "url": "https://arxiv.org/abs/2305.17926",
+        "checked_version": "2305.17926v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          63
+        ],
+        "source_citation_ids": [
+          "P13"
+        ],
+        "reported_title": "[2305.17926] Large Language Models are not Fair Evaluators - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2305.17926",
+            "final_url": "https://arxiv.org/abs/2305.17926",
+            "checked_utc": "2026-10-19T19:07:53.453963+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Fair Evaluators; §3.2/Table 4, §4 calibration, Appendix",
+          "finding": "Positional bias, 100 randomisierte Läufe, MEC/BPC/HITLC und Kostenbezug belegt; Stureborg und September-2026-Memory-Audit sind andere Arbeiten und hier falsch angebunden.",
+          "primary_evidence": [
+            "R2:11",
+            "R2:47",
+            "R2:63"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.18653/v1/2024.acl-long.511",
+      "title": "Large Language Models are not Fair Evaluators",
+      "urls": [
+        "https://arxiv.org/abs/2305.17926"
+      ],
+      "identifiers": [
+        "arxiv:2305.17926"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

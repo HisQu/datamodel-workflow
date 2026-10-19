@@ -1,0 +1,198 @@
+{
+  "key": "gemini-r1-cite-025",
+  "area": "agent-skills-process-learning",
+  "title": "OpenAI Agents: offline framework-adapter simulation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-731"
+  ],
+  "authors": [],
+  "venue": "github.com",
+  "url": "https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md",
+  "source_urls": [
+    "https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md",
+    "https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; OpenAI Agents: offline framework-adapter simulation; github.com; Year not recorded; https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-004",
+      "outcome": "qualified",
+      "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+      "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+      "primary_evidence": [
+        "R1:25"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-050",
+      "outcome": "qualified",
+      "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+      "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+      "primary_evidence": [
+        "R1:25"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-068",
+      "outcome": "qualified",
+      "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+      "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+      "primary_evidence": [
+        "R1:25"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+      "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+      "primary_evidence": [
+        "R1:25"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 24
+      },
+      "lit_id": "LIT-731",
+      "source_citation_ids": [
+        "S34"
+      ],
+      "report_citation_ids": [
+        25
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-025",
+        "title": "OpenAI Agents: offline framework-adapter simulation",
+        "authors": [],
+        "year": null,
+        "venue": "github.com",
+        "doi": null,
+        "url": "https://github.com/future-agi/agent-learning-kit/blob/main/docs/frameworks/openai-agents.md",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          25
+        ],
+        "source_citation_ids": [
+          "S34"
+        ],
+        "reported_title": "agent-learning-kit/docs/frameworks/openai-agents.md at main",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md",
+            "final_url": "https://raw.githubusercontent.com/future-agi/agent-learning-kit/main/docs/frameworks/openai-agents.md",
+            "checked_utc": "2026-10-19T19:07:41.795995+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-004",
+            "outcome": "qualified",
+            "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+            "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+            "primary_evidence": [
+              "R1:25"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-050",
+            "outcome": "qualified",
+            "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+            "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+            "primary_evidence": [
+              "R1:25"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-068",
+            "outcome": "qualified",
+            "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+            "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+            "primary_evidence": [
+              "R1:25"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+            "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+            "primary_evidence": [
+              "R1:25"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "OpenAI Agents offline framework-adapter simulation; What you are testing, Run, Inspect",
+          "finding": "Runner.run-Spans und local_text sind ausdrücklich Simulation; keine reale OpenAI-Agenten- oder Skill-Benchmarkmessung.",
+          "primary_evidence": [
+            "R1:25"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

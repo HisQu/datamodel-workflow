@@ -1,0 +1,361 @@
+{
+  "key": "gemini-r2-cite-039",
+  "area": "agent-skills-process-learning",
+  "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-824"
+  ],
+  "authors": [
+    "Lianmin Zheng",
+    "Wei-Lin Chiang",
+    "Ying Sheng",
+    "Siyuan Zhuang",
+    "Zhanghao Wu",
+    "Yonghao Zhuang",
+    "Zi Lin",
+    "Zhuohan Li",
+    "Dacheng Li",
+    "Eric P. Xing",
+    "Hao Zhang",
+    "Joseph E. Gonzalez",
+    "Ion Stoica"
+  ],
+  "year": 2023,
+  "venue": "NeurIPS Datasets and Benchmarks",
+  "doi": "10.48550/arXiv.2306.05685",
+  "url": "https://arxiv.org/abs/2306.05685",
+  "source_urls": [
+    "https://arxiv.org/abs/2306.05685",
+    "https://arxiv.org/pdf/2306.05685"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2306.05685"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao Zhuang, Zi Lin, Zhuohan Li, Dacheng Li, Eric P. Xing, Hao Zhang, Joseph E. Gonzalez, Ion Stoica; Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena; NeurIPS Datasets and Benchmarks; 2023; 10.48550/arXiv.2306.05685",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 38
+      },
+      "lit_id": "LIT-824",
+      "source_citation_ids": [
+        "P12"
+      ],
+      "report_citation_ids": [
+        39
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-039",
+        "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "authors": [
+          "Lianmin Zheng",
+          "Wei-Lin Chiang",
+          "Ying Sheng",
+          "Siyuan Zhuang",
+          "Zhanghao Wu",
+          "Yonghao Zhuang",
+          "Zi Lin",
+          "Zhuohan Li",
+          "Dacheng Li",
+          "Eric P. Xing",
+          "Hao Zhang",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS Datasets and Benchmarks",
+        "doi": "10.48550/arXiv.2306.05685",
+        "url": "https://arxiv.org/abs/2306.05685",
+        "checked_version": "2306.05685v4",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          39
+        ],
+        "source_citation_ids": [
+          "P12"
+        ],
+        "reported_title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2306.05685",
+            "final_url": "https://arxiv.org/abs/2306.05685",
+            "checked_utc": "2026-10-19T19:07:51.377276+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "arXiv metadata, abstract and revision history only (not paper fulltext)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups",
+          "finding": "Positions-/Längen-/Selbstpräferenzbias und S1/S2-Unterschiede belegt. Human agreement abhängig von Ties, Order-Consistency und Teilstichprobe; keine Garantie unabhängiger fehlerfreier LLM-Judges.",
+          "primary_evidence": [
+            "X:7",
+            "R2:39"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 13
+      },
+      "lit_id": "LIT-824",
+      "source_citation_ids": [
+        "P1",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P29",
+        "P3",
+        "P4",
+        "P5",
+        "P9"
+      ],
+      "report_citation_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        17,
+        19,
+        23,
+        40,
+        42,
+        45,
+        48,
+        51,
+        69,
+        71,
+        86,
+        87,
+        91,
+        93,
+        95,
+        96
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-7",
+        "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+        "authors": [
+          "Lianmin Zheng",
+          "Wei-Lin Chiang",
+          "Ying Sheng",
+          "Siyuan Zhuang",
+          "Zhanghao Wu",
+          "Yonghao Zhuang",
+          "Zi Lin",
+          "Zhuohan Li",
+          "Dacheng Li",
+          "Eric P. Xing",
+          "Hao Zhang",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS Datasets and Benchmarks",
+        "doi": "10.48550/arXiv.2306.05685",
+        "url": "https://arxiv.org/pdf/2306.05685",
+        "checked_version": "2306.05685v4",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P18",
+          "P19",
+          "P20",
+          "P21",
+          "P23",
+          "P24",
+          "P25",
+          "P29",
+          "P3",
+          "P4",
+          "P5",
+          "P9"
+        ],
+        "report_citation_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          17,
+          19,
+          23,
+          40,
+          42,
+          45,
+          48,
+          51,
+          69,
+          71,
+          86,
+          87,
+          91,
+          93,
+          95,
+          96
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2306.05685",
+            "checked_utc": "2026-10-19T19:09:02.772822+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-001",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-028",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-032",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-033",
+            "outcome": "unsupported",
+            "finding": "Wang et al. ist nicht Stureborg; September-2026-Memory-Audit nicht als separate Primärarbeit aufgelöst.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-052",
+            "outcome": "qualified",
+            "finding": "Empfehlung des Gemini-Berichts, kein verbindlicher Standard der zitierten Papers. AWM-Onlineadaptation benötigt explizites Streamdesign statt fingierter unveränderlicher Testphase.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-055",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "finding": "Governanceempfehlung des Berichts. Aus Leakage-/Bias-Fällen folgt keine universell notwendige DP-/Konsens-/WRROC-Architektur.",
+            "primary_section": "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "MT-Bench; §3 limitations, Tables 2/5/6 and agreement setups"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.52202/075280-2020",
+      "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+      "urls": [
+        "https://arxiv.org/abs/2306.05685"
+      ],
+      "identifiers": [
+        "arxiv:2306.05685"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

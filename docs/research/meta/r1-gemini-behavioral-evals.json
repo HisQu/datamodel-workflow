@@ -1,0 +1,126 @@
+{
+  "key": "r1-gemini-behavioral-evals",
+  "area": "agent-skills-process-learning",
+  "title": "Behavioral Evaluations & EDK Guide",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-683"
+  ],
+  "authors": [
+    "Google / Gemini CLI Project"
+  ],
+  "year": 2026,
+  "venue": "Gemini CLI Docs",
+  "url": "https://geminicli.com/docs/behavioral-evals/",
+  "source_urls": [
+    "https://geminicli.com/docs/behavioral-evals/"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Overview; EDK Developer Commands; Contributor Workflow; CI & Dashboard Integration",
+    "limits": "No code/evals run; general behavioral harness, not a skill-specific causal experiment."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Google / Gemini CLI Project; Behavioral Evaluations & EDK Guide; Gemini CLI Docs; 2026; https://geminicli.com/docs/behavioral-evals/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-063",
+      "report_passage": "Gemini general Behavioral-Evaluation infrastructure in developer docs",
+      "report_citation_ids": [
+        "S30",
+        "S34"
+      ],
+      "outcome": "qualified",
+      "primary_section_and_finding": "S30/S34 do not substantiate this matrix assertion. A supplemental primary source, Behavioral Evaluations & EDK Guide (https://geminicli.com/docs/behavioral-evals/, updated August 11, 2026), was retrieved and skimmed: Overview, EDK Developer Commands, Contributor Workflow and CI & Dashboard Integration. It documents tool-behavior assertions, inventory/validation/report commands and per-model pass-rate reporting. The general infrastructure claim is supported after adding this source; no skill-specific controlled task-effect benchmark follows.",
+      "checked_date": "2026-10-19",
+      "reading_scope": "Selected sections named in the linked per-source checks; no experiments rerun."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "access": "public primary text retrieved",
+    "note": "Audit-added supporting source, not an original S-numbered bibliography entry."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 0
+      },
+      "lit_id": "LIT-683",
+      "source_citation_ids": [
+        "audit-supplement-1"
+      ],
+      "report_citation_ids": [],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-gemini-behavioral-evals",
+        "title": "Behavioral Evaluations & EDK Guide",
+        "authors": [
+          "Google / Gemini CLI Project"
+        ],
+        "year": 2026,
+        "venue": "Gemini CLI Docs",
+        "doi": null,
+        "url": "https://geminicli.com/docs/behavioral-evals/",
+        "publication_or_update": "2026-08-11 updated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://geminicli.com/docs/behavioral-evals/",
+            "final_url": "https://geminicli.com/docs/behavioral-evals/",
+            "status": 200,
+            "checked_at": "2026-10-19T19:16:02.316667+00:00"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "access": "public primary text retrieved",
+          "note": "Audit-added supporting source, not an original S-numbered bibliography entry."
+        },
+        "source_citation_ids": [
+          "audit-supplement-1"
+        ],
+        "report_citation_ids": [],
+        "supports_report_citation_ids": [
+          "S30",
+          "S34"
+        ],
+        "claim_checks": [
+          {
+            "id": "C-R1-063",
+            "report_passage": "Gemini general Behavioral-Evaluation infrastructure in developer docs",
+            "report_citation_ids": [
+              "S30",
+              "S34"
+            ],
+            "outcome": "qualified",
+            "primary_section_and_finding": "S30/S34 do not substantiate this matrix assertion. A supplemental primary source, Behavioral Evaluations & EDK Guide (https://geminicli.com/docs/behavioral-evals/, updated August 11, 2026), was retrieved and skimmed: Overview, EDK Developer Commands, Contributor Workflow and CI & Dashboard Integration. It documents tool-behavior assertions, inventory/validation/report commands and per-model pass-rate reporting. The general infrastructure claim is supported after adding this source; no skill-specific controlled task-effect benchmark follows.",
+            "checked_date": "2026-10-19",
+            "reading_scope": "Selected sections named in the linked per-source checks; no experiments rerun."
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Overview; EDK Developer Commands; Contributor Workflow; CI & Dashboard Integration",
+          "limits": "No code/evals run; general behavioral harness, not a skill-specific causal experiment."
+        },
+        "new_lit_id": null
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

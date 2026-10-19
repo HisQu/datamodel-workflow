@@ -1,0 +1,142 @@
+{
+  "key": "r1-cursor-1-2",
+  "area": "agent-skills-process-learning",
+  "title": "Cursor 1.2 (page heading: 1.2)",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-656"
+  ],
+  "authors": [
+    "Cursor / Anysphere"
+  ],
+  "year": 2025,
+  "venue": "Cursor Changelog",
+  "url": "https://cursor.com/changelog/1-2",
+  "source_urls": [
+    "https://cursor.com/changelog/1-2"
+  ],
+  "verified_urls": [
+    "https://cursor.com/changelog/1-2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Memories (now GA)",
+    "checked_version": "2025-07-03",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Cursor / Anysphere; Cursor 1.2 (page heading: 1.2); Cursor Changelog; 2025; https://cursor.com/changelog/1-2",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-020",
+      "outcome": "supported",
+      "primary_section": "Memories (now GA)",
+      "primary_passage_or_finding": "The release says background-generated memories gained user approvals. Keep this historical approval behavior distinct from the current Automation memory tool.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P017",
+        "R1-P021",
+        "R1-P102"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 19
+      },
+      "lit_id": "LIT-656",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "report_citation_ids": [
+        "S20"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-cursor-1-2",
+        "title": "Cursor 1.2 (page heading: 1.2)",
+        "authors": [
+          "Cursor / Anysphere"
+        ],
+        "year": 2025,
+        "venue": "Cursor Changelog",
+        "doi": null,
+        "url": "https://cursor.com/changelog/1-2",
+        "publication_or_update": "2025-07-03",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://cursor.com/changelog/1-2",
+            "final_url": "https://cursor.com/changelog/1-2",
+            "status": 200,
+            "title": "Agent Planning, Better Context & Faster Tab · Cursor",
+            "chars": 2882,
+            "checked_at": "2026-10-19T19:07:10.400629+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://cursor.com/changelog/1-2"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S20"
+        ],
+        "report_citation_ids": [
+          "S20"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Cursor / Anysphere. *Cursor 1.2*. Cursor Changelog. 2025-07-03. URL: https://cursor.com/changelog/1-2. Zugriff: 2026-10-19. citeturn6search7turn7view4",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Memories (now GA)",
+          "checked_version": "2025-07-03",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-020",
+            "outcome": "supported",
+            "primary_section": "Memories (now GA)",
+            "primary_passage_or_finding": "The release says background-generated memories gained user approvals. Keep this historical approval behavior distinct from the current Automation memory tool.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P017",
+              "R1-P021",
+              "R1-P102"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

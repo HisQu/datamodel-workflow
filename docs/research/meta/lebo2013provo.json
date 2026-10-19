@@ -1,0 +1,182 @@
+{
+  "key": "lebo2013provo",
+  "area": "agent-skills-process-learning",
+  "title": "PROV-O: The PROV Ontology",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-708"
+  ],
+  "authors": [
+    "Timothy Lebo",
+    "Satya Sahoo",
+    "Deborah McGuinness"
+  ],
+  "year": 2013,
+  "venue": "W3C Recommendation, 30 April 2013",
+  "url": "https://www.w3.org/TR/prov-o/",
+  "source_urls": [
+    "https://www.w3.org/TR/prov-o/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/prov-o/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "W3C Recommendation header, §2 starting-point terms and §3 cross-reference for Entity/Activity/Agent and attribution/derivation",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Timothy Lebo, Satya Sahoo, Deborah McGuinness; PROV-O: The PROV Ontology; W3C Recommendation, 30 April 2013; 2013; https://www.w3.org/TR/prov-o/",
+  "summary": "Entity/Activity/Agent modeling and provenance links are supported. Mapping a learned skill, extraction run and responsible actors onto those classes is the report’s design inference. Neither a required human approval gate nor a scientific validity rule follows from PROV-O.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L080",
+      "report_line": 80,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P26 §2 and §3 define Entity/Activity/Agent and provenance links. Proposed skill/run/actor mapping is an inference; approval and scientific validity policy are outside the vocabulary’s scope."
+    },
+    {
+      "claim_id": "C-R2-L082",
+      "report_line": 82,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+    },
+    {
+      "claim_id": "C-R2-L084",
+      "report_line": 84,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+    },
+    {
+      "claim_id": "C-R2-L121",
+      "report_line": 121,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "corrected",
+    "bibliography_note": "30 April 2013 Recommendation identity is correct. Bibliographic roles need precision: Timothy Lebo, Satya Sahoo and Deborah McGuinness are editors; the other seven named people are contributors. Preserve those roles rather than flattening everyone into an undifferentiated author list.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 25
+      },
+      "lit_id": "LIT-708",
+      "source_citation_ids": [
+        "P26"
+      ],
+      "report_citation_ids": [
+        "R2:P26"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "lebo2013provo",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "PROV-O: The PROV Ontology",
+        "authors": [
+          "Timothy Lebo",
+          "Satya Sahoo",
+          "Deborah McGuinness"
+        ],
+        "year": 2013,
+        "venue": "W3C Recommendation, 30 April 2013",
+        "doi": null,
+        "arxiv": null,
+        "url": "https://www.w3.org/TR/prov-o/",
+        "source_citation_ids": [
+          "P26"
+        ],
+        "report_citation_ids": [
+          "R2:P26"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "https://www.w3.org/TR/prov-o/",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.w3.org/TR/prov-o/",
+            "final_url": "https://www.w3.org/TR/prov-o/",
+            "checked_at": "2026-10-19T19:07:34.652213+00:00",
+            "status": 200,
+            "title": "PROV-O: The PROV Ontology",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://www.w3.org/TR/prov-o/"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "corrected",
+          "bibliography_note": "30 April 2013 Recommendation identity is correct. Bibliographic roles need precision: Timothy Lebo, Satya Sahoo and Deborah McGuinness are editors; the other seven named people are contributors. Preserve those roles rather than flattening everyone into an undifferentiated author list.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "W3C Recommendation header, §2 starting-point terms and §3 cross-reference for Entity/Activity/Agent and attribution/derivation",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L080",
+            "report_line": 80,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P26 §2 and §3 define Entity/Activity/Agent and provenance links. Proposed skill/run/actor mapping is an inference; approval and scientific validity policy are outside the vocabulary’s scope."
+          },
+          {
+            "claim_id": "C-R2-L082",
+            "report_line": 82,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+          },
+          {
+            "claim_id": "C-R2-L084",
+            "report_line": 84,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+          },
+          {
+            "claim_id": "C-R2-L121",
+            "report_line": 121,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "Entity/Activity/Agent modeling and provenance links are supported. Mapping a learned skill, extraction run and responsible actors onto those classes is the report’s design inference. Neither a required human approval gate nor a scientific validity rule follows from PROV-O.",
+        "inspected_version": "W3C Recommendation header, §2 starting-point terms and §3 cross-reference for Entity/Activity/Agent and attribution/derivation",
+        "author_roles": "editors",
+        "contributors": [
+          "Khalid Belhajjame",
+          "James Cheney",
+          "David Corsar",
+          "Daniel Garijo",
+          "Stian Soiland-Reyes",
+          "Stephan Zednik",
+          "Jun Zhao"
+        ]
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

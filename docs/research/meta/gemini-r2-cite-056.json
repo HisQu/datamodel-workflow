@@ -1,0 +1,125 @@
+{
+  "key": "gemini-r2-cite-056",
+  "area": "agent-skills-process-learning",
+  "title": "TextGrad: Automatic \"Differentiation\" Via Text citation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-835"
+  ],
+  "authors": [],
+  "venue": "duruofei.com",
+  "url": "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html",
+  "source_urls": [
+    "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html"
+  ],
+  "verified_urls": [
+    "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; TextGrad: Automatic \"Differentiation\" Via Text citation; duruofei.com; Year not recorded; https://duruofei.com/cites/Yuksekgonul2024TextGrad.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 55
+      },
+      "lit_id": "LIT-835",
+      "source_citation_ids": [
+        "P7"
+      ],
+      "report_citation_ids": [
+        56
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-056",
+        "title": "TextGrad: Automatic \"Differentiation\" Via Text citation",
+        "authors": [],
+        "year": null,
+        "venue": "duruofei.com",
+        "doi": null,
+        "url": "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          56
+        ],
+        "source_citation_ids": [
+          "P7"
+        ],
+        "reported_title": "TextGrad: Automatic \"Differentiation\" Via Text citation - Ruofei Du",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html",
+            "final_url": "https://duruofei.com/cites/Yuksekgonul2024TextGrad.html",
+            "checked_utc": "2026-10-19T19:07:53.061041+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "TextGrad v1; abstract/method; Nature 639, 609–616 (2025)",
+          "finding": "Textfeedback-Backpropagation bestätigt. Preprint-only-Etikett ist veraltet: Nature-Publikation mit geändertem Titel. TextualVerifier 57 ist eigene Studie mit eigenen Autoren, nicht TextGrad-Identitätsbeleg.",
+          "primary_evidence": [
+            "R2:13",
+            "R2:27",
+            "X:19"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

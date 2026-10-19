@@ -5,7 +5,7 @@ each note's front matter. Don't edit it by hand: change the note or the corpus l
 
 Status: `studied` (named sections read, relevant claims checked) ; `read` ; `skimmed` (name the sections actually inspected) ; `unread`. Relevance: `core` ; `useful` ; `background`.
 
-**Totals:** 473 skimmed, 15 unread; 488 sources.
+**Totals:** 677 skimmed, 64 unread; 741 sources.
 
 ## Ontology and knowledge graphs
 
@@ -420,6 +420,264 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[gem293-mmteb-primary-paper]] MMTEB: Massive Multilingual Text Embedding Benchmark | 2025 | skimmed | useful | - | - |
 | [[gem312-gretino]] Gretino: A Greek and Latin Dataset to Benchmark Retrieval Systems in Classical Languages | 2026 | skimmed | useful | - | - |
 | [[gem313-loci-similes-cited-edition]] Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature | 2026 | skimmed | useful | - | - |
+
+## Agent skills and process learning
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[gemini-r1-cite-001]] Agent Skills Explained: What They Are, What They Aren't, and How to Use Them - DEV Community | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-002]] Spring AI Agentic Patterns (Part 1): Agent Skills - Modular, Reusable Capabilities | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-003]] Fine-Tuning vs. RAG vs. Context Engineering: The Enterprise Decision Framework / Arjun Jaggi | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-005]] AGENTS.md | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-006]] Plugins overview - Claude Code Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-013]] Create a Claude Code plugin - Claude Code Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-014]] Projectional Agent Toolkit / MPS Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-015]] Plugins - Claude.ai Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-017]] Agent Reference | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-018]] Plugins / Claude Marketplace / Claude by Anthropic | ? | unread | useful | - | - |
+| [[gemini-r1-cite-019]] Skill Development for Claude Code Plugins | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-021]] GitHub - Austin1serb/agents-md: AGENTS.md patterns for context engineering in coding agents: safer command output, token efficiency, validation, and prompt-injection resistance. · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-022]] GitHub - openai/skills: Skills Catalog for Codex · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-024]] Contributor Guide | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-025]] OpenAI Agents: offline framework-adapter simulation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-026]] AGENTS.md | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-027]] Rules | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-028]] Rules / Cursor Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-029]] Rules vs. Memories and Global vs. Project - Feedback - Cursor - Community Forum | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-030]] About cursor's memory record feature? - Help - Cursor - Community Forum | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-031]] My Journey With Cursor AI: More Than Just Code Completion Sahaj Software | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-032]] Cursor rules training: shared team rules / Cursor Workshop | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-033]] Cursor Rules vs CLAUDE.md — AgentLint Blog | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-034]] What are the top MCP memory servers for Claude Code and Cursor? - YouTube | ? | unread | useful | - | - |
+| [[gemini-r1-cite-035]] GitHub Copilot now supports Agent Skills - GitHub Changelog | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-036]] Hinzufügen von Agent-Fähigkeiten für GitHub Copilot CLI - GitHub Enterprise Cloud Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-037]] Support for different types of custom instructions - GitHub Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-038]] GitHub Copilot documentation - GitHub Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-040]] 📋 Custom Instructions | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-041]] Custom skills - GitHub Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-042]] Hinzufügen von Agent-Fähigkeiten für GitHub Copilot - GitHub Enterprise Cloud Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-043]] Codex Skills: 1,649 Skills for OpenAI Codex | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-044]] Adding repository custom instructions for GitHub Copilot - GitHub Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-045]] Extension reference | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-046]] Gemini CLI extension best practices | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-047]] Provide context with GEMINI.md files | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-048]] Hook Support in Extensions · Issue #14449 · google-gemini/gemini-cli · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-049]] Command: `gemini extensions enable/disable` · Issue #5992 · google-gemini/gemini-cli · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-050]] Gemini CLI Project Context | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-051]] GitHub - google-gemini/gemini-cli: An open-source AI agent that brings the power of Gemini directly into your terminal. · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-052]] Restrict or disable AI Assistant features / AI Assistant Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-053]] AI in version control / AI Assistant Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-055]] Run a task / JetBrains Air Teams Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-056]] Codex / AI Assistant Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-057]] How to add skills support to your agent - Agent Skills | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-058]] What Are Agent Skills and How To Use Them | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-059]] Documentation Generator — Claude skill / plugin install guide / Claude Cowork Guide | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-061]] Progressive Disclosure Charter - Model Context Protocol | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-062]] Build with Agent Skills - Model Context Protocol | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-063]] GitHub - obra/superpowers-marketplace: Curated Claude Code plugin marketplace · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-064]] obra/superpowers - 302k Stars · Global Rank #13 | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-065]] GitHub - agentskills/agentskills: Specification and documentation for Agent Skills · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-066]] GitHub - agentsmd/agents.md: AGENTS.md — a simple, open format for guiding coding agents · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-068]] Plugins in the SDK - Claude Code Docs | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-069]] Plugin Developer Toolkit / Claude by Anthropic | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-070]] OpenAI Skills / Claude Skills & Agent Skills Library | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-071]] GitHub - biokraft/my-cursor-framework: [ARCHIVED] Historical Cursor AI guide & rules — no longer maintained. See docs.cursor.com for current docs. · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-072]] Unlocking the full power of Copilot code review: Master your instructions files - The GitHub Blog | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-074]] Agents / AI Assistant Documentation | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-075]] GitHub - VoltAgent/awesome-agent-skills: A curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more. · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-076]] LLM Regression Testing: Gates That Survive a Model Upgrade | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-077]] 0.51: "Memories" feature - Feedback - Cursor - Community Forum | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-078]] Reddit | ? | unread | useful | - | - |
+| [[gemini-r1-cite-083]] 10 CI/CD Release Failures in Custom LMs — Which Stage Catches Each | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-084]] How do you handle overlapping Codex skills in larger skill catalogs? - #12 by Vlanir - Codex - OpenAI Developer Community | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-085]] AI Coding Tools' Config Files Are Now an Attack Surface | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-086]] How an AGENTS.md File Becomes an Attack Path / Backslash Security | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-088]] The Comprehensive Guide to Prompt Injection Attacks in 2026 / Sysdig | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-089]] Instruction File Injection: AGENTS.md and CLAUDE.md | ? | skimmed | useful | - | - |
+| [[gemini-r1-cite-090]] Prompt Engineering Is Dead. Long Live Prompt Management. / Chanl Blog / Chanl | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-005]] ExpeL: LLM Agents Are Experiential Learners / alphaXiv | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-006]] PROMPTBREEDER: SELF-REFERENTIAL SELF-IMPROVEMENT | ? | unread | useful | - | - |
+| [[gemini-r2-cite-007]] LARGE LANGUAGE MODELS CANNOT SELF-CORRECT | ? | unread | useful | - | - |
+| [[gemini-r2-cite-008]] (PDF) Judging LLM-as-a-judge with MT-Bench and Chatbot Arena | ? | unread | useful | - | - |
+| [[gemini-r2-cite-014]] Connecting Large Language Models with Evolutionary Algorithms | ? | unread | useful | - | - |
+| [[gemini-r2-cite-015]] ChapterPal — AI-assisted reading and note-taking | ? | unread | useful | - | - |
+| [[gemini-r2-cite-017]] GitHub - MineDojo/Voyager: An Open-Ended Embodied Agent with Large Language Models · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-018]] An Open-Ended Embodied Agent with Large Language Models | ? | unread | useful | - | - |
+| [[gemini-r2-cite-020]] ExpeL: LLM Agents Are Experiential Learners - Semantic Scholar | ? | unread | useful | - | - |
+| [[gemini-r2-cite-021]] ReasoningBank: Enabling agents to learn from experience | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-022]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-023]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-024]] ChapterPal — AI-assisted reading and note-taking | ? | unread | useful | - | - |
+| [[gemini-r2-cite-025]] promptolution: A Unified, Modular Framework for Prompt Optimization / alphaXiv | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-026]] [PDF] TextGrad: Automatic "Differentiation" via Text - Semantic Scholar | ? | unread | useful | - | - |
+| [[gemini-r2-cite-031]] Connecting Large Language Models with Evolutionary Algorithms | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-032]] GitHub - beeevita/EvoPrompt: Official implementation of the paper Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers · GitHub | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-033]] Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-034]] Self-Referential Self-Improvement Via Prompt Evolution | ? | unread | useful | - | - |
+| [[gemini-r2-cite-040]] Workflow Run RO-Crate / RO-Crate profiles to capture the provenance of workflow runs | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-045]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-048]] Effective Prompt Extraction from Language Models - OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-049]] NeurIPS  Voyager: An Open-Ended Embodied Agent with Large Language Models | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-052]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-053]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-056]] TextGrad: Automatic "Differentiation" Via Text citation | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-057]] TextualVerifier: Verify TextGrad Step-by-Step - arXiv | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-058]] Self-Improvements in Modern Agentic Systems: A Survey | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-059]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-060]] [PDF] Large Language Models Cannot Self-Correct Reasoning Yet | ? | unread | useful | - | - |
+| [[gemini-r2-cite-061]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-062]] Judging LLM-as-a-judge with MT-Bench and Chatbot Arena | ? | unread | useful | - | - |
+| [[gemini-r2-cite-064]] Paper page - PromptBridge: Cross-Model Prompt Transfer for Large Language Models | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-065]] 'How Is ChatGPT's Behavior Changing over Time?' (Chen, Zaharia, Zou) · AI RiskAtlas | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-067]] How is ChatGPT's behavior changing over time? - Semantic Scholar | ? | unread | useful | - | - |
+| [[gemini-r2-cite-068]] Evaluating Large Language Models in Cybersecurity: A Systematic | ? | unread | useful | - | - |
+| [[gemini-r2-cite-069]] POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa | ? | unread | useful | - | - |
+| [[gemini-r2-cite-070]] Recording provenance of workflow runs with RO-Crate - PubMed | ? | unread | useful | - | - |
+| [[gemini-r2-cite-072]] WebProtégé: A Collaborative Ontology Editor and ... - PubMed - NIH | ? | unread | useful | - | - |
+| [[gemini-r2-cite-073]] (PDF) WebProtégé: A Collaborative Ontology Editor and Knowledge | ? | unread | useful | - | - |
+| [[gemini-r2-cite-074]] (PDF) LLMs4OL: Large Language Models for Ontology Learning | ? | unread | useful | - | - |
+| [[gemini-r2-cite-075]] Sören Auer | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-078]] Scalable Extraction of Training Data from (Production) Language | ? | unread | useful | - | - |
+| [[gemini-r2-cite-079]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-082]] Leakage and the Reproducibility Crisis in Machine-Learning-Based Science - The Encyclopedia of Abstractions | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-083]] Leakage and the reproducibility crisis in machine-learning-based | ? | unread | useful | - | - |
+| [[gemini-r2-cite-086]] Leakage and the reproducibility crisis in machine-learning-based | ? | unread | useful | - | - |
+| [[gemini-r2-cite-087]] Large Language Models are not Fair Evaluators / Request PDF | ? | unread | useful | - | - |
+| [[gemini-r2-cite-088]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-089]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-090]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-091]] An Open-Ended Embodied Agent with Large Language Models | ? | unread | useful | - | - |
+| [[gemini-r2-cite-093]] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena / alphaXiv | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-094]] Limits of Self-Correction in LLMs: An Information-Theoretic Analysis | ? | unread | useful | - | - |
+| [[gemini-r2-cite-095]] Large Language Models are not Fair Evaluators [Quick Review] | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-096]] How is ChatGPT's behavior changing over time? - ResearchGate | ? | unread | useful | - | - |
+| [[gemini-r2-cite-097]] Adversarial testing and prompt injection attacks using the embeddings similarity approximation… - Malware News - Malware Analysis, News and Indicators | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-098]] Verifying your browser / OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-099]] POST B: A F - OpenReview | ? | unread | useful | - | - |
+| [[gemini-r2-cite-100]] Workflow Run Crate / Workflow Run RO-Crate | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-101]] Privacy-excluded profile route | ? | unread | useful | - | - |
+| [[gemini-r2-cite-102]] (PDF) Collaborative Protege. - ResearchGate | ? | unread | useful | - | - |
+| [[gemini-r2-cite-105]] A Comparative Semantic Atlas of ESWC 2026 - Comparison - ORKG / ORKG | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-106]] (PDF) Scalable Extraction of Training Data from (Production | ? | unread | useful | - | - |
+| [[gemini-r2-cite-107]] Extracting Training Data from Large Language Models | ? | skimmed | useful | - | - |
+| [[r1-anthropic-marketplaces]] Create a marketplace | ? | skimmed | useful | - | - |
+| [[r1-anthropic-skill-creator]] skill-creator/SKILL.md | ? | skimmed | useful | - | - |
+| [[r1-cursor-automations]] Automations | ? | skimmed | useful | - | - |
+| [[r1-cursor-ide-release-notes]] Cursor IDE release notes | ? | skimmed | useful | - | - |
+| [[r1-cursor-plugins]] Plugins | ? | skimmed | useful | - | - |
+| [[r1-cursor-rules]] Rules | ? | skimmed | useful | - | - |
+| [[r1-cursor-skills]] Agent Skills | ? | skimmed | useful | - | - |
+| [[r1-github-about-agent-skills]] About agent skills | ? | skimmed | useful | - | - |
+| [[r1-github-add-skills]] Adding agent skills for GitHub Copilot | ? | skimmed | useful | - | - |
+| [[r1-github-chronicle]] Using GitHub Copilot CLI session data | ? | skimmed | useful | - | - |
+| [[r1-github-cli-customization]] Comparing GitHub Copilot CLI customization features | ? | skimmed | useful | - | - |
+| [[r1-github-cli-reference]] GitHub Copilot CLI command reference | ? | skimmed | useful | - | - |
+| [[r1-github-custom-instructions]] Custom instructions for GitHub Copilot | ? | skimmed | useful | - | - |
+| [[r1-github-repo-instructions]] Adding repository custom instructions for GitHub Copilot | ? | skimmed | useful | - | - |
+| [[r1-mcp-skills-stable]] Skills — io.modelcontextprotocol/skills Extension | ? | skimmed | useful | - | - |
+| [[r1-openai-agents-md]] Custom instructions with AGENTS.md | ? | skimmed | useful | - | - |
+| [[r1-openai-api-skills]] Skills | ? | skimmed | useful | - | - |
+| [[r1-pstack]] pstack — standalone mirror; Skills and principles for rigorous AI-assisted engineering | ? | skimmed | useful | - | - |
+| [[r1-superpowers]] Superpowers — An agentic skills framework and software development methodology | ? | skimmed | useful | - | - |
+| [[gemini-r2-cite-071]] Collaborative Protégé | 2007 | skimmed | useful | - | - |
+| [[lebo2013provo]] PROV-O: The PROV Ontology | 2013 | skimmed | useful | - | - |
+| [[tudorache2013webprotege]] WebProtégé: A Collaborative Ontology Editor and Knowledge Acquisition Tool for the Web | 2013 | skimmed | useful | - | - |
+| [[eu2016gdpr]] Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) | 2016 | unread | useful | - | - |
+| [[wp292017work]] Opinion 2/2017 on data processing at work – WP249 | 2017 | skimmed | useful | - | - |
+| [[edpb2020consent]] Guidelines 05/2020 on consent under Regulation 2016/679 | 2020 | skimmed | useful | - | - |
+| [[edps2020research]] A Preliminary Opinion on data protection and scientific research | 2020 | unread | useful | - | - |
+| [[soilandreyes2022rocrate]] Packaging research artefacts with RO-Crate | 2022 | skimmed | useful | - | - |
+| [[gemini-r2-cite-001]] Voyager: An Open-Ended Embodied Agent with Large Language Models | 2023 | unread | useful | - | - |
+| [[gemini-r2-cite-010]] Scalable Extraction of Training Data from (Production) Language Models | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-012]] Reflexion: Language Agents with Verbal Reinforcement Learning | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-016]] Voyager: An Open-Ended Embodied Agent with Large Language Models | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-039]] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-042]] Leakage and the reproducibility crisis in machine-learning-based science | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-066]] How Is ChatGPT’s Behavior Changing over Time? | 2023 | skimmed | useful | - | - |
+| [[gemini-r2-cite-076]] LLMs4OL: Large Language Models for Ontology Learning | 2023 | skimmed | useful | - | - |
+| [[madaan2023selfrefine]] Self-Refine: Iterative Refinement with Self-Feedback | 2023 | skimmed | useful | - | - |
+| [[pryzant2023protegi]] Automatic Prompt Optimization with “Gradient Descent” and Beam Search | 2023 | skimmed | useful | - | - |
+| [[shinn2023reflexion]] Reflexion: Language Agents with Verbal Reinforcement Learning | 2023 | skimmed | useful | - | - |
+| [[zheng2023llmjudge]] Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | 2023 | skimmed | useful | - | - |
+| [[zhou2023ape]] Large Language Models Are Human-Level Prompt Engineers | 2023 | skimmed | useful | - | - |
+| [[fernando2024promptbreeder]] Promptbreeder: Self-Referential Self-Improvement via Prompt Evolution | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-002]] ExpeL: LLM Agents Are Experiential Learners | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-003]] DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-019]] ExpeL: LLM Agents Are Experiential Learners | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-038]] Large Language Models Cannot Self-Correct Reasoning Yet | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-043]] Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-044]] Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-063]] Large Language Models are not Fair Evaluators | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-077]] Navigating Ontology Development with Large Language Models | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-080]] Effective Prompt Extraction from Language Models | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-cite-081]] Effective Prompt Extraction from Language Models | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-10]] Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-21]] Recording provenance of workflow runs with RO-Crate | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-6]] Connecting Large Language Models with Evolutionary Algorithms Yields Powerful Prompt Optimizers | 2024 | skimmed | useful | - | - |
+| [[gemini-r2-primary-y-3]] Promptbreeder: Self-Referential Self-Improvement via Prompt Evolution | 2024 | skimmed | useful | - | - |
+| [[leo2024workflowrunrocrate]] Recording provenance of workflow runs with RO-Crate | 2024 | skimmed | useful | - | - |
+| [[opsahlong2024mipro]] Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs | 2024 | skimmed | useful | - | - |
+| [[panickssery2024selfpreference]] LLM Evaluators Recognize and Favor Their Own Generations | 2024 | skimmed | useful | - | - |
+| [[wang2023voyager]] Voyager: An Open-Ended Embodied Agent with Large Language Models | 2024 | skimmed | useful | - | - |
+| [[wang2024fairevaluators]] Large Language Models are not Fair Evaluators | 2024 | skimmed | useful | - | - |
+| [[yang2024opro]] Large Language Models as Optimizers | 2024 | skimmed | useful | - | - |
+| [[yuksekgonul2024textgrad]] TextGrad: Automatic “Differentiation” via Text | 2024 | skimmed | useful | - | - |
+| [[zhao2024expel]] ExpeL: LLM Agents Are Experiential Learners | 2024 | skimmed | useful | - | - |
+| [[zhuge2024gptswarm]] GPTSwarm: Language Agents as Optimizable Graphs | 2024 | skimmed | useful | - | - |
+| [[gemini-r1-primary-x-22]] An Empirical Study of the Non-Determinism of ChatGPT in Code Generation | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-cite-004]] Agent Workflow Memory | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-cite-084]] VERA: Variational Inference Framework for Jailbreaking Large Language Models | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-cite-085]] VERA: Variational Inference Framework for Jailbreaking Large Language Models | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-cite-104]] Large Language Models for Scholarly Ontology Generation: An Extensive Analysis in the Engineering Field | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-19]] Optimizing generative AI by backpropagating language model feedback | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-23]] LLMs4SchemaDiscovery: A Human-in-the-Loop Workflow for Scientific Schema Mining with Large Language Models | 2025 | skimmed | useful | - | - |
+| [[gemini-r2-primary-y-1]] Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs | 2025 | skimmed | useful | - | - |
+| [[r1-anthropic-equipping-agent-skills]] Equipping agents for the real world with Agent Skills | 2025 | skimmed | useful | - | - |
+| [[r1-cursor-1-0]] Cursor 1.0 (page heading: 1.0) | 2025 | skimmed | useful | - | - |
+| [[r1-cursor-1-2]] Cursor 1.2 (page heading: 1.2) | 2025 | skimmed | useful | - | - |
+| [[r1-wang2025-promptbridge]] PromptBridge: Cross-Model Prompt Transfer for Large Language Models | 2025 | skimmed | useful | - | - |
+| [[r1-yang2025-prompts-dont-say-v3]] What Prompts Don’t Say: Understanding and Managing Underspecification in LLM Prompts | 2025 | skimmed | useful | - | - |
+| [[wang2025awm]] Agent Workflow Memory | 2025 | skimmed | useful | - | - |
+| [[agrawal2026gepa]] GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning | 2026 | skimmed | useful | - | - |
+| [[edpb2026research]] Guidelines 1/2026 on processing of personal data for scientific research purposes | 2026 | skimmed | useful | - | - |
+| [[gao2026p1]] p1: Better Prompt Optimization with Fewer Prompts | 2026 | skimmed | useful | - | - |
+| [[gemini-r1-cite-079]] Temporal Stability and Few-Shot Prompting in Math Task Assessment | 2026 | skimmed | useful | - | - |
+| [[gemini-r1-cite-080]] When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications | 2026 | skimmed | useful | - | - |
+| [[gemini-r1-cite-082]] Security Considerations for Multi-agent Systems | 2026 | skimmed | useful | - | - |
+| [[gemini-r1-cite-087]] SkillJect: Effectively Automating Skill-Based Prompt Injection for Skill-Enabled Agents | 2026 | skimmed | useful | - | - |
+| [[gemini-r1-primary-x-15]] Temporal Stability and Few-Shot Prompting in Math Task Assessment | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-cite-028]] PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-cite-029]] Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-cite-030]] Align to Misalign: Automatic LLM Jailbreak with Meta-Optimized LLM Judges | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-cite-051]] FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-11]] promptolution: A Unified, Modular Framework for Prompt Optimization | 2026 | skimmed | useful | - | - |
+| [[gemini-r2-primary-x-12]] FORGE: Self-Evolving Agent Memory With No Weight Updates via Population Broadcast | 2026 | skimmed | useful | - | - |
+| [[lei2026skillevolbench]] SkillEvolBench: Benchmarking the Evolution from Episodic Experience to Procedural Skills | 2026 | skimmed | useful | - | - |
+| [[li2026skillsbench]] SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks | 2026 | skimmed | useful | - | - |
+| [[mi2026procmem]] ProcMEM: Learning Reusable Procedural Memory from Experience via Non-Parametric PPO for LLM Agents | 2026 | skimmed | useful | - | - |
+| [[pattnayak2026reproevalcard]] ReproEvalCard: A Reporting Standard for Reproducible Evaluation of LLM Pipelines | 2026 | skimmed | useful | - | - |
+| [[r1-agent-plugins-spec-1-0-0]] Agent Plugins Specification v1.0.0 | 2026 | skimmed | useful | - | - |
+| [[r1-anthropic-demystifying-evals]] Demystifying evals for AI agents | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-auto-memory]] Auto Memory | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-behavioral-evals]] Behavioral Evaluations & EDK Guide | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-cli-skills]] Agent Skills | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-context]] Provide context with GEMINI.md files | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-extension-reference]] Extension reference | 2026 | skimmed | useful | - | - |
+| [[r1-gemini-managing-skills]] Managing Agent Skills | 2026 | skimmed | useful | - | - |
+| [[r1-github-agent-plugins-release]] Agent Plugins 1.0 in VS Code, Copilot CLI, and the Copilot app | 2026 | skimmed | useful | - | - |
+| [[r1-jetbrains-agent-instructions]] Agent instructions | 2026 | skimmed | useful | - | - |
+| [[r1-jetbrains-project-rules]] Configure project rules | 2026 | skimmed | useful | - | - |
+| [[r1-jetbrains-skills]] Skills | 2026 | skimmed | useful | - | - |
+| [[r1-jia2026-skillject-v1]] SkillJect: Automating Stealthy Skill-Based Prompt Injection for Coding Agents with Trace-Driven Closed-Loop Refinement | 2026 | skimmed | useful | - | - |
+| [[r1-mcp-server-concepts-20260728]] Understanding MCP servers | 2026 | skimmed | useful | - | - |
+| [[r1-mcp-skills-wg-20260421]] Skills Over MCP Working Group - April 21st 2026 Office Hours Notes | 2026 | skimmed | useful | - | - |
+| [[r1-openai-eval-skills]] Testing Agent Skills Systematically with Evals | 2026 | skimmed | useful | - | - |
+| [[r1-provencher2026-rethinking-skills]] Rethinking skills and prompts for GPT-6 Astra | 2026 | skimmed | useful | - | - |
+| [[r1-rolink2026-skill-manager]] Introducing the Skill Manager and Skill Repository | 2026 | skimmed | useful | - | - |
+| [[r1-schmotz2026-skill-inject]] Skill-Inject: Measuring Agent Vulnerability to Skill File Attacks | 2026 | skimmed | useful | - | - |
+| [[wang2026promptengineering]] Do Advanced Language Models Eliminate the Need for Prompt Engineering in Software Engineering? | 2026 | skimmed | useful | - | - |
+| [[zhong2026skilllearnbench]] SkillLearnBench: Benchmarking Continual Learning Methods for Agent Skill Generation on Real-World Tasks | 2026 | skimmed | useful | - | - |
+| [[zhou2026skillgenbench]] SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents | 2026 | skimmed | useful | - | - |
 
 ## capabilities
 

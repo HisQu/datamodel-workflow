@@ -1,0 +1,163 @@
+{
+  "key": "gemini-r1-cite-052",
+  "area": "agent-skills-process-learning",
+  "title": "Restrict or disable AI Assistant features | AI Assistant Documentation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-757"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "venue": "www.jetbrains.com",
+  "url": "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Restrict or disable AI Assistant; project and file exclusion",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; Restrict or disable AI Assistant features | AI Assistant Documentation; www.jetbrains.com; Year not recorded; https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-008",
+      "outcome": "qualified",
+      "primary_section": "Restrict or disable AI Assistant; project and file exclusion",
+      "finding": ".noai betrifft AI Assistant, nicht jedes externe Agententool. .aiignore ausdrücklich nicht absolut garantiert.",
+      "primary_evidence": [
+        "R1:52"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-021",
+      "outcome": "qualified",
+      "primary_section": "Restrict or disable AI Assistant; project and file exclusion",
+      "finding": ".noai betrifft AI Assistant, nicht jedes externe Agententool. .aiignore ausdrücklich nicht absolut garantiert.",
+      "primary_evidence": [
+        "R1:52"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 51
+      },
+      "lit_id": "LIT-757",
+      "source_citation_ids": [
+        "S25"
+      ],
+      "report_citation_ids": [
+        52
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-052",
+        "title": "Restrict or disable AI Assistant features | AI Assistant Documentation",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": null,
+        "venue": "www.jetbrains.com",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          52
+        ],
+        "source_citation_ids": [
+          "S25"
+        ],
+        "reported_title": "Restrict or disable AI Assistant features - JetBrains",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html",
+            "final_url": "https://www.jetbrains.com/help/ai-assistant/disable-ai-assistant.html",
+            "checked_utc": "2026-10-19T19:07:43.853857+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-008",
+            "outcome": "qualified",
+            "primary_section": "Restrict or disable AI Assistant; project and file exclusion",
+            "finding": ".noai betrifft AI Assistant, nicht jedes externe Agententool. .aiignore ausdrücklich nicht absolut garantiert.",
+            "primary_evidence": [
+              "R1:52"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-021",
+            "outcome": "qualified",
+            "primary_section": "Restrict or disable AI Assistant; project and file exclusion",
+            "finding": ".noai betrifft AI Assistant, nicht jedes externe Agententool. .aiignore ausdrücklich nicht absolut garantiert.",
+            "primary_evidence": [
+              "R1:52"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Restrict or disable AI Assistant; project and file exclusion",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Restrict or disable AI Assistant; project and file exclusion",
+          "finding": ".noai betrifft AI Assistant, nicht jedes externe Agententool. .aiignore ausdrücklich nicht absolut garantiert.",
+          "primary_evidence": [
+            "R1:52"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

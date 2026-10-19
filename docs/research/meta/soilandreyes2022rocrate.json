@@ -1,0 +1,223 @@
+{
+  "key": "soilandreyes2022rocrate",
+  "area": "agent-skills-process-learning",
+  "title": "Packaging research artefacts with RO-Crate",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-709"
+  ],
+  "authors": [
+    "Soiland-Reyes, Stian",
+    "Sefton, Peter",
+    "Crosas, Mercè",
+    "Castro, Leyla Jael",
+    "Coppens, Frederik",
+    "Fernández, José M.",
+    "Garijo, Daniel",
+    "Grüning, Björn",
+    "La Rosa, Marco",
+    "Leo, Simone",
+    "Ó Carragáin, Eoghan",
+    "Portier, Marc",
+    "Trisovic, Ana",
+    "RO-Crate Community",
+    "Groth, Paul",
+    "Goble, Carole"
+  ],
+  "year": 2022,
+  "venue": "Data Science 5(2):97–138",
+  "doi": "10.3233/DS-210053",
+  "url": "https://doi.org/10.3233/DS-210053",
+  "source_urls": [
+    "https://doi.org/10.3233/DS-210053",
+    "https://arxiv.org/abs/2108.06503",
+    "https://dgarijo.com/papers/ro_crate_data_science.pdf",
+    "https://arxiv.org/html/2108.06503"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2108.06503",
+    "https://dgarijo.com/papers/ro_crate_data_science.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "author-hosted public paper PDF, abstract, §§1–2, especially §§2.2–2.3; arXiv:2108.06503 metadata",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Soiland-Reyes, Stian, Sefton, Peter, Crosas, Mercè, Castro, Leyla Jael, Coppens, Frederik, Fernández, José M., Garijo, Daniel, Grüning, Björn, La Rosa, Marco, Leo, Simone, Ó Carragáin, Eoghan, Portier, Marc, Trisovic, Ana, RO-Crate Community, Groth, Paul, Goble, Carole; Packaging research artefacts with RO-Crate; Data Science 5(2):97–138; 2022; 10.3233/DS-210053",
+  "summary": "RO-Crate packages research data/artifacts with contextual machine-readable metadata, using JSON-LD and schema.org. It supports reproducibility/exchange but does not require publishing private trajectories or establish an approval policy. The inspected author PDF is a proof version, not claimed to be a freshly read publisher typeset version.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L082",
+      "report_line": 82,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+    },
+    {
+      "claim_id": "C-R2-L084",
+      "report_line": 84,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+    },
+    {
+      "claim_id": "C-R2-L121",
+      "report_line": 121,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+    },
+    {
+      "claim_id": "C-R2-L124",
+      "report_line": 124,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "The 16 credited authors/community, title, Data Science 5(2):97–138 (2022), DOI 10.3233/DS-210053 match. Publisher DOI returns 403 and arXiv HTML 404; the author’s PDF supplies primary content. Do not add Silvio Peroni as an author from a publisher search-title artifact.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 26
+      },
+      "lit_id": "LIT-709",
+      "source_citation_ids": [
+        "P27"
+      ],
+      "report_citation_ids": [
+        "R2:P27"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "soilandreyes2022rocrate",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Packaging research artefacts with RO-Crate",
+        "authors": [
+          "Soiland-Reyes, Stian",
+          "Sefton, Peter",
+          "Crosas, Mercè",
+          "Castro, Leyla Jael",
+          "Coppens, Frederik",
+          "Fernández, José M.",
+          "Garijo, Daniel",
+          "Grüning, Björn",
+          "La Rosa, Marco",
+          "Leo, Simone",
+          "Ó Carragáin, Eoghan",
+          "Portier, Marc",
+          "Trisovic, Ana",
+          "RO-Crate Community",
+          "Groth, Paul",
+          "Goble, Carole"
+        ],
+        "year": 2022,
+        "venue": "Data Science 5(2):97–138",
+        "doi": "10.3233/DS-210053",
+        "arxiv": null,
+        "url": "https://doi.org/10.3233/DS-210053",
+        "source_citation_ids": [
+          "P27"
+        ],
+        "report_citation_ids": [
+          "R2:P27"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "doi:10.3233/ds-210053",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://doi.org/10.3233/DS-210053",
+            "checked_at": "2026-10-19T19:07:34.943186+00:00",
+            "error": "HTTP Error 403: Forbidden",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://arxiv.org/html/2108.06503",
+            "checked_at": "2026-10-19T19:08:30.576973+00:00",
+            "error": "HTTP Error 404: Not Found",
+            "content_access": "unavailable_or_challenge"
+          },
+          {
+            "url": "https://arxiv.org/abs/2108.06503",
+            "final_url": "https://arxiv.org/abs/2108.06503",
+            "checked_at": "2026-10-19T19:08:30.593814+00:00",
+            "status": 200,
+            "title": "[2108.06503] Packaging research artefacts with RO-Crate",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://dgarijo.com/papers/ro_crate_data_science.pdf",
+            "final_url": "https://dgarijo.com/papers/ro_crate_data_science.pdf",
+            "checked_at": "2026-10-19T19:09:35.971839+00:00",
+            "status": 200,
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2108.06503",
+          "https://dgarijo.com/papers/ro_crate_data_science.pdf"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "The 16 credited authors/community, title, Data Science 5(2):97–138 (2022), DOI 10.3233/DS-210053 match. Publisher DOI returns 403 and arXiv HTML 404; the author’s PDF supplies primary content. Do not add Silvio Peroni as an author from a publisher search-title artifact.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "author-hosted public paper PDF, abstract, §§1–2, especially §§2.2–2.3; arXiv:2108.06503 metadata",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L082",
+            "report_line": 82,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P27 §2; P28 §2/§5.2; P25 §5 support metadata packaging/execution provenance/reporting. The exact proposed skill evidence package, reviewer record and publication policy are synthesis. Use source trajectory identifiers or protected references when full logs cannot be shared."
+          },
+          {
+            "claim_id": "C-R2-L084",
+            "report_line": 84,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15 §4; P17 §5; P26 §2; P28 §2; P29 §3.2. Negative transfer justifies validation as a design inference. No cited standard mandates the entire draft/reviewed/approved/deprecated lifecycle or bans automatic replacement in all contexts."
+          },
+          {
+            "claim_id": "C-R2-L121",
+            "report_line": 121,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P26 §2–3; P27 §2; P28 §2; P29 §3.2 support provenance and collaborative history. They do not prescribe human approval status for learned skills. The proposed status/provenance requirement must remain a report recommendation."
+          },
+          {
+            "claim_id": "C-R2-L124",
+            "report_line": 124,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P15–P18 empirical scopes and P22–P29 evaluation/provenance guidance support caution. The full multi-run/frozen/test/baseline/transfer/provenance package is a defensible recommended design, not a theorem or demonstrated necessary-and-sufficient condition for “self-improvement”."
+          }
+        ],
+        "source_claim_assessment": "RO-Crate packages research data/artifacts with contextual machine-readable metadata, using JSON-LD and schema.org. It supports reproducibility/exchange but does not require publishing private trajectories or establish an approval policy. The inspected author PDF is a proof version, not claimed to be a freshly read publisher typeset version.",
+        "inspected_version": "author-hosted public paper PDF, abstract, §§1–2, especially §§2.2–2.3; arXiv:2108.06503 metadata"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.3233/ds-210053",
+      "title": "Packaging research artefacts with RO-Crate",
+      "urls": [
+        "https://doi.org/10.3233/DS-210053"
+      ],
+      "identifiers": [
+        "doi:10.3233/ds-210053"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

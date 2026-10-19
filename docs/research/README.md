@@ -13,9 +13,10 @@ research/
   wiki/Papers by area.md    generated area index
   2026-10-20-gpt6-pro/      supplied reports; keep originals unchanged
   2026-10-20-gemini/        public report captures and source/topic map
+  2026-10-20-r1-r2/         four reports, audit manifests and citation allocation map
   literature/              verified authored literature/claim audits
-  literature/gemini/       five completed supplementary audits
-  wiki/research/           ten report notes with audit/source provenance
+  literature/gemini/       seven completed supplementary audits
+  wiki/research/           fourteen report notes with audit/source provenance
   tools/                    adapted OWL-RS retrieval and note tools
   corpus/<area>/           ignored PDFs and extracted text
   corpus/gemini-rpc/       ignored public-share payloads and retrieval status
@@ -23,9 +24,13 @@ research/
 
 `2026-10-20` is a supplied source label. Capture and verification metadata use the actual date; the five Gemini captures were fetched on 2026-10-19 UTC. See the [capture map and limitations](2026-10-20-gemini/README.md).
 
-The full corpus has **492 LIT IDs, 488 canonical catalog/metadata/source-note records and 98 distinct identified primary research-paper components**, plus two separately recorded theses. Original scope: 135 IDs/records and 32 paper components. The five Gemini audits add 357 IDs but 353 canonical records after four exact page merges. Canonical identity states are 474 verified and 14 unresolved/provisional. Reading status is 473 skimmed and 15 unread; zero read/studied. This integration imported completed evidence scopes without primary-source reading or fresh network verification. See the [wiki index](wiki/00%20Index.md), [complete alias map](wiki/LIT%20aliases.md), [paper component identities](wiki/Primary%20paper%20components.md) and [validation](wiki/Corpus%20validation.md).
+The full corpus has **745 allocated LIT IDs, with highest ID LIT-893**, and **741 canonical catalog/metadata/source-note records**. ID gaps are preserved; the highest ID is not the ID count. There are **152 distinct identified primary research-paper components**, plus two separately recorded theses. Canonical identity states are 680 verified and 61 unresolved/provisional. Reading status is 677 skimmed and 64 unread; zero read/studied. These scopes come from completed audits; catalogue integration performed no primary-source reading or fresh network verification. See the [wiki index](wiki/00%20Index.md), [complete alias map](wiki/LIT%20aliases.md), [paper component identities](wiki/Primary%20paper%20components.md) and [validation](wiki/Corpus%20validation.md).
 
-The five Gemini citation maps cover all **346 raw numbered citation IDs**. Their 1,908-share-data-URL inventory also includes UI assets, favicons, discovery and visualization URLs; it is not a cited-primary-literature count. Each report note preserves its audit's citation denominator, unavailable supplied routes and unresolved identities. Source bundles and independent report-claim bundles are counted separately. All original reports, Gemini captured bodies, original paper files and eleven completed audit files remain unchanged by this corpus integration.
+Original scope remains 135 IDs/records and 32 paper components. The earlier five Gemini audits added 357 IDs and 353 canonical records, giving the preceding baseline of 492 allocated IDs, highest ID LIT-640, 488 canonical records and 98 paper components. The four new R1/R2 audits contribute 253 new canonical records/IDs, LIT-641 through LIT-893, and 54 additional scholarly components. Across 307 manifest rows, 54 rows reuse an existing or earlier allocated canonical source. Only six preceding-baseline canonical records gain separate report attributions; their original fields and all 488 preceding source notes remain unchanged.
+
+The [R1/R2 citation map](2026-10-20-r1-r2/catalogue-map.json) accounts for all four reports: 46 supplied R1 bibliography entries (38 verified, eight corrected), 34 supplied R2 entries (29 verified, five corrected), 90 Gemini R1 numbered citations across 44 bibliography entries, and 107 Gemini R2 numbered citations across 29 bibliography entries. Supplemental rows number one, zero, five and 24 respectively. Bibliography entries, citation routes, source rows, claim bundles and paper components are separate denominators. All four supplying models are **unspecified**. Original reports, captures, manifests and completed audits remain byte-identical. Seven privacy-excluded profile citations use sanitized catalogue placeholders without profile metadata or locators. The [new area note](wiki/Agent%20skills%20and%20process%20learning.md) links all four report notes and their exact audit scopes.
+
+The earlier five Gemini citation maps cover all **346 raw numbered citation IDs**; the two new Gemini reports add **197**, for **543** numbered citation positions across seven Gemini reports. The earlier 1,908-share-data-URL inventory also includes UI assets, favicons, discovery and visualization URLs; it is not a cited-primary-literature count. Each report note preserves its audit's citation denominator, unavailable supplied routes and unresolved identities. Source bundles and independent report-claim bundles are counted separately. All original reports, Gemini captured bodies, original paper files and fifteen completed audit files remain unchanged by this corpus integration.
 
 ## Catalog and provenance
 
@@ -49,6 +54,8 @@ python tools/fetch.py KEY --download      # optional one-key OA PDF retrieval
 python tools/fetch_s2.py KEY --download   # optional one-key OA fallback
 python tools/notes.py                     # marked headers/new notes and area index
 python -B tools/offline_checks.py         # sanitized checks; no network
+python -B tools/integrate_r1_r2.py         # catalogue and four-manifest preflight
+python -B tools/validate_r1_r2.py          # allocation, structure and local-link checks
 ```
 
 `KEY` is an existing catalog key. `--download` requires exactly one key; bulk PDF downloads are disabled. Documents and software are metadata-only unless an OA PDF is declared. A source page without a PDF stays metadata-only.
@@ -83,3 +90,5 @@ Track original captured Markdown, tools, TOML, JSON metadata, wiki notes and ind
 On 2026-10-19, all five tools passed syntax checks and the sanitized offline fixtures. The fixtures cover multiline RPC frames, Google citation URLs, rejection of incomplete reports, PDF signatures and end markers, OA-only candidates, pinned arXiv versions, metadata-only documents/software, preservation of curated review fields and exact handwritten note text, and repeatable note/index generation.
 
 The earlier original-corpus check covered 135 records. Full-corpus validation now covers every key, JSON record, source note, LIT alias, numbered Gemini citation row and wiki/local Markdown link, including copied claim-ledger anchors. Header generation is exercised twice in ignored scratch, checking authored prefixes/bodies, front matter, status and idempotence. See the [validation record](wiki/Corpus%20validation.md) for the completed results and cleanup accounting. No bulk downloads or primary fulltexts were added.
+
+The R1/R2 import checks preserve the complete pre-import TOML as a byte-exact prefix, every original metadata field and attribution, all 488 original source notes byte-for-byte, and every supplied report/capture/manifest/audit byte-for-byte. The existing notes tool generates and checks headers twice in a complete disposable copy; its generated area index is copied back while live original note bytes remain intact. New source notes use the area **Agent skills and process learning**. Catalogue replay uses `tools/catalogue_r1_r2.py --plan` followed by `--apply` only against the unimported 488-record baseline; these commands refuse a second import. Validation and the allocation map are retained; only this integrator's disposable scratch is removed.

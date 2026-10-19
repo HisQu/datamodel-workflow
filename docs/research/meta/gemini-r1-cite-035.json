@@ -1,0 +1,181 @@
+{
+  "key": "gemini-r1-cite-035",
+  "area": "agent-skills-process-learning",
+  "title": "GitHub Copilot now supports Agent Skills - GitHub Changelog",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-741"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "github.blog",
+  "url": "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/",
+  "source_urls": [
+    "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/"
+  ],
+  "verified_urls": [
+    "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "GitHub changelog; Agent Skills support",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "GitHub; GitHub Copilot now supports Agent Skills - GitHub Changelog; github.blog; Year not recorded; https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-006",
+      "outcome": "supported",
+      "primary_section": "GitHub changelog; Agent Skills support",
+      "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+      "primary_evidence": [
+        "R1:35"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-019",
+      "outcome": "supported",
+      "primary_section": "GitHub changelog; Agent Skills support",
+      "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+      "primary_evidence": [
+        "R1:35"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-033",
+      "outcome": "supported",
+      "primary_section": "GitHub changelog; Agent Skills support",
+      "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+      "primary_evidence": [
+        "R1:35"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 34
+      },
+      "lit_id": "LIT-741",
+      "source_citation_ids": [
+        "S21"
+      ],
+      "report_citation_ids": [
+        35
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-035",
+        "title": "GitHub Copilot now supports Agent Skills - GitHub Changelog",
+        "authors": [
+          "GitHub"
+        ],
+        "year": null,
+        "venue": "github.blog",
+        "doi": null,
+        "url": "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          35
+        ],
+        "source_citation_ids": [
+          "S21"
+        ],
+        "reported_title": "GitHub Copilot now supports Agent Skills - GitHub Changelog",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/",
+            "final_url": "https://github.blog/changelog/2025-12-18-github-copilot-now-supports-agent-skills/",
+            "checked_utc": "2026-10-19T19:07:42.504147+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-006",
+            "outcome": "supported",
+            "primary_section": "GitHub changelog; Agent Skills support",
+            "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+            "primary_evidence": [
+              "R1:35"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-019",
+            "outcome": "supported",
+            "primary_section": "GitHub changelog; Agent Skills support",
+            "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+            "primary_evidence": [
+              "R1:35"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-033",
+            "outcome": "supported",
+            "primary_section": "GitHub changelog; Agent Skills support",
+            "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+            "primary_evidence": [
+              "R1:35"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "GitHub changelog; Agent Skills support",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "GitHub changelog; Agent Skills support",
+          "finding": "Einführung am 18.12.2025 und automatische Entdeckung von .claude/skills belegt.",
+          "primary_evidence": [
+            "R1:35"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

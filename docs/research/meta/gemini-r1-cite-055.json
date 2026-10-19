@@ -1,0 +1,181 @@
+{
+  "key": "gemini-r1-cite-055",
+  "area": "agent-skills-process-learning",
+  "title": "Run a task | JetBrains Air Teams Documentation",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-759"
+  ],
+  "authors": [
+    "JetBrains"
+  ],
+  "venue": "www.jetbrains.com",
+  "url": "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html",
+  "source_urls": [
+    "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html"
+  ],
+  "verified_urls": [
+    "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Run a task; cloud branch and every-turn commits",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "JetBrains; Run a task | JetBrains Air Teams Documentation; www.jetbrains.com; Year not recorded; https://www.jetbrains.com/help/air/run-tasks-in-cloud.html",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-008",
+      "outcome": "supported",
+      "primary_section": "Run a task; cloud branch and every-turn commits",
+      "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+      "primary_evidence": [
+        "R1:55"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-021",
+      "outcome": "supported",
+      "primary_section": "Run a task; cloud branch and every-turn commits",
+      "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+      "primary_evidence": [
+        "R1:55"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-041",
+      "outcome": "supported",
+      "primary_section": "Run a task; cloud branch and every-turn commits",
+      "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+      "primary_evidence": [
+        "R1:55"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 54
+      },
+      "lit_id": "LIT-759",
+      "source_citation_ids": [
+        "S26"
+      ],
+      "report_citation_ids": [
+        55
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-055",
+        "title": "Run a task | JetBrains Air Teams Documentation",
+        "authors": [
+          "JetBrains"
+        ],
+        "year": null,
+        "venue": "www.jetbrains.com",
+        "doi": null,
+        "url": "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          55
+        ],
+        "source_citation_ids": [
+          "S26"
+        ],
+        "reported_title": "Run a task | JetBrains Air Teams Documentation",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html",
+            "final_url": "https://www.jetbrains.com/help/air/run-tasks-in-cloud.html",
+            "checked_utc": "2026-10-19T19:07:43.971417+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-008",
+            "outcome": "supported",
+            "primary_section": "Run a task; cloud branch and every-turn commits",
+            "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+            "primary_evidence": [
+              "R1:55"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-021",
+            "outcome": "supported",
+            "primary_section": "Run a task; cloud branch and every-turn commits",
+            "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+            "primary_evidence": [
+              "R1:55"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-041",
+            "outcome": "supported",
+            "primary_section": "Run a task; cloud branch and every-turn commits",
+            "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+            "primary_evidence": [
+              "R1:55"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Run a task; cloud branch and every-turn commits",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Run a task; cloud branch and every-turn commits",
+          "finding": "Air-Teams-Dokumentation bestätigt Commit/Push nach jedem Turn; keine Aussage über alle lokalen Air-Konfigurationen.",
+          "primary_evidence": [
+            "R1:55"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

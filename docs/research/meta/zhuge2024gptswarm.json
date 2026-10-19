@@ -1,0 +1,212 @@
+{
+  "key": "zhuge2024gptswarm",
+  "area": "agent-skills-process-learning",
+  "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-696"
+  ],
+  "authors": [
+    "Zhuge, Mingchen",
+    "Wang, Wenyi",
+    "Kirsch, Louis",
+    "Faccio, Francesco",
+    "Khizbullin, Dmitrii",
+    "Schmidhuber, Jürgen"
+  ],
+  "year": 2024,
+  "venue": "ICML 2024, PMLR 235:62743–62767",
+  "url": "https://arxiv.org/abs/2402.16823",
+  "source_urls": [
+    "https://arxiv.org/abs/2402.16823",
+    "https://arxiv.org/html/2402.16823",
+    "https://proceedings.mlr.press/v235/zhuge24a.html"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2402.16823",
+    "https://arxiv.org/html/2402.16823",
+    "https://proceedings.mlr.press/v235/zhuge24a.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2402.16823v3, §2; ICML 2024 PMLR abstract/metadata",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Zhuge, Mingchen, Wang, Wenyi, Kirsch, Louis, Faccio, Francesco, Khizbullin, Dmitrii, Schmidhuber, Jürgen; GPTSwarm: Language Agents as Optimizable Graphs; ICML 2024, PMLR 235:62743–62767; 2024; https://arxiv.org/abs/2402.16823",
+  "summary": "Nodes represent LM/tool operations and edges their information flow; node prompt and edge connectivity optimization are supported. This is structured agent optimization, not proof of governance for collaborative human knowledge.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L019",
+      "report_line": 19,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P12 §§2–3 plus published abstract; P13 §2. AWM’s relative gains and generalization tests are supported, but baseline representation and online WebArena acquisition must be explicit; graph optimization mechanism is supported."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L031",
+      "report_line": 31,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "The six-author ICML title is GPTSwarm: Language Agents as Optimizable Graphs, PMLR 235:62743–62767 (2024). The current arXiv abstract record shortens the title; do not mistake that revision for a separate paper.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 12
+      },
+      "lit_id": "LIT-696",
+      "source_citation_ids": [
+        "P13"
+      ],
+      "report_citation_ids": [
+        "R2:P13"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "zhuge2024gptswarm",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+        "authors": [
+          "Zhuge, Mingchen",
+          "Wang, Wenyi",
+          "Kirsch, Louis",
+          "Faccio, Francesco",
+          "Khizbullin, Dmitrii",
+          "Schmidhuber, Jürgen"
+        ],
+        "year": 2024,
+        "venue": "ICML 2024, PMLR 235:62743–62767",
+        "doi": null,
+        "arxiv": "2402.16823",
+        "url": "https://arxiv.org/abs/2402.16823",
+        "source_citation_ids": [
+          "P13"
+        ],
+        "report_citation_ids": [
+          "R2:P13"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2402.16823",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2402.16823",
+            "final_url": "https://arxiv.org/abs/2402.16823",
+            "checked_at": "2026-10-19T19:07:28.465540+00:00",
+            "status": 200,
+            "title": "[2402.16823] Language Agents as Optimizable Graphs",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2402.16823",
+            "final_url": "https://arxiv.org/html/2402.16823",
+            "checked_at": "2026-10-19T19:07:28.560866+00:00",
+            "status": 200,
+            "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://proceedings.mlr.press/v235/zhuge24a.html",
+            "final_url": "https://proceedings.mlr.press/v235/zhuge24a.html",
+            "checked_at": "2026-10-19T19:09:36.368498+00:00",
+            "status": 200,
+            "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2402.16823",
+          "https://arxiv.org/html/2402.16823",
+          "https://proceedings.mlr.press/v235/zhuge24a.html"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "The six-author ICML title is GPTSwarm: Language Agents as Optimizable Graphs, PMLR 235:62743–62767 (2024). The current arXiv abstract record shortens the title; do not mistake that revision for a separate paper.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2402.16823v3, §2; ICML 2024 PMLR abstract/metadata",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L019",
+            "report_line": 19,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P12 §§2–3 plus published abstract; P13 §2. AWM’s relative gains and generalization tests are supported, but baseline representation and online WebArena acquisition must be explicit; graph optimization mechanism is supported."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L031",
+            "report_line": 31,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P8 §4/Table 1 explicitly uses held-out tests. Therefore training fitness must not imply training-only reporting. P17 §4.4 and P18 §3.2 support separate generation/deployment regimes; the stronger transfer-evidence judgment is methodological inference."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          }
+        ],
+        "source_claim_assessment": "Nodes represent LM/tool operations and edges their information flow; node prompt and edge connectivity optimization are supported. This is structured agent optimization, not proof of governance for collaborative human knowledge.",
+        "inspected_version": "arXiv:2402.16823v3"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2402.16823",
+      "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+      "urls": [
+        "https://arxiv.org/abs/2402.16823"
+      ],
+      "identifiers": [
+        "arxiv:2402.16823"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

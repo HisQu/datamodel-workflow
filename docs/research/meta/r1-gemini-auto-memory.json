@@ -1,0 +1,152 @@
+{
+  "key": "r1-gemini-auto-memory",
+  "area": "agent-skills-process-learning",
+  "title": "Auto Memory",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-670"
+  ],
+  "authors": [
+    "Google / Gemini CLI Project"
+  ],
+  "year": 2026,
+  "venue": "Gemini CLI Docs",
+  "url": "https://geminicli.com/docs/cli/auto-memory/",
+  "source_urls": [
+    "https://geminicli.com/docs/cli/auto-memory/"
+  ],
+  "verified_urls": [
+    "https://geminicli.com/docs/cli/auto-memory/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Overview; Prerequisites; How it works; How to review extracted items; Data and privacy; Limitations",
+    "checked_version": "2026-05-13 updated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Google / Gemini CLI Project; Auto Memory; Gemini CLI Docs; 2026; https://geminicli.com/docs/cli/auto-memory/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-034",
+      "outcome": "qualified",
+      "primary_section": "Overview; Prerequisites; How it works; How to review extracted items; Data and privacy; Limitations",
+      "primary_passage_or_finding": "Experimental off-by-default extraction drafts memory/skill changes into a review inbox and cannot directly edit active targets. Approved memory patches reload current context; promoted skills are normally discovered next session. This covers extractor candidates, not all explicit memory writes; selected local transcript content may be sent to the configured model.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P003",
+        "R1-P031",
+        "R1-P035",
+        "R1-P036",
+        "R1-P097",
+        "R1-P100",
+        "R1-P114",
+        "R1-P123"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 33
+      },
+      "lit_id": "LIT-670",
+      "source_citation_ids": [
+        "S34"
+      ],
+      "report_citation_ids": [
+        "S34"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-gemini-auto-memory",
+        "title": "Auto Memory",
+        "authors": [
+          "Google / Gemini CLI Project"
+        ],
+        "year": 2026,
+        "venue": "Gemini CLI Docs",
+        "doi": null,
+        "url": "https://geminicli.com/docs/cli/auto-memory/",
+        "publication_or_update": "2026-05-13 updated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://geminicli.com/docs/cli/auto-memory/",
+            "final_url": "https://geminicli.com/docs/cli/auto-memory/",
+            "status": 200,
+            "title": "Auto Memory | Gemini CLI",
+            "chars": 6768,
+            "checked_at": "2026-10-19T19:07:12.136186+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://geminicli.com/docs/cli/auto-memory/"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S34"
+        ],
+        "report_citation_ids": [
+          "S34"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Google / Gemini CLI Project. *Auto Memory*. Gemini CLI Docs. 2026-05-13. URL: https://geminicli.com/docs/cli/auto-memory/. Zugriff: 2026-10-19. citeturn15search0turn23view8",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Overview; Prerequisites; How it works; How to review extracted items; Data and privacy; Limitations",
+          "checked_version": "2026-05-13 updated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-034",
+            "outcome": "qualified",
+            "primary_section": "Overview; Prerequisites; How it works; How to review extracted items; Data and privacy; Limitations",
+            "primary_passage_or_finding": "Experimental off-by-default extraction drafts memory/skill changes into a review inbox and cannot directly edit active targets. Approved memory patches reload current context; promoted skills are normally discovered next session. This covers extractor candidates, not all explicit memory writes; selected local transcript content may be sent to the configured model.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P003",
+              "R1-P031",
+              "R1-P035",
+              "R1-P036",
+              "R1-P097",
+              "R1-P100",
+              "R1-P114",
+              "R1-P123"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

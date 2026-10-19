@@ -1,0 +1,284 @@
+{
+  "key": "gemini-r2-cite-069",
+  "area": "agent-skills-process-learning",
+  "title": "POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-848"
+  ],
+  "authors": [],
+  "venue": "publications.cispa.de",
+  "url": "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf",
+  "source_urls": [
+    "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa; publications.cispa.de; Year not recorded; https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-037",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-040",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-047",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-048",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-049",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-050",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-051",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-062",
+      "outcome": "qualified",
+      "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+      "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+      "primary_evidence": [
+        "Y:1",
+        "Y:2"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "unavailable",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 68
+      },
+      "lit_id": "LIT-848",
+      "source_citation_ids": [
+        "P18"
+      ],
+      "report_citation_ids": [
+        69
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-069",
+        "title": "POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa",
+        "authors": [],
+        "year": null,
+        "venue": "publications.cispa.de",
+        "doi": null,
+        "url": "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          69
+        ],
+        "source_citation_ids": [
+          "P18"
+        ],
+        "reported_title": "POST 0: A Framework for Privacy of Soft-prompt Transfer - cispa",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf",
+            "final_url": "https://publications.cispa.de/articles/conference_contribution/POST_A_Framework_for_Privacy_of_Soft-prompt_Transfer/32812772/1/files/65999207.pdf",
+            "checked_utc": "2026-10-19T19:07:54.172858+00:00",
+            "http_status": 202,
+            "outcome": "unavailable"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "unavailable",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-040",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-047",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-048",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-049",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-050",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-051",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-062",
+            "outcome": "qualified",
+            "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+            "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+            "primary_evidence": [
+              "Y:1",
+              "Y:2"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "POST; 2024 workshop vs 2025 final, §4/5 steps and privacy setup",
+          "finding": "Titel/Autoren/Versionen trennen: 2025 Efficient and Privacy-Preserving Soft Prompt Transfer for LLMs. 5000/8000 sind feste Transfer-Schrittbudgets, keine Evaluationsintervalle; DP ist optional. 2024 supplied PDF gesperrt.",
+          "primary_evidence": [
+            "Y:1",
+            "Y:2"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

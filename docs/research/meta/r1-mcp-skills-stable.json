@@ -1,0 +1,169 @@
+{
+  "key": "r1-mcp-skills-stable",
+  "area": "agent-skills-process-learning",
+  "title": "Skills — io.modelcontextprotocol/skills Extension",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-645"
+  ],
+  "authors": [
+    "Model Context Protocol Skills Working Group / ext-skills contributors"
+  ],
+  "venue": "GitHub: modelcontextprotocol/ext-skills",
+  "url": "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+  "source_urls": [
+    "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+    "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx"
+  ],
+  "verified_urls": [
+    "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+    "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Protocol Revision; Skill Entries / Resources; Listing Skills; Getting a Skill; Reading Skill Content; Integrity and Verification; Security Considerations",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Model Context Protocol Skills Working Group / ext-skills contributors; Skills — io.modelcontextprotocol/skills Extension; GitHub: modelcontextprotocol/ext-skills; Year not recorded; https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-008",
+      "outcome": "qualified",
+      "primary_section": "Protocol Revision; Skill Entries / Resources; Listing Skills; Getting a Skill; Reading Skill Content; Integrity and Verification; Security Considerations",
+      "primary_passage_or_finding": "The stable-path text defines skills/list, skills/get, resources/read and optional resources/directory/read. Static entries bind URI/digest sets and verify size/hash; changed sets revoke persisted approval. Dynamic resources cannot be content-bound. Inspection/read is not activation: loading gates are MAY, while host-side execution requires explicit per-skill approval. Digests are unsigned and do not authenticate publishers; hosts need not poll continuously.",
+      "evidence_kind": "specification",
+      "report_passage_ids": [
+        "R1-P051",
+        "R1-P052",
+        "R1-P053",
+        "R1-P054",
+        "R1-P055",
+        "R1-P056",
+        "R1-P057",
+        "R1-P081",
+        "R1-P093",
+        "R1-P118"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Stable skills.mdx main-path capture; related LIT-087 is a SEP/overview cluster and is not silently merged with this exact source."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 7
+      },
+      "lit_id": "LIT-645",
+      "source_citation_ids": [
+        "S8"
+      ],
+      "report_citation_ids": [
+        "S8"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-mcp-skills-stable",
+        "title": "Skills — io.modelcontextprotocol/skills Extension",
+        "authors": [
+          "Model Context Protocol Skills Working Group / ext-skills contributors"
+        ],
+        "year": null,
+        "venue": "GitHub: modelcontextprotocol/ext-skills",
+        "doi": null,
+        "url": "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+            "final_url": "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+            "status": 200,
+            "title": "ext-skills/specification/stable/skills.mdx at main · modelcontextprotocol/ext-skills · GitHub",
+            "chars": 50554,
+            "checked_at": "2026-10-19T19:07:09.502691+00:00"
+          },
+          {
+            "id": "S8-raw",
+            "url": "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx",
+            "final_url": "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx",
+            "status": 200,
+            "chars": 55458,
+            "checked_at": "2026-10-19T19:07:49.538461+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx",
+          "https://raw.githubusercontent.com/modelcontextprotocol/ext-skills/main/specification/stable/skills.mdx"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Stable skills.mdx main-path capture; related LIT-087 is a SEP/overview cluster and is not silently merged with this exact source."
+        },
+        "source_citation_ids": [
+          "S8"
+        ],
+        "report_citation_ids": [
+          "S8"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Model Context Protocol Skills Working Group. *Skills — `io.modelcontextprotocol/skills` Extension*. `modelcontextprotocol/ext-skills`, stable specification. Stable/Fassung 2026, Stand 2026-10-19. URL: https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/stable/skills.mdx. Zugriff: 2026-10-19. citeturn22view4turn23view15",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Protocol Revision; Skill Entries / Resources; Listing Skills; Getting a Skill; Reading Skill Content; Integrity and Verification; Security Considerations",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-008",
+            "outcome": "qualified",
+            "primary_section": "Protocol Revision; Skill Entries / Resources; Listing Skills; Getting a Skill; Reading Skill Content; Integrity and Verification; Security Considerations",
+            "primary_passage_or_finding": "The stable-path text defines skills/list, skills/get, resources/read and optional resources/directory/read. Static entries bind URI/digest sets and verify size/hash; changed sets revoke persisted approval. Dynamic resources cannot be content-bound. Inspection/read is not activation: loading gates are MAY, while host-side execution requires explicit per-skill approval. Digests are unsigned and do not authenticate publishers; hosts need not poll continuously.",
+            "evidence_kind": "specification",
+            "report_passage_ids": [
+              "R1-P051",
+              "R1-P052",
+              "R1-P053",
+              "R1-P054",
+              "R1-P055",
+              "R1-P056",
+              "R1-P057",
+              "R1-P081",
+              "R1-P093",
+              "R1-P118"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited",
+        "related_existing_lit_ids": [
+          "LIT-087"
+        ]
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

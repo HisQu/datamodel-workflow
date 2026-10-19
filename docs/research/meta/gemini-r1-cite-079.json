@@ -1,0 +1,185 @@
+{
+  "key": "gemini-r1-cite-079",
+  "area": "agent-skills-process-learning",
+  "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-780"
+  ],
+  "authors": [
+    "Danielle S. Fox",
+    "Brenda L. Robles",
+    "Elizabeth DiPietro Brovey",
+    "Christian D. Schunn"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2605.30151",
+  "url": "https://arxiv.org/pdf/2605.30151",
+  "source_urls": [
+    "https://arxiv.org/pdf/2605.30151"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2605.30151"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Temporal Stability; abstract, results 2.6, discussion",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Danielle S. Fox, Brenda L. Robles, Elizabeth DiPietro Brovey, Christian D. Schunn; Temporal Stability and Few-Shot Prompting in Math Task Assessment; arXiv:2605.30151; 2026; https://arxiv.org/pdf/2605.30151",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-052",
+      "outcome": "qualified",
+      "primary_section": "Temporal Stability; abstract, results 2.6, discussion",
+      "finding": "Autoren Fox, Robles, Brovey, Schunn. Abstract 58→67 Prozent, Results nennt +8 Punkte: interne Rundungs-/Berichtsinkonsistenz erhalten. Kleine Mathematik-Assessment-Studie, kein Skill-/DMW-Benchmark.",
+      "primary_evidence": [
+        "R1:79",
+        "X:15"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "qualified",
+      "primary_section": "Temporal Stability; abstract, results 2.6, discussion",
+      "finding": "Autoren Fox, Robles, Brovey, Schunn. Abstract 58→67 Prozent, Results nennt +8 Punkte: interne Rundungs-/Berichtsinkonsistenz erhalten. Kleine Mathematik-Assessment-Studie, kein Skill-/DMW-Benchmark.",
+      "primary_evidence": [
+        "R1:79",
+        "X:15"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 78
+      },
+      "lit_id": "LIT-780",
+      "source_citation_ids": [
+        "S40"
+      ],
+      "report_citation_ids": [
+        79
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-079",
+        "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+        "authors": [
+          "Danielle S. Fox",
+          "Brenda L. Robles",
+          "Elizabeth DiPietro Brovey",
+          "Christian D. Schunn"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2605.30151",
+        "doi": null,
+        "url": "https://arxiv.org/pdf/2605.30151",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          79
+        ],
+        "source_citation_ids": [
+          "S40"
+        ],
+        "reported_title": "1 Temporal Stability and Few-Shot Prompting in Math Task ... - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2605.30151",
+            "final_url": "https://arxiv.org/pdf/2605.30151",
+            "checked_utc": "2026-10-19T19:07:45.545076+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "primary_section": "Temporal Stability; abstract, results 2.6, discussion",
+            "finding": "Autoren Fox, Robles, Brovey, Schunn. Abstract 58→67 Prozent, Results nennt +8 Punkte: interne Rundungs-/Berichtsinkonsistenz erhalten. Kleine Mathematik-Assessment-Studie, kein Skill-/DMW-Benchmark.",
+            "primary_evidence": [
+              "R1:79",
+              "X:15"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "primary_section": "Temporal Stability; abstract, results 2.6, discussion",
+            "finding": "Autoren Fox, Robles, Brovey, Schunn. Abstract 58→67 Prozent, Results nennt +8 Punkte: interne Rundungs-/Berichtsinkonsistenz erhalten. Kleine Mathematik-Assessment-Studie, kein Skill-/DMW-Benchmark.",
+            "primary_evidence": [
+              "R1:79",
+              "X:15"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Temporal Stability; abstract, results 2.6, discussion",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Temporal Stability; abstract, results 2.6, discussion",
+          "finding": "Autoren Fox, Robles, Brovey, Schunn. Abstract 58→67 Prozent, Results nennt +8 Punkte: interne Rundungs-/Berichtsinkonsistenz erhalten. Kleine Mathematik-Assessment-Studie, kein Skill-/DMW-Benchmark.",
+          "primary_evidence": [
+            "R1:79",
+            "X:15"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2605.30151",
+      "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+      "urls": [
+        "https://arxiv.org/pdf/2605.30151"
+      ],
+      "identifiers": [
+        "arxiv:2605.30151"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

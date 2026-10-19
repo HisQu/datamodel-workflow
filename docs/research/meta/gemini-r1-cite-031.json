@@ -1,0 +1,179 @@
+{
+  "key": "gemini-r1-cite-031",
+  "area": "agent-skills-process-learning",
+  "title": "My Journey With Cursor AI: More Than Just Code Completion Sahaj Software",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-737"
+  ],
+  "authors": [],
+  "venue": "sahaj.ai",
+  "url": "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/",
+  "source_urls": [
+    "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/"
+  ],
+  "verified_urls": [
+    "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "My Journey With Cursor AI; workflow reflection",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; My Journey With Cursor AI: More Than Just Code Completion Sahaj Software; sahaj.ai; Year not recorded; https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-005",
+      "outcome": "qualified",
+      "primary_section": "My Journey With Cursor AI; workflow reflection",
+      "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-044",
+      "outcome": "qualified",
+      "primary_section": "My Journey With Cursor AI; workflow reflection",
+      "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+      "primary_evidence": [
+        " "
+      ]
+    },
+    {
+      "claim_id": "R1-CL-055",
+      "outcome": "qualified",
+      "primary_section": "My Journey With Cursor AI; workflow reflection",
+      "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+      "primary_evidence": [
+        " "
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 30
+      },
+      "lit_id": "LIT-737",
+      "source_citation_ids": [
+        "S37"
+      ],
+      "report_citation_ids": [
+        31
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-031",
+        "title": "My Journey With Cursor AI: More Than Just Code Completion Sahaj Software",
+        "authors": [],
+        "year": null,
+        "venue": "sahaj.ai",
+        "doi": null,
+        "url": "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          31
+        ],
+        "source_citation_ids": [
+          "S37"
+        ],
+        "reported_title": "My Journey With Cursor AI: More Than Just Code Completion",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/",
+            "final_url": "https://sahaj.ai/my-journey-with-cursor-ai-more-than-just-code-completion/",
+            "checked_utc": "2026-10-19T19:07:42.302532+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-005",
+            "outcome": "qualified",
+            "primary_section": "My Journey With Cursor AI; workflow reflection",
+            "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-044",
+            "outcome": "qualified",
+            "primary_section": "My Journey With Cursor AI; workflow reflection",
+            "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+            "primary_evidence": [
+              " "
+            ]
+          },
+          {
+            "claim_id": "R1-CL-055",
+            "outcome": "qualified",
+            "primary_section": "My Journey With Cursor AI; workflow reflection",
+            "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+            "primary_evidence": [
+              " "
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "My Journey With Cursor AI; workflow reflection",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "My Journey With Cursor AI; workflow reflection",
+          "finding": "Einzelner Praxisbericht über Lessons Learned und Arbeitsweisen; keine kontrollierte Evidenz für Modellrouting-Obsoleszenz oder allgemeine 500-Zeilen-Grenze.",
+          "primary_evidence": [
+            " "
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

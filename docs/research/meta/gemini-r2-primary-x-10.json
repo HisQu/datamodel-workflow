@@ -1,0 +1,289 @@
+{
+  "key": "gemini-r2-primary-x-10",
+  "area": "agent-skills-process-learning",
+  "title": "Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-885"
+  ],
+  "authors": [
+    "Melanie Sclar",
+    "Yejin Choi",
+    "Yulia Tsvetkov",
+    "Alane Suhr"
+  ],
+  "year": 2024,
+  "venue": "ICLR 2024; arXiv:2310.11324v2",
+  "doi": "10.48550/arXiv.2310.11324",
+  "url": "https://arxiv.org/abs/2310.11324",
+  "source_urls": [
+    "https://arxiv.org/abs/2310.11324",
+    "https://arxiv.org/html/2310.11324v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2310.11324"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Melanie Sclar, Yejin Choi, Yulia Tsvetkov, Alane Suhr; Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting; ICLR 2024; arXiv:2310.11324v2; 2024; 10.48550/arXiv.2310.11324",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-037",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    },
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "qualified",
+      "finding": "RPI-Autoren bezeichnen Modell so; exakte Größe und GPT-5.2-Vergleichsrevision nicht aus Produktnamen beweisbar.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": []
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 1
+      },
+      "lit_id": "LIT-885",
+      "source_citation_ids": [
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P26",
+        "P27"
+      ],
+      "report_citation_ids": [
+        9,
+        28,
+        29,
+        30,
+        68,
+        69,
+        85,
+        96,
+        97,
+        98
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-10",
+        "title": "Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting",
+        "authors": [
+          "Melanie Sclar",
+          "Yejin Choi",
+          "Yulia Tsvetkov",
+          "Alane Suhr"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2310.11324v2",
+        "doi": "10.48550/arXiv.2310.11324",
+        "url": "https://arxiv.org/abs/2310.11324",
+        "checked_version": "2310.11324v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P14",
+          "P15",
+          "P16",
+          "P17",
+          "P18",
+          "P26",
+          "P27"
+        ],
+        "report_citation_ids": [
+          9,
+          28,
+          29,
+          30,
+          68,
+          69,
+          85,
+          96,
+          97,
+          98
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2310.11324",
+            "checked_utc": "2026-10-19T19:09:02.774570+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "finding": "RPI-Autoren bezeichnen Modell so; exakte Größe und GPT-5.2-Vergleichsrevision nicht aus Produktnamen beweisbar.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 22
+      },
+      "lit_id": "LIT-885",
+      "source_citation_ids": [
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P26",
+        "P27"
+      ],
+      "report_citation_ids": [
+        9,
+        28,
+        29,
+        30,
+        68,
+        69,
+        85,
+        96,
+        97,
+        98
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-y-9",
+        "title": "Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting",
+        "authors": [
+          "Melanie Sclar",
+          "Yejin Choi",
+          "Yulia Tsvetkov",
+          "Alane Suhr"
+        ],
+        "year": 2024,
+        "venue": "ICLR 2024; arXiv:2310.11324v2",
+        "doi": "10.48550/arXiv.2310.11324",
+        "url": "https://arxiv.org/html/2310.11324v2",
+        "checked_version": "2310.11324v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P14",
+          "P15",
+          "P16",
+          "P17",
+          "P18",
+          "P26",
+          "P27"
+        ],
+        "report_citation_ids": [
+          9,
+          28,
+          29,
+          30,
+          68,
+          69,
+          85,
+          96,
+          97,
+          98
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2310.11324v2",
+            "checked_utc": "2026-10-19T19:11:08.060768+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": []
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-037",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible"
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "finding": "RPI-Autoren bezeichnen Modell so; exakte Größe und GPT-5.2-Vergleichsrevision nicht aus Produktnamen beweisbar.",
+            "primary_section": "Sclar arXiv abstract; supplied MDPI route inaccessible"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "Sclar arXiv abstract; supplied MDPI route inaccessible"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2310.11324",
+      "title": "Quantifying Language Models’ Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting",
+      "urls": [
+        "https://arxiv.org/abs/2310.11324"
+      ],
+      "identifiers": [
+        "arxiv:2310.11324"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

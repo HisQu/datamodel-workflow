@@ -1,0 +1,245 @@
+{
+  "key": "madaan2023selfrefine",
+  "area": "agent-skills-process-learning",
+  "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-687"
+  ],
+  "authors": [
+    "Madaan, Aman",
+    "Tandon, Niket",
+    "Gupta, Prakhar",
+    "Hallinan, Skyler",
+    "Gao, Luyu",
+    "Wiegreffe, Sarah",
+    "Alon, Uri",
+    "Dziri, Nouha",
+    "Prabhumoye, Shrimai",
+    "Yang, Yiming",
+    "Gupta, Shashank",
+    "Majumder, Bodhisattwa Prasad",
+    "Hermann, Katherine",
+    "Welleck, Sean",
+    "Yazdanbakhsh, Amir",
+    "Clark, Peter"
+  ],
+  "year": 2023,
+  "venue": "NeurIPS 36",
+  "doi": "10.52202/075280-2019",
+  "url": "https://arxiv.org/abs/2303.17651",
+  "source_urls": [
+    "https://arxiv.org/abs/2303.17651",
+    "https://arxiv.org/html/2303.17651",
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2303.17651",
+    "https://arxiv.org/html/2303.17651",
+    "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": "arXiv:2303.17651v2, §§2–4 and §6; NeurIPS 2023 landing page",
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Madaan, Aman, Tandon, Niket, Gupta, Prakhar, Hallinan, Skyler, Gao, Luyu, Wiegreffe, Sarah, Alon, Uri, Dziri, Nouha, Prabhumoye, Shrimai, Yang, Yiming, Gupta, Shashank, Majumder, Bodhisattwa Prasad, Hermann, Katherine, Welleck, Sean, Yazdanbakhsh, Amir, Clark, Peter; Self-Refine: Iterative Refinement with Self-Feedback; NeurIPS 36; 2023; 10.52202/075280-2019",
+  "summary": "The same LM generates, critiques and refines an answer in §2. Seven-task evaluation in §3 supports within-instance improvement in the paper’s settings. It is not a persistent shared skill library. Evaluation includes human and automatic metrics; critique generation and final evaluation should not be conflated.",
+  "claims": [
+    {
+      "claim_id": "C-R2-L007",
+      "report_line": 7,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+    },
+    {
+      "claim_id": "C-R2-L017",
+      "report_line": 17,
+      "outcome": "supported",
+      "primary_section_and_scope": "P2 §4; P3 §3; P4 §2. Distinguish cross-task insight retrieval, same-task retry reflection, and within-output refinement. The shared-organization distinction is the report’s inference."
+    },
+    {
+      "claim_id": "C-R2-L027",
+      "report_line": 27,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+    },
+    {
+      "claim_id": "C-R2-L064",
+      "report_line": 64,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+    },
+    {
+      "claim_id": "C-R2-L100",
+      "report_line": 100,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+    },
+    {
+      "claim_id": "C-R2-L110",
+      "report_line": 110,
+      "outcome": "qualified",
+      "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "bibliography_outcome": "verified",
+    "bibliography_note": "The report’s 16 authors, title and NeurIPS 36 (2023) match. Publisher metadata supplies DOI 10.52202/075280-2019, omitted rather than misstated in the report.",
+    "claim_support_separate": true
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/research-literature.md",
+      "audit_file": "literature/r2-learning-procedural-knowledge-audit.md",
+      "manifest": "2026-10-20-r1-r2/r2-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 3
+      },
+      "lit_id": "LIT-687",
+      "source_citation_ids": [
+        "P4"
+      ],
+      "report_citation_ids": [
+        "R2:P4"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "madaan2023selfrefine",
+        "existing_key": null,
+        "lit_ids": [],
+        "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+        "authors": [
+          "Madaan, Aman",
+          "Tandon, Niket",
+          "Gupta, Prakhar",
+          "Hallinan, Skyler",
+          "Gao, Luyu",
+          "Wiegreffe, Sarah",
+          "Alon, Uri",
+          "Dziri, Nouha",
+          "Prabhumoye, Shrimai",
+          "Yang, Yiming",
+          "Gupta, Shashank",
+          "Majumder, Bodhisattwa Prasad",
+          "Hermann, Katherine",
+          "Welleck, Sean",
+          "Yazdanbakhsh, Amir",
+          "Clark, Peter"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS 36",
+        "doi": "10.52202/075280-2019",
+        "arxiv": "2303.17651",
+        "url": "https://arxiv.org/abs/2303.17651",
+        "source_citation_ids": [
+          "P4"
+        ],
+        "report_citation_ids": [
+          "R2:P4"
+        ],
+        "related_report_citation_ids": [],
+        "identity_token": "arxiv:2303.17651",
+        "merge_policy": "Reuse exact DOI/arXiv identity and all existing aliases; integrator assigns NEW IDs. No new LIT ID assigned here.",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2303.17651",
+            "final_url": "https://arxiv.org/abs/2303.17651",
+            "checked_at": "2026-10-19T19:07:26.423545+00:00",
+            "status": 200,
+            "title": "[2303.17651] Self-Refine: Iterative Refinement with Self-Feedback",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://arxiv.org/html/2303.17651",
+            "final_url": "https://arxiv.org/html/2303.17651",
+            "checked_at": "2026-10-19T19:07:26.496512+00:00",
+            "status": 200,
+            "title": "Self-Refine:Iterative Refinement with Self-Feedback",
+            "content_access": "readable_primary"
+          },
+          {
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html",
+            "final_url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html",
+            "checked_at": "2026-10-19T19:12:29.606512+00:00",
+            "status": 200,
+            "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+            "content_access": "readable_primary"
+          }
+        ],
+        "verified_urls": [
+          "https://arxiv.org/abs/2303.17651",
+          "https://arxiv.org/html/2303.17651",
+          "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"
+        ],
+        "verification": {
+          "identity": "verified",
+          "bibliography_outcome": "verified",
+          "bibliography_note": "The report’s 16 authors, title and NeurIPS 36 (2023) match. Publisher metadata supplies DOI 10.52202/075280-2019, omitted rather than misstated in the report.",
+          "claim_support_separate": true
+        },
+        "reading_status": "skimmed",
+        "reading_scope": "arXiv:2303.17651v2, §§2–4 and §6; NeurIPS 2023 landing page",
+        "claim_checks": [
+          {
+            "claim_id": "C-R2-L007",
+            "report_line": 7,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §3; P2 §5; P11 §4; P12 §3; P15 v1 §4; P16 §4–5; P17 §5; P18 §4. Bounded improvements and failures coexist. No paper establishes a universal monotonic law; the umbrella conclusion is a synthesis, not itself a measurement."
+          },
+          {
+            "claim_id": "C-R2-L017",
+            "report_line": 17,
+            "outcome": "supported",
+            "primary_section_and_scope": "P2 §4; P3 §3; P4 §2. Distinguish cross-task insight retrieval, same-task retry reflection, and within-output refinement. The shared-organization distinction is the report’s inference."
+          },
+          {
+            "claim_id": "C-R2-L027",
+            "report_line": 27,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P3 §3; P9 §3–4; P13 §2; P14 §3. Artifact-location taxonomy is useful synthesis. P1–P14 do not all learn weights; GRPO is a comparator, so the weights category should be labeled contextual."
+          },
+          {
+            "claim_id": "C-R2-L064",
+            "report_line": 64,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P3 §4; P4 §3; P24 §2–3 support bounded self-feedback gains and recognition/preference association. Independent final verification is an inference from bias evidence, not a universal effect of same-family models. P16 §5.4 provides directly relevant self-feedback drift evidence in one task/model setting."
+          },
+          {
+            "claim_id": "C-R2-L100",
+            "report_line": 100,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P14 §3 and P17 §4 distinguish adaptation artifacts. The proposed versioned held-out claim template is the report’s recommended reporting form, not a measured requirement common to all source papers."
+          },
+          {
+            "claim_id": "C-R2-L110",
+            "report_line": 110,
+            "outcome": "qualified",
+            "primary_section_and_scope": "P1 §2; P2 §4; P9 §3–4; P13 §2; P14 §3 support naming the modified artifact. The recommendation is inferential, not a proven reporting intervention."
+          }
+        ],
+        "source_claim_assessment": "The same LM generates, critiques and refines an answer in §2. Seven-task evaluation in §3 supports within-instance improvement in the paper’s settings. It is not a persistent shared skill library. Evaluation includes human and automatic metrics; critique generation and final evaluation should not be conflated.",
+        "inspected_version": "arXiv:2303.17651v2"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2303.17651",
+      "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+      "urls": [
+        "https://arxiv.org/abs/2303.17651"
+      ],
+      "identifiers": [
+        "arxiv:2303.17651"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

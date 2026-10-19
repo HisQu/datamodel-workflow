@@ -1,0 +1,502 @@
+{
+  "key": "gemini-r1-cite-080",
+  "area": "agent-skills-process-learning",
+  "title": "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-781"
+  ],
+  "authors": [
+    "Daniel Commey"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2601.22025v2",
+  "url": "https://arxiv.org/html/2601.22025",
+  "source_urls": [
+    "https://arxiv.org/html/2601.22025",
+    "https://arxiv.org/pdf/2601.22025",
+    "https://arxiv.org/abs/2601.22025"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2601.22025"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Daniel Commey; When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications; arXiv:2601.22025v2; 2026; https://arxiv.org/html/2601.22025",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-052",
+      "outcome": "qualified",
+      "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+      "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+      "primary_evidence": [
+        "R1:80",
+        "X:16"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-053",
+      "outcome": "qualified",
+      "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+      "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+      "primary_evidence": [
+        "R1:80",
+        "X:16"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "qualified",
+      "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+      "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+      "primary_evidence": [
+        "R1:80",
+        "X:16"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-064",
+      "outcome": "qualified",
+      "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+      "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+      "primary_evidence": [
+        "R1:80",
+        "X:16"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "qualified",
+      "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+      "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+      "primary_evidence": [
+        "R1:80",
+        "X:16"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 79
+      },
+      "lit_id": "LIT-781",
+      "source_citation_ids": [
+        "S39"
+      ],
+      "report_citation_ids": [
+        80
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-080",
+        "title": "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications",
+        "authors": [
+          "Daniel Commey"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2601.22025v2",
+        "doi": null,
+        "url": "https://arxiv.org/html/2601.22025",
+        "checked_version": "2601.22025v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          80
+        ],
+        "source_citation_ids": [
+          "S39"
+        ],
+        "reported_title": "Evaluation-Driven Iteration for LLM Applications - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2601.22025",
+            "final_url": "https://arxiv.org/html/2601.22025",
+            "checked_utc": "2026-10-19T19:07:45.607973+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+            "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-053",
+            "outcome": "qualified",
+            "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+            "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+            "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-064",
+            "outcome": "qualified",
+            "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+            "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+            "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "When Generic Prompt Improvements Hurt; abstract, MVES, local ablations",
+          "finding": "Aktueller Titel gegenüber S39 zu korrigieren. Llama3-8B/Qwen2.5-7B, je 30 Fälle/Suite; nichtmonotone Zusätze, keine universelle Modellupgrade-Decay-Studie.",
+          "primary_evidence": [
+            "R1:80",
+            "X:16"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 80
+      },
+      "lit_id": "LIT-781",
+      "source_citation_ids": [
+        "S39"
+      ],
+      "report_citation_ids": [
+        81
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-081",
+        "title": "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications",
+        "authors": [
+          "Daniel Commey"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2601.22025v2",
+        "doi": null,
+        "url": "https://arxiv.org/pdf/2601.22025",
+        "checked_version": "2601.22025v2",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          81
+        ],
+        "source_citation_ids": [
+          "S39"
+        ],
+        "reported_title": "When Generic Prompt Improvements Hurt: Evaluation-Driven ... - arXiv",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/pdf/2601.22025",
+            "final_url": "https://arxiv.org/pdf/2601.22025",
+            "checked_utc": "2026-10-19T19:07:45.689448+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "primary_section": "2601.22025v2; PDF same revision as HTML",
+            "finding": "Gleiche Arbeit wie 80, kein unabhängiger Beleg; Scope lokal begrenzt.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-053",
+            "outcome": "qualified",
+            "primary_section": "2601.22025v2; PDF same revision as HTML",
+            "finding": "Gleiche Arbeit wie 80, kein unabhängiger Beleg; Scope lokal begrenzt.",
+            "primary_evidence": [
+              "R1:80",
+              "X:16"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "2601.22025v2; PDF same revision as HTML",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "2601.22025v2; PDF same revision as HTML",
+          "finding": "Gleiche Arbeit wie 80, kein unabhängiger Beleg; Scope lokal begrenzt.",
+          "primary_evidence": [
+            "R1:80",
+            "X:16"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 2
+      },
+      "lit_id": "LIT-781",
+      "source_citation_ids": [
+        "S1",
+        "S12",
+        "S16",
+        "S26",
+        "S28",
+        "S30",
+        "S31",
+        "S34",
+        "S36",
+        "S39",
+        "S40",
+        "S41",
+        "S42",
+        "S44",
+        "S5",
+        "S6"
+      ],
+      "report_citation_ids": [
+        1,
+        4,
+        5,
+        6,
+        9,
+        11,
+        12,
+        13,
+        14,
+        24,
+        25,
+        58,
+        76,
+        79,
+        80,
+        81,
+        82,
+        83,
+        85,
+        90
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-primary-x-16",
+        "title": "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications",
+        "authors": [
+          "Daniel Commey"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2601.22025v2",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2601.22025",
+        "checked_version": "2601.22025v2",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R1",
+        "source_citation_ids": [
+          "S1",
+          "S12",
+          "S16",
+          "S26",
+          "S28",
+          "S30",
+          "S31",
+          "S34",
+          "S36",
+          "S39",
+          "S40",
+          "S41",
+          "S42",
+          "S44",
+          "S5",
+          "S6"
+        ],
+        "report_citation_ids": [
+          1,
+          4,
+          5,
+          6,
+          9,
+          11,
+          12,
+          13,
+          14,
+          24,
+          25,
+          58,
+          76,
+          79,
+          80,
+          81,
+          82,
+          83,
+          85,
+          90
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2601.22025",
+            "checked_utc": "2026-10-19T19:09:03.579758+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "finding": "Primärpaper enthält +8 in Results, aber gerundetes 58→67 im Abstract; interne Inkonsistenz erhalten. Nur Taskklassifikation. TOSEM-Original bestätigt fünf ChatGPT-Generierungen pro Aufgabe, 829 Aufgaben insgesamt und Ausgabegleichheitsmetrik; kein generelles statistisches Verbot von Einzelruns.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-053",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-064",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2601.22025",
+      "title": "When Generic Prompt Improvements Hurt: Evaluation-Driven Iteration for LLM Applications",
+      "urls": [
+        "https://arxiv.org/html/2601.22025"
+      ],
+      "identifiers": [
+        "arxiv:2601.22025"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

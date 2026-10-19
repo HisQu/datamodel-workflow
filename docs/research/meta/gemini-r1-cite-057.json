@@ -1,0 +1,163 @@
+{
+  "key": "gemini-r1-cite-057",
+  "area": "agent-skills-process-learning",
+  "title": "How to add skills support to your agent - Agent Skills",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-761"
+  ],
+  "authors": [
+    "Agent Skills Project"
+  ],
+  "venue": "agentskills.io",
+  "url": "https://agentskills.io/client-implementation/adding-skills-support",
+  "source_urls": [
+    "https://agentskills.io/client-implementation/adding-skills-support"
+  ],
+  "verified_urls": [
+    "https://agentskills.io/client-implementation/adding-skills-support"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Adding skills support; discovery directories, loading stages",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Agent Skills Project; How to add skills support to your agent - Agent Skills; agentskills.io; Year not recorded; https://agentskills.io/client-implementation/adding-skills-support",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-009",
+      "outcome": "supported",
+      "primary_section": "Adding skills support; discovery directories, loading stages",
+      "finding": ".agents/skills-Konvention, 50–100 Metadaten-Tokens und empfohlenes Body-Budget bestätigt; Client-Implementierung entscheidet Durchsetzung.",
+      "primary_evidence": [
+        "R1:57"
+      ]
+    },
+    {
+      "claim_id": "R1-CL-029",
+      "outcome": "supported",
+      "primary_section": "Adding skills support; discovery directories, loading stages",
+      "finding": ".agents/skills-Konvention, 50–100 Metadaten-Tokens und empfohlenes Body-Budget bestätigt; Client-Implementierung entscheidet Durchsetzung.",
+      "primary_evidence": [
+        "R1:57"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "supported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 56
+      },
+      "lit_id": "LIT-761",
+      "source_citation_ids": [
+        "S2"
+      ],
+      "report_citation_ids": [
+        57
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-057",
+        "title": "How to add skills support to your agent - Agent Skills",
+        "authors": [
+          "Agent Skills Project"
+        ],
+        "year": null,
+        "venue": "agentskills.io",
+        "doi": null,
+        "url": "https://agentskills.io/client-implementation/adding-skills-support",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          57
+        ],
+        "source_citation_ids": [
+          "S2"
+        ],
+        "reported_title": "How to add skills support to your agent",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://agentskills.io/client-implementation/adding-skills-support",
+            "final_url": "https://agentskills.io/client-implementation/adding-skills-support",
+            "checked_utc": "2026-10-19T19:07:44.078563+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "supported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-009",
+            "outcome": "supported",
+            "primary_section": "Adding skills support; discovery directories, loading stages",
+            "finding": ".agents/skills-Konvention, 50–100 Metadaten-Tokens und empfohlenes Body-Budget bestätigt; Client-Implementierung entscheidet Durchsetzung.",
+            "primary_evidence": [
+              "R1:57"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-029",
+            "outcome": "supported",
+            "primary_section": "Adding skills support; discovery directories, loading stages",
+            "finding": ".agents/skills-Konvention, 50–100 Metadaten-Tokens und empfohlenes Body-Budget bestätigt; Client-Implementierung entscheidet Durchsetzung.",
+            "primary_evidence": [
+              "R1:57"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Adding skills support; discovery directories, loading stages",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "supported",
+          "primary_section": "Adding skills support; discovery directories, loading stages",
+          "finding": ".agents/skills-Konvention, 50–100 Metadaten-Tokens und empfohlenes Body-Budget bestätigt; Client-Implementierung entscheidet Durchsetzung.",
+          "primary_evidence": [
+            "R1:57"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,170 @@
+{
+  "key": "gemini-r1-primary-x-15",
+  "area": "agent-skills-process-learning",
+  "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-791"
+  ],
+  "authors": [
+    "Danielle S. Fox",
+    "Brenda L. Robles",
+    "Elizabeth DiPietro Brovey",
+    "Christian D. Schunn"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2605.30151",
+  "url": "https://arxiv.org/abs/2605.30151",
+  "source_urls": [
+    "https://arxiv.org/abs/2605.30151"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2605.30151"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    ],
+    "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Danielle S. Fox, Brenda L. Robles, Elizabeth DiPietro Brovey, Christian D. Schunn; Temporal Stability and Few-Shot Prompting in Math Task Assessment; arXiv:2605.30151; 2026; https://arxiv.org/abs/2605.30151",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-052",
+      "outcome": "qualified",
+      "finding": "Primärpaper enthält +8 in Results, aber gerundetes 58→67 im Abstract; interne Inkonsistenz erhalten. Nur Taskklassifikation. TOSEM-Original bestätigt fünf ChatGPT-Generierungen pro Aufgabe, 829 Aufgaben insgesamt und Ausgabegleichheitsmetrik; kein generelles statistisches Verbot von Einzelruns.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    },
+    {
+      "claim_id": "R1-CL-054",
+      "outcome": "qualified",
+      "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+      "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ]
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 1
+      },
+      "lit_id": "LIT-791",
+      "source_citation_ids": [
+        "S39",
+        "S40",
+        "S41",
+        "S42"
+      ],
+      "report_citation_ids": [
+        76,
+        79,
+        80,
+        81,
+        82,
+        83
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-primary-x-15",
+        "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+        "authors": [
+          "Danielle S. Fox",
+          "Brenda L. Robles",
+          "Elizabeth DiPietro Brovey",
+          "Christian D. Schunn"
+        ],
+        "year": 2026,
+        "venue": "arXiv:2605.30151",
+        "doi": null,
+        "url": "https://arxiv.org/abs/2605.30151",
+        "checked_version": "2605.30151v1",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R1",
+        "source_citation_ids": [
+          "S39",
+          "S40",
+          "S41",
+          "S42"
+        ],
+        "report_citation_ids": [
+          76,
+          79,
+          80,
+          81,
+          82,
+          83
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/abs/2605.30151",
+            "checked_utc": "2026-10-19T19:09:03.577642+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-052",
+            "outcome": "qualified",
+            "finding": "Primärpaper enthält +8 in Results, aber gerundetes 58→67 im Abstract; interne Inkonsistenz erhalten. Nur Taskklassifikation. TOSEM-Original bestätigt fünf ChatGPT-Generierungen pro Aufgabe, 829 Aufgaben insgesamt und Ausgabegleichheitsmetrik; kein generelles statistisches Verbot von Einzelruns.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          },
+          {
+            "claim_id": "R1-CL-054",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "arXiv metadata, abstract and revision history only (not paper fulltext)"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "arxiv-2605.30151",
+      "title": "Temporal Stability and Few-Shot Prompting in Math Task Assessment",
+      "urls": [
+        "https://arxiv.org/abs/2605.30151"
+      ],
+      "identifiers": [
+        "arxiv:2605.30151"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}

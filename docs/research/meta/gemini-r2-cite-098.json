@@ -1,0 +1,136 @@
+{
+  "key": "gemini-r2-cite-098",
+  "area": "agent-skills-process-learning",
+  "title": "Verifying your browser | OpenReview",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-876"
+  ],
+  "authors": [],
+  "venue": "openreview.net",
+  "url": "https://openreview.net/forum?id=nc5GgFAvtk",
+  "source_urls": [
+    "https://openreview.net/forum?id=nc5GgFAvtk",
+    "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3Dnc5GgFAvtk"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": "No substantive body read at this route",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Verifying your browser | OpenReview; openreview.net; Year not recorded; https://openreview.net/forum?id=nc5GgFAvtk",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "unsupported",
+      "primary_section": "OpenReview; browser challenge",
+      "finding": "Kein lesbarer Paper-/Reviewinhalt; Architekturübertragbarkeit von CroPA nicht nachgewiesen.",
+      "primary_evidence": []
+    }
+  ],
+  "verification": {
+    "identity": "unresolvable",
+    "basis": "No readable primary identity at supplied route; see resolution and limits",
+    "access": "shell_or_challenge_only",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 97
+      },
+      "lit_id": "LIT-876",
+      "source_citation_ids": [
+        "P26"
+      ],
+      "report_citation_ids": [
+        98
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-098",
+        "title": "Verifying your browser | OpenReview",
+        "authors": [],
+        "year": null,
+        "venue": "openreview.net",
+        "doi": null,
+        "url": "https://openreview.net/forum?id=nc5GgFAvtk",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          98
+        ],
+        "source_citation_ids": [
+          "P26"
+        ],
+        "reported_title": "Transferability of Adversarial Images across Prompts on Vision",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://openreview.net/forum?id=nc5GgFAvtk",
+            "final_url": "https://openreview.net/challenge?redirect=%2Fforum%3Fid%3Dnc5GgFAvtk",
+            "checked_utc": "2026-10-19T19:07:57.475131+00:00",
+            "http_status": 200,
+            "outcome": "shell_or_challenge_only"
+          }
+        ],
+        "verification": {
+          "identity": "unresolvable",
+          "basis": "No readable primary identity at supplied route; see resolution and limits",
+          "access": "shell_or_challenge_only",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "unsupported",
+            "primary_section": "OpenReview; browser challenge",
+            "finding": "Kein lesbarer Paper-/Reviewinhalt; Architekturübertragbarkeit von CroPA nicht nachgewiesen.",
+            "primary_evidence": []
+          }
+        ],
+        "reading_scope": {
+          "status": "unread",
+          "sections": "No substantive body read at this route",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "OpenReview; browser challenge",
+          "finding": "Kein lesbarer Paper-/Reviewinhalt; Architekturübertragbarkeit von CroPA nicht nachgewiesen.",
+          "primary_evidence": []
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

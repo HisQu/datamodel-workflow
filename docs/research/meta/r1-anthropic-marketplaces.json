@@ -1,0 +1,165 @@
+{
+  "key": "r1-anthropic-marketplaces",
+  "area": "agent-skills-process-learning",
+  "title": "Create a marketplace",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-641"
+  ],
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Code Docs",
+  "url": "https://code.claude.com/docs/en/plugin-marketplaces",
+  "source_urls": [
+    "https://code.claude.com/docs/en/plugin-marketplaces",
+    "https://code.claude.com/docs/en/plugins/host-marketplace",
+    "https://code.claude.com/docs/en/plugins/marketplace-reference"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/plugin-marketplaces",
+    "https://code.claude.com/docs/en/plugins/host-marketplace",
+    "https://code.claude.com/docs/en/plugins/marketplace-reference"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Choose a plugin source; Validate and test; Host your marketplace; supplemental Host and maintain a marketplace / Keep users up to date and Marketplace reference / Plugin sources",
+    "checked_version": "undated",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anthropic; Create a marketplace; Claude Code Docs; Year not recorded; https://code.claude.com/docs/en/plugin-marketplaces",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-002",
+      "outcome": "qualified",
+      "primary_section": "Choose a plugin source; Validate and test; Host your marketplace; supplemental Host and maintain a marketplace / Keep users up to date and Marketplace reference / Plugin sources",
+      "primary_passage_or_finding": "Repositories and controlled catalogs distribute plugins; ref/sha pinning exists. Explicit update commands are one route, not the sole boundary: background auto-update is documented, off by default. Directory marketplaces use symlinks; edits apply at session start or reload without a version bump. Catalog validation is not a behavioral efficacy test.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P004",
+        "R1-P005",
+        "R1-P079",
+        "R1-P090",
+        "R1-P092"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 1
+      },
+      "lit_id": "LIT-641",
+      "source_citation_ids": [
+        "S2"
+      ],
+      "report_citation_ids": [
+        "S2"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-anthropic-marketplaces",
+        "title": "Create a marketplace",
+        "authors": [
+          "Anthropic"
+        ],
+        "year": null,
+        "venue": "Claude Code Docs",
+        "doi": null,
+        "url": "https://code.claude.com/docs/en/plugin-marketplaces",
+        "publication_or_update": "undated",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://code.claude.com/docs/en/plugin-marketplaces",
+            "final_url": "https://code.claude.com/docs/en/plugin-marketplaces",
+            "status": 200,
+            "title": "Create a marketplace - Claude Code Docs",
+            "chars": 11583,
+            "checked_at": "2026-10-19T19:07:09.401905+00:00"
+          },
+          {
+            "id": "S2-host",
+            "url": "https://code.claude.com/docs/en/plugins/host-marketplace",
+            "final_url": "https://code.claude.com/docs/en/plugins/host-marketplace",
+            "status": 200,
+            "checked_at": "2026-10-19T19:10:17.484037+00:00"
+          },
+          {
+            "id": "S2-ref",
+            "url": "https://code.claude.com/docs/en/plugins/marketplace-reference",
+            "final_url": "https://code.claude.com/docs/en/plugins/marketplace-reference",
+            "status": 200,
+            "checked_at": "2026-10-19T19:10:18.008946+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://code.claude.com/docs/en/plugin-marketplaces",
+          "https://code.claude.com/docs/en/plugins/host-marketplace",
+          "https://code.claude.com/docs/en/plugins/marketplace-reference"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S2"
+        ],
+        "report_citation_ids": [
+          "S2"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Anthropic. *Create a marketplace*. Claude Code Docs. Laufend aktualisierte Dokumentation. URL: https://code.claude.com/docs/en/plugin-marketplaces. Zugriff: 2026-10-19. citeturn22view8",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Choose a plugin source; Validate and test; Host your marketplace; supplemental Host and maintain a marketplace / Keep users up to date and Marketplace reference / Plugin sources",
+          "checked_version": "undated",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-002",
+            "outcome": "qualified",
+            "primary_section": "Choose a plugin source; Validate and test; Host your marketplace; supplemental Host and maintain a marketplace / Keep users up to date and Marketplace reference / Plugin sources",
+            "primary_passage_or_finding": "Repositories and controlled catalogs distribute plugins; ref/sha pinning exists. Explicit update commands are one route, not the sole boundary: background auto-update is documented, off by default. Directory marketplaces use symlinks; edits apply at session start or reload without a version bump. Catalog validation is not a behavioral efficacy test.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P004",
+              "R1-P005",
+              "R1-P079",
+              "R1-P090",
+              "R1-P092"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

@@ -1,0 +1,139 @@
+{
+  "key": "gemini-r1-cite-090",
+  "area": "agent-skills-process-learning",
+  "title": "Prompt Engineering Is Dead. Long Live Prompt Management. | Chanl Blog | Chanl",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-790"
+  ],
+  "authors": [],
+  "venue": "www.channel.tel",
+  "url": "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management",
+  "source_urls": [
+    "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management"
+  ],
+  "verified_urls": [
+    "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Prompt Management essay",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Authors not recorded; Prompt Engineering Is Dead. Long Live Prompt Management. | Chanl Blog | Chanl; www.channel.tel; Year not recorded; https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R1-CL-069",
+      "outcome": "unsupported",
+      "primary_section": "Prompt Management essay",
+      "finding": "Meinungs-/Produktessay; kein Beleg eines historischen Übergangs des gesamten Marktes oder notwendiger Architekturmaßnahmen.",
+      "primary_evidence": []
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "authors",
+      "year",
+      "doi"
+    ],
+    "attribution_outcome": "unsupported"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 89
+      },
+      "lit_id": "LIT-790",
+      "source_citation_ids": [
+        "S36",
+        "S42"
+      ],
+      "report_citation_ids": [
+        90
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-090",
+        "title": "Prompt Engineering Is Dead. Long Live Prompt Management. | Chanl Blog | Chanl",
+        "authors": [],
+        "year": null,
+        "venue": "www.channel.tel",
+        "doi": null,
+        "url": "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          90
+        ],
+        "source_citation_ids": [
+          "S36",
+          "S42"
+        ],
+        "reported_title": "Prompt Engineering Is Dead. Long Live Prompt Management. - Chanl",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management",
+            "final_url": "https://www.channel.tel/blog/prompt-engineering-is-dead-long-live-prompt-management",
+            "checked_utc": "2026-10-19T19:07:46.473432+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "authors",
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "unsupported"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-069",
+            "outcome": "unsupported",
+            "primary_section": "Prompt Management essay",
+            "finding": "Meinungs-/Produktessay; kein Beleg eines historischen Übergangs des gesamten Marktes oder notwendiger Architekturmaßnahmen.",
+            "primary_evidence": []
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Prompt Management essay",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "unsupported",
+          "primary_section": "Prompt Management essay",
+          "finding": "Meinungs-/Produktessay; kein Beleg eines historischen Übergangs des gesamten Marktes oder notwendiger Architekturmaßnahmen.",
+          "primary_evidence": []
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

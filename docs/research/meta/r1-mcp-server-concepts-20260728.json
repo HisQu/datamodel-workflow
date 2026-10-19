@@ -1,0 +1,239 @@
+{
+  "key": "r1-mcp-server-concepts-20260728",
+  "area": "agent-skills-process-learning",
+  "title": "Understanding MCP servers",
+  "source_type": "document",
+  "lit_ids": [
+    "LIT-644"
+  ],
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "year": 2026,
+  "venue": "Model Context Protocol Documentation",
+  "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+  "source_urls": [
+    "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "Core Server Features table; Tools / User Interaction Model; Resources; Prompts / How Prompts Work",
+    "checked_version": "2026-07-28 revision",
+    "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Model Context Protocol maintainers; Understanding MCP servers; Model Context Protocol Documentation; 2026; https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "id": "C-R1-007",
+      "outcome": "supported",
+      "primary_section": "Core Server Features table; Tools / User Interaction Model; Resources; Prompts / How Prompts Work",
+      "primary_passage_or_finding": "The page distinguishes model-controlled tools, application-controlled resources and user-controlled prompt templates. These are documented control categories, not a universal user interface or an automatic skill activation protocol. The page is explanatory documentation accompanying the revision, rather than itself a separate normative standard.",
+      "evidence_kind": "primary documentation / authored vendor guidance",
+      "report_passage_ids": [
+        "R1-P051",
+        "R1-P053",
+        "R1-P081"
+      ],
+      "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+    }
+  ],
+  "verification": {
+    "bibliography_outcome": "verified",
+    "identity": "verified",
+    "access": "public primary text retrieved",
+    "correction": null,
+    "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/industry-practice.md",
+      "audit_file": "literature/r1-agent-instruction-packaging-audit.md",
+      "manifest": "2026-10-20-r1-r2/r1-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 6
+      },
+      "lit_id": "LIT-644",
+      "source_citation_ids": [
+        "S7"
+      ],
+      "report_citation_ids": [
+        "S7"
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "r1-mcp-server-concepts-20260728",
+        "title": "Understanding MCP servers",
+        "authors": [
+          "Model Context Protocol maintainers"
+        ],
+        "year": 2026,
+        "venue": "Model Context Protocol Documentation",
+        "doi": null,
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+        "publication_or_update": "2026-07-28 revision",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+            "final_url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+            "status": 200,
+            "title": "Understanding MCP servers - Model Context Protocol",
+            "chars": 12738,
+            "checked_at": "2026-10-19T19:07:09.350562+00:00"
+          }
+        ],
+        "verified_urls": [
+          "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+        ],
+        "verification": {
+          "bibliography_outcome": "verified",
+          "identity": "verified",
+          "access": "public primary text retrieved",
+          "correction": null,
+          "revision_note": "Moving documentation/main reference unless an exact paper/spec version is named; access date is not publication date."
+        },
+        "source_citation_ids": [
+          "S7"
+        ],
+        "report_citation_ids": [
+          "S7"
+        ],
+        "existing_lit_ids": [],
+        "new_lit_id": null,
+        "supplied_bibliography": "Model Context Protocol Project. *Understanding MCP servers*. MCP Documentation, Version 2026-07-28. URL: https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts. Zugriff: 2026-10-19. citeturn23view4",
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Core Server Features table; Tools / User Interaction Model; Resources; Prompts / How Prompts Work",
+          "checked_version": "2026-07-28 revision",
+          "fulltext_scope": "Selected primary sections only; not a cover-to-cover read."
+        },
+        "claim_checks": [
+          {
+            "id": "C-R1-007",
+            "outcome": "supported",
+            "primary_section": "Core Server Features table; Tools / User Interaction Model; Resources; Prompts / How Prompts Work",
+            "primary_passage_or_finding": "The page distinguishes model-controlled tools, application-controlled resources and user-controlled prompt templates. These are documented control categories, not a universal user interface or an automatic skill activation protocol. The page is explanatory documentation accompanying the revision, rather than itself a separate normative standard.",
+            "evidence_kind": "primary documentation / authored vendor guidance",
+            "report_passage_ids": [
+              "R1-P051",
+              "R1-P053",
+              "R1-P081"
+            ],
+            "claim_limit": "Documented behavior is not independently executed behavior; non-discovery is limited to named sections."
+          }
+        ],
+        "citation_usage": "body-cited"
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md",
+      "audit_file": "literature/gemini/r1-instruction-packaging.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r1-instruction-packaging-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 59
+      },
+      "lit_id": "LIT-644",
+      "source_citation_ids": [
+        "S27"
+      ],
+      "report_citation_ids": [
+        60
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r1-cite-060",
+        "title": "Understanding MCP servers - Model Context Protocol",
+        "authors": [
+          "Model Context Protocol project"
+        ],
+        "year": null,
+        "venue": "modelcontextprotocol.io",
+        "doi": null,
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R1",
+        "report_citation_ids": [
+          60
+        ],
+        "source_citation_ids": [
+          "S27"
+        ],
+        "reported_title": "Understanding MCP servers - Model Context Protocol",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+            "final_url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts",
+            "checked_utc": "2026-10-19T19:07:44.300868+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "year",
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R1-CL-010",
+            "outcome": "qualified",
+            "primary_section": "Understanding MCP servers; Tools, Resources, Prompts",
+            "finding": "Die drei Standardprimitive bestätigt. Bericht ersetzt in seiner Darstellung Tools irreführend durch Skills-over-MCP.",
+            "primary_evidence": [
+              "R1:60"
+            ]
+          },
+          {
+            "claim_id": "R1-CL-022",
+            "outcome": "qualified",
+            "primary_section": "Understanding MCP servers; Tools, Resources, Prompts",
+            "finding": "Die drei Standardprimitive bestätigt. Bericht ersetzt in seiner Darstellung Tools irreführend durch Skills-over-MCP.",
+            "primary_evidence": [
+              "R1:60"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "Understanding MCP servers; Tools, Resources, Prompts",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "Understanding MCP servers; Tools, Resources, Prompts",
+          "finding": "Die drei Standardprimitive bestätigt. Bericht ersetzt in seiner Darstellung Tools irreführend durch Skills-over-MCP.",
+          "primary_evidence": [
+            "R1:60"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/2tcr1NZ1ALqU",
+          "capture_path": "2026-10-20-r1-r2/gemini-2tcr1NZ1ALqU.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [],
+  "enrichment": {}
+}

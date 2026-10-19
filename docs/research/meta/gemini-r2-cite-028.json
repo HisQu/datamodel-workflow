@@ -1,0 +1,397 @@
+{
+  "key": "gemini-r2-cite-028",
+  "area": "agent-skills-process-learning",
+  "title": "PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-816"
+  ],
+  "authors": [
+    "Ashhadul Islam",
+    "Md Rafiul Biswas",
+    "Samir Brahim Belhaouari",
+    "Wajdi Zaghouani"
+  ],
+  "year": 2026,
+  "venue": "NakbaNLP; ACL Anthology 2026.nakbanlp-1.28",
+  "url": "https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+    "https://aclanthology.org/2026.nakbanlp-1.28/"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2026.nakbanlp-1.28.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Ashhadul Islam, Md Rafiul Biswas, Samir Brahim Belhaouari, Wajdi Zaghouani; PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification; NakbaNLP; ACL Anthology 2026.nakbanlp-1.28; 2026; https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-008",
+      "outcome": "qualified",
+      "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+      "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+      "primary_evidence": [
+        "R2:28",
+        "X:13"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-027",
+      "outcome": "qualified",
+      "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+      "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+      "primary_evidence": [
+        "R2:28",
+        "X:13"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "qualified",
+      "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+      "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+      "primary_evidence": [
+        "R2:28",
+        "X:13"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-059",
+      "outcome": "qualified",
+      "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+      "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+      "primary_evidence": [
+        "R2:28",
+        "X:13"
+      ]
+    },
+    {
+      "claim_id": "R2-CL-061",
+      "outcome": "qualified",
+      "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+      "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+      "primary_evidence": [
+        "R2:28",
+        "X:13"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 27
+      },
+      "lit_id": "LIT-816",
+      "source_citation_ids": [
+        "P17"
+      ],
+      "report_citation_ids": [
+        28
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-028",
+        "title": "PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification",
+        "authors": [
+          "Ashhadul Islam",
+          "Md Rafiul Biswas",
+          "Samir Brahim Belhaouari",
+          "Wajdi Zaghouani"
+        ],
+        "year": 2026,
+        "venue": "NakbaNLP; ACL Anthology 2026.nakbanlp-1.28",
+        "doi": null,
+        "url": "https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          28
+        ],
+        "source_citation_ids": [
+          "P17"
+        ],
+        "reported_title": "Recursive Prompt Improvement for Multimodal Virality Classification",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+            "final_url": "https://aclanthology.org/2026.nakbanlp-1.28.pdf",
+            "checked_utc": "2026-10-19T19:07:50.529685+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+            "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+            "primary_evidence": [
+              "R2:28",
+              "X:13"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-027",
+            "outcome": "qualified",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+            "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+            "primary_evidence": [
+              "R2:28",
+              "X:13"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+            "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+            "primary_evidence": [
+              "R2:28",
+              "X:13"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-059",
+            "outcome": "qualified",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+            "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+            "primary_evidence": [
+              "R2:28",
+              "X:13"
+            ]
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+            "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+            "primary_evidence": [
+              "R2:28",
+              "X:13"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results",
+          "finding": "Volltitel PushingBoundaries at NakbaVirality Shared Task; echte Autoren Islam/Biswas/Belhaouari/Zaghouani. Labelgestütztes Fehlerfeedback trotz self-supervised-Label; DeepSeek-chat-Größe nicht allein aus Produktnamen ableiten.",
+          "primary_evidence": [
+            "R2:28",
+            "X:13"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "supplemental_sources",
+        "index": 4
+      },
+      "lit_id": "LIT-816",
+      "source_citation_ids": [
+        "P1",
+        "P14",
+        "P16",
+        "P17",
+        "P26",
+        "P27",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8"
+      ],
+      "report_citation_ids": [
+        1,
+        3,
+        4,
+        5,
+        9,
+        13,
+        14,
+        23,
+        24,
+        26,
+        27,
+        28,
+        29,
+        30,
+        68,
+        85,
+        97,
+        98
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-primary-x-13",
+        "title": "PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification",
+        "authors": [
+          "Ashhadul Islam",
+          "Md Rafiul Biswas",
+          "Samir Brahim Belhaouari",
+          "Wajdi Zaghouani"
+        ],
+        "year": 2026,
+        "venue": "NakbaNLP; ACL Anthology 2026.nakbanlp-1.28",
+        "doi": null,
+        "url": "https://aclanthology.org/2026.nakbanlp-1.28/",
+        "checked_version": "live page as captured; no immutable version asserted",
+        "existing_key": null,
+        "existing_lit_ids": [],
+        "report_id": "R2",
+        "source_citation_ids": [
+          "P1",
+          "P14",
+          "P16",
+          "P17",
+          "P26",
+          "P27",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8"
+        ],
+        "report_citation_ids": [
+          1,
+          3,
+          4,
+          5,
+          9,
+          13,
+          14,
+          23,
+          24,
+          26,
+          27,
+          28,
+          29,
+          30,
+          68,
+          85,
+          97,
+          98
+        ],
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://aclanthology.org/2026.nakbanlp-1.28/",
+            "checked_utc": "2026-10-19T19:09:03.370132+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ]
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-008",
+            "outcome": "qualified",
+            "finding": "Preprint-Status nach Identität/Version bewerten; TextGrad hat Nature-Fassung. Keine peer-reviewte Aussage allein aus Preprintlabel ableiten.",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          },
+          {
+            "claim_id": "R2-CL-027",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          },
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "finding": "RPI-Autoren bezeichnen Modell so; exakte Größe und GPT-5.2-Vergleichsrevision nicht aus Produktnamen beweisbar.",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          },
+          {
+            "claim_id": "R2-CL-059",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          },
+          {
+            "claim_id": "R2-CL-061",
+            "outcome": "qualified",
+            "finding": "Nur die in den zugeordneten Quellenzeilen genannten Teilbehauptungen sind belegt; weitergehende Kombinationen, Empfehlungen und Generalisierung sind Berichtssynthese.",
+            "primary_section": "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": [
+            "NakbaVirality; §3 RPI, §5 cross-model and multimodal results"
+          ],
+          "limit": "Selected methods/results/metadata only, not fulltext read/studied."
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-cite-028",
+      "title": "PushingBoundaries at NakbaVirality Shared Task: Recursive Prompt Improvement for Multimodal Virality Classification",
+      "urls": [
+        "https://aclanthology.org/2026.nakbanlp-1.28.pdf"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate.",
+      "identifiers": []
+    }
+  ],
+  "enrichment": {}
+}

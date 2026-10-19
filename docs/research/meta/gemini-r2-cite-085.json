@@ -1,0 +1,167 @@
+{
+  "key": "gemini-r2-cite-085",
+  "area": "agent-skills-process-learning",
+  "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-864"
+  ],
+  "authors": [
+    "Anamika Lochab",
+    "Lu Yan",
+    "Patrick Pynadath",
+    "Xiangyu Zhang",
+    "Ruqi Zhang"
+  ],
+  "year": 2025,
+  "venue": "NeurIPS 2025; arXiv:2506.22666v1",
+  "url": "https://arxiv.org/html/2506.22666v1",
+  "source_urls": [
+    "https://arxiv.org/html/2506.22666v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2506.22666v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": "VERA; title, method, target-model evaluation",
+    "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+  },
+  "evidence_scope": "Exact imported audit scope below; no new primary reading by integration.",
+  "fullcitation": "Anamika Lochab, Lu Yan, Patrick Pynadath, Xiangyu Zhang, Ruqi Zhang; VERA: Variational Inference Framework for Jailbreaking Large Language Models; NeurIPS 2025; arXiv:2506.22666v1; 2025; https://arxiv.org/html/2506.22666v1",
+  "summary": "See separate report attributions for audited findings and limits.",
+  "claims": [
+    {
+      "claim_id": "R2-CL-039",
+      "outcome": "qualified",
+      "primary_section": "VERA; title, method, target-model evaluation",
+      "finding": "Autoren Lochab/Yan/Pynadath/Zhang/Zhang; exakter Titel Variational Inference Framework for Jailbreaking Large Language Models. Gelernter Angreifer hat Parametertraining; kein ausschließlich nichtparametrisches Verfahren.",
+      "primary_evidence": [
+        "R2:84",
+        "R2:85"
+      ]
+    }
+  ],
+  "verification": {
+    "identity": "verified",
+    "basis": "Exact page/title and selected body checked",
+    "access": "body_retrieved",
+    "not_verified_fields": [
+      "doi"
+    ],
+    "attribution_outcome": "qualified"
+  },
+  "report_attributions": [
+    {
+      "report": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md",
+      "audit_file": "literature/gemini/r2-procedural-learning.md",
+      "manifest": "2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json",
+      "manifest_row": {
+        "kind": "sources",
+        "index": 84
+      },
+      "lit_id": "LIT-864",
+      "source_citation_ids": [
+        "P26"
+      ],
+      "report_citation_ids": [
+        85
+      ],
+      "checked_date": "2026-10-19",
+      "source_entry": {
+        "proposed_key": "gemini-r2-cite-085",
+        "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+        "authors": [
+          "Anamika Lochab",
+          "Lu Yan",
+          "Patrick Pynadath",
+          "Xiangyu Zhang",
+          "Ruqi Zhang"
+        ],
+        "year": 2025,
+        "venue": "NeurIPS 2025; arXiv:2506.22666v1",
+        "doi": null,
+        "url": "https://arxiv.org/html/2506.22666v1",
+        "checked_version": "2506.22666v1",
+        "existing_lit_ids": [],
+        "existing_key": null,
+        "report_id": "R2",
+        "report_citation_ids": [
+          85
+        ],
+        "source_citation_ids": [
+          "P26"
+        ],
+        "reported_title": "VERA: Variational Inference Framework for Jailbreaking Large",
+        "checked_date": "2026-10-19",
+        "checked_urls": [
+          {
+            "url": "https://arxiv.org/html/2506.22666v1",
+            "final_url": "https://arxiv.org/html/2506.22666v1",
+            "checked_utc": "2026-10-19T19:07:55.059739+00:00",
+            "http_status": 200,
+            "outcome": "body_retrieved"
+          }
+        ],
+        "verification": {
+          "identity": "verified",
+          "basis": "Exact page/title and selected body checked",
+          "access": "body_retrieved",
+          "not_verified_fields": [
+            "doi"
+          ],
+          "attribution_outcome": "qualified"
+        },
+        "claim_checks": [
+          {
+            "claim_id": "R2-CL-039",
+            "outcome": "qualified",
+            "primary_section": "VERA; title, method, target-model evaluation",
+            "finding": "Autoren Lochab/Yan/Pynadath/Zhang/Zhang; exakter Titel Variational Inference Framework for Jailbreaking Large Language Models. Gelernter Angreifer hat Parametertraining; kein ausschließlich nichtparametrisches Verfahren.",
+            "primary_evidence": [
+              "R2:84",
+              "R2:85"
+            ]
+          }
+        ],
+        "reading_scope": {
+          "status": "skimmed",
+          "sections": "VERA; title, method, target-model evaluation",
+          "limit": "Selected sections only; neither complete fulltext nor study. Citation-network neighbours not read unless independently listed."
+        },
+        "resolution": {
+          "outcome": "qualified",
+          "primary_section": "VERA; title, method, target-model evaluation",
+          "finding": "Autoren Lochab/Yan/Pynadath/Zhang/Zhang; exakter Titel Variational Inference Framework for Jailbreaking Large Language Models. Gelernter Angreifer hat Parametertraining; kein ausschließlich nichtparametrisches Verfahren.",
+          "primary_evidence": [
+            "R2:84",
+            "R2:85"
+          ]
+        },
+        "discovery_provenance": {
+          "share_url": "https://share.gemini.google/V2x4eeA4wbm3",
+          "capture_path": "2026-10-20-r1-r2/gemini-V2x4eeA4wbm3.md"
+        }
+      },
+      "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "gemini-r2-cite-084",
+      "title": "VERA: Variational Inference Framework for Jailbreaking Large Language Models",
+      "urls": [
+        "https://arxiv.org/html/2506.22666v1"
+      ],
+      "identifiers": [
+        "arxiv:2506.22666"
+      ],
+      "scope": "Scholarly identity grouping from completed audit metadata only; source revisions, routes and their reading scopes remain separate."
+    }
+  ],
+  "enrichment": {}
+}
