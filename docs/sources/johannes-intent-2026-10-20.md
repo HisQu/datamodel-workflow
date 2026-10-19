@@ -107,3 +107,21 @@ Yes we should be able to have that workspace set up and have the user opt in for
 ## On building on T3 Code, same day, verbatim
 
 one thing that might be useful to think about would be, if we have properly setup differentiation of concerns in a way, that we could also build on the T3 Code project itself for all thigns connector and thread related, it could reduce our maintainance if we do so, becuase t3 code is well maintained and it would reduce our overhead on doing that maintanance to keep up with the LLM frontier, woudl be good to investigate that option
+
+## MVP 2: a second demo with annual reports, same day
+
+Verbatim (Johannes):
+
+ok when it finished the MVP i also want to set up another Demo: I want to demo how to set the whole thing up with another source and a demo of how to create process steps and how to create versioned artifacts in stoarge and link/connect workflows 
+the other wource will be Geschäftsberichte from big corporations for finding intangiable disclosures buildign a datamodel for it kinda
+
+So this is scope for MVP 2 so if MVP1 is on the way basically we can start workign on it so i can calp two flees with one stone opr how that saying goes and have that ready after i go through both together with patrick tomorrow
+
+Context (recorder's summary of a chat Johannes shared, not copied verbatim to protect the
+other person's privacy): a researcher Johannes wants to show DMW to studies how LLMs can
+help analyse disclosures of intangible assets ("immaterielle Vermögenswerte") in annual
+reports. The difficulty is the mass of data (several financial years, several companies,
+reports of about 500 pages) and that information is linked across different parts of a
+report, both quantitative figures and a great deal of qualitative text. Johannes's view in
+that chat: the data modelling is the real challenge; once the model exists, filling it with
+LLMs is quick.
