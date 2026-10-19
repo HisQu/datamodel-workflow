@@ -252,6 +252,21 @@
   color: var(--app-text-muted);
 }
 
+/* A definition list with term and value side by side, where there is room. */
+@media (min-width: 640px) {
+  .app-detail-list-inline > .app-detail-row {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--app-space-3);
+    padding-block: var(--app-space-2);
+  }
+
+  .app-detail-list-inline .app-detail-value {
+    margin-top: 0;
+  }
+}
+
 .app-field-meta-label {
   display: block;
   font-size: var(--app-font-size-xs);

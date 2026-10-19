@@ -880,3 +880,24 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep `agent_unavailable` for both routes; (b) add `api_key_missing` (503), raised by the connector at admission, not retriable.
 - **Proposal:** (b): the web app can then tell the host to run `dmw-connector keys set <name>`.
 - **Status:** open
+
+### Q-57 · Presence and capabilities in the list of connectors
+
+- **Context:** [connector-protocol.md](components/connector-protocol.md#pairing-http) says `GET /connectors` returns "the user's connectors with presence and last report". The route returns ID, state, device, paired and revoked times only (`ConnectorBody`). The web app's Connectors page (`/profile/connectors`) says "coming in milestone M3" in place of online state, agents and models (`frontend/src/milestones/plannedFeatures.ts`, `connectorStatus`).
+- **Options:** (a) add to `ConnectorBody` a `presence` (`online`, `last_seen_at`) and a summary of the last capability report (agents with name, version and status; models with `observed_at`); (b) a separate `GET /connectors/{id}/status`; (c) only in Thread views, where a connector is picked.
+- **Proposal:** (a), once the hub tracks connections; the web app then drops the "coming in M3" line.
+- **Status:** open
+
+### Q-58 · Administrators finding other users' connectors
+
+- **Context:** an administrator may revoke any connector (`DELETE /connectors/{id}`), but `GET /connectors` lists only the caller's own (`connector_pairing.list_connectors`). An administrator cannot find the ID of someone else's connector, for example of a lost laptop, in the web app.
+- **Options:** (a) `GET /connectors?scope=all` for administrators, with each owner's display name; (b) a user's connectors on an account administration page, when there is one; (c) leave revoking others' connectors to the server's tools.
+- **Proposal:** (a), shown on the Connectors page as a second list for administrators.
+- **Status:** open
+
+### Q-59 · The key fingerprint during pairing
+
+- **Context:** the pairing page shows the device's key fingerprint (RFC 8628 §5.4 asks the page to show what is being paired), but `dmw-connector pair` prints only the code and the address (`connector/src/cli/commands/pairCommand.ts`), so the user has nothing to compare the fingerprint with. The code and the PC name are what the user can check today.
+- **Options:** (a) the connector prints the fingerprint next to the code, in the server's form (first 16 bytes of the key's SHA-256, hexadecimal in groups); (b) the page hides the fingerprint during pairing and shows it only in the list.
+- **Proposal:** (a): it costs one line in the connector and lets a careful user match the PC exactly.
+- **Status:** open

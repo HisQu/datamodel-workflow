@@ -29,6 +29,17 @@ describe("describeUiError", () => {
     });
   });
 
+  it("says what is missing for kinds of record with their own not-found text", () => {
+    const pairing = { ...problem("resource_not_found", 404), details: { resource_kind: "device_authorization" } };
+    const project = { ...problem("resource_not_found", 404), details: { resource_kind: "project" } };
+    expect(describeUiError({ kind: "problem", problem: pairing }).messageKey).toBe(
+      "errors.problem.resource_not_found.resourceKinds.device_authorization",
+    );
+    expect(describeUiError({ kind: "problem", problem: project }).messageKey).toBe(
+      "errors.problem.resource_not_found.message",
+    );
+  });
+
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);

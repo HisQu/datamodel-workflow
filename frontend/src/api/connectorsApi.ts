@@ -1,0 +1,134 @@
+import { enumMembers, type ApiSchema } from "./apiSchema";
+import { requestJson, withQuery } from "./http/httpClient";
+import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+
+/**
+ * Connectors (module A, ADR-0009; `docs/components/accounts.md`, connector-protocol.md
+ * "Pairing"): approving or denying a device authorization a connector started, and the
+ * user's paired connectors. Starting and polling a pairing are the connector's, not the
+ * browser's. Routes: `server/src/dmw/api/routes/connectors/`.
+ */
+
+export type DeviceAuthorizationState = ApiSchema<"DeviceAuthorizationState">;
+export type ConnectorState = ApiSchema<"ConnectorDeviceState">;
+
+/** What a connector says about the PC it runs on. Shown before approval (RFC 8628 §5.4). */
+export interface ConnectorDeviceDescription {
+  readonly label: string;
+  /** As Node names it: `win32`, `darwin`, `linux`, … */
+  readonly platformOs: string;
+  /** As Node names it: `x64`, `arm64`, … */
+  readonly platformArch: string;
+  readonly connectorVersion: string;
+  /** First 16 bytes of the SHA-256 of the device's public key, hexadecimal in groups. */
+  readonly keyFingerprint: string;
+}
+
+export interface DeviceAuthorization {
+  /** `XXXX-XXXX`, as the server displays it. */
+  readonly userCode: string;
+  readonly state: DeviceAuthorizationState;
+  readonly device: ConnectorDeviceDescription;
+  /** ISO 8601: when the connector started the pairing. */
+  readonly createdAt: string;
+  /** ISO 8601: after this the code can no longer be approved. */
+  readonly expiresAt: string;
+}
+
+export interface Connector {
+  readonly connectorId: string;
+  readonly userId: string;
+  readonly state: ConnectorState;
+  readonly device: ConnectorDeviceDescription;
+  /** ISO 8601. */
+  readonly pairedAt: string;
+  /** ISO 8601, or `null` while the connector is active. */
+  readonly revokedAt: string | null;
+}
+
+const DEVICE_AUTHORIZATION_STATES = enumMembers<DeviceAuthorizationState>({
+  pending: true,
+  approved: true,
+  denied: true,
+  expired: true,
+});
+
+const CONNECTOR_STATES = enumMembers<ConnectorState>({ active: true, revoked: true });
+
+/** The device behind a user code, to show before the user decides. */
+export function lookUpDeviceAuthorization(userCode: string, signal?: AbortSignal): Promise<DeviceAuthorization> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/connectors/device-authorizations/lookup", { user_code: userCode }),
+    signal,
+    decodeResponse: (body) => decodeDeviceAuthorization(readObject(body, "device authorization")),
+  });
+}
+
+/** Pair the connector with the signed-in account. */
+export function approveDeviceAuthorization(userCode: string): Promise<Connector> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/device-authorizations/${encodeURIComponent(userCode)}/approve`,
+    decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
+export function denyDeviceAuthorization(userCode: string): Promise<DeviceAuthorization> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/device-authorizations/${encodeURIComponent(userCode)}/deny`,
+    decodeResponse: (body) => decodeDeviceAuthorization(readObject(body, "device authorization")),
+  });
+}
+
+/** The signed-in user's connectors, active and revoked, newest pairing first. */
+export function listConnectors(signal?: AbortSignal): Promise<readonly Connector[]> {
+  return requestJson({
+    method: "GET",
+    path: "/connectors",
+    signal,
+    decodeResponse: (body) => readArray(body, "connectors", (item) => decodeConnector(readObject(item, "connector"))),
+  });
+}
+
+/** Revoke a connector: it can no longer connect. Its record stays, marked revoked. */
+export function revokeConnector(connectorId: string): Promise<Connector> {
+  return requestJson({
+    method: "DELETE",
+    path: `/connectors/${encodeURIComponent(connectorId)}`,
+    decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
+function decodeDeviceAuthorization(authorization: JsonObject): DeviceAuthorization {
+  return {
+    userCode: readString(authorization, "user_code"),
+    state: readOneOf(authorization, "state", DEVICE_AUTHORIZATION_STATES),
+    device: decodeDevice(readObject(authorization["device"], "device")),
+    createdAt: readString(authorization, "created_at"),
+    expiresAt: readString(authorization, "expires_at"),
+  };
+}
+
+function decodeConnector(connector: JsonObject): Connector {
+  return {
+    connectorId: readString(connector, "connector_id"),
+    userId: readString(connector, "user_id"),
+    state: readOneOf(connector, "state", CONNECTOR_STATES),
+    device: decodeDevice(readObject(connector["device"], "device")),
+    pairedAt: readString(connector, "paired_at"),
+    revokedAt: readNullableString(connector, "revoked_at"),
+  };
+}
+
+function decodeDevice(device: JsonObject): ConnectorDeviceDescription {
+  const platform = readObject(device["platform"], "platform");
+  return {
+    label: readString(device, "label"),
+    platformOs: readString(platform, "os"),
+    platformArch: readString(platform, "arch"),
+    connectorVersion: readString(device, "connector_version"),
+    keyFingerprint: readString(device, "key_fingerprint"),
+  };
+}

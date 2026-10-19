@@ -5,7 +5,10 @@ import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
 import InvitationAcceptancePage from "../features/auth/InvitationAcceptancePage";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
+import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
+import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import OntologyPage from "../features/ontology/OntologyPage";
+import ProfileLayout from "../features/profile/ProfileLayout";
 import ProfilePage from "../features/profile/ProfilePage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import CorpusImportPage from "../features/sources/import/CorpusImportPage";
@@ -53,7 +56,14 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.workflow, element: workflowsPage },
               { path: ROUTE_PATTERNS.reviews, element: reviewsPage },
               { path: ROUTE_PATTERNS.review, element: reviewsPage },
-              { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
+              {
+                element: <ProfileLayout />,
+                children: [
+                  { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
+                  { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage /> },
+                ],
+              },
+              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

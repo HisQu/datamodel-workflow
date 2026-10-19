@@ -42,8 +42,9 @@ src/
   projects/     the chosen project (kept in the browser), the project picker and projects page
   connection/   server readiness check and the top bar indicator
   layout/       app shell: top bar with sections, sidebar
-  features/     auth, profile, sources, ontology, annotation: one folder per feature
-  shared/       state machines, loading, storage helpers, content references, version sorting
+  features/     auth, profile, connectors, sources, ontology, annotation: one folder per feature
+  shared/       state machines, loading, storage helpers, date formatting, content references,
+                version sorting
   ui/           shared primitives, by kind (buttons, feedback, overlays, layout, content, controls)
   theme/        theme tokens, semantic app-* classes, light, dark, retro and neon
   i18n/         i18next set-up and the English and German texts

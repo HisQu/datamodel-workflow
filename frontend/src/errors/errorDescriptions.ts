@@ -1,3 +1,4 @@
+import type { ProblemDetails } from "../api/http/problemDetails";
 import type { UiError } from "./uiError";
 
 /**
@@ -33,9 +34,17 @@ export const DESCRIBED_PROBLEM_CODES = [
   "content_limit_exceeded",
   "stored_content_invalid",
   "content_store_failed",
+  "connector_limit_reached",
 ] as const;
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
+
+/**
+ * Kinds of record (`details.resource_kind` of `resource_not_found`) whose absence has its
+ * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
+ * general one ("check the link") does not say what to do.
+ */
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector"] as const;
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
@@ -47,6 +56,7 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "corpus_import_invalid",
   "segmentation_configuration_invalid",
   "content_limit_exceeded",
+  "connector_limit_reached",
 ]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */
@@ -77,7 +87,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const described = isDescribedProblemCode(code);
       return {
         titleKey: described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
-        messageKey: described ? `errors.problem.${code}.message` : "errors.problem.unknown.message",
+        messageKey: described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
         messageValues: { code, status },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
@@ -126,6 +136,14 @@ function simpleDescription(
     requestId: null,
     technicalDetail: null,
   };
+}
+
+function problemMessageKey(problem: ProblemDetails): string {
+  const resourceKind = problem.details["resource_kind"];
+  const ownText = RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.find((kind) => kind === resourceKind);
+  return problem.code === "resource_not_found" && ownText !== undefined
+    ? `errors.problem.resource_not_found.resourceKinds.${ownText}`
+    : `errors.problem.${problem.code}.message`;
 }
 
 function isDescribedProblemCode(code: string): code is DescribedProblemCode {

@@ -16,6 +16,10 @@ import {
  *
  * The project is chosen in the shell and not part of addresses yet (Q-37 is open). Document
  * references are unique across projects, so document addresses need none.
+ *
+ * One exception to "query parameters hold view state": the connector pairing page takes
+ * the code in `?user_code=`, because the server and the connector build that address
+ * (RFC 8628 `verification_uri_complete`; `server/src/dmw/api/routes/connectors/pairing.py`).
  */
 export const ROUTE_PATTERNS = {
   landing: "/",
@@ -26,6 +30,8 @@ export const ROUTE_PATTERNS = {
   forgotPassword: "/forgot",
   resetPassword: "/reset",
   profile: "/profile",
+  profileConnectors: "/profile/connectors",
+  connectorPairing: "/connectors/pair",
   projects: "/projects",
   sources: "/sources",
   sourcesImport: "/sources/import",
@@ -44,6 +50,9 @@ export const ROUTE_PATTERNS = {
 /** Where the app opens after sign-in, and for `/` once signed in. */
 export const HOME_PATH = ROUTE_PATTERNS.sources;
 
+/** The query parameter of the pairing page that carries the user code. */
+export const PAIRING_USER_CODE_PARAMETER = "user_code";
+
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
@@ -55,6 +64,12 @@ export const appPaths = {
   invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,
   profile: () => ROUTE_PATTERNS.profile,
+  profileConnectors: () => ROUTE_PATTERNS.profileConnectors,
+  /** The pairing page, with the code to look up if there is one. */
+  connectorPairing: (userCode: string | null = null) =>
+    userCode === null
+      ? ROUTE_PATTERNS.connectorPairing
+      : `${ROUTE_PATTERNS.connectorPairing}?${new URLSearchParams({ [PAIRING_USER_CODE_PARAMETER]: userCode }).toString()}`,
   projects: () => ROUTE_PATTERNS.projects,
   sources: () => ROUTE_PATTERNS.sources,
   sourcesImport: () => ROUTE_PATTERNS.sourcesImport,

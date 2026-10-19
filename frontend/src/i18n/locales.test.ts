@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { AccountRole } from "../api/accountsApi";
+import type { ConnectorState } from "../api/connectorsApi";
 import type { ImportMode } from "../api/content/corporaApi";
 import type { ServerConnectionStatus } from "../connection/serverConnection";
-import { DESCRIBED_PROBLEM_CODES, describeUiError } from "../errors/errorDescriptions";
+import {
+  DESCRIBED_PROBLEM_CODES,
+  describeUiError,
+  RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT,
+} from "../errors/errorDescriptions";
 import type { UiError } from "../errors/uiError";
+import type { ClosedAuthorizationState } from "../features/connectors/pairing/pairingFlow";
 import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport";
 import { APP_SECTIONS } from "../layout/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
@@ -55,6 +61,8 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
 
 const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
+const CONNECTOR_STATES: Record<ConnectorState, true> = { active: true, revoked: true };
+const CLOSED_AUTHORIZATION_STATES: Record<ClosedAuthorizationState, true> = { approved: true, denied: true, expired: true };
 
 const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   checking: true,
@@ -71,6 +79,7 @@ function keysBuiltAtRunTime(): string[] {
       `milestones.features.${feature}.details`,
     ]),
     ...DESCRIBED_PROBLEM_CODES.flatMap((code) => [`errors.problem.${code}.title`, `errors.problem.${code}.message`]),
+    ...RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.map((kind) => `errors.problem.resource_not_found.resourceKinds.${kind}`),
     ...Object.values(SAMPLE_ERRORS).flatMap((error) => {
       const description = describeUiError(error);
       return [description.titleKey, description.messageKey];
@@ -82,6 +91,11 @@ function keysBuiltAtRunTime(): string[] {
     ...APP_SECTIONS.map((section) => section.labelKey),
     ...ACCOUNT_ROLES.map((role) => `profile.accountRoles.${role}`),
     ...IMPORT_MODES.map((mode) => `sources.import.modes.${mode}`),
+    ...Object.keys(CONNECTOR_STATES).map((state) => `connectors.states.${state}`),
+    ...Object.keys(CLOSED_AUTHORIZATION_STATES).flatMap((state) => [
+      `connectors.pairing.closed.${state}.title`,
+      `connectors.pairing.closed.${state}.message`,
+    ]),
     ...Object.keys(SEGMENTATION_TEMPLATES).map((name) => `sources.import.templates.${name}`),
   ];
 }

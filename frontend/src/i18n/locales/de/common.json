@@ -86,6 +86,10 @@
       "emailVerification": {
         "summary": "E-Mail-Bestätigung ist auf diesem Server noch nicht möglich.",
         "details": "DMW verschickt noch keine E-Mails. Konten entstehen über Einladungen, die Adresse ist also der einladenden Person bekannt."
+      },
+      "connectorStatus": {
+        "summary": "Hier wird angezeigt, ob jeder Connector online ist und welche Agenten und Modelle er anbietet.",
+        "details": "Ein Connector meldet beim Verbinden seine Agenten und Modelle. Die Liste zeigt dann, welche Connectors gerade Arbeit übernehmen können."
       }
     },
     "notScheduled": "Noch nicht eingeplant"
@@ -161,7 +165,11 @@
       },
       "resource_not_found": {
         "title": "Nicht gefunden",
-        "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz."
+        "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+        "resourceKinds": {
+          "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
+          "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu."
+        }
       },
       "resource_already_exists": {
         "title": "Gibt es schon",
@@ -222,6 +230,10 @@
       "content_store_failed": {
         "title": "Der Inhalt konnte nicht gespeichert werden",
         "message": "Der Server konnte nicht in seinen Inhaltsspeicher schreiben. Es wurde nichts geändert. Versuchen Sie es erneut; wenn es wieder passiert, melden Sie es bitte."
+      },
+      "connector_limit_reached": {
+        "title": "Zu viele Connectors",
+        "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Connectors einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut."
       }
     },
     "technicalDetail": "Erklärung des Servers: {{detail}}"
@@ -377,7 +389,12 @@
     "issueBodyHelp": "Markdown wird unterstützt. Ihr Benutzername wird automatisch ergänzt.",
     "issueReportSubmit": "Meldung senden",
     "issueReportSending": "Wird gesendet …",
-    "issueReportSent": "Danke. Ihre Meldung wurde gesendet."
+    "issueReportSent": "Danke. Ihre Meldung wurde gesendet.",
+    "pages": {
+      "label": "Profilseiten",
+      "account": "Konto",
+      "connectors": "Connectors"
+    }
   },
   "landing": {
     "header": {
@@ -528,6 +545,88 @@
       "title": "Neues Projekt",
       "name": "Name",
       "submit": "Projekt anlegen"
+    }
+  },
+  "connectors": {
+    "explanation": {
+      "title": "Was ein Connector tut",
+      "runsAgents": "Ein Connector ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist, schickt DMW ihm Arbeit aus Threads, und er führt KI-Agenten auf diesem PC aus.",
+      "usesSubscriptions": "Er arbeitet mit den Agent-Anmeldungen, Abonnements und API-Schlüsseln der Person, die ihn auf diesem PC eingerichtet hat. Nutzung und Kosten gehen also zu deren Lasten.",
+      "keysStay": "Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in lesbarer Form.",
+      "limits": "Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, legt die Konfiguration des Connectors auf diesem PC fest.",
+      "revoke": "Sie können einen Connector jederzeit unter Profil → Connectors widerrufen. Er kann sich dann nicht mehr verbinden."
+    },
+    "device": {
+      "label": "PC-Name",
+      "platform": "System",
+      "version": "Connector-Version",
+      "keyFingerprint": "Schlüssel-Fingerabdruck"
+    },
+    "states": {
+      "active": "Aktiv",
+      "revoked": "Widerrufen"
+    },
+    "pairing": {
+      "title": "Connector koppeln",
+      "intro": "Ihr Connector zeigt einen Code wie WDJB-MJHT. Geben Sie ihn hier ein, um zu sehen, welcher PC gekoppelt werden möchte, und bestätigen oder lehnen Sie ab.",
+      "codeLabel": "Code vom Connector",
+      "codeHelp": "Acht Buchstaben. Groß- und Kleinschreibung und der Bindestrich spielen keine Rolle.",
+      "codeWrongLength": "Ein Code hat acht Buchstaben, dieser hat {{letterCount}}.",
+      "codeInvalidCharacter": "„{{character}}“ kommt in Codes nie vor. Codes bestehen nur aus diesen Buchstaben: {{alphabet}}.",
+      "lookUp": "Anfrage anzeigen",
+      "lookingUp": "Code wird nachgeschlagen …",
+      "otherCode": "Anderen Code eingeben",
+      "requestTitle": "Dieser PC möchte mit Ihrem Konto gekoppelt werden",
+      "code": "Code",
+      "requestedAt": "Angefragt",
+      "expiresAt": "Code gültig bis",
+      "server": "DMW-Server",
+      "account": "Ihr Konto",
+      "accountValue": "{{displayName}} ({{email}})",
+      "selfReported": "PC-Name, System und Version sind Angaben des Connectors über sich selbst.",
+      "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben",
+      "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
+      "approve": "Kopplung bestätigen",
+      "approving": "Wird bestätigt …",
+      "deny": "Ablehnen",
+      "denying": "Wird abgelehnt …",
+      "approvedTitle": "Connector gekoppelt",
+      "approvedMessage": "„{{label}}“ ist jetzt mit Ihrem Konto gekoppelt. Der Connector bemerkt das bei seiner nächsten Abfrage von selbst; Sie können diese Seite schließen.",
+      "deniedTitle": "Kopplung abgelehnt",
+      "deniedMessage": "Es wurde nichts gekoppelt. Der Connector auf „{{label}}“ erfährt, dass die Kopplung abgelehnt wurde.",
+      "showConnectors": "Ihre Connectors anzeigen",
+      "closed": {
+        "approved": {
+          "title": "Dieser Code wurde bereits bestätigt",
+          "message": "Die Kopplung von „{{label}}“ wurde schon bestätigt. Wenn Sie das waren, steht der Connector in Ihrer Liste der Connectors."
+        },
+        "denied": {
+          "title": "Dieser Code wurde bereits abgelehnt",
+          "message": "Die Kopplung von „{{label}}“ wurde abgelehnt. Um diesen PC zu koppeln, starten Sie die Kopplung dort erneut."
+        },
+        "expired": {
+          "title": "Dieser Code ist abgelaufen",
+          "message": "Codes gelten nur wenige Minuten. Um „{{label}}“ zu koppeln, starten Sie die Kopplung auf diesem PC erneut."
+        }
+      }
+    },
+    "list": {
+      "title": "Connectors",
+      "intro": "Die mit Ihrem Konto gekoppelten Connectors. Jeder führt Agenten auf einem PC aus.",
+      "pairHint": "Um einen PC zu koppeln, führen Sie dort Folgendes aus und bestätigen den angezeigten Code:",
+      "enterCode": "Code eingeben",
+      "empty": "Mit Ihrem Konto ist noch kein Connector gekoppelt.",
+      "noneActive": "Kein Connector ist aktiv. Widerrufene stehen unten.",
+      "activeLabel": "Aktive Connectors",
+      "revokedTitle_one": "{{count}} widerrufener Connector",
+      "revokedTitle_other": "{{count}} widerrufene Connectors",
+      "pairedAt": "Gekoppelt",
+      "revokedAt": "Widerrufen",
+      "revoke": "Widerrufen",
+      "revokeConfirmTitle": "„{{label}}“ widerrufen",
+      "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
+      "revokeConfirm": "Connector widerrufen",
+      "revoking": "Wird widerrufen …"
     }
   }
 }

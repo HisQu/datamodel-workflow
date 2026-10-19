@@ -9,16 +9,14 @@ import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import IssueReportForm from "./IssueReportForm";
 
-/** The one profile route, inside the app shell (UX-29). */
+/** `/profile`: the account, inside the profile area (`ProfileLayout`). */
 export default function ProfilePage() {
   const { session } = useSession();
 
   return (
-    <div className="app-main h-full p-6">
-      <div className="app-card w-full max-w-2xl p-6 shadow-sm">
-        {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
-        <IssueReportForm />
-      </div>
+    <div className="app-card w-full max-w-2xl p-6 shadow-sm">
+      {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
+      <IssueReportForm />
     </div>
   );
 }
