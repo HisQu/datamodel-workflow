@@ -1,0 +1,178 @@
+import { enumMembers, type ApiSchema } from "../../apiSchema";
+import {
+  JsonContractError,
+  readArray,
+  readBoolean,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../../http/jsonDecoding";
+import { decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
+import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
+
+/**
+ * The process items the authoring forms start from (processes.md P-1): a step, a
+ * Workflow, an artifact or a prompt whole; a tool's declared interface without its code;
+ * a skill's and a label list's names. What the forms never edit is not read.
+ */
+
+export type WorkflowContent = ApiSchema<"WorkflowContent">;
+export type ArtifactContent = ApiSchema<"ArtifactContent">;
+export type PromptContent = ApiSchema<"PromptContent">;
+export type ToolParameter = ApiSchema<"ToolParameter">;
+
+/** What a tool takes and gives (P-3): the step form offers exactly this. */
+export interface ToolInterface {
+  readonly name: string;
+  readonly description: string;
+  readonly inputs: Readonly<Record<string, ApiSchema<"ToolInput">>>;
+  readonly parameters: Readonly<Record<string, ToolParameter>>;
+  readonly outputs: Readonly<Record<string, { readonly kind: ValueKind; readonly description: string | null }>>;
+}
+
+export interface LabelListSummary {
+  readonly name: string;
+  readonly labels: readonly { readonly key: string; readonly name: string }[];
+}
+
+export type ProcessItemContent =
+  | { readonly kind: "step"; readonly definition: StepDefinition }
+  | { readonly kind: "workflow"; readonly definition: WorkflowContent }
+  | { readonly kind: "artifact"; readonly definition: ArtifactContent }
+  | { readonly kind: "prompt"; readonly definition: PromptContent }
+  | { readonly kind: "tool"; readonly definition: ToolInterface }
+  | { readonly kind: "skill"; readonly definition: { readonly name: string; readonly description: string } }
+  | { readonly kind: "label_list"; readonly definition: LabelListSummary };
+
+const ROLES = enumMembers<ApiSchema<"WorkflowRole">>({ main: true, input: true });
+const STARTS = enumMembers<ApiSchema<"StepStart">>({ automatic: true, on_request: true });
+const MEDIA_TYPES = enumMembers<ApiSchema<"ArtifactMediaType">>({ "text/markdown": true, "application/json": true });
+
+/** The `definition` member of an item version, by the item's kind; `null` for other kinds. */
+export function decodeProcessItemContent(kind: string, value: unknown): ProcessItemContent | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const content = readObject(value, "definition");
+  switch (kind) {
+    case "step":
+      return { kind, definition: decodeStepDefinition(content["definition"]) };
+    case "workflow":
+      return { kind, definition: decodeWorkflowContent(content) };
+    case "artifact":
+      return { kind, definition: decodeArtifactContent(content) };
+    case "prompt":
+      return { kind, definition: { kind: "prompt", name: readString(content, "name"), text: readString(content, "text") } };
+    case "tool":
+      return { kind, definition: decodeToolInterface(content) };
+    case "skill":
+      return { kind, definition: { name: readString(content, "name"), description: readString(content, "description") } };
+    case "label_list":
+      return {
+        kind,
+        definition: {
+          name: readString(content, "name"),
+          labels: readArray(content["labels"], "labels", (label) => {
+            const entry = readObject(label, "label");
+            return { key: readString(entry, "key"), name: readString(entry, "name") };
+          }),
+        },
+      };
+    default:
+      return null;
+  }
+}
+
+export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
+  const derivedFrom = content["derived_from"];
+  return {
+    kind: "workflow",
+    name: readString(content, "name"),
+    description: readString(content, "description"),
+    structure: { kind: "sequence" },
+    steps: readArray(content["steps"], "Workflow steps", decodeWorkflowStep),
+    exports: decodeRecord(content["exports"], "exports", decodeBinding),
+    derived_from: typeof derivedFrom === "string" ? derivedFrom : null,
+  };
+}
+
+function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {
+  const step = readObject(value, "Workflow step");
+  const key = readString(step, "key");
+  // `dmw-workflow/1` has no roles: all its steps are the pipeline.
+  const role = step["role"] === undefined ? "main" : readOneOf(step, "role", ROLES);
+  if (typeof step["workflow"] === "string") {
+    return { key, role, workflow: step["workflow"] };
+  }
+  return {
+    key,
+    role,
+    step: readString(step, "step"),
+    start: readOneOf(step, "start", STARTS),
+    input_bindings: decodeRecord(step["input_bindings"], "input bindings", decodeBinding),
+  };
+}
+
+function decodeBinding(value: unknown): ApiSchema<"InputBinding"> {
+  const binding = readObject(value, "binding");
+  return { from_step: readString(binding, "from_step"), part: readString(binding, "part") };
+}
+
+export function decodeArtifactContent(content: JsonObject): ArtifactContent {
+  return {
+    kind: "artifact",
+    name: readString(content, "name"),
+    media_type: readOneOf(content, "media_type", MEDIA_TYPES),
+    schema: readString(content, "schema"),
+    derived_from: content["derived_from"] === null || content["derived_from"] === undefined ? [] : readStrings(content["derived_from"], "derived from"),
+    content: content["content"],
+  };
+}
+
+function decodeToolInterface(content: JsonObject): ToolInterface {
+  return {
+    name: readString(content, "name"),
+    description: readString(content, "description"),
+    inputs: decodeRecord(content["inputs"], "tool inputs", (value) => {
+      const input = readObject(value, "tool input");
+      return {
+        accepts: readArray(input["accepts"], "accepts", (kind) => oneOf(kind, VALUE_KINDS, "value kind")),
+        required: readBoolean(input, "required"),
+        description: optionalText(input["description"]),
+      };
+    }),
+    parameters: decodeRecord(content["parameters"], "tool parameters", decodeToolParameter),
+    outputs: decodeRecord(content["outputs"], "tool outputs", (value) => {
+      const output = readObject(value, "tool output");
+      return { kind: readOneOf(output, "kind", VALUE_KINDS), description: optionalText(output["description"]) };
+    }),
+  };
+}
+
+export function decodeToolParameter(value: unknown): ToolParameter {
+  const parameter = readObject(value, "tool parameter");
+  const description = optionalText(parameter["description"]);
+  const type = readString(parameter, "type");
+  switch (type) {
+    case "boolean":
+      return { type, default: typeof parameter["default"] === "boolean" ? parameter["default"] : null, description };
+    case "integer":
+    case "number":
+      return { type, minimum: optionalNumber(parameter["minimum"]), maximum: optionalNumber(parameter["maximum"]), default: optionalNumber(parameter["default"]), description };
+    case "string":
+      return { type, pattern: optionalText(parameter["pattern"]), default: optionalText(parameter["default"]), description };
+    case "enum":
+      return { type, values: readStrings(parameter["values"], "enum values"), default: optionalText(parameter["default"]), description };
+    default:
+      throw new JsonContractError(`Unknown tool parameter type "${type}".`);
+  }
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function optionalNumber(value: unknown): number | null {
+  return typeof value === "number" ? value : null;
+}

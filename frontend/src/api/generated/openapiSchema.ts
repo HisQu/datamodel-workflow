@@ -729,6 +729,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named) */
+        get: operations["read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/change-sets": {
         parameters: {
             query?: never;
@@ -1114,6 +1131,40 @@ export interface paths {
         };
         /** One term: labels and definitions as stored, children, restrictions, its Turtle, and the items that use it */
         get: operations["read_ontology_term_api_projects__project_id__content_ontology_term_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/definitions/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a process item draft as saving it on top of main would, without saving */
+        post: operations["validate_definition_api_projects__project_id__content_definitions_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/step-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What steps may name: selectors, value kinds, compaction methods, DMW tools and built-in tools */
+        get: operations["read_step_catalogue_api_projects__project_id__content_step_catalogue_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2347,6 +2398,17 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** BuiltinToolBody */
+        BuiltinToolBody: {
+            /**
+             * Reference
+             * @description As a tool step names it: `builtin:<name>@<version>`.
+             */
+            reference: string;
+            /** Description */
+            description: string;
+            interface: components["schemas"]["ToolInterfaceBody"];
+        };
         /**
          * BuiltinToolRoute
          * @description Run a built-in tool on the server, inside the module that owns the data (P-3).
@@ -2692,6 +2754,22 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** CompactionMethodBody */
+        CompactionMethodBody: {
+            /** Method */
+            method: string;
+            /** Version */
+            version: number;
+            /** Description */
+            description: string;
+            /**
+             * Parameters Schema
+             * @description JSON Schema of the method's `parameters`.
+             */
+            parameters_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
         /** CompactionReport */
         CompactionReport: {
             /** Method */
@@ -2960,6 +3038,8 @@ export interface components {
             metadata?: {
                 [key: string]: string;
             };
+            /** @description The document's own segment tree, if its corpus takes segments from the input ("source": "input"); null or absent if the corpus cuts them by rules. */
+            segments?: components["schemas"]["InputSegment"] | null;
         };
         /** CorpusImportResultBody */
         CorpusImportResultBody: {
@@ -3299,6 +3379,33 @@ export interface components {
              */
             comment: string;
         };
+        /** DefinitionProblemBody */
+        DefinitionProblemBody: {
+            /**
+             * Path
+             * @description Where the problem is, such as `content.placeholders.text`.
+             */
+            path: string;
+            /** Message */
+            message: string;
+        };
+        /** DefinitionValidationBody */
+        DefinitionValidationBody: {
+            /** @description The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …). */
+            content: components["schemas"]["JsonValue"];
+            /**
+             * Item Id
+             * @description The item the content would replace; null for a new item.
+             */
+            item_id?: string | null;
+        };
+        /** DefinitionValidationResultBody */
+        DefinitionValidationResultBody: {
+            /** Valid */
+            valid: boolean;
+            /** Problems */
+            problems: components["schemas"]["DefinitionProblemBody"][];
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /** User Code */
@@ -3420,6 +3527,15 @@ export interface components {
              * @description Oldest first.
              */
             issues: components["schemas"]["IssueBody"][];
+        };
+        /** DmwToolBody */
+        DmwToolBody: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** @description The output part kind the tool submits; null if it only reads. */
+            submits: components["schemas"]["ValueKind"] | null;
         };
         /** DocumentBody */
         DocumentBody: {
@@ -4165,6 +4281,33 @@ export interface components {
          * @enum {string}
          */
         InputPurpose: "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
+        /**
+         * InputSegment
+         * @description One segment of an imported document's own tree, with its children in text order.
+         */
+        InputSegment: {
+            type: components["schemas"]["SegmentTypeName"];
+            /**
+             * Ordinal
+             * @description Count among siblings of the same type, from 1; null for the document and for a leading first child.
+             */
+            ordinal?: number | null;
+            /**
+             * Start
+             * @description First code point of the span.
+             */
+            start: number;
+            /**
+             * End
+             * @description Code point after the span's last.
+             */
+            end: number;
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["InputSegment"][];
+        };
         /** InputSlot */
         InputSlot: {
             /** Accepts */
@@ -4442,7 +4585,60 @@ export interface components {
             origin_entries: string[];
         };
         ItemName: string;
+        /** ItemReadBody */
+        ItemReadBody: {
+            kind: components["schemas"]["ItemReadKind"];
+            /**
+             * Selected Version
+             * @description For `selector` and `bundled`: the version pinned; null if the selector floats and reads the version the Thread is bound to.
+             */
+            selected_version: string | null;
+            /**
+             * Via
+             * @description For `skill`, `step` and `sub_workflow`: the pinned version that reads the item.
+             */
+            via: string | null;
+        };
+        /**
+         * ItemReadKind
+         * @description How a reader reads the item.
+         * @enum {string}
+         */
+        ItemReadKind: "selector" | "bundled" | "skill" | "step" | "sub_workflow";
+        /** ItemReaderBody */
+        ItemReaderBody: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Reference */
+            reference: string;
+            /** Name */
+            name: string;
+            read: components["schemas"]["ItemReadBody"];
+        };
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
+        /** ItemUsageBody */
+        ItemUsageBody: {
+            /**
+             * Model Version
+             * @description The model version the readers were read at.
+             */
+            model_version: string;
+            /**
+             * Reference
+             * @description The item at that model version.
+             */
+            reference: string;
+            kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Versions
+             * @description Every version `main` held, newest first.
+             */
+            versions: components["schemas"]["ItemVersionOriginBody"][];
+            /**
+             * Read By
+             * @description Steps, skills and Workflows at the model version that read the item.
+             */
+            read_by: components["schemas"]["ItemReaderBody"][];
+        };
         /**
          * ItemValueSelector
          * @description One item version, as of the Thread's bindings or pinned. As text: a Markdown
@@ -4475,6 +4671,18 @@ export interface components {
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
+        };
+        /** ItemVersionOriginBody */
+        ItemVersionOriginBody: {
+            /** Reference */
+            reference: string;
+            /**
+             * Introduced In
+             * @description The model version that brought this version.
+             */
+            introduced_in: string;
+            /** @description The merged change set that brought it, with the Thread and Workflow its origin names (both null for a change set a person made); null if no merge brought it. */
+            made_by: components["schemas"]["ItemMadeByBody"] | null;
         };
         JsonValue: unknown;
         /** Label */
@@ -5568,6 +5776,12 @@ export interface components {
             /** Children */
             children: components["schemas"]["SegmentBody"][];
         };
+        /**
+         * SegmentSource
+         * @description Where a corpus's segments come from.
+         * @enum {string}
+         */
+        SegmentSource: "rules" | "input";
         SegmentTypeName: string;
         /**
          * SegmentTypeScope
@@ -5606,13 +5820,36 @@ export interface components {
             document_segment_type: components["schemas"]["SegmentTypeName"];
             /**
              * Rules
-             * @description Split rule per segment type. Empty for a flat corpus.
+             * @description Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.
              */
             rules: {
                 [key: string]: components["schemas"]["SplitRule"];
             };
+            /**
+             * @description `rules`: segments are cut by the rules. `input`: every imported document carries its own segment tree, whose top segment has `document_segment_type`.
+             * @default rules
+             */
+            source: components["schemas"]["SegmentSource"];
         };
         Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"];
+        /**
+         * SelectorKind
+         * @enum {string}
+         */
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item";
+        /** SelectorKindBody */
+        SelectorKindBody: {
+            kind: components["schemas"]["SelectorKind"];
+            /** Versions */
+            versions: components["schemas"]["SelectorVersionBody"][];
+            /**
+             * Definition Schema
+             * @description JSON Schema of the selector as a step definition holds it.
+             */
+            definition_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
         /** SelectorSource */
         SelectorSource: {
             /**
@@ -5621,6 +5858,13 @@ export interface components {
              */
             source: "selector";
             selector: components["schemas"]["Selector"];
+        };
+        /** SelectorVersionBody */
+        SelectorVersionBody: {
+            /** Version */
+            version: number;
+            /** @description The value it gives a tool input; null if it renders only text. */
+            value_kind: components["schemas"]["ValueKind"] | null;
         };
         /**
          * SelfRegistration
@@ -5843,6 +6087,22 @@ export interface components {
             ontology_terms: string[];
             /** Note */
             note: string;
+        };
+        /**
+         * StepCatalogueBody
+         * @description What steps may name. Lists keep the catalogue's order.
+         */
+        StepCatalogueBody: {
+            /** Selectors */
+            selectors: components["schemas"]["SelectorKindBody"][];
+            /** Value Kinds */
+            value_kinds: components["schemas"]["ValueKind"][];
+            /** Compaction Methods */
+            compaction_methods: components["schemas"]["CompactionMethodBody"][];
+            /** Dmw Tools */
+            dmw_tools: components["schemas"]["DmwToolBody"][];
+            /** Builtin Tools */
+            builtin_tools: components["schemas"]["BuiltinToolBody"][];
         };
         /**
          * StepContent
@@ -6425,6 +6685,22 @@ export interface components {
              * @description The `step_output` or other entry an input slot was bound to.
              */
             input_entry: number | null;
+        };
+        /** ToolInterfaceBody */
+        ToolInterfaceBody: {
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["ToolInput"];
+            };
+            /** Parameters */
+            parameters: {
+                [key: string]: components["schemas"]["ToolParameter"];
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: components["schemas"]["ValueKind"];
+            };
+            model_use: components["schemas"]["ModelUse"];
         };
         /**
          * ToolKind
@@ -10711,6 +10987,91 @@ export interface operations {
             };
         };
     };
+    read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemUsageBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_change_sets_api_projects__project_id__content_change_sets_get: {
         parameters: {
             query?: {
@@ -13028,6 +13389,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TermDetailsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    validate_definition_api_projects__project_id__content_definitions_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionValidationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefinitionValidationResultBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`. Problems with the definition itself are the response's `problems`, not an error. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_step_catalogue_api_projects__project_id__content_step_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepCatalogueBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

@@ -14,9 +14,29 @@ describe("valuePreview", () => {
     expect(valuePreview("item", { ref: null, kind: "artifact", content: {} })).toEqual({ kind: "item", reference: null, itemKind: "artifact" });
   });
 
+  it("reads a check report as the review's check run, with the change set to open", () => {
+    const report = {
+      status: "fail",
+      change_set_id: "change-set-1",
+      check_run_id: "check-run-1",
+      results: [
+        {
+          check_id: "shapes-1",
+          kind: "shapes",
+          status: "fail",
+          summary: "1 violation",
+          findings: [{ message: "A fictional benefice names no diocese.", severity: "violation", focus: null, rule: null }],
+        },
+      ],
+    };
+    const preview = valuePreview("check_report", report);
+    expect(preview).toMatchObject({ kind: "checks", changeSetId: "change-set-1", run: { checkRunId: "check-run-1", status: "fail" } });
+    expect(preview.kind === "checks" ? preview.run.results[0]?.findingMessages : null).toEqual(["A fictional benefice names no diocese."]);
+  });
+
   it("shows text as it is and leaves other kinds to their JSON", () => {
     expect(valuePreview("text", "Fictional")).toEqual({ kind: "text", text: "Fictional" });
-    expect(valuePreview("check_report", { checks: [] })).toEqual({ kind: "none" });
+    expect(valuePreview("check_report", { status: "pass" })).toEqual({ kind: "none" });
     expect(valuePreview("text_units", "not a list")).toEqual({ kind: "none" });
   });
 });

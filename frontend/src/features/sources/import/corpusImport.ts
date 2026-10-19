@@ -53,7 +53,7 @@ export function parseSegmentationText(text: string): SegmentationConfigurationIn
 /** Starting points for the segmentation (`docs/components/content.md` D-6). */
 export const SEGMENTATION_TEMPLATES = {
   /** Each document is one segment. */
-  flat: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {} },
+  flat: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "rules" },
   /** A head, then parts that each start with a number such as `1. ` at a line start. */
   headAndNumberedParts: {
     format: "dmw-segmentation/1",
@@ -66,6 +66,7 @@ export const SEGMENTATION_TEMPLATES = {
         trim_whitespace: true,
       },
     },
+    source: "rules",
   },
 } as const satisfies Record<string, ApiSchema<"SegmentationConfiguration">>;
 

@@ -6,6 +6,7 @@ import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
+import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
 import { formatDuration, runDurationMilliseconds, valuePreview } from "./toolValues";
@@ -169,6 +170,16 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
             <Link to={appPaths.item(preview.reference)} className="app-link break-all font-mono underline">{preview.reference}</Link>
           )}
         </p>
+      ) : null}
+      {preview.kind === "checks" ? (
+        <div className="space-y-1">
+          <CheckResultList results={preview.run.results} />
+          {preview.changeSetId === null ? null : (
+            <p className="text-xs">
+              <Link to={appPaths.review(preview.changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>
+            </p>
+          )}
+        </div>
       ) : null}
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>

@@ -1,5 +1,5 @@
 import { requestJson } from "../http/httpClient";
-import { readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { isJsonObject, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
 /**
@@ -14,6 +14,8 @@ export interface ItemVersion {
   readonly name: string;
   readonly text: string;
   readonly textIsTurtle: boolean;
+  /** The content of a process definition (prompt, skill, artifact, …), as stored. */
+  readonly definition: JsonObject | null;
 }
 
 export function getItemVersion(reference: string, signal?: AbortSignal): Promise<ItemVersion> {
@@ -33,6 +35,7 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
         name: readString(item, "name"),
         text: rdf !== null ? readString(rdf, "turtle") : JSON.stringify(content, null, 2),
         textIsTurtle: rdf !== null,
+        definition: isJsonObject(item["definition"]) ? item["definition"] : null,
       };
     },
   });

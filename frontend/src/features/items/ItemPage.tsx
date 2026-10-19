@@ -7,10 +7,14 @@ import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../discussion/DiscussionPanel";
+import ArtifactDetails from "./artifact/ArtifactDetails";
+import ProcessItemActions from "./ProcessItemActions";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
- * comments and issues (FR-VERSION-6). Reviews link here for connected items.
+ * comments and issues (FR-VERSION-6). Reviews link here for connected items. Process items
+ * offer Edit and Ask the agent; an artifact shows its versions, who or what made each, what
+ * it was made from and what reads it (authoring-ui.md AU-5, AU-7).
  */
 export default function ItemPage() {
   const { t } = useTranslation();
@@ -31,8 +35,19 @@ export default function ItemPage() {
         <p className="app-chip inline-block px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</p>
         <h2 className="app-title text-xl font-bold">{item.name}</h2>
         <p className="app-text-muted font-mono text-xs">{item.reference}</p>
+        {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
       </header>
-      <pre className="app-code-panel max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+      {item.kind === "artifact" && projectId !== null ? (
+        <>
+          <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
+          <details className="app-card p-3">
+            <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
+            <pre className="app-code-panel mt-2 max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+          </details>
+        </>
+      ) : (
+        <pre className="app-code-panel max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+      )}
       {projectId !== null ? (
         <section className="app-card space-y-2 p-3">
           <h3 className="app-title text-base font-semibold">{t("discussion.title")}</h3>

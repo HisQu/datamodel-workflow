@@ -1,0 +1,130 @@
+import type { ApiSchema } from "../../../api/apiSchema";
+import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+
+/**
+ * The graph editor's model (authoring-ui.md AU-6): `workflowDraft(definition, action)`
+ * returns the next definition. Plain data in, plain data out; React Flow only reports
+ * gestures and draws the result. It edits the Workflow's own steps (roles, start policy,
+ * input bindings), its sub-workflow uses and its exports; never the inside of a
+ * sub-workflow, and never the structure kind (sequence only, W-7).
+ *
+ * Order matters: a binding may only name an earlier step. Input steps are placed before
+ * the first main step, main steps after the last one.
+ */
+
+export type WorkflowStepEntry = ApiSchema<"WorkflowStep">;
+export type StepUseEntry = ApiSchema<"StepUse">;
+export type Binding = ApiSchema<"InputBinding">;
+export type WorkflowRole = ApiSchema<"WorkflowRole">;
+export type StepStart = ApiSchema<"StepStart">;
+
+export type WorkflowDraftAction =
+  /** A pinned step or Workflow version; `name` suggests its key. */
+  | { readonly type: "add"; readonly use: { readonly kind: "step" | "workflow"; readonly reference: string }; readonly role: WorkflowRole; readonly name: string }
+  | { readonly type: "remove"; readonly key: string }
+  /** Move a step before another one, or to the end with `null`. */
+  | { readonly type: "move"; readonly key: string; readonly before: string | null }
+  | { readonly type: "setRole"; readonly key: string; readonly role: WorkflowRole }
+  | { readonly type: "setStart"; readonly key: string; readonly start: StepStart }
+  | { readonly type: "bind"; readonly key: string; readonly slot: string; readonly from: Binding }
+  | { readonly type: "unbind"; readonly key: string; readonly slot: string }
+  /** Pin another version of the same step or Workflow, such as one the step form just made. */
+  | { readonly type: "repin"; readonly key: string; readonly reference: string }
+  | { readonly type: "setExport"; readonly name: string; readonly from: Binding }
+  | { readonly type: "removeExport"; readonly name: string };
+
+export function workflowDraft(definition: WorkflowContent, action: WorkflowDraftAction): WorkflowContent {
+  switch (action.type) {
+    case "add":
+      return addStep(definition, action.use, action.role, action.name);
+    case "remove":
+      return removeStep(definition, action.key);
+    case "move":
+      return moveStep(definition, action.key, action.before);
+    case "setRole":
+      return withStep(definition, action.key, (step) => ({ ...step, role: action.role }));
+    case "setStart":
+      return withStepUse(definition, action.key, (step) => ({ ...step, start: action.start }));
+    case "bind":
+      return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: { ...step.input_bindings, [action.slot]: action.from } }));
+    case "unbind":
+      return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: without(step.input_bindings, action.slot) }));
+    case "repin":
+      return withStep(definition, action.key, (step) => (isStepUse(step) ? { ...step, step: action.reference } : { ...step, workflow: action.reference }));
+    case "setExport":
+      return { ...definition, exports: { ...definition.exports, [action.name]: action.from } };
+    case "removeExport":
+      return { ...definition, exports: without(definition.exports, action.name) };
+  }
+}
+
+export function isStepUse(step: WorkflowStepEntry): step is StepUseEntry {
+  return "step" in step;
+}
+
+/** The pinned version a Workflow step names. */
+export function referenceOf(step: WorkflowStepEntry): string {
+  return isStepUse(step) ? step.step : step.workflow;
+}
+
+/** Step keys (W-7): lower case, digits and `_`, starting with a letter, at most 63. */
+export function keyFromName(name: string, taken: ReadonlySet<string>): string {
+  const base =
+    name
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .replace(/^(?=[0-9])/, "step_")
+      .slice(0, 56) || "step";
+  let key = base;
+  for (let suffix = 2; taken.has(key); suffix += 1) {
+    key = `${base}_${String(suffix)}`;
+  }
+  return key;
+}
+
+function addStep(definition: WorkflowContent, use: { readonly kind: "step" | "workflow"; readonly reference: string }, role: WorkflowRole, name: string): WorkflowContent {
+  const key = keyFromName(name, new Set(definition.steps.map((step) => step.key)));
+  const entry: WorkflowStepEntry = use.kind === "step" ? { key, role, step: use.reference, start: "automatic", input_bindings: {} } : { key, role, workflow: use.reference };
+  const steps = [...definition.steps];
+  const firstMain = steps.findIndex((step) => step.role === "main");
+  // An input prepares what the pipeline reads, so it runs before the pipeline starts.
+  steps.splice(role === "input" && firstMain >= 0 ? firstMain : steps.length, 0, entry);
+  return { ...definition, steps };
+}
+
+/** A removed step takes the bindings and exports that named it with it. */
+function removeStep(definition: WorkflowContent, key: string): WorkflowContent {
+  const steps = definition.steps
+    .filter((step) => step.key !== key)
+    .map((step) => (isStepUse(step) ? { ...step, input_bindings: Object.fromEntries(Object.entries(step.input_bindings).filter(([, binding]) => binding.from_step !== key)) } : step));
+  const exports = Object.fromEntries(Object.entries(definition.exports).filter(([, binding]) => binding.from_step !== key));
+  return { ...definition, steps, exports };
+}
+
+function moveStep(definition: WorkflowContent, key: string, before: string | null): WorkflowContent {
+  const moved = definition.steps.find((step) => step.key === key);
+  if (moved === undefined || before === key) {
+    return definition;
+  }
+  const rest = definition.steps.filter((step) => step.key !== key);
+  const index = before === null ? rest.length : rest.findIndex((step) => step.key === before);
+  if (index < 0) {
+    return definition;
+  }
+  return { ...definition, steps: [...rest.slice(0, index), moved, ...rest.slice(index)] };
+}
+
+function withStep(definition: WorkflowContent, key: string, change: (step: WorkflowStepEntry) => WorkflowStepEntry): WorkflowContent {
+  return { ...definition, steps: definition.steps.map((step) => (step.key === key ? change(step) : step)) };
+}
+
+function withStepUse(definition: WorkflowContent, key: string, change: (step: StepUseEntry) => StepUseEntry): WorkflowContent {
+  return withStep(definition, key, (step) => (isStepUse(step) ? change(step) : step));
+}
+
+function without<T>(record: Readonly<Record<string, T>>, name: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([member]) => member !== name));
+}

@@ -1,0 +1,49 @@
+import type { SelectorVersion, StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
+import type { ItemSelector, Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
+
+/**
+ * Which selectors a source may use, and the first value of each kind (AU-4). The kinds and
+ * versions come from the server's step catalogue; a tool input offers only selectors whose
+ * value fits what it accepts (P-6), a placeholder every selector that renders text.
+ */
+
+/** `kind@version`, the value of a selector choice. */
+export function selectorChoiceKey(selector: Pick<SelectorVersion, "kind" | "version">): string {
+  return `${selector.kind}@${String(selector.version)}`;
+}
+
+export function selectorChoices(catalogue: StepCatalogue | null, accepts: readonly ValueKind[] | null, current: Selector | null): readonly SelectorVersion[] {
+  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null || (selector.valueKind !== null && accepts.includes(selector.valueKind)));
+  // A selector the draft already uses stays choosable, so a stored step can be shown as it is.
+  if (current !== null && !offered.some((selector) => selector.kind === current.kind && selector.version === current.version)) {
+    return [...offered, { kind: current.kind, version: current.version, valueKind: null }];
+  }
+  return offered;
+}
+
+/** A new selector of a kind and version; item selectors start floating on `firstItem`. */
+export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, firstItem: string | null, firstLabelList: string | null): Selector {
+  const { kind, version } = choice;
+  switch (kind) {
+    case "item":
+      return { kind, version, item: { item: firstItem ?? "" } };
+    case "subject_text":
+      return { kind, version, scope: "document", render: "plain" };
+    case "label_list":
+      return { kind, version, label_list: { item: firstLabelList ?? "" }, include_guidelines: true, include_examples: "none" };
+    case "competency_questions":
+      return { kind, version, tags: [], include_sparql: false };
+    case "ontology_terms":
+      return { kind, version, term_kinds: ["class"], modules: [], filter: "all", render: version >= 2 ? "term_cards" : "turtle", annotation_properties: [] };
+  }
+}
+
+/** The item an item selector names: an item ID (floating) or a `VersionRef` (pinned). */
+export function selectedItemId(selector: ItemSelector): string {
+  return "item" in selector ? selector.item : (selector.version.split("@")[0] ?? selector.version);
+}
+
+/** Floating reads the item as of the Thread's content version; pinned reads one version. */
+export function itemSelectorOf(itemId: string, pinnedReference: string | null): ItemSelector {
+  return pinnedReference === null ? { item: itemId } : { version: pinnedReference };
+}

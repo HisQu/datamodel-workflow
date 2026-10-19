@@ -7,12 +7,8 @@ import {
 } from "../../../api/content/changeSetsApi";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
+import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { patchOfTermEdit, targetModuleOf, type TermEdit } from "./termPatches";
-
-/** Where a proposal goes: a new change set, or one the user already has open. */
-export type ChangeSetChoice =
-  | { readonly kind: "new"; readonly title: string }
-  | { readonly kind: "existing"; readonly changeSetId: string };
 
 /**
  * Propose `edit` as a triple patch of the module it belongs in; returns the change set's

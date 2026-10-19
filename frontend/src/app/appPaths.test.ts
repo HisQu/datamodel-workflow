@@ -54,5 +54,10 @@ describe("thread paths", () => {
 describe("Workflow paths", () => {
   it("puts the Workflow version in one readable path segment", () => {
     expect(appPaths.workflow(`${DOCUMENT_ID}@${BLOB_ID}`)).toBe(`/workflows/${DOCUMENT_ID}@${BLOB_ID}`);
+    expect(appPaths.workflowEdit(`${DOCUMENT_ID}@${BLOB_ID}`)).toBe(`/workflows/${DOCUMENT_ID}@${BLOB_ID}?mode=edit`);
+    expect(appPaths.workflows()).toBe("/workflows");
+    expect(appPaths.workflows("artifacts")).toBe("/workflows?tab=artifacts");
+    expect(appPaths.newStep()).toBe("/workflows/new/step");
+    expect(appPaths.itemEdit(`${DOCUMENT_ID}@${BLOB_ID}`)).toBe(`/items/${DOCUMENT_ID}@${BLOB_ID}/edit`);
   });
 });

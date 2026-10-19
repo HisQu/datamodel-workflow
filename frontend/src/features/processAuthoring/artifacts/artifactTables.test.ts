@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import {
+  checklistContent,
+  checklistHints,
+  checklistRows,
+  csvRecords,
+  editorOf,
+  glossaryContent,
+  glossaryFromCsv,
+  glossaryHints,
+  glossaryRows,
+  wordingsOf,
+} from "./artifactTables";
+
+/** A fictional glossary term, as the seed's glossary writes them. */
+const GOODWILL = { key: "goodwill", label: "goodwill", de: ["Geschäfts- oder Firmenwert", "Firmenwert"], en: ["goodwill"], note: "IFRS 3.32" };
+
+describe("artifact editors", () => {
+  it("picks the table editor by schema and Markdown by media type", () => {
+    expect(editorOf("application/json", "dmw-term-glossary/1")).toBe("glossary");
+    expect(editorOf("application/json", "dmw-disclosure-checklist/1")).toBe("checklist");
+    expect(editorOf("application/json", "fabelwerk-figures/1")).toBe("json");
+    expect(editorOf("text/markdown", "markdown")).toBe("markdown");
+  });
+});
+
+describe("glossary", () => {
+  it("reads stored content into rows and writes the same content back", () => {
+    const content = { terms: [GOODWILL] };
+    const rows = glossaryRows(content);
+    expect(rows).toEqual([GOODWILL]);
+    expect(glossaryContent(rows ?? [])).toEqual(content);
+  });
+
+  it("is not read from content of another shape", () => {
+    expect(glossaryRows({ items: [] })).toBeNull();
+    expect(glossaryRows({ terms: ["goodwill"] })).toBeNull();
+  });
+
+  it("hints at duplicate and empty keys, unknown labels and labels without a term", () => {
+    const rows = [GOODWILL, { ...GOODWILL, label: "brands" }, { ...GOODWILL, key: "", label: "" }];
+    expect(glossaryHints(rows, ["goodwill", "human_capital"])).toEqual([
+      { kind: "duplicateKey", key: "goodwill" },
+      { kind: "emptyKey", row: 3 },
+      { kind: "unknownLabel", key: "goodwill", label: "brands" },
+      { kind: "noLabel", key: "" },
+      { kind: "labelsWithoutTerm", labels: ["human_capital"] },
+    ]);
+    expect(glossaryHints([GOODWILL], null)).toEqual([]);
+  });
+
+  it("imports CSV with quoted fields and synonyms separated by semicolons", () => {
+    const csv = 'note,key,label,de,en\r\n"IFRS 3.32",goodwill,goodwill,"Geschäfts- oder Firmenwert; Firmenwert",goodwill\n\n"IAS 38, 57",development_costs,development_costs,Entwicklungskosten,"development costs"\n';
+    expect(glossaryFromCsv(csv)).toEqual([
+      GOODWILL,
+      { key: "development_costs", label: "development_costs", de: ["Entwicklungskosten"], en: ["development costs"], note: "IAS 38, 57" },
+    ]);
+    expect(glossaryFromCsv("label,de\nx,y")).toBeNull();
+  });
+
+  it("splits CSV records with doubled quotes and line breaks inside quotes", () => {
+    expect(csvRecords('a,"b ""c""\nd"\ne,f')).toEqual([["a", 'b "c"\nd'], ["e", "f"]]);
+    expect(wordingsOf(" Patente ;; Lizenzen ")).toEqual(["Patente", "Lizenzen"]);
+  });
+});
+
+describe("checklist", () => {
+  const item = { id: "IAS38-118a", requirement: "Useful lives per class.", reference: "IAS 38.118(a)", part_type: "notes", labels: ["accounting_policy"], xbrl_concept: "" };
+
+  it("round-trips stored content", () => {
+    expect(checklistContent(checklistRows({ items: [item] }) ?? [])).toEqual({ items: [item] });
+  });
+
+  it("hints at duplicate IDs and labels missing from the label list", () => {
+    expect(checklistHints([item, item], ["figure"])).toEqual([
+      { kind: "duplicateKey", key: "IAS38-118a" },
+      { kind: "unknownLabel", key: "IAS38-118a", label: "accounting_policy" },
+      { kind: "unknownLabel", key: "IAS38-118a", label: "accounting_policy" },
+    ]);
+  });
+});

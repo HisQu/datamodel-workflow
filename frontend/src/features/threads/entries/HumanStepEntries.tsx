@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
+import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -63,7 +64,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   const { t } = useTranslation();
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState(() => readFirstMessage(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
   const [clientRequestId] = useState(newClientKey);
   const { state, submit } = useSubmission();
@@ -84,6 +85,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         result: reviewed,
         clientRequestId,
       });
+      clearFirstMessage(threadId);
     });
   };
 

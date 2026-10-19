@@ -8,10 +8,11 @@ import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
-import ChangeSetPicker from "./ChangeSetPicker";
+import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
+import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { readDraft, replacedStatement, type TermEditDraft, type TermEditRequest } from "./termEditDraft";
 import { patchOfTermEdit } from "./termPatches";
-import { proposeTermEdit, type ChangeSetChoice } from "./termProposals";
+import { proposeTermEdit } from "./termProposals";
 
 interface ProposeTermEditDialogProps {
   projectId: string;

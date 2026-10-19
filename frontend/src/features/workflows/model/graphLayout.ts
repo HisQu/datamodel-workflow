@@ -45,15 +45,20 @@ interface Placed extends Size {
   y: number;
 }
 
-export function layoutWorkflowGraph(graph: WorkflowGraph): ReadonlyMap<string, NodeBox> {
+/**
+ * `cardHeight` is the height of a collapsed node: edit mode draws taller cards, with a row
+ * of ports above and below the title.
+ */
+export function layoutWorkflowGraph(graph: WorkflowGraph, cardHeight: number = GRAPH_LAYOUT.nodeHeight): ReadonlyMap<string, NodeBox> {
   const boxes = new Map<string, NodeBox>();
-  layoutLevel(null, { levels: graphLevels(graph), boxes });
+  layoutLevel(null, { levels: graphLevels(graph), boxes, cardHeight });
   return boxes;
 }
 
 interface LayoutContext {
   readonly levels: GraphLevels;
   readonly boxes: Map<string, NodeBox>;
+  readonly cardHeight: number;
 }
 
 /** Lays out one level's nodes from (0, 0) and returns the size they take. */
@@ -104,7 +109,7 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
 
 function nodeSize(node: GraphNode, context: LayoutContext): Size {
   if (node.kind === "step" || !node.expanded) {
-    return { width: GRAPH_LAYOUT.nodeWidth, height: GRAPH_LAYOUT.nodeHeight };
+    return { width: GRAPH_LAYOUT.nodeWidth, height: context.cardHeight };
   }
   const content = layoutLevel(node.id, context);
   for (const child of context.levels.childrenOf(node.id)) {

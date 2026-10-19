@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { listChangeSets } from "../../../api/content/changeSetsApi";
-import type { ChangeSetSummary } from "../../../api/content/reviewDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
-import { useSession } from "../../../session/sessionContext";
-import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import type { ChangeSetChoice } from "./termProposals";
+import { listChangeSets } from "../../api/content/changeSetsApi";
+import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { useSession } from "../../session/sessionContext";
+import { useLoad } from "../../shared/loading/useLoad";
+import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import type { ChangeSetChoice } from "./changeSetChoice";
 
 /** The user's own change sets that still take commits: open, or sent back to them. */
 async function ownOpenChangeSets(projectId: string, userId: string | null, signal: AbortSignal): Promise<readonly ChangeSetSummary[]> {

@@ -1,0 +1,202 @@
+import { enumMembers, type ApiSchema } from "../../apiSchema";
+import {
+  JsonContractError,
+  readArray,
+  readBoolean,
+  readInteger,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../../http/jsonDecoding";
+import { decodeInputSlot, decodeItemSelector, decodePlaceholderSource, decodeRecord, oneOf, readStrings } from "./selectorDecoders";
+
+/**
+ * Step definitions (`dmw-step/2`, processes.md P-1, W-3), decoded whole so the step form
+ * can start from a stored version and write it back unchanged where the user changed
+ * nothing. A `dmw-step/1` file is read as `/2` by the server already.
+ */
+
+export type StepDefinition = ApiSchema<"StepDefinition">;
+export type AgentStepDefinition = ApiSchema<"AgentStepDefinition">;
+export type HumanStepDefinition = ApiSchema<"HumanStepDefinition">;
+export type ToolStepDefinition = ApiSchema<"ToolStepDefinition">;
+
+const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
+  ontology_module: true,
+  shapes: true,
+  competency_question: true,
+  few_shot_example: true,
+  prompt: true,
+  label_list: true,
+  step: true,
+  workflow: true,
+  tool: true,
+  skill: true,
+  artifact: true,
+});
+const SESSION_MODES = enumMembers<ApiSchema<"SessionMode">>({ thread: true, isolated: true });
+const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
+const DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true });
+const COMMENT_RULES = enumMembers<ApiSchema<"CommentRule">>({ optional: true, required: true });
+
+export function decodeStepDefinition(value: unknown): StepDefinition {
+  const step = readObject(value, "step definition");
+  const kind = readString(step, "kind");
+  if (kind === "agent") {
+    return decodeAgentStep(step);
+  }
+  if (kind === "human") {
+    return decodeHumanStep(step);
+  }
+  if (kind === "tool") {
+    return decodeToolStep(step);
+  }
+  throw new JsonContractError('Expected "kind" to be agent, human or tool.');
+}
+
+function decodeAgentStep(step: JsonObject): AgentStepDefinition {
+  const tools = readObject(step["tools"], "tools");
+  const compaction = readObject(step["context_compaction"], "context compaction");
+  return {
+    kind: "agent",
+    name: readString(step, "name"),
+    description: readString(step, "description"),
+    prompt: readString(step, "prompt"),
+    placeholders: decodeRecord(step["placeholders"], "placeholders", decodePlaceholderSource),
+    inputs: decodeRecord(step["inputs"], "inputs", decodeInputSlot),
+    skills: readArray(step["skills"], "skills", (use) => {
+      const skill = readObject(use, "skill use");
+      return { skill: readString(skill, "skill"), use: readOneOf(skill, "use", SKILL_USES) };
+    }),
+    tools: {
+      dmw: readStrings(tools["dmw"], "DMW tools"),
+      item_tools: readStrings(tools["item_tools"], "item tools"),
+      skill_servers: readStrings(tools["skill_servers"], "skill servers"),
+    },
+    output: decodeOutput(step["output"]),
+    session: { mode: readOneOf(readObject(step["session"], "session"), "mode", SESSION_MODES) },
+    context_compaction: {
+      method: readString(compaction, "method"),
+      version: readInteger(compaction, "version"),
+      parameters: { ...readObject(compaction["parameters"] ?? {}, "compaction parameters") },
+    },
+    requirements: decodeRequirements(step["requirements"]),
+    limits: step["limits"] === null || step["limits"] === undefined ? null : decodeAgentLimits(readObject(step["limits"], "limits")),
+  };
+}
+
+function decodeOutput(value: unknown): ApiSchema<"OutputContract"> {
+  const output = readObject(value, "output");
+  const kind = readString(output, "kind");
+  if (kind === "text") {
+    return { kind };
+  }
+  if (kind === "annotations") {
+    return {
+      kind,
+      label_list_placeholder: readString(output, "label_list_placeholder"),
+      required: readBoolean(output, "required"),
+      destination: readOneOf(output, "destination", DESTINATIONS),
+    };
+  }
+  if (kind === "change_set") {
+    return {
+      kind,
+      allowed_item_kinds: readArray(output["allowed_item_kinds"], "allowed item kinds", (item) => oneOf(item, ITEM_KINDS, "item kind")),
+      required: readBoolean(output, "required"),
+    };
+  }
+  throw new JsonContractError('Expected "output.kind" to be text, annotations or change_set.');
+}
+
+export function decodeRequirements(value: unknown): ApiSchema<"CapabilityRequirement">[] {
+  if (value === undefined) {
+    return [];
+  }
+  return readArray(value, "requirements", (item) => {
+    const requirement = readObject(item, "requirement");
+    const capability = readString(requirement, "capability");
+    if (typeof requirement["at_least"] === "number") {
+      return { capability, at_least: readInteger(requirement, "at_least") };
+    }
+    const equals = requirement["equals"];
+    if (typeof equals === "boolean" || typeof equals === "string" || (typeof equals === "number" && Number.isInteger(equals))) {
+      return { capability, equals };
+    }
+    throw new JsonContractError('Expected a requirement with "equals" or "at_least".');
+  });
+}
+
+function decodeAgentLimits(limits: JsonObject): ApiSchema<"StepLimits"> {
+  return {
+    timeout_seconds: readInteger(limits, "timeout_seconds"),
+    maximum_tool_rounds: readInteger(limits, "maximum_tool_rounds"),
+    maximum_tool_runs: readInteger(limits, "maximum_tool_runs"),
+  };
+}
+
+function decodeHumanStep(step: JsonObject): HumanStepDefinition {
+  const response = readObject(step["response"], "response");
+  const kind = readString(response, "kind");
+  let decoded: ApiSchema<"HumanResponse">;
+  if (kind === "text") {
+    decoded = { kind };
+  } else if (kind === "choice") {
+    decoded = {
+      kind,
+      options: readArray(response["options"], "options", (option) => {
+        const choice = readObject(option, "option");
+        return { key: readString(choice, "key"), label: readString(choice, "label") };
+      }),
+    };
+  } else if (kind === "review_output") {
+    decoded = { kind, input: readString(response, "input"), comment: readOneOf(response, "comment", COMMENT_RULES) };
+  } else {
+    throw new JsonContractError('Expected "response.kind" to be text, choice or review_output.');
+  }
+  return {
+    kind: "human",
+    name: readString(step, "name"),
+    description: readString(step, "description"),
+    instructions: readString(step, "instructions"),
+    inputs: decodeRecord(step["inputs"], "inputs", decodeInputSlot),
+    response: decoded,
+  };
+}
+
+function decodeToolStep(step: JsonObject): ToolStepDefinition {
+  const propose = step["propose"];
+  const limits = step["limits"];
+  return {
+    kind: "tool",
+    name: readString(step, "name"),
+    description: readString(step, "description"),
+    tool: readString(step, "tool"),
+    inputs: decodeRecord(step["inputs"], "inputs", decodePlaceholderSource),
+    input_slots: decodeRecord(step["input_slots"], "input slots", decodeInputSlot),
+    parameters: { ...readObject(step["parameters"] ?? {}, "parameters") },
+    propose: propose === null || propose === undefined ? null : decodePropose(readObject(propose, "propose")),
+    requirements: decodeRequirements(step["requirements"]),
+    limits: limits === null || limits === undefined ? null : decodeToolStepLimits(readObject(limits, "limits")),
+  };
+}
+
+function decodePropose(propose: JsonObject): ApiSchema<"ProposeOutput"> {
+  const target = readObject(propose["as"], "proposal target");
+  const item = target["item"];
+  return {
+    output: readString(propose, "output"),
+    title: readString(propose, "title"),
+    as: {
+      kind: readOneOf(target, "kind", ITEM_KINDS),
+      name: readString(target, "name"),
+      item: item === "new" ? "new" : decodeItemSelector(item, "proposal item"),
+    },
+  };
+}
+
+function decodeToolStepLimits(limits: JsonObject): ApiSchema<"ToolStepLimits"> {
+  const optional = (member: string) => (limits[member] === null || limits[member] === undefined ? null : readInteger(limits, member));
+  return { timeout_seconds: optional("timeout_seconds"), memory_megabytes: optional("memory_megabytes"), output_megabytes: optional("output_megabytes") };
+}

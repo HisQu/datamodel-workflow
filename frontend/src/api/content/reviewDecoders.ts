@@ -230,7 +230,8 @@ function readItemChange(value: unknown): ItemChange {
   };
 }
 
-function readCheckRun(value: unknown): CheckRun {
+/** A check run, as the review serves it and as a check step's `check_report` value holds it. */
+export function readCheckRun(value: unknown): CheckRun {
   const run = readObject(value, "check run");
   return {
     checkRunId: readString(run, "check_run_id"),

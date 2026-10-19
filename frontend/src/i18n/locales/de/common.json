@@ -2,7 +2,11 @@
   "common": {
     "cancel": "Abbrechen",
     "close": "Schließen",
-    "loading": "Wird geladen …"
+    "loading": "Wird geladen …",
+    "unchangedLines_one": "{{count}} unveränderte Zeile",
+    "unchangedLines_other": "{{count}} unveränderte Zeilen",
+    "addedLine": "Hinzugefügt:",
+    "removedLine": "Entfernt:"
   },
   "app": {
     "title": "DMW",
@@ -59,10 +63,6 @@
       "issueReports": {
         "summary": "Problemmeldungen gehen dann in DMWs eigene Liste.",
         "details": "Meldungen und Kommentare lassen sich dann an jedes Element hängen: ein Dokument, einen Ontologie-Begriff, einen Thread-Eintrag oder eine Version."
-      },
-      "annotations": {
-        "summary": "Hier werden die Annotationen dieses Dokuments über jedem Abschnitt angezeigt.",
-        "details": "Annotationen sind Ergebnisse von Annotationsschritten in Threads. Jede hält fest, wie und mit welchen Versionen sie entstand."
       }
     },
     "notScheduled": "Noch nicht eingeplant"
@@ -246,8 +246,8 @@
         "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Thread ab, um selbst weiterzumachen."
       },
       "thread_busy": {
-        "title": "Der Agent arbeitet",
-        "message": "Warten Sie, bis der Zug des Agenten fertig ist, oder brechen Sie ihn ab, und versuchen Sie es erneut."
+        "title": "Der Thread ist beschäftigt",
+        "message": "Ein Zug des Agenten läuft oder ein Schritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut."
       },
       "invalid_fork_point": {
         "title": "Hier kann nicht abgezweigt werden",
@@ -393,9 +393,8 @@
       "loading": "Dokument wird geladen …",
       "fullText": "Volltext",
       "noFullText": "Dieses Dokument hat keinen Volltext.",
-      "segments": "Abschnitte und Annotationen",
+      "segments": "Abschnitte",
       "segment": "Abschnitt {{segmentPath}}",
-      "loadingAnnotations": "Annotationen werden geladen …",
       "startThread": "Thread mit diesem Dokument starten",
       "openOntologyBeside": "Ontologie daneben öffnen",
       "closeOntologyBeside": "Ontologie schließen",
@@ -451,6 +450,12 @@
         "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
         "open": "Dokumente öffnen"
       }
+    },
+    "pages": {
+      "printed": "S. {{page}} (PDF {{pdf}})",
+      "pdfOnly": "PDF S. {{pdf}}",
+      "range": "{{first}} bis {{last}}",
+      "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)"
     }
   },
   "login": {
@@ -1493,7 +1498,19 @@
       "openOld": "Vorherige Version öffnen",
       "lookedAt": "Habe ich angesehen",
       "discussion": "Diskussion dieses Elements",
-      "axiom": "ein Axiom"
+      "axiom": "ein Axiom",
+      "loadingText": "Die Texte werden geladen …",
+      "textFields": {
+        "text": "Text",
+        "description": "Beschreibung",
+        "body": "Anleitung",
+        "content": "Inhalt"
+      },
+      "loadingDefinition": "Beide Versionen werden gelesen…",
+      "graphDiff": "Workflow-Graph",
+      "fieldDiff": "Geänderte Felder",
+      "wholeAdded": "Neues Element: Öffnen Sie es, um die ganze Definition zu lesen.",
+      "wholeRemoved": "Entferntes Element: Öffnen Sie die frühere Version, um es zu lesen."
     },
     "conflicts": {
       "title": "Konflikte mit früheren Entscheidungen",
@@ -1552,6 +1569,19 @@
       "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
       "action": "Diese Version übernehmen",
       "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben."
+    },
+    "graphDiff": {
+      "inputs": "Eingaben",
+      "pipeline": "Ablauf",
+      "bindings": "Verbindungen",
+      "binding": "Verbindung {{target}} ← {{source}}",
+      "subWorkflow": "Unter-Workflow",
+      "status": {
+        "added": "hinzugefügt",
+        "removed": "entfernt",
+        "changed": "geändert",
+        "same": "unverändert"
+      }
     }
   },
   "discussion": {
@@ -1798,6 +1828,535 @@
       "openProducerNamed": "Workflow öffnen, der {{name}} erstellt hat",
       "openProducerThread": "Thread",
       "openProducerThreadNamed": "Thread öffnen, der {{name}} erstellt hat"
+    },
+    "edit": {
+      "open": "Bearbeiten",
+      "loading": "Editor wird geöffnet…",
+      "toolbar": "Editor",
+      "status": "Entwurf von @{{version}}",
+      "problems_one": "{{count}} Problem",
+      "problems_other": "{{count}} Probleme",
+      "saved": "in einem Änderungspaket",
+      "notSaved": "nicht gespeichert",
+      "reading": "Schrittversionen werden gelesen…",
+      "discard": "Verwerfen",
+      "discarded": "Der Entwurf ist wieder auf der Ausgangsversion.",
+      "close": "Editor schließen",
+      "graphLabel": "Workflow-Graph, Bearbeitung",
+      "palette": "Palette",
+      "paletteFilter": "Schritte und Workflows filtern",
+      "paletteSteps": "Schritte",
+      "paletteWorkflows": "Workflows",
+      "paletteHint": "Auf die Hauptzeile oder die Eingabezone darüber ziehen, oder die Knöpfe nutzen. Ein Workflow wird zum Unter-Workflow.",
+      "proposed": "vorgeschlagen",
+      "addMain": "+ Ablauf",
+      "addMainNamed": "{{name}} zum Ablauf hinzufügen",
+      "addInput": "+ Eingabe",
+      "addInputNamed": "{{name}} als Eingabe hinzufügen",
+      "newStep": "Neuer Schritt…",
+      "added": "{{name}} hinzugefügt ({{role}}).",
+      "selectHint": "Wählen Sie im Graphen den Namen eines Schritts, um Rolle, Start und Eingaben festzulegen. Zum Verbinden von einem Ausgang (unter einer Karte) zu einem Eingang (über einer Karte) ziehen.",
+      "selectNamed": "{{name}} auswählen",
+      "inputPort": "Eingang {{slot}} · nimmt {{kinds}}",
+      "outputPort": "Ausgang {{part}} · {{kinds}}",
+      "changedChip": "geändert",
+      "problemChip_one": "{{count}} Problem",
+      "problemChip_other": "{{count}} Probleme",
+      "stepVersion": "Schritt",
+      "workflowVersion": "Unter-Workflow",
+      "key": "Schlüssel {{key}}",
+      "role": "Rolle",
+      "roles": {
+        "main": "Hauptablauf",
+        "input": "Eingabe"
+      },
+      "start": "Start",
+      "starts": {
+        "automatic": "automatisch",
+        "on_request": "auf Anforderung"
+      },
+      "inputs": "Eingänge",
+      "unbound": "nicht verbunden",
+      "invalidBinding": "{{source}} (passt nicht)",
+      "noSources": "Keine frühere Ausgabe passt zu diesem Eingang.",
+      "moveEarlier": "Nach vorn",
+      "moveLater": "Nach hinten",
+      "editStep": "Schritt bearbeiten…",
+      "openSubWorkflow": "Unter-Workflow öffnen",
+      "remove": "Entfernen",
+      "bound": "{{target}} ← {{source}} verbunden.",
+      "repinned": "{{key}} führt jetzt die neue Schrittversion aus.",
+      "refusals": {
+        "sameStep": "{{target}} kann nicht mit dem eigenen Schritt verbunden werden.",
+        "notEarlier": "{{target}} ← {{source}} geht nicht: Die Quelle muss ein früherer Schritt sein.",
+        "noSuchStep": "{{target}} geht nicht: Der Schritt ist nicht in diesem Workflow.",
+        "noSuchSlot": "{{target}} geht nicht: Der Schritt hat keinen solchen Eingang.",
+        "noSuchPart": "{{source}} geht nicht: Der Schritt hat keine solche Ausgabe.",
+        "kindsDoNotFit": "Hier nicht möglich: {{target}} nimmt keine der Arten {{kinds}}. Eingänge, die passen: {{others}}.",
+        "unknownPorts": "Noch nicht möglich: Die Schrittversionen werden noch gelesen."
+      },
+      "noOtherInputs": "keine in diesem Workflow",
+      "forwardBinding": "Eingang {{slot}} ist mit einem Schritt verbunden, der nicht früher kommt.",
+      "unboundInput": "Erforderlicher Eingang {{slot}} ist nicht verbunden.",
+      "exports": "Exporte dieses Workflows",
+      "noExports": "Keine Exporte: Andere Workflows können seine Ausgaben als Unter-Workflow nicht nutzen.",
+      "exportName": "Name des Exports",
+      "exportPart": "Teil",
+      "addExport": "Exportieren",
+      "exportNameProblem": "Einen neuen Namen aus Kleinbuchstaben, Ziffern und _ wählen.",
+      "removeExportNamed": "Export {{name}} entfernen",
+      "changes": "Änderungen in diesem Entwurf",
+      "changeSetTitle": "Workflow ändern: {{name}}",
+      "nothingToAdd": "Der Entwurf hat noch keine Änderungen.",
+      "problemsNotice": "Der Entwurf hat Probleme. Er kann trotzdem als Zwischenstand in ein Änderungspaket; die Prüfung zeigt sie.",
+      "reviewNotice": "Die Prüfungen laufen auf dem Stand des Änderungspakets; Kuratorinnen und Kuratoren von Workflows entscheiden."
+    },
+    "changes": {
+      "none": "Noch keine Änderungen.",
+      "stepAdded": "Schritt {{key}} ({{role}}):",
+      "subWorkflowAdded": "Unter-Workflow {{key}} ({{role}}):",
+      "stepRemoved": "Schritt {{key}}",
+      "stepRepinned": "{{key}} fixiert",
+      "roleChanged": "{{key}} Rolle: {{before}} → {{after}}",
+      "startChanged": "{{key}} Start: {{before}} → {{after}}",
+      "stepMoved": "{{key}} verschoben",
+      "bindingAdded": "Verbindung {{target}} ← {{source}}",
+      "bindingRemoved": "Verbindung {{target}} ← {{source}}",
+      "bindingChanged": "Verbindung {{target}}: {{before}} → {{after}}",
+      "exportAdded": "Export {{name}} ← {{source}}",
+      "exportRemoved": "Export {{name}} ← {{source}}",
+      "exportChanged": "Export {{name}}: {{before}} → {{after}}"
+    }
+  },
+  "authoring": {
+    "breadcrumb": "Navigation in der Bibliothek",
+    "loadingOptions": "Prozesselemente des Projekts werden gelesen…",
+    "catalogueMissing": "Der Schrittkatalog des Servers war nicht lesbar. Selektorarten, DMW-Werkzeuge und eingebaute Werkzeuge werden darum nur angeboten, soweit der Entwurf sie schon nennt.",
+    "library": {
+      "title": "Bibliothek",
+      "intro": "Der Prozess des Projekts: Workflows, die Schritte, die sie ausführen, und die Prompts, Werkzeuge, Skills und Artefakte, die die Schritte nutzen. Jedes Element ist versioniert; Änderungen gehen über ein Änderungspaket, das Kuratorinnen und Kuratoren prüfen.",
+      "loading": "Bibliothek wird geladen…",
+      "filter": "Nach Namen filtern",
+      "empty": "Dieses Projekt hat noch keine.",
+      "noMatch": "Nichts passt zum Filter.",
+      "proposed": "vorgeschlagen",
+      "proposedIn": "In Ihrem offenen Änderungspaket „{{title}}“",
+      "tabs": {
+        "workflows": "Workflows",
+        "steps": "Schritte",
+        "prompts": "Prompts",
+        "tools": "Werkzeuge",
+        "skills": "Skills",
+        "artifacts": "Artefakte"
+      },
+      "new": {
+        "workflows": "Neuer Workflow mit dem Agenten…",
+        "steps": "Neuer Schritt",
+        "prompts": "Neuer Prompt mit dem Agenten…",
+        "tools": "Neues Werkzeug mit dem Agenten…",
+        "skills": "Neuer Skill mit dem Agenten…",
+        "artifacts": "Neues Artefakt"
+      }
+    },
+    "edit": {
+      "inGraph": "Ein Workflow wird in seinem Graphen bearbeitet.",
+      "withAgent": "Elemente dieser Art schreibt der Agent: Text und Code werden als Text geprüft.",
+      "openWorkflow": "Workflow öffnen",
+      "openItem": "Element öffnen"
+    },
+    "item": {
+      "edit": "Bearbeiten (neue Version)",
+      "agentOnly": "Wird mit dem Agenten geändert."
+    },
+    "definition": {
+      "label": "Die gespeicherte Definition",
+      "title": "Definition",
+      "views": "Ansichten der Definition",
+      "file": "Gespeicherte Datei",
+      "changes_one": "{{count}} Änderung",
+      "changes_other": "{{count}} Änderungen",
+      "fileHint": "So wird der Entwurf gespeichert, live. Die Datei ergänzt noch Format und Element-ID."
+    },
+    "check": {
+      "title": "Prüfung durch den Server",
+      "checking": "Wird geprüft…",
+      "passes": "Keine Probleme: Der Server würde das annehmen.",
+      "hint": "Dieselben Prüfungen wie bei einem Commit. Ein Entwurf mit Problemen kann trotzdem in ein Änderungspaket; die Prüfung zeigt sie."
+    },
+    "diff": {
+      "noChanges": "Keine Änderungen.",
+      "fieldChanges": "Geänderte Felder",
+      "whole": "(gesamt)",
+      "becomes": "wird zu",
+      "kinds": {
+        "added": "hinzugefügt",
+        "removed": "entfernt",
+        "changed": "geändert"
+      }
+    },
+    "changeSet": {
+      "title": "Zum Änderungspaket hinzufügen",
+      "add": "Zum Änderungspaket hinzufügen",
+      "adding": "Wird hinzugefügt…",
+      "added": "Zum Änderungspaket hinzugefügt.",
+      "openReview": "Prüfung öffnen",
+      "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen."
+    },
+    "unsaved": {
+      "title": "Änderungen verwerfen?",
+      "body": "Der Entwurf ist noch in keinem Änderungspaket. Beim Verlassen geht er verloren.",
+      "keep": "Weiter bearbeiten",
+      "drop": "Verwerfen"
+    },
+    "markdown": {
+      "write": "Schreiben",
+      "preview": "Vorschau",
+      "empty": "Noch nichts geschrieben."
+    },
+    "ask": {
+      "button": "Agent fragen",
+      "title": "Agent fragen",
+      "subtitle": "Ein neuer Thread zu diesem Element. Der Agent liest es in dieser Version, prüft seinen Vorschlag und schlägt ein Änderungspaket zur Prüfung vor.",
+      "workflow": "Workflow",
+      "free": "Freier Thread (ohne Workflow)",
+      "workflowHint": "Wählen Sie den Workflow „Prozess verbessern“ des Projekts; die Wahl wird gemerkt. Der Text unten füllt die erste Antwort, nach der der Workflow fragt.",
+      "freeHint": "Der Text unten wird als erste Nachricht gesendet.",
+      "message": "Erste Nachricht",
+      "start": "Thread starten",
+      "threadTitle": "Verbessern: {{name}}",
+      "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
+      "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungspaket vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
+      "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungspaket vor: ",
+      "kinds": {
+        "ontology_module": "Ontologiemodul",
+        "shapes": "Shapes",
+        "competency_question": "Kompetenzfrage",
+        "few_shot_example": "Few-Shot-Beispiel",
+        "prompt": "Prompt",
+        "label_list": "Label-Liste",
+        "step": "Schritt",
+        "workflow": "Workflow",
+        "tool": "Werkzeug",
+        "skill": "Skill",
+        "artifact": "Artefakt"
+      }
+    },
+    "source": {
+      "of": "Quelle von {{name}}",
+      "selectorOf": "Selektor von {{name}}",
+      "slotOf": "Eingang von {{name}}",
+      "modes": {
+        "selector": "Selektor",
+        "input": "Eingang",
+        "none": "Nicht genutzt"
+      },
+      "slot": "Eingang {{slot}}",
+      "accepts": "nimmt {{kinds}}",
+      "required": "erforderlich",
+      "slotHint": "Ein Workflow verbindet ihn mit der Ausgabe eines früheren Schritts."
+    },
+    "selector": {
+      "kinds": {
+        "subject_text": "Text des Gegenstands",
+        "label_list": "Label-Liste",
+        "ontology_terms": "Ontologiebegriffe",
+        "competency_questions": "Kompetenzfragen",
+        "item": "Element"
+      },
+      "item": "Element, das in {{name}} gelesen wird",
+      "labelList": "Label-Liste, die in {{name}} gelesen wird",
+      "chooseItem": "Element wählen",
+      "notAtMain": "{{item}}… (nicht auf main)",
+      "pinned": "fixiert",
+      "pinnedHint": "Genau diese Version.",
+      "floatingHint": "Gleitend: Die Inhaltsversion des Threads entscheidet; der Zug hält sie fest.",
+      "includeGuidelines": "mit Richtlinien",
+      "includeExamples": "Beispiele",
+      "examples": {
+        "none": "keine",
+        "matching_subject": "passend zum Gegenstand",
+        "all": "alle"
+      },
+      "scope": "Umfang",
+      "scopeOf": "Umfang von {{name}}",
+      "wholeDocument": "das ganze Dokument",
+      "eachSegment": "jedes Segment vom Typ",
+      "segmentType": "Segmenttyp",
+      "render": "Darstellung",
+      "renderings": {
+        "plain": "schlicht",
+        "numbered_segments": "nummerierte Segmente"
+      },
+      "json": "Selektor von {{name}} als JSON",
+      "jsonInvalid": "Noch kein gültiger Selektor; der letzte gültige bleibt."
+    },
+    "step": {
+      "newTitle": "Neuer Schritt",
+      "editPageTitle": "Neue Version von „{{name}}“",
+      "intro": "Ein Schritt ist eine versionierte Definition. Gespeichert wird erst, wenn Sie ihn einem Änderungspaket hinzufügen; Kuratorinnen und Kuratoren prüfen ihn wie jede Änderung.",
+      "kind": "Art des Schritts",
+      "kinds": {
+        "tool": "Werkzeug",
+        "agent": "Agent",
+        "human": "Mensch"
+      },
+      "kindHints": {
+        "tool": "Führt ein geprüftes Werkzeug auf festen Eingaben aus. Kein Agent, kein Prompt.",
+        "agent": "Ein Zug des Agenten mit Prompt, Werkzeugen und Skills.",
+        "human": "Eine Person antwortet: freier Text, eine Auswahl oder die Prüfung einer Eingabe."
+      },
+      "withAgent": "Stattdessen mit dem Agenten schreiben",
+      "about": "Allgemein",
+      "name": "Name",
+      "description": "Beschreibung (ein Satz)",
+      "unnamed": "ohne Namen",
+      "required": "erforderlich",
+      "optional": "optional",
+      "keyNameHint": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
+      "addTitle": "Schritt hinzufügen: {{name}}",
+      "editTitle": "Schritt ändern: {{name}}",
+      "placeNotice": "Ein Schritt allein läuft nicht. Setzen Sie ihn in einen Workflow (Bearbeiten im Graphen); diese Workflow-Änderung kann ins selbe Änderungspaket.",
+      "versionNotice": "Das ergibt eine neue Version. Workflows behalten die fixierte Version, bis ihr Graph die neue fixiert.",
+      "blocked": {
+        "name": "Geben Sie dem Schritt einen Namen.",
+        "tool": "Wählen Sie das Werkzeug, das er ausführt.",
+        "prompt": "Wählen Sie einen Prompt oder schreiben Sie einen neuen."
+      },
+      "tool": {
+        "title": "Werkzeug",
+        "hint": "Geprüfte Werkzeuge des Projekts und eingebaute Werkzeuge.",
+        "choose": "Werkzeug wählen",
+        "reviewed": "geprüft",
+        "builtIn": "eingebaut",
+        "loading": "Schnittstelle des Werkzeugs wird gelesen…",
+        "inputs": "Eingaben",
+        "inputsHint": "Genau die, die das Werkzeug erklärt; jede aus einem Selektor oder einem Eingang.",
+        "noInputs": "Das Werkzeug nimmt keine Eingaben.",
+        "parameters": "Parameter",
+        "parametersHint": "Leer heißt: der Standardwert des Werkzeugs, der zur Werkzeugversion gehört.",
+        "propose": "Ausgabe vorschlagen",
+        "proposeHint": "Optional: eine Element-Ausgabe als Artefakt vorschlagen, wenn der Schritt fertig ist.",
+        "noItemOutput": "Dieses Werkzeug hat keine Element-Ausgabe, die vorgeschlagen werden kann.",
+        "proposeOutput": "Eine Ausgabe als Artefakt vorschlagen",
+        "proposedOutput": "Vorzuschlagende Ausgabe",
+        "proposedAs": "Vorgeschlagen als",
+        "newArtifact": "neues Artefakt",
+        "proposedName": "Name des vorgeschlagenen Artefakts"
+      },
+      "parameter": {
+        "default": "Standard {{value}}",
+        "noDefault": "keiner",
+        "useDefault": "Standard des Werkzeugs",
+        "problems": {
+          "notBoolean": "Muss wahr oder falsch sein.",
+          "notInteger": "Muss eine ganze Zahl sein.",
+          "notNumber": "Muss eine Zahl sein.",
+          "belowMinimum": "Unter dem Minimum des Werkzeugs.",
+          "aboveMaximum": "Über dem Maximum des Werkzeugs.",
+          "patternMismatch": "Passt nicht zum Muster des Werkzeugs.",
+          "notAllowed": "Keiner der Werte des Werkzeugs."
+        }
+      },
+      "agent": {
+        "prompt": "Prompt",
+        "promptHint": "Markdown; {name} ist ein Platzhalter, eine doppelte öffnende Klammer schreibt eine einfache.",
+        "existingPrompt": "Vorhandener Prompt",
+        "newPrompt": "Neuer Prompt",
+        "loadingPrompt": "Prompt wird gelesen…",
+        "promptName": "Name des neuen Prompts",
+        "promptText": "Text des Prompts",
+        "newPromptHint": "Ein neuer Prompt wird mit dem Schritt im selben Änderungspaket gespeichert.",
+        "placeholders": "Platzhalter",
+        "placeholdersHint": "Im Text des Prompts gefunden; jeder mit genau einer Quelle.",
+        "noPlaceholders": "Der Prompt hat keine Platzhalter.",
+        "tools": "Werkzeuge",
+        "toolsHint": "DMW-Werkzeuge, die der Agent aufrufen darf, und geprüfte Werkzeuge, die er ausführen darf.",
+        "itemTools": "Geprüfte Werkzeuge",
+        "skills": "Skills",
+        "skillsHint": "Angeboten: Der Agent sieht die Beschreibung und entscheidet. Angefordert: Der Skill wird für den Zug geladen.",
+        "noSkills": "Das Projekt hat noch keine Skills.",
+        "skillUse": "Nutzung des Skills {{name}}",
+        "skillUses": {
+          "none": "nicht genutzt",
+          "offered": "angeboten",
+          "requested": "angefordert"
+        },
+        "output": "Ausgabe",
+        "outputHint": "Was der Schritt liefern muss.",
+        "outputs": {
+          "text": "Text",
+          "annotations": "Annotationen",
+          "change_set": "Änderungspaket"
+        },
+        "labelListIn": "Label-Liste in",
+        "destinations": {
+          "content_change_set": "in ein Änderungspaket (Modellierung)",
+          "knowledge_data": "in Wissensdaten (Extraktion)"
+        },
+        "allowedKinds": "Elementarten, die das Änderungspaket enthalten darf",
+        "outputRequired": "Die Ausgabe ist erforderlich",
+        "running": "Sitzung, Verdichtung und Anforderungen",
+        "session": "Sitzung",
+        "sessions": {
+          "isolated": "Eigene Sitzung",
+          "thread": "Sitzung des Threads"
+        },
+        "compaction": "Kontextverdichtung"
+      },
+      "human": {
+        "instructions": "Anleitung",
+        "instructionsHint": "Markdown, wird der teilnehmenden Person gezeigt.",
+        "inputs": "Eingaben, die gezeigt werden",
+        "inputsHint": "Jede ist ein Eingang, den ein Workflow verbindet.",
+        "newInput": "Name der neuen Eingabe",
+        "addInput": "Eingabe hinzufügen",
+        "removeInput": "Entfernen",
+        "removeInputNamed": "Eingabe {{name}} entfernen",
+        "response": "Antwort",
+        "responseHint": "Was die teilnehmende Person antwortet.",
+        "responses": {
+          "text": "Freier Text",
+          "choice": "Eine Auswahl",
+          "review_output": "Eine Eingabe prüfen"
+        },
+        "yes": "Ja",
+        "no": "Nein",
+        "optionKey": "Schlüssel der Option",
+        "optionLabel": "Bezeichnung der Option",
+        "removeOption": "Entfernen",
+        "addOption": "Option hinzufügen",
+        "newOption": "Neue Option",
+        "reviewedInput": "Geprüfte Eingabe",
+        "comment": {
+          "optional": "Kommentar optional",
+          "required": "Kommentar erforderlich"
+        }
+      },
+      "requirements": {
+        "title": "Anforderungen an die Route",
+        "capability": "Fähigkeit",
+        "rule": "Regel",
+        "equals": "gleich",
+        "atLeast": "mindestens",
+        "value": "Wert",
+        "remove": "Entfernen",
+        "removeNamed": "Anforderung {{name}} entfernen",
+        "add": "Anforderung hinzufügen"
+      }
+    },
+    "artifact": {
+      "newTitle": "Neues Artefakt",
+      "editPageTitle": "Neue Version von „{{name}}“",
+      "intro": "Ein Artefakt ist eine kuratierte, versionierte Datei, die Schritte und Skills lesen: ein Glossar, eine Checkliste, eine Richtlinie. Jede Übernahme ergibt eine neue feste Version; Threads halten fest, welche sie genutzt haben.",
+      "withAgent": "Agent fragen",
+      "about": "Allgemein",
+      "name": "Name",
+      "unnamed": "ohne Namen",
+      "mediaType": "Medientyp",
+      "schema": "Schema",
+      "otherSchema": "anderes (rohes JSON)…",
+      "schemaName": "Name des Schemas",
+      "editorHints": {
+        "markdown": "Markdown, gespeichert wie geschrieben.",
+        "glossary": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert. Von Hand gemacht, daher ohne derived_from.",
+        "checklist": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert.",
+        "json": "Als JSON bearbeitet; der Server prüft das Artefaktformat."
+      },
+      "content": "Inhalt",
+      "labelsFrom": "Labels aus",
+      "noLabelList": "keiner Label-Liste",
+      "json": "Inhalt als JSON",
+      "jsonInvalid": "Noch kein gültiges JSON; der letzte gültige Inhalt bleibt.",
+      "rowActions": "Aktionen der Zeile",
+      "removeRow": "Entfernen",
+      "removeRowNamed": "Zeile {{name}} entfernen",
+      "addTitle": "Artefakt hinzufügen: {{name}}",
+      "editTitle": "Artefakt ändern: {{name}}",
+      "blockedName": "Geben Sie dem Artefakt einen Namen.",
+      "newNotice": "Kuratorinnen und Kuratoren von Artefakten prüfen es. Nach der Übernahme ist es Version 1; Schritte, die es nennen, lesen es zur Inhaltsversion des jeweiligen Threads.",
+      "versionNotice": "Nach der Übernahme ist dies die nächste Version; gleitende Leser lesen ab dann diese, fixierte behalten ihre.",
+      "glossary": {
+        "caption": "Begriffe des Glossars",
+        "key": "Schlüssel",
+        "label": "Label",
+        "de": "Deutsch",
+        "en": "Englisch",
+        "note": "Notiz",
+        "keyOf": "Schlüssel von Zeile {{row}}",
+        "labelOf": "Label von {{name}}",
+        "deOf": "Deutsche Wortlaute von {{name}}",
+        "enOf": "Englische Wortlaute von {{name}}",
+        "noteOf": "Notiz zu {{name}}",
+        "noLabel": "kein Label",
+        "addTerm": "Begriff hinzufügen",
+        "importCsv": "CSV importieren…",
+        "importProblem": "Die CSV braucht eine Kopfzeile mit einer Spalte „key“ (und „label“, „de“, „en“, „note“).",
+        "hint": "Synonyme mit „;“ trennen. Groß- und Kleinschreibung zählt nicht, daher findet „Entwicklungskosten“ auch Komposita."
+      },
+      "checklist": {
+        "caption": "Punkte der Checkliste",
+        "columns": {
+          "id": "ID",
+          "requirement": "Anforderung",
+          "reference": "Fundstelle",
+          "part_type": "Teil",
+          "labels": "Labels",
+          "xbrl_concept": "XBRL-Konzept"
+        },
+        "cellOf": "{{column}} von {{name}}",
+        "addItem": "Punkt hinzufügen",
+        "hint": "Labels mit „;“ trennen. Anforderungen umschreiben und ihren Absatz nennen."
+      },
+      "hints": {
+        "title": "Hinweise",
+        "duplicateKey": "„{{key}}“ kommt doppelt vor.",
+        "emptyKey": "Zeile {{row}} hat keinen Schlüssel.",
+        "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Label-Liste. Als Suchbegriff behalten oder das Label im selben Änderungspaket vorschlagen.",
+        "noLabel": "„{{key}}“ hat noch kein Label.",
+        "labelsWithoutTerm": "Labels ohne Begriff: {{labels}}"
+      }
+    },
+    "artifactPage": {
+      "loading": "Versionen und Leser des Artefakts werden gelesen…",
+      "current": "aktuelle Version",
+      "notCurrent": "eine frühere Version",
+      "openCurrent": "Aktuelle Version öffnen",
+      "content": "Inhalt",
+      "terms_one": "{{count}} Begriff",
+      "terms_other": "{{count}} Begriffe",
+      "items_one": "{{count}} Punkt",
+      "items_other": "{{count}} Punkte",
+      "madeBy": "Gemacht von",
+      "noMerge": "Nicht aus einem Änderungspaket übernommen (mit dem Projekt geladen).",
+      "changeSet": "Änderungspaket",
+      "byPerson": "von einer Person gemacht",
+      "byWorkflow": "gemacht vom Workflow",
+      "threadEntry": "Thread-Eintrag {{entry}}",
+      "thread": "Thread",
+      "madeFrom": "Gemacht aus",
+      "byHand": "Von Hand gemacht: keine Quellen festgehalten.",
+      "newerExists": "neuere Version vorhanden",
+      "outdatedHint": "Etwas, woraus es gemacht wurde, hat sich seitdem geändert. Führen Sie den Workflow, der es gemacht hat, erneut aus; die Konfliktprüfung führt es als „prüfen“.",
+      "versions": "Versionen",
+      "noVersions": "Noch keine Version übernommen.",
+      "version": "v{{number}}",
+      "shown": "angezeigt",
+      "showDiff": "Änderungen zeigen",
+      "hideDiff": "Änderungen ausblenden",
+      "diffLabel": "Änderungen gegenüber der vorigen Version",
+      "readBy": "Gelesen von",
+      "readByNone": "Noch liest es kein Schritt, Skill oder Workflow.",
+      "reads": {
+        "selector": "ein Selektor nennt es",
+        "bundled": "bündelt es als Datei",
+        "skill": "bietet einen Skill an, der es bündelt",
+        "step": "führt einen Schritt aus, der es liest",
+        "sub_workflow": "führt einen Unter-Workflow aus, der es liest"
+      },
+      "floating": "gleitend",
+      "pinned": "fixiert",
+      "via": "über",
+      "storedFile": "Gespeicherte Datei"
     }
   }
 }

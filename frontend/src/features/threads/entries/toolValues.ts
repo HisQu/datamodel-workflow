@@ -1,5 +1,6 @@
 import { enumMembers } from "../../../api/apiSchema";
-import { isJsonObject } from "../../../api/http/jsonDecoding";
+import { readCheckRun, type CheckRun } from "../../../api/content/reviewDecoders";
+import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput } from "../../../api/threads/liveMessages";
 
 /**
@@ -31,6 +32,7 @@ export type ValuePreview =
   | { readonly kind: "units"; readonly units: readonly { readonly reference: string; readonly text: string }[]; readonly more: number }
   | { readonly kind: "references"; readonly references: readonly string[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
+  | { readonly kind: "checks"; readonly run: CheckRun; readonly changeSetId: string | null }
   | { readonly kind: "none" };
 
 /** A short view of a value; `none` when only the JSON says it well. */
@@ -53,7 +55,23 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
     const itemKind = value["kind"];
     return { kind: "item", reference: typeof reference === "string" ? reference : null, itemKind: typeof itemKind === "string" ? itemKind : null };
   }
+  if (kind === "check_report") {
+    return checksPreview(value);
+  }
   return { kind: "none" };
+}
+
+/** A check report reads like the review's checks; one that does not fit stays JSON. */
+function checksPreview(value: unknown): ValuePreview {
+  try {
+    const changeSetId = isJsonObject(value) ? value["change_set_id"] : null;
+    return { kind: "checks", run: readCheckRun(value), changeSetId: typeof changeSetId === "string" ? changeSetId : null };
+  } catch (error) {
+    if (error instanceof JsonContractError) {
+      return { kind: "none" };
+    }
+    throw error;
+  }
 }
 
 /** Milliseconds between two ISO 8601 times, or `null` if either is missing or unreadable. */

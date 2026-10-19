@@ -13,8 +13,6 @@ export type FeatureSchedule = Milestone | "unscheduled";
 export const PLANNED_FEATURE_SCHEDULES = {
   /** Comments and issues attached to items (FR-VERSION-6). */
   issueReports: "M2",
-  /** Annotations of a document, as outputs of annotation steps (FR-MODEL-7). */
-  annotations: "M3",
 } as const satisfies Record<string, FeatureSchedule>;
 
 export type PlannedFeature = keyof typeof PLANNED_FEATURE_SCHEDULES;

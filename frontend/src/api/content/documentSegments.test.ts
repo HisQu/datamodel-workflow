@@ -11,8 +11,8 @@ describe("listLeafSegments", () => {
     const text = "𝔄bt Fiktiv. 1. Erste Zeile.";
     const root = node("entry", "", 0, 27, [node("head", "head", 0, 11), node("subentry", "subentry.1", 12, 27)]);
     expect(listLeafSegments(text, root)).toEqual([
-      { segmentPath: "head", segmentType: "head", text: "𝔄bt Fiktiv." },
-      { segmentPath: "subentry.1", segmentType: "subentry", text: "1. Erste Zeile." },
+      { segmentPath: "head", segmentType: "head", text: "𝔄bt Fiktiv.", start: 0, end: 11 },
+      { segmentPath: "subentry.1", segmentType: "subentry", text: "1. Erste Zeile.", start: 12, end: 27 },
     ]);
   });
 

@@ -20,6 +20,9 @@ export interface DocumentSegment {
   readonly segmentPath: string;
   readonly segmentType: string;
   readonly text: string;
+  /** Code points in the document text, start inclusive, end exclusive: where it is on a page map. */
+  readonly start: number;
+  readonly end: number;
 }
 
 /**
@@ -37,6 +40,8 @@ export function listLeafSegments(text: string, root: SegmentNode): DocumentSegme
           segmentPath: node.path,
           segmentType: node.segmentType,
           text: codePoints.slice(node.start, node.end).join(""),
+          start: node.start,
+          end: node.end,
         });
       }
       return;

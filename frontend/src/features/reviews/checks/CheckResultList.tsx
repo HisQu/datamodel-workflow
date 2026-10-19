@@ -1,0 +1,39 @@
+import { useTranslation } from "react-i18next";
+import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
+
+const STATUS_CLASS: Readonly<Record<CheckStatus, string>> = {
+  pass: "app-chip-success",
+  fail: "app-chip-danger",
+  cannot_run: "app-chip-warning",
+};
+
+/** At most this many findings are listed per check; the review's diff shows where they are. */
+const SHOWN_FINDINGS = 5;
+
+/**
+ * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, summary and
+ * first findings. The one rendering of a check run, in the review and in the Thread.
+ */
+export default function CheckResultList({ results }: { results: readonly CheckResult[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="space-y-1 text-sm">
+      {results.map((result) => (
+        <li key={result.checkId} className="flex flex-wrap items-start gap-2">
+          <span className={`app-chip ${STATUS_CLASS[result.status]} px-1.5 py-0.5 text-xs`}>{t(`reviews.checks.status.${result.status}`)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="app-text-muted text-xs">{t(`reviews.checks.kinds.${result.kind}`, { defaultValue: result.kind })}</span>{" "}
+            {result.summary}
+            {result.findingMessages.length > 0 ? (
+              <ul className="app-text-muted list-disc pl-5 text-xs">
+                {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}

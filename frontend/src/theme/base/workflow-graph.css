@@ -97,6 +97,32 @@
   pointer-events: none;
 }
 
+/* Edit mode (authoring-ui.md AU-6): ports are handles people connect; bound ones are filled. */
+.app-flow-port {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--app-accent);
+  background: var(--app-surface);
+}
+
+.app-flow-port-bound {
+  background: var(--app-accent);
+}
+
+.app-flow-selected {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 35%, transparent);
+}
+
+.app-flow-problem {
+  border-color: var(--app-danger);
+}
+
+/* The palette's items are dragged onto the graph. */
+.app-flow-palette-item {
+  cursor: grab;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-flow .react-flow__viewport {
     transition: none;

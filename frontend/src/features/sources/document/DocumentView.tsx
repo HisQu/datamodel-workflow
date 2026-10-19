@@ -14,7 +14,7 @@ export default function DocumentView({ document, focusedSegmentPath }: DocumentV
     <article className="flex-1 space-y-8 p-4">
       <DocumentMetadata metadata={document.metadata} />
       <DocumentText text={document.fullText} />
-      <DocumentSegments document={document.ref} segments={document.segments} focusedSegmentPath={focusedSegmentPath} />
+      <DocumentSegments document={document.ref} segments={document.segments} focusedSegmentPath={focusedSegmentPath} metadata={document.metadata} />
     </article>
   );
 }

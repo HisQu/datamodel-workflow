@@ -2,7 +2,11 @@
   "common": {
     "cancel": "Cancel",
     "close": "Close",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "unchangedLines_one": "{{count}} unchanged line",
+    "unchangedLines_other": "{{count}} unchanged lines",
+    "addedLine": "Added:",
+    "removedLine": "Removed:"
   },
   "app": {
     "title": "DMW",
@@ -59,10 +63,6 @@
       "issueReports": {
         "summary": "Problem reports will go to DMW's own issue list.",
         "details": "Issues and comments can then be attached to any item: a document, an ontology term, a Thread entry or a version."
-      },
-      "annotations": {
-        "summary": "Annotations of this document will be drawn here, over each segment.",
-        "details": "Annotations are the results of annotation steps in Threads, so each one records how and with which versions it was made."
       }
     },
     "notScheduled": "Not scheduled yet"
@@ -246,8 +246,8 @@
         "message": "The host's connector is offline, so only the host can write now. Fork the Thread to continue on your own."
       },
       "thread_busy": {
-        "title": "The agent is working",
-        "message": "Wait until the agent's turn has finished, or cancel it, and try again."
+        "title": "The Thread is busy",
+        "message": "An agent turn is running or a human step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again."
       },
       "invalid_fork_point": {
         "title": "Cannot fork here",
@@ -393,9 +393,8 @@
       "loading": "Loading document…",
       "fullText": "Full text",
       "noFullText": "This document has no full text.",
-      "segments": "Segments and annotations",
+      "segments": "Segments",
       "segment": "Segment {{segmentPath}}",
-      "loadingAnnotations": "Loading annotations…",
       "startThread": "Start a Thread with this document",
       "openOntologyBeside": "Open ontology beside",
       "closeOntologyBeside": "Close ontology",
@@ -451,6 +450,12 @@
         "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
         "open": "Open the documents"
       }
+    },
+    "pages": {
+      "printed": "p. {{page}} (PDF {{pdf}})",
+      "pdfOnly": "PDF p. {{pdf}}",
+      "range": "{{first}} to {{last}}",
+      "openPdf": "Open the PDF at {{pages}} (new tab)"
     }
   },
   "login": {
@@ -1493,7 +1498,19 @@
       "openOld": "Open the previous version",
       "lookedAt": "I have looked at this",
       "discussion": "Discussion of this item",
-      "axiom": "an axiom"
+      "axiom": "an axiom",
+      "loadingText": "Loading the texts…",
+      "textFields": {
+        "text": "Text",
+        "description": "Description",
+        "body": "Instructions",
+        "content": "Content"
+      },
+      "loadingDefinition": "Reading both versions…",
+      "graphDiff": "Workflow graph",
+      "fieldDiff": "Changed fields",
+      "wholeAdded": "New item: open it to read the whole definition.",
+      "wholeRemoved": "Removed item: open the earlier version to read it."
     },
     "conflicts": {
       "title": "Conflicts with earlier decisions",
@@ -1552,6 +1569,19 @@
       "note": "Why merging is right despite them (recorded with the merge)",
       "action": "Merge this version",
       "defaultReason": "Approved by the curators."
+    },
+    "graphDiff": {
+      "inputs": "Inputs",
+      "pipeline": "Pipeline",
+      "bindings": "Bindings",
+      "binding": "binding {{target}} ← {{source}}",
+      "subWorkflow": "sub-workflow",
+      "status": {
+        "added": "added",
+        "removed": "removed",
+        "changed": "changed",
+        "same": "unchanged"
+      }
     }
   },
   "discussion": {
@@ -1798,6 +1828,535 @@
       "openProducerNamed": "Open the Workflow that made {{name}}",
       "openProducerThread": "Thread",
       "openProducerThreadNamed": "Open the Thread that made {{name}}"
+    },
+    "edit": {
+      "open": "Edit",
+      "loading": "Opening the editor…",
+      "toolbar": "Editor",
+      "status": "Editing a draft of @{{version}}",
+      "problems_one": "{{count}} problem",
+      "problems_other": "{{count}} problems",
+      "saved": "in a change set",
+      "notSaved": "not saved",
+      "reading": "Reading step versions…",
+      "discard": "Discard",
+      "discarded": "The draft is back at the version you started from.",
+      "close": "Close the editor",
+      "graphLabel": "Workflow graph, edit mode",
+      "palette": "Palette",
+      "paletteFilter": "Filter steps and Workflows",
+      "paletteSteps": "Steps",
+      "paletteWorkflows": "Workflows",
+      "paletteHint": "Drag onto the main row or the inputs lane above it, or use the buttons. A Workflow becomes a sub-workflow.",
+      "proposed": "proposed",
+      "addMain": "+ pipeline",
+      "addMainNamed": "Add {{name}} to the pipeline",
+      "addInput": "+ input",
+      "addInputNamed": "Add {{name}} as an input",
+      "newStep": "New step…",
+      "added": "Added {{name}} ({{role}}).",
+      "selectHint": "Choose a step's name in the graph to set its role, start and inputs. Drag from an output port (below a card) to an input port (above a card) to bind.",
+      "selectNamed": "Select {{name}}",
+      "inputPort": "Input {{slot}} · accepts {{kinds}}",
+      "outputPort": "Output {{part}} · {{kinds}}",
+      "changedChip": "changed",
+      "problemChip_one": "{{count}} problem",
+      "problemChip_other": "{{count}} problems",
+      "stepVersion": "Step",
+      "workflowVersion": "Sub-workflow",
+      "key": "Key {{key}}",
+      "role": "Role",
+      "roles": {
+        "main": "main",
+        "input": "input"
+      },
+      "start": "Start",
+      "starts": {
+        "automatic": "automatic",
+        "on_request": "on request"
+      },
+      "inputs": "Inputs",
+      "unbound": "not bound",
+      "invalidBinding": "{{source}} (does not fit)",
+      "noSources": "No earlier output fits this input.",
+      "moveEarlier": "Move earlier",
+      "moveLater": "Move later",
+      "editStep": "Edit step…",
+      "openSubWorkflow": "Open the sub-workflow",
+      "remove": "Remove",
+      "bound": "Bound {{target}} ← {{source}}.",
+      "repinned": "{{key}} now runs the new step version.",
+      "refusals": {
+        "sameStep": "Cannot bind {{target}} to its own step.",
+        "notEarlier": "Cannot bind {{target}} ← {{source}}: the source must be an earlier step.",
+        "noSuchStep": "Cannot bind {{target}}: the step is not in this Workflow.",
+        "noSuchSlot": "Cannot bind {{target}}: the step has no such input.",
+        "noSuchPart": "Cannot bind from {{source}}: the step has no such output.",
+        "kindsDoNotFit": "Cannot bind here: {{target}} accepts none of {{kinds}}. Inputs that do: {{others}}.",
+        "unknownPorts": "Cannot bind yet: the steps' versions are still being read."
+      },
+      "noOtherInputs": "none in this Workflow",
+      "forwardBinding": "Input {{slot}} is bound to a step that is not earlier.",
+      "unboundInput": "Required input {{slot}} is not bound.",
+      "exports": "Exports of this Workflow",
+      "noExports": "No exports: other Workflows cannot use its outputs as a sub-workflow.",
+      "exportName": "Export name",
+      "exportPart": "Part",
+      "addExport": "Export",
+      "exportNameProblem": "Use a new name of lower case letters, digits and _.",
+      "removeExportNamed": "Remove the export {{name}}",
+      "changes": "Changes in this draft",
+      "changeSetTitle": "Change Workflow: {{name}}",
+      "nothingToAdd": "The draft has no changes yet.",
+      "problemsNotice": "The draft has problems. It can still go into a change set as work in progress; the review shows them.",
+      "reviewNotice": "Checks run on the change set's head; curators of Workflows decide."
+    },
+    "changes": {
+      "none": "No changes yet.",
+      "stepAdded": "step {{key}} ({{role}}):",
+      "subWorkflowAdded": "sub-workflow {{key}} ({{role}}):",
+      "stepRemoved": "step {{key}}",
+      "stepRepinned": "{{key}} pins",
+      "roleChanged": "{{key}} role: {{before}} → {{after}}",
+      "startChanged": "{{key}} start: {{before}} → {{after}}",
+      "stepMoved": "{{key}} moved",
+      "bindingAdded": "binding {{target}} ← {{source}}",
+      "bindingRemoved": "binding {{target}} ← {{source}}",
+      "bindingChanged": "binding {{target}}: {{before}} → {{after}}",
+      "exportAdded": "export {{name}} ← {{source}}",
+      "exportRemoved": "export {{name}} ← {{source}}",
+      "exportChanged": "export {{name}}: {{before}} → {{after}}"
+    }
+  },
+  "authoring": {
+    "breadcrumb": "Library navigation",
+    "loadingOptions": "Reading the project's process items…",
+    "catalogueMissing": "The server's step catalogue could not be read, so selector kinds, DMW tools and built-in tools are offered only as far as the draft already names them.",
+    "library": {
+      "title": "Library",
+      "intro": "The project's process: Workflows, the steps they run, and the prompts, tools, skills and artifacts the steps use. Every item is versioned; changes go through a change set that curators review.",
+      "loading": "Loading the library…",
+      "filter": "Filter by name",
+      "empty": "This project has none yet.",
+      "noMatch": "Nothing matches the filter.",
+      "proposed": "proposed",
+      "proposedIn": "In your open change set “{{title}}”",
+      "tabs": {
+        "workflows": "Workflows",
+        "steps": "Steps",
+        "prompts": "Prompts",
+        "tools": "Tools",
+        "skills": "Skills",
+        "artifacts": "Artifacts"
+      },
+      "new": {
+        "workflows": "New Workflow with the agent…",
+        "steps": "New step",
+        "prompts": "New prompt with the agent…",
+        "tools": "New tool with the agent…",
+        "skills": "New skill with the agent…",
+        "artifacts": "New artifact"
+      }
+    },
+    "edit": {
+      "inGraph": "A Workflow is edited in its graph.",
+      "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text.",
+      "openWorkflow": "Open the Workflow",
+      "openItem": "Open the item"
+    },
+    "item": {
+      "edit": "Edit (new version)",
+      "agentOnly": "Changed with the agent."
+    },
+    "definition": {
+      "label": "The stored definition",
+      "title": "Definition",
+      "views": "Definition views",
+      "file": "Stored file",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "fileHint": "What the draft is stored as, live. The stored file adds its format and item ID."
+    },
+    "check": {
+      "title": "Checks by the server",
+      "checking": "Checking…",
+      "passes": "No problems: the server would accept this.",
+      "hint": "The same checks a commit runs. A draft with problems can still go into a change set; the review shows them."
+    },
+    "diff": {
+      "noChanges": "No changes.",
+      "fieldChanges": "Changed fields",
+      "whole": "(whole)",
+      "becomes": "becomes",
+      "kinds": {
+        "added": "added",
+        "removed": "removed",
+        "changed": "changed"
+      }
+    },
+    "changeSet": {
+      "title": "Add to change set",
+      "add": "Add to change set",
+      "adding": "Adding…",
+      "added": "Added to the change set.",
+      "openReview": "Open its review",
+      "hint": "Nothing is written to the project until curators merge the change set."
+    },
+    "unsaved": {
+      "title": "Drop your changes?",
+      "body": "The draft is not in a change set yet. Leaving drops it.",
+      "keep": "Keep editing",
+      "drop": "Drop changes"
+    },
+    "markdown": {
+      "write": "Write",
+      "preview": "Preview",
+      "empty": "Nothing written yet."
+    },
+    "ask": {
+      "button": "Ask the agent",
+      "title": "Ask the agent",
+      "subtitle": "A new Thread about this item. The agent reads it at this version, checks its proposal and proposes one change set for review.",
+      "workflow": "Workflow",
+      "free": "Free Thread (no Workflow)",
+      "workflowHint": "Pick the project's “Improve this process” Workflow; your choice is remembered. The text below fills the first answer the Workflow asks you for.",
+      "freeHint": "The text below is sent as the first message.",
+      "message": "First message",
+      "start": "Start the Thread",
+      "threadTitle": "Improve: {{name}}",
+      "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
+      "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
+      "newItem": "Please write a new {{kind}} for this project and propose it in a change set: ",
+      "kinds": {
+        "ontology_module": "ontology module",
+        "shapes": "shapes",
+        "competency_question": "competency question",
+        "few_shot_example": "few-shot example",
+        "prompt": "prompt",
+        "label_list": "label list",
+        "step": "step",
+        "workflow": "Workflow",
+        "tool": "tool",
+        "skill": "skill",
+        "artifact": "artifact"
+      }
+    },
+    "source": {
+      "of": "Source of {{name}}",
+      "selectorOf": "Selector of {{name}}",
+      "slotOf": "Input slot of {{name}}",
+      "modes": {
+        "selector": "Selector",
+        "input": "Input slot",
+        "none": "Not used"
+      },
+      "slot": "Slot {{slot}}",
+      "accepts": "accepts {{kinds}}",
+      "required": "required",
+      "slotHint": "A Workflow binds it to an earlier step's output."
+    },
+    "selector": {
+      "kinds": {
+        "subject_text": "Subject text",
+        "label_list": "Label list",
+        "ontology_terms": "Ontology terms",
+        "competency_questions": "Competency questions",
+        "item": "Item"
+      },
+      "item": "Item read into {{name}}",
+      "labelList": "Label list read into {{name}}",
+      "chooseItem": "Choose an item",
+      "notAtMain": "{{item}}… (not at main)",
+      "pinned": "pinned",
+      "pinnedHint": "Exactly this version.",
+      "floatingHint": "Floating: the Thread's content version decides; the turn records it.",
+      "includeGuidelines": "with guidelines",
+      "includeExamples": "examples",
+      "examples": {
+        "none": "none",
+        "matching_subject": "matching the subject",
+        "all": "all"
+      },
+      "scope": "Scope",
+      "scopeOf": "Scope of {{name}}",
+      "wholeDocument": "the whole document",
+      "eachSegment": "each segment of type",
+      "segmentType": "Segment type",
+      "render": "Rendering",
+      "renderings": {
+        "plain": "plain",
+        "numbered_segments": "numbered segments"
+      },
+      "json": "Selector of {{name}} as JSON",
+      "jsonInvalid": "Not a valid selector yet; the last valid one is kept."
+    },
+    "step": {
+      "newTitle": "New step",
+      "editPageTitle": "New version of “{{name}}”",
+      "intro": "A step is a versioned definition. Nothing is saved until you add it to a change set; curators review it like any other change.",
+      "kind": "Kind of step",
+      "kinds": {
+        "tool": "Tool",
+        "agent": "Agent",
+        "human": "Human"
+      },
+      "kindHints": {
+        "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt.",
+        "agent": "An agent turn with a prompt, tools and skills.",
+        "human": "A person answers: free text, a choice, or a review of an input."
+      },
+      "withAgent": "Write it with the agent instead",
+      "about": "About",
+      "name": "Name",
+      "description": "Description (one sentence)",
+      "unnamed": "unnamed",
+      "required": "required",
+      "optional": "optional",
+      "keyNameHint": "Lower case letters, digits and _, starting with a letter.",
+      "addTitle": "Add step: {{name}}",
+      "editTitle": "Change step: {{name}}",
+      "placeNotice": "A step alone does not run. Place it in a Workflow (the graph's Edit mode) to use it; that Workflow change can go into the same change set.",
+      "versionNotice": "This makes a new version. Workflows keep the version they pin until their graph pins the new one.",
+      "blocked": {
+        "name": "Give the step a name.",
+        "tool": "Choose the tool it runs.",
+        "prompt": "Choose a prompt or write a new one."
+      },
+      "tool": {
+        "title": "Tool",
+        "hint": "Reviewed tools of the project and built-in tools.",
+        "choose": "Choose a tool",
+        "reviewed": "reviewed",
+        "builtIn": "built-in",
+        "loading": "Reading the tool's interface…",
+        "inputs": "Inputs",
+        "inputsHint": "Exactly what the tool declares; each from a selector or an input slot.",
+        "noInputs": "The tool takes no inputs.",
+        "parameters": "Parameters",
+        "parametersHint": "Empty means the tool's default, which is part of the tool version.",
+        "propose": "Propose an output",
+        "proposeHint": "Optional: propose an item output as an artifact when the step completes.",
+        "noItemOutput": "This tool has no item output to propose.",
+        "proposeOutput": "Propose an output as an artifact",
+        "proposedOutput": "Output to propose",
+        "proposedAs": "Proposed as",
+        "newArtifact": "a new artifact",
+        "proposedName": "Name of the proposed artifact"
+      },
+      "parameter": {
+        "default": "default {{value}}",
+        "noDefault": "none",
+        "useDefault": "tool default",
+        "problems": {
+          "notBoolean": "Must be true or false.",
+          "notInteger": "Must be a whole number.",
+          "notNumber": "Must be a number.",
+          "belowMinimum": "Below the tool's minimum.",
+          "aboveMaximum": "Above the tool's maximum.",
+          "patternMismatch": "Does not match the tool's pattern.",
+          "notAllowed": "Not one of the tool's values."
+        }
+      },
+      "agent": {
+        "prompt": "Prompt",
+        "promptHint": "Markdown; {name} is a placeholder, a doubled opening brace writes a literal one.",
+        "existingPrompt": "Existing prompt",
+        "newPrompt": "New prompt",
+        "loadingPrompt": "Reading the prompt…",
+        "promptName": "Name of the new prompt",
+        "promptText": "Prompt text",
+        "newPromptHint": "A new prompt is saved with the step, in the same change set.",
+        "placeholders": "Placeholders",
+        "placeholdersHint": "Found in the prompt text; exactly one source each.",
+        "noPlaceholders": "The prompt has no placeholders.",
+        "tools": "Tools",
+        "toolsHint": "DMW tools the agent may call, and reviewed tools it may run.",
+        "itemTools": "Reviewed tools",
+        "skills": "Skills",
+        "skillsHint": "Offered: the agent sees the description and decides. Requested: the skill is loaded for the turn.",
+        "noSkills": "The project has no skills yet.",
+        "skillUse": "Use of the skill {{name}}",
+        "skillUses": {
+          "none": "not used",
+          "offered": "offered",
+          "requested": "requested"
+        },
+        "output": "Output",
+        "outputHint": "What the step must deliver.",
+        "outputs": {
+          "text": "Text",
+          "annotations": "Annotations",
+          "change_set": "Change set"
+        },
+        "labelListIn": "Label list in",
+        "destinations": {
+          "content_change_set": "to a content change set (modelling)",
+          "knowledge_data": "to knowledge data (extraction)"
+        },
+        "allowedKinds": "Item kinds the change set may hold",
+        "outputRequired": "The output is required",
+        "running": "Session, compaction and requirements",
+        "session": "Session",
+        "sessions": {
+          "isolated": "Isolated session",
+          "thread": "Thread session"
+        },
+        "compaction": "Context compaction"
+      },
+      "human": {
+        "instructions": "Instructions",
+        "instructionsHint": "Markdown, shown to the participant.",
+        "inputs": "Inputs shown to the participant",
+        "inputsHint": "Each an input slot a Workflow binds.",
+        "newInput": "New input name",
+        "addInput": "Add input",
+        "removeInput": "Remove",
+        "removeInputNamed": "Remove the input {{name}}",
+        "response": "Response",
+        "responseHint": "What the participant answers.",
+        "responses": {
+          "text": "Free text",
+          "choice": "One choice",
+          "review_output": "Review an input"
+        },
+        "yes": "Yes",
+        "no": "No",
+        "optionKey": "Option key",
+        "optionLabel": "Option label",
+        "removeOption": "Remove",
+        "addOption": "Add option",
+        "newOption": "New option",
+        "reviewedInput": "Reviewed input",
+        "comment": {
+          "optional": "comment optional",
+          "required": "comment required"
+        }
+      },
+      "requirements": {
+        "title": "Requirements of the route",
+        "capability": "Capability",
+        "rule": "Rule",
+        "equals": "equals",
+        "atLeast": "at least",
+        "value": "Value",
+        "remove": "Remove",
+        "removeNamed": "Remove the requirement {{name}}",
+        "add": "Add requirement"
+      }
+    },
+    "artifact": {
+      "newTitle": "New artifact",
+      "editPageTitle": "New version of “{{name}}”",
+      "intro": "An artifact is a curated, versioned file that steps and skills read: a glossary, a checklist, a guideline. Each merge makes a new fixed version; Threads record the version they used.",
+      "withAgent": "Ask the agent",
+      "about": "About",
+      "name": "Name",
+      "unnamed": "unnamed",
+      "mediaType": "Media type",
+      "schema": "Schema",
+      "otherSchema": "other (raw JSON)…",
+      "schemaName": "Schema name",
+      "editorHints": {
+        "markdown": "Markdown, stored as written.",
+        "glossary": "Known schema: edited as a table, stored as canonical JSON. Made by hand, so it has no derived_from.",
+        "checklist": "Known schema: edited as a table, stored as canonical JSON.",
+        "json": "Edited as JSON; the server checks the artifact format."
+      },
+      "content": "Content",
+      "labelsFrom": "Labels from",
+      "noLabelList": "no label list",
+      "json": "Content as JSON",
+      "jsonInvalid": "Not valid JSON yet; the last valid content is kept.",
+      "rowActions": "Row actions",
+      "removeRow": "Remove",
+      "removeRowNamed": "Remove the row {{name}}",
+      "addTitle": "Add artifact: {{name}}",
+      "editTitle": "Change artifact: {{name}}",
+      "blockedName": "Give the artifact a name.",
+      "newNotice": "Curators of artifacts review it. After merge it is version 1; steps that name it read it as of each Thread's content version.",
+      "versionNotice": "After merge this is the next version; floating readers read it from then on, pinned ones keep theirs.",
+      "glossary": {
+        "caption": "Glossary terms",
+        "key": "Key",
+        "label": "Label",
+        "de": "German",
+        "en": "English",
+        "note": "Note",
+        "keyOf": "Key of row {{row}}",
+        "labelOf": "Label of {{name}}",
+        "deOf": "German wordings of {{name}}",
+        "enOf": "English wordings of {{name}}",
+        "noteOf": "Note of {{name}}",
+        "noLabel": "no label",
+        "addTerm": "Add term",
+        "importCsv": "Import CSV…",
+        "importProblem": "The CSV needs a header row with a “key” column (and “label”, “de”, “en”, “note”).",
+        "hint": "Separate synonyms with “;”. Matching ignores case, so “Entwicklungskosten” also finds compounds."
+      },
+      "checklist": {
+        "caption": "Checklist items",
+        "columns": {
+          "id": "ID",
+          "requirement": "Requirement",
+          "reference": "Reference",
+          "part_type": "Part",
+          "labels": "Labels",
+          "xbrl_concept": "XBRL concept"
+        },
+        "cellOf": "{{column}} of {{name}}",
+        "addItem": "Add item",
+        "hint": "Separate labels with “;”. Paraphrase requirements and cite their paragraph."
+      },
+      "hints": {
+        "title": "Hints",
+        "duplicateKey": "“{{key}}” is used twice.",
+        "emptyKey": "Row {{row}} has no key.",
+        "unknownLabel": "“{{key}}”: the label “{{label}}” is not in the label list. Keep it as a search term, or propose the label in the same change set.",
+        "noLabel": "“{{key}}” has no label yet.",
+        "labelsWithoutTerm": "Labels without a term: {{labels}}"
+      }
+    },
+    "artifactPage": {
+      "loading": "Reading the artifact's versions and readers…",
+      "current": "current version",
+      "notCurrent": "an earlier version",
+      "openCurrent": "Open the current version",
+      "content": "Content",
+      "terms_one": "{{count}} term",
+      "terms_other": "{{count}} terms",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "madeBy": "Made by",
+      "noMerge": "Not merged from a change set (loaded with the project).",
+      "changeSet": "Change set",
+      "byPerson": "made by a person",
+      "byWorkflow": "made by the Workflow",
+      "threadEntry": "Thread entry {{entry}}",
+      "thread": "Thread",
+      "madeFrom": "Made from",
+      "byHand": "Made by hand: no sources recorded.",
+      "newerExists": "newer version exists",
+      "outdatedHint": "Something it was made from changed since. Run the Workflow that made it again to bring it in step; the conflict check lists it as “check”.",
+      "versions": "Versions",
+      "noVersions": "No version merged yet.",
+      "version": "v{{number}}",
+      "shown": "shown",
+      "showDiff": "Show changes",
+      "hideDiff": "Hide changes",
+      "diffLabel": "Changes from the previous version",
+      "readBy": "Read by",
+      "readByNone": "No step, skill or Workflow reads it yet.",
+      "reads": {
+        "selector": "a selector names it",
+        "bundled": "bundles it as a file",
+        "skill": "offers a skill that bundles it",
+        "step": "runs a step that reads it",
+        "sub_workflow": "runs a sub-workflow that reads it"
+      },
+      "floating": "floating",
+      "pinned": "pinned",
+      "via": "via",
+      "storedFile": "Stored file"
     }
   }
 }

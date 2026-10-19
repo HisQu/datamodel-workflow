@@ -15,6 +15,9 @@ import OntologyPage from "../features/ontology/OntologyPage";
 import AccountApprovalsPage from "../features/profile/AccountApprovalsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import ItemPage from "../features/items/ItemPage";
+import NewArtifactPage from "../features/processAuthoring/artifacts/NewArtifactPage";
+import ItemEditPage from "../features/processAuthoring/ItemEditPage";
+import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
@@ -62,10 +65,13 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage /> },
+              { path: ROUTE_PATTERNS.newStep, element: <NewStepPage /> },
+              { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage /> },
               { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage /> },
               { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },
               { path: ROUTE_PATTERNS.review, element: <ReviewPage /> },
               { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
+              { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage /> },
               { path: ROUTE_PATTERNS.data, element: <DataIndexPage /> },
               { path: ROUTE_PATTERNS.dataset, element: <DatasetPage /> },
               { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage /> },

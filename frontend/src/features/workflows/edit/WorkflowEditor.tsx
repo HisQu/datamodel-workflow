@@ -1,0 +1,231 @@
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
+import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import { reportUiError, toUiError } from "../../../errors/uiError";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import AppButton from "../../../ui/buttons/AppButton";
+import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import ModalShell from "../../../ui/overlays/ModalShell";
+import { shortVersion } from "../../items/itemReferences";
+import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
+import type { CommitBuilder } from "../../changeSets/changeSetChoice";
+import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
+import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
+import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
+import { itemEditAt } from "../../processAuthoring/draft/itemEdits";
+import UnsavedDraftGuard from "../../processAuthoring/draft/UnsavedDraftGuard";
+import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
+import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
+import type { LoadedProcess } from "../data/processCatalogue";
+import { useLibraryItems } from "../library/libraryItems";
+import { workflowChanges } from "../model/workflowChanges";
+import { workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
+import EditPalette from "./EditPalette";
+import { editorProblems } from "./editorProblems";
+import ExportsPanel from "./ExportsPanel";
+import NodeInspector from "./NodeInspector";
+import type { PaletteItem } from "./paletteDrag";
+import { useEditorCatalogue } from "./useEditorCatalogue";
+import WorkflowChangeList from "./WorkflowChangeList";
+
+// React Flow loads with the first graph shown, not with the app.
+const EditGraph = lazy(() => import("./EditGraph"));
+
+export interface WorkflowBase {
+  readonly reference: string;
+  readonly itemId: string;
+  readonly content: WorkflowContent;
+}
+
+interface WorkflowEditorProps {
+  projectId: string;
+  base: WorkflowBase;
+  process: LoadedProcess;
+  options: AuthoringOptions;
+  onClose: () => void;
+}
+
+type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
+
+/**
+ * Edit mode of the Workflow view (authoring-ui.md AU-6, mockup `workflow-editor.html`): a
+ * draft of the next version, changed by palette, ports and the inspector, checked by the
+ * server as it changes, and added to a change set like every other draft.
+ */
+export default function WorkflowEditor({ projectId, base, process, options, onClose }: WorkflowEditorProps) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<WorkflowContent>(base.content);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [drawer, setDrawer] = useState<StepDrawer | null>(null);
+  const [asking, setAsking] = useState<{ readonly reference: string; readonly name: string; readonly kind: "step" | "workflow" } | null>(null);
+  /** The change set a step made in the step form went into: the Workflow is suggested there too. */
+  const [stepChangeSetId, setStepChangeSetId] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
+  const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
+  const library = useLibraryItems(projectId);
+  const check = useDefinitionCheck(projectId, draft, base.itemId);
+  const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
+  const problems = useMemo(
+    () => editorProblems(draft, ports, check.status === "checked" ? check.problems : [], { forward: (slot) => t("workflows.edit.forwardBinding", { slot }), unbound: (slot) => t("workflows.edit.unboundInput", { slot }) }),
+    [draft, ports, check, t],
+  );
+  const problemCounts = useMemo(() => new Map([...problems.byKey].map(([key, messages]) => [key, messages.length])), [problems]);
+  const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
+
+  const dispatch = useCallback((action: WorkflowDraftAction) => {
+    setSaved(false);
+    setDraft((current) => workflowDraft(current, action));
+  }, []);
+
+  const bind = useCallback(
+    (key: string, slot: string, from: Binding) => {
+      const refusal = bindRefusal(draft, ports, key, slot, from);
+      if (refusal === null) {
+        dispatch({ type: "bind", key, slot, from });
+        setMessage(t("workflows.edit.bound", { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}` }));
+        return;
+      }
+      const source = draft.steps.find((step) => step.key === from.from_step);
+      const kinds = source === undefined ? [] : (ports.get("step" in source ? source.step : source.workflow)?.outputs[from.part] ?? []);
+      const others = inputsAccepting(draft, ports, kinds).map((input) => `${input.key}.${input.slot}`);
+      setMessage(t(`workflows.edit.refusals.${refusal}`, { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}`, kinds: kinds.join(", "), others: others.length === 0 ? t("workflows.edit.noOtherInputs") : others.join(", ") }));
+    },
+    [draft, ports, dispatch, t],
+  );
+
+  const add = useCallback(
+    (item: PaletteItem, role: WorkflowRole) => {
+      dispatch({ type: "add", use: { kind: item.kind, reference: item.reference }, role, name: item.name });
+      setMessage(t("workflows.edit.added", { name: item.name, role: t(`workflows.edit.roles.${role}`) }));
+    },
+    [dispatch, t],
+  );
+
+  const openStepForm = (forKey: string | null, reference: string | null) => {
+    if (reference === null) {
+      setDrawer({ forKey, base: null });
+      return;
+    }
+    readAuthoredItem(reference).then(
+      (item) => {
+        if (item.content?.kind === "step") {
+          setDrawer({ forKey, base: { reference: item.reference, itemId: item.itemId, definition: item.content.definition } });
+        }
+      },
+      (caught: unknown) => {
+        reportUiError(toUiError(caught));
+      },
+    );
+  };
+
+  const stepAdded = (addedTo: string, reference: string | null) => {
+    setStepChangeSetId(addedTo);
+    const forKey = drawer?.forKey ?? null;
+    setDrawer(null);
+    if (reference === null) {
+      return;
+    }
+    if (forKey !== null) {
+      dispatch({ type: "repin", key: forKey, reference });
+      setMessage(t("workflows.edit.repinned", { key: forKey }));
+      return;
+    }
+    void readAuthoredItem(reference).then((item) => {
+      add({ kind: "step", reference, name: item.name }, "main");
+    });
+  };
+
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference }, draft)]], [projectId, base, draft]);
+  const changed = changes.length > 0 && !saved;
+
+  return (
+    <div className="space-y-3">
+      <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
+        <span className="min-w-0 flex-1">
+          {[
+            t("workflows.edit.status", { version: shortVersion(base.reference) }),
+            t("authoring.definition.changes", { count: changes.length }),
+            t("workflows.edit.problems", { count: problems.count }),
+          ].join(" · ")}
+          {saved ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
+        </span>
+        {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
+        <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
+          {t("workflows.edit.discard")}
+        </AppButton>
+        <AppButton variant="secondary" size="sm" onClick={onClose}>{t("workflows.edit.close")}</AppButton>
+      </div>
+      <p className="app-text-muted min-h-[1.25rem] text-xs" role="status" aria-live="polite">{message}</p>
+      <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
+        <EditGraph
+          draft={draft}
+          reference={base.reference}
+          catalogue={catalogue}
+          ports={ports}
+          selectedKey={selectedKey}
+          problemsByKey={problemCounts}
+          changedKeys={changedKeys}
+          onSelect={setSelectedKey}
+          onBind={bind}
+          onMove={(key, before) => { dispatch({ type: "move", key, before }); }}
+          onDropItem={add}
+        />
+      </Suspense>
+      <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1fr)]">
+        {library.state.status === "loaded" ? (
+          <EditPalette items={library.state.value} selfItemId={base.itemId} onAdd={add} onNewStep={() => { openStepForm(null, null); }} />
+        ) : library.state.status === "failed" ? (
+          <ErrorNotice error={library.state.error} onRetry={library.reload} compact={true} />
+        ) : (
+          <LoadingIndicator label={t("workflows.library.loading")} />
+        )}
+        {selectedKey === null ? (
+          <p className="app-card app-text-muted p-3 text-xs">{t("workflows.edit.selectHint")}</p>
+        ) : (
+          <NodeInspector
+            draft={draft}
+            stepKey={selectedKey}
+            catalogue={catalogue}
+            ports={ports}
+            problems={problems.byKey.get(selectedKey) ?? []}
+            dispatch={dispatch}
+            onEditStep={(reference) => { openStepForm(selectedKey, reference); }}
+            onAskAgent={(reference, name, kind) => { setAsking({ reference, name, kind }); }}
+          />
+        )}
+        <div className="space-y-3">
+          <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
+          <section className="app-card space-y-2 p-3" aria-labelledby="draft-changes">
+            <h3 id="draft-changes" className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
+            <WorkflowChangeList changes={changes} />
+            {problems.general.length > 0 ? <ul className="app-error-text space-y-0.5 text-xs">{problems.general.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
+          </section>
+        </div>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <DefinitionPanel content={draft} base={base.content} check={check} />
+        <AddToChangeSet
+          key={stepChangeSetId ?? "new"}
+          projectId={projectId}
+          defaultTitle={t("workflows.edit.changeSetTitle", { name: draft.name })}
+          commits={commits}
+          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
+          onAdded={() => { setSaved(true); }}
+          initialChangeSetId={stepChangeSetId}
+          notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
+        />
+      </div>
+      {drawer === null ? null : (
+        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { setDrawer(null); }} size="6xl">
+          <StepForm projectId={projectId} options={options} base={drawer.base} guardNavigation={false} onAdded={stepAdded} />
+        </ModalShell>
+      )}
+      {asking === null ? null : <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: asking.kind, name: asking.name, reference: asking.reference }} onClose={() => { setAsking(null); }} />}
+      <UnsavedDraftGuard changed={changed} />
+    </div>
+  );
+}

@@ -7,8 +7,12 @@ import { appPaths } from "../../../app/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import { changedTextFields } from "../diff/textFields";
 import { itemCardElementId, itemLevel, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
 import ConflictLevelBadge from "./ConflictLevelBadge";
+import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
+import DefinitionDiff from "./DefinitionDiff";
+import TextFieldDiffs from "./TextFieldDiffs";
 import TripleList from "./TripleList";
 
 /**
@@ -39,6 +43,7 @@ export default function ItemCard({
   const approvedBy =
     review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
   const labels = review.conflictCheck?.termLabels ?? {};
+  const textFields = changedTextFields(item);
   return (
     <article id={itemCardElementId(item.itemId)} className={classNames("app-card", seen ? "opacity-75" : "")}>
       <button
@@ -67,9 +72,13 @@ export default function ItemCard({
               <TripleList title={t("reviews.item.removed", { count: item.triples.removedCount })} lines={item.triples.removed} labels={labels} tone="removed" />
             </>
           ) : (
-            <p className="text-sm">
-              {t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}
-            </p>
+            <>
+              <p className="text-sm">
+                {t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}
+              </p>
+              {textFields.length > 0 ? <TextFieldDiffs item={item} fields={textFields} /> : null}
+              {FIELD_DIFF_KINDS.has(item.kind) ? <DefinitionDiff item={item} /> : null}
+            </>
           )}
           <p className="flex flex-wrap items-center gap-3 text-xs">
             {item.newReference !== null ? (

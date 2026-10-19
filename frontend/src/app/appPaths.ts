@@ -4,6 +4,8 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../shared/references/contentReferences";
+import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../features/workflows/library/libraryTabs";
+import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../features/workflows/view/processDisplay";
 
 /**
  * Every route of the web app, and the only code that builds or reads their addresses
@@ -45,10 +47,13 @@ export const ROUTE_PATTERNS = {
   thread: "/threads/:threadId",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
   workflows: "/workflows",
+  newStep: "/workflows/new/step",
+  newArtifact: "/workflows/new/artifact",
   workflow: "/workflows/:workflowAddress",
   reviews: "/reviews",
   review: "/reviews/:changeSetId",
   item: "/items/:itemReference",
+  itemEdit: "/items/:itemReference/edit",
   data: "/data",
   dataset: "/data/datasets/:datasetId",
   extraction: "/data/extractions/:threadId/:entry",
@@ -104,14 +109,25 @@ export const appPaths = {
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
-  workflows: () => ROUTE_PATTERNS.workflows,
+  /** The process library, on one of its tabs (`?tab=steps`; Workflows by default). */
+  workflows: (tab: LibraryTab = "workflows") =>
+    tab === "workflows" ? ROUTE_PATTERNS.workflows : `${ROUTE_PATTERNS.workflows}?${new URLSearchParams({ [LIBRARY_TAB_PARAMETER]: tab }).toString()}`,
+  /** The step form for a new step (authoring-ui.md AU-4). */
+  newStep: () => ROUTE_PATTERNS.newStep,
+  /** The artifact form for a new artifact (AU-5). */
+  newArtifact: () => ROUTE_PATTERNS.newArtifact,
   /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
   workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
+  /** The same Workflow version in edit mode (authoring-ui.md AU-6). */
+  workflowEdit: (reference: string) =>
+    `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE }).toString()}`,
   reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** Any project item at one exact version: `<item id>@<version>`. */
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
+  /** A form for the next version of a step or an artifact, starting from this version. */
+  itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
   /** Knowledge data: datasets and extraction results (knowledge-data.md). */
   data: () => ROUTE_PATTERNS.data,
   dataset: (datasetId: string) => `${ROUTE_PATTERNS.data}/datasets/${encodePathSegment(datasetId)}`,

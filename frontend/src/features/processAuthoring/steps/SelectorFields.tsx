@@ -1,0 +1,161 @@
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { ApiSchema } from "../../../api/apiSchema";
+import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
+import { decodeSelector, type ItemSelector, type Selector } from "../../../api/content/authoring/selectorDecoders";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { canonicalJson } from "../../reviews/diff/fieldDiff";
+import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
+import { itemSelectorOf, selectedItemId } from "./selectorChoices";
+import { CONTROL_ROW_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
+
+const RENDERINGS: readonly ApiSchema<"SubjectRendering">[] = ["plain", "numbered_segments"];
+const EXAMPLE_INCLUSIONS: readonly ApiSchema<"ExampleInclusion">[] = ["none", "matching_subject", "all"];
+
+/** The parameters of one selector, by its kind (P-6). Kinds without a form are edited as JSON. */
+export default function SelectorFields({ selector, options, onChange, label }: { selector: Selector; options: AuthoringOptions; onChange: (next: Selector) => void; label: string }) {
+  const { t } = useTranslation();
+  switch (selector.kind) {
+    case "item":
+      return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} items={options.items} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
+    case "label_list":
+      return (
+        <div className="flex flex-wrap items-center gap-3">
+          <ItemChoice label={t("authoring.selector.labelList", { name: label })} selector={selector.label_list} items={itemsOfKind(options, "label_list")} options={options} onChange={(item) => { onChange({ ...selector, label_list: item }); }} />
+          <label className={FORM_OPTION_ROW_CLASS}>
+            <input type="checkbox" checked={selector.include_guidelines} onChange={(event) => { onChange({ ...selector, include_guidelines: event.target.checked }); }} />
+            {t("authoring.selector.includeGuidelines")}
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            {t("authoring.selector.includeExamples")}
+            <select className={`${FORM_SELECT_CLASS} w-auto`} value={selector.include_examples} onChange={(event) => { onChange({ ...selector, include_examples: EXAMPLE_INCLUSIONS.find((value) => value === event.target.value) ?? "none" }); }}>
+              {EXAMPLE_INCLUSIONS.map((value) => <option key={value} value={value}>{t(`authoring.selector.examples.${value}`)}</option>)}
+            </select>
+          </label>
+        </div>
+      );
+    case "subject_text":
+      return <SubjectTextFields selector={selector} onChange={onChange} label={label} />;
+    case "competency_questions":
+    case "ontology_terms":
+      return <RawSelector selector={selector} onChange={onChange} label={label} />;
+  }
+}
+
+function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<"SubjectTextSelector">; onChange: (next: Selector) => void; label: string }) {
+  const { t } = useTranslation();
+  const segmentType = selector.scope === "document" ? null : selector.scope.segment_type;
+  return (
+    <div className={WIDE_CONTROL_ROW_CLASS}>
+      <label className="flex items-center gap-2">
+        {t("authoring.selector.scope")}
+        <select
+          className={`${FORM_SELECT_CLASS} w-auto`}
+          aria-label={t("authoring.selector.scopeOf", { name: label })}
+          value={segmentType === null ? "document" : "segments"}
+          onChange={(event) => {
+            onChange({ ...selector, scope: event.target.value === "document" ? "document" : { segment_type: segmentType ?? "paragraph" } });
+          }}
+        >
+          <option value="document">{t("authoring.selector.wholeDocument")}</option>
+          <option value="segments">{t("authoring.selector.eachSegment")}</option>
+        </select>
+      </label>
+      {segmentType === null ? null : (
+        <label className="flex items-center gap-2">
+          {t("authoring.selector.segmentType")}
+          <input className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`} value={segmentType} onChange={(event) => { onChange({ ...selector, scope: { segment_type: event.target.value } }); }} />
+        </label>
+      )}
+      <label className="flex items-center gap-2">
+        {t("authoring.selector.render")}
+        <select className={`${FORM_SELECT_CLASS} w-auto`} value={selector.render} onChange={(event) => { onChange({ ...selector, render: RENDERINGS.find((value) => value === event.target.value) ?? "plain" }); }}>
+          {RENDERINGS.map((value) => <option key={value} value={value}>{t(`authoring.selector.renderings.${value}`)}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+/** An item to read, floating (the Thread's content version decides) or pinned to its version at `main`. */
+export function ItemChoice({ label, selector, items, options, onChange }: { label: string; selector: ItemSelector; items: readonly ListedProjectItem[]; options: AuthoringOptions; onChange: (next: ItemSelector) => void }) {
+  const { t } = useTranslation();
+  const itemId = selectedItemId(selector);
+  const pinned = "version" in selector;
+  const listed = listedItem(options, itemId);
+  const offered = listed === undefined || items.some((item) => item.itemId === itemId) ? items : [...items, listed];
+  return (
+    <span className={CONTROL_ROW_CLASS}>
+      <select
+        className={`${FORM_SELECT_CLASS} w-auto max-w-xs`}
+        aria-label={label}
+        value={itemId}
+        onChange={(event) => {
+          const next = options.items.find((item) => item.itemId === event.target.value);
+          onChange(itemSelectorOf(event.target.value, pinned && next !== undefined ? next.reference : null));
+        }}
+      >
+        {itemId === "" ? <option value="">{t("authoring.selector.chooseItem")}</option> : null}
+        {groupedByKind(offered).map(([kind, group]) => (
+          <optgroup key={kind} label={t(`reviews.kinds.${kind}`)}>
+            {group.map((item) => (
+              <option key={item.itemId} value={item.itemId}>{item.name}</option>
+            ))}
+          </optgroup>
+        ))}
+        {listed === undefined && itemId !== "" ? <option value={itemId}>{t("authoring.selector.notAtMain", { item: itemId.slice(0, 8) })}</option> : null}
+      </select>
+      <label className={FORM_OPTION_ROW_CLASS}>
+        <input
+          type="checkbox"
+          checked={pinned}
+          disabled={listed === undefined}
+          onChange={(event) => {
+            onChange(itemSelectorOf(itemId, event.target.checked && listed !== undefined ? listed.reference : null));
+          }}
+        />
+        {t("authoring.selector.pinned")}
+      </label>
+      <span className="app-help-text">{pinned ? t("authoring.selector.pinnedHint") : t("authoring.selector.floatingHint")}</span>
+    </span>
+  );
+}
+
+/** Artifacts first, as most selectors read them; then the other kinds, each by name. */
+function groupedByKind(items: readonly ListedProjectItem[]): readonly (readonly [ListedProjectItem["kind"], readonly ListedProjectItem[]])[] {
+  const groups = new Map<ListedProjectItem["kind"], ListedProjectItem[]>();
+  for (const item of [...items].sort((left, right) => left.name.localeCompare(right.name))) {
+    groups.set(item.kind, [...(groups.get(item.kind) ?? []), item]);
+  }
+  return [...groups].sort(([left], [right]) => Number(right === "artifact") - Number(left === "artifact"));
+}
+
+/** Selectors without a form of their own: their JSON, checked as a selector on every change. */
+function RawSelector({ selector, onChange, label }: { selector: Selector; onChange: (next: Selector) => void; label: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [text, setText] = useState(() => canonicalJson(selector));
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <div className="space-y-1">
+      <textarea
+        id={id}
+        className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
+        rows={5}
+        aria-label={t("authoring.selector.json", { name: label })}
+        aria-invalid={invalid}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          try {
+            onChange(decodeSelector(JSON.parse(event.target.value)));
+            setInvalid(false);
+          } catch {
+            setInvalid(true);
+          }
+        }}
+      />
+      {invalid ? <p className="app-error-text text-xs">{t("authoring.selector.jsonInvalid")}</p> : null}
+    </div>
+  );
+}

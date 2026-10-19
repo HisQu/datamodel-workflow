@@ -24,6 +24,12 @@ import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus
 import { STEP_KINDS } from "../api/content/processItemsApi";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
 import { VALUE_KINDS } from "../features/threads/entries/toolValues";
+import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
+import { SELECTOR_KINDS } from "../api/content/authoring/selectorDecoders";
+import { ITEM_KINDS } from "../api/content/reviewDecoders";
+import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions";
+import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
+import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts";
 import de from "./locales/de/common.json";
 import en from "./locales/en/common.json";
 
@@ -136,6 +142,15 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.workflow.states": STEP_PROGRESS_STATES,
   "threads.toolTurn.valueKinds": VALUE_KINDS,
   "threads.toolTurn.reporters": ["connector", "server"],
+  "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
+  "authoring.library.tabs": LIBRARY_TABS,
+  "authoring.library.new": LIBRARY_TABS,
+  "authoring.step.kinds": STEP_FORM_KINDS,
+  "authoring.step.kindHints": STEP_FORM_KINDS,
+  "authoring.step.parameter.problems": PARAMETER_PROBLEMS,
+  "authoring.selector.kinds": SELECTOR_KINDS,
+  "authoring.ask.kinds": ITEM_KINDS,
+  "workflows.edit.refusals": BIND_REFUSALS,
   "workflows.node.kinds": [...STEP_KINDS, "sub_workflow", "artifact", "unreadable"],
   "workflows.view.displays": PROCESS_DISPLAYS,
   "permissionHistory.changes": PERMISSION_CHANGES,

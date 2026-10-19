@@ -5,8 +5,9 @@ import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from
 
 /**
  * Change sets of the project content (`docs/components/content.md` D-5, D-17): open one
- * with edits, or commit more edits on the head the user saw. The web app proposes only
- * triple patches to RDF items so far; every patch names the item version it was made on.
+ * with edits, or commit more edits on the head the user saw. The web app proposes triple
+ * patches to RDF items and whole process items; every edit of an existing item names the
+ * version it was made on.
  */
 
 /** Triples to add to and remove from one ontology module, as Turtle. */
@@ -34,24 +35,37 @@ function patchBody(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
 const readChangeSetId = (body: unknown): string =>
   readString(readObject(readObject(body, "change set view")["change_set"], "change set"), "change_set_id");
 
-/** Open a change set with the patches; returns its ID. */
-export function proposeChangeSet(projectId: string, title: string, patches: readonly RdfPatch[]): Promise<string> {
+/** One edit of a commit: create, replace, patch or remove an item (D-8 to D-10). */
+export type ItemEdit = ApiSchema<"ItemEditBody">;
+
+/** Open a change set with the edits as its first commit; returns its ID. */
+export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<string> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, edits: patches.map(patchBody) } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readChangeSetId,
   });
 }
 
-/** Commit the patches on `expectedHead`; a head that moved is refused. */
-export function commitPatches(changeSetId: string, expectedHead: string, patches: readonly RdfPatch[]): Promise<void> {
+/** Commit the edits on `expectedHead`; a head that moved is refused. */
+export function commitItemEdits(changeSetId: string, expectedHead: string, edits: readonly ItemEdit[]): Promise<void> {
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
-    body: jsonBody({ expected_head: expectedHead, edits: patches.map(patchBody) } satisfies ApiSchema<"ChangeSetCommitBody">),
+    body: jsonBody({ expected_head: expectedHead, edits: [...edits] } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
+}
+
+/** Open a change set with the patches; returns its ID. */
+export function proposeChangeSet(projectId: string, title: string, patches: readonly RdfPatch[]): Promise<string> {
+  return proposeItemEdits(projectId, title, patches.map(patchBody));
+}
+
+/** Commit the patches on `expectedHead`; a head that moved is refused. */
+export function commitPatches(changeSetId: string, expectedHead: string, patches: readonly RdfPatch[]): Promise<void> {
+  return commitItemEdits(changeSetId, expectedHead, patches.map(patchBody));
 }
 
 /** The commit a change set's edits apply to now. */
