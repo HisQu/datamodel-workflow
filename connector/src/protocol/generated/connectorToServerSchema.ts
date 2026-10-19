@@ -1125,6 +1125,16 @@ export const connectorToServerSchema: object = {
       "title": "HeartbeatMessage",
       "type": "object"
     },
+    "ItemToolsWorkspace": {
+      "description": "Whether reviewed item tools may use a profile's workspace (Q-81).",
+      "enum": [
+        "none",
+        "read",
+        "read_write"
+      ],
+      "title": "ItemToolsWorkspace",
+      "type": "string"
+    },
     "JsonValue": {},
     "LocalToolCall": {
       "description": "A tool call the agent made on the PC. `locations` are workspace-relative; anything\noutside is `<outside workspace>`. No content.",
@@ -1514,6 +1524,11 @@ export const connectorToServerSchema: object = {
           },
           "title": "Skill Servers",
           "type": "array"
+        },
+        "item_tools_workspace": {
+          "$ref": "#/$defs/ItemToolsWorkspace",
+          "default": "none",
+          "description": "`none` from connectors that predate it."
         }
       },
       "required": [

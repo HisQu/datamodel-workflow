@@ -60,6 +60,9 @@ class RouteOptionListing:
     report_received_at: datetime | None
     overrides_used: tuple[str, ...]
     """The override item versions of the bound content that the options consulted."""
+    workspace_file_steps: tuple[str, ...] = ()
+    """Steps of the Thread's Workflow that ask for a file in the host's workspace: the host
+    needs a permission profile that opens it to tools (Q-81)."""
 
 
 @final
@@ -88,9 +91,17 @@ class RouteOptions:
             )
         loaded = await self._context.runner.load(thread_id)
         overrides = await self._checker.overrides_for(loaded.view.bindings.content_version)
+        workspace_file_steps = tuple(
+            step.key
+            for step in (loaded.outline.steps if loaded.outline is not None else ())
+            if step.asks_for_workspace_file
+        )
         if stored is None:
             return RouteOptionListing(
-                options=(), report_received_at=None, overrides_used=overrides.project_items
+                options=(),
+                report_received_at=None,
+                overrides_used=overrides.project_items,
+                workspace_file_steps=workspace_file_steps,
             )
         report = stored.capability_report()
         requirements = _default_route_requirements(loaded)
@@ -112,6 +123,7 @@ class RouteOptions:
             options=tuple(options),
             report_received_at=stored.received_at,
             overrides_used=overrides.project_items,
+            workspace_file_steps=workspace_file_steps,
         )
 
 

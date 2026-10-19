@@ -13,6 +13,7 @@ from dmw.content import (
     BuiltinToolRef,
     HumanStepDefinition,
     ToolStepDefinition,
+    WorkspaceFileResponse,
 )
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import (
@@ -94,4 +95,6 @@ def _outline_step(step: FlatStep) -> OutlineStep:
         ),
         runs_on_server=isinstance(definition, ToolStepDefinition)
         and isinstance(definition.tool_reference, BuiltinToolRef),
+        asks_for_workspace_file=isinstance(definition, HumanStepDefinition)
+        and isinstance(definition.response, WorkspaceFileResponse),
     )

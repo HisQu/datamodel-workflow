@@ -111,6 +111,14 @@ class AccessSetting(StrEnum):
     DENY = "deny"
 
 
+class ItemToolsWorkspace(StrEnum):
+    """Whether reviewed item tools may use a profile's workspace (Q-81)."""
+
+    NONE = "none"
+    READ = "read"
+    READ_WRITE = "read_write"
+
+
 class Platform(ProtocolModel):
     """Operating system and architecture, as Node names them (`win32`, `x64`)."""
 
@@ -223,6 +231,8 @@ class ProfileReport(ProtocolModel):
     execute: AccessSetting
     fetch: AccessSetting
     skill_servers: list[LocalName]
+    item_tools_workspace: ItemToolsWorkspace = ItemToolsWorkspace.NONE
+    """`none` from connectors that predate it."""
 
 
 class CapabilityReport(ProtocolModel):

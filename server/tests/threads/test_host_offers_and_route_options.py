@@ -135,6 +135,7 @@ async def test_route_options_name_what_each_turn_lacks_and_keep_unknown_unknown(
     options = world.threads.route_options
     before = await options.for_thread(thread_id, world.connector_id, world.host)
     assert before.options == (), "nothing before the first report"
+    assert before.workspace_file_steps == (), "no step of this Workflow asks for a workspace file"
     await world.threads.storage.reports.store(
         world.connector_id, world.host, _report_with_unlisted_agent(), world.clock.now()
     )

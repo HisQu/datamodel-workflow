@@ -33,6 +33,9 @@ class OutlineStep:
     """What an agent step requires of a model; `None` for a human or tool step."""
     runs_on_server: bool
     """A tool step with a built-in tool: it needs no connector (processes.md P-3)."""
+    asks_for_workspace_file: bool = False
+    """A human step whose answer names a file in the host's workspace (Q-81), which a later
+    tool step reads there."""
 
 
 @dataclass(frozen=True, slots=True)

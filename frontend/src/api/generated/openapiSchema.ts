@@ -4972,6 +4972,12 @@ export interface components {
             read: components["schemas"]["ItemReadBody"];
         };
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
+        /**
+         * ItemToolsWorkspace
+         * @description Whether reviewed item tools may use a profile's workspace (Q-81).
+         * @enum {string}
+         */
+        ItemToolsWorkspace: "none" | "read" | "read_write";
         /** ItemUsageBody */
         ItemUsageBody: {
             /**
@@ -5653,6 +5659,11 @@ export interface components {
             fetch: components["schemas"]["AccessSetting"];
             /** Skill Servers */
             skill_servers: string[];
+            /**
+             * @description `none` from connectors that predate it.
+             * @default none
+             */
+            item_tools_workspace: components["schemas"]["ItemToolsWorkspace"];
         };
         /** ProjectBody */
         ProjectBody: {
@@ -6141,6 +6152,8 @@ export interface components {
             overrides_used: string[];
             /** Options */
             options: components["schemas"]["RouteOptionBody"][];
+            /** Workspace File Steps */
+            workspace_file_steps: string[];
         };
         /** SavedStepBody */
         SavedStepBody: {

@@ -180,6 +180,7 @@ from dmw.content.process.steps import (
     TextOutput,
     TextResponse,
     ToolPermissions,
+    WorkspaceFileResponse,
 )
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
@@ -532,6 +533,7 @@ __all__ = [
     "WorkflowListingEntry",
     "WorkflowRole",
     "WorkflowStep",
+    "WorkspaceFileResponse",
     "WorkspaceFileValue",
     "WriteFile",
     "build_content_module",

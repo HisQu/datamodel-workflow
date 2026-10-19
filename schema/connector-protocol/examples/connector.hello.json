@@ -107,7 +107,8 @@
           "write": "deny",
           "execute": "deny",
           "fetch": "deny",
-          "skill_servers": []
+          "skill_servers": [],
+          "item_tools_workspace": "none"
         },
         {
           "name": "notes-read",
@@ -118,7 +119,8 @@
           "fetch": "deny",
           "skill_servers": [
             "zotero"
-          ]
+          ],
+          "item_tools_workspace": "read"
         }
       ],
       "skill_servers": [

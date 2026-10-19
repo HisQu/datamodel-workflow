@@ -21503,6 +21503,16 @@
           }
         ]
       },
+      "ItemToolsWorkspace": {
+        "type": "string",
+        "enum": [
+          "none",
+          "read",
+          "read_write"
+        ],
+        "title": "ItemToolsWorkspace",
+        "description": "Whether reviewed item tools may use a profile's workspace (Q-81)."
+      },
       "ItemUsageBody": {
         "properties": {
           "model_version": {
@@ -23314,6 +23324,11 @@
             },
             "type": "array",
             "title": "Skill Servers"
+          },
+          "item_tools_workspace": {
+            "$ref": "#/components/schemas/ItemToolsWorkspace",
+            "description": "`none` from connectors that predate it.",
+            "default": "none"
           }
         },
         "type": "object",
@@ -24682,6 +24697,13 @@
             },
             "type": "array",
             "title": "Options"
+          },
+          "workspace_file_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Workspace File Steps"
           }
         },
         "additionalProperties": false,
@@ -24689,7 +24711,8 @@
         "required": [
           "report_received_at",
           "overrides_used",
-          "options"
+          "options",
+          "workspace_file_steps"
         ],
         "title": "RouteOptionsBody"
       },

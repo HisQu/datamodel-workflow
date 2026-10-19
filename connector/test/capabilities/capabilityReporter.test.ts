@@ -114,3 +114,27 @@ note = "checked by hand"
     });
   });
 });
+
+describe("the capability report's permission profiles (CN-8, Q-81)", () => {
+  it("says which profiles open their workspace to reviewed tools, so the web app can offer one", () => {
+    const { reporter } = reporterFor(
+      `
+[workspaces.reports]
+path = "C:/fictional/workspace"
+
+[permission_profiles.reports-tools]
+workspace = "reports"
+read = "deny"
+write = "deny"
+execute = "deny"
+fetch = "deny"
+item_tools_workspace = "read"
+`,
+      listed,
+      {},
+    );
+    const profiles = reporter.buildReport("0192f0d0-0000-7000-8000-000000000004").permission_profiles;
+    expect(profiles.find((profile) => profile.name === "reports-tools")).toMatchObject({ has_workspace: true, item_tools_workspace: "read" });
+    expect(profiles.find((profile) => profile.name === "dmw_tools_only")).toMatchObject({ has_workspace: false, item_tools_workspace: "none" });
+  });
+});

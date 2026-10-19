@@ -95,6 +95,8 @@ export interface RouteOptionListing {
   /** The project's override item versions the options consulted. */
   readonly overridesUsed: readonly string[];
   readonly options: readonly RouteOption[];
+  /** Steps that ask the host for a file in their workspace (Q-81): a profile must open it to tools. */
+  readonly workspaceFileSteps: readonly string[];
 }
 
 export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal): Promise<RouteOptionListing> {
@@ -108,6 +110,7 @@ export function listRouteOptions(threadId: string, connectorId: string, signal?:
         reportReceivedAt: readNullableString(listing, "report_received_at"),
         overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
         options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
+        workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
       };
     },
   });

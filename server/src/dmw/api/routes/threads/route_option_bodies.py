@@ -136,11 +136,15 @@ class RouteOptionsBody(_Body):
     overrides_used: list[str]
     """The bound content's `capability_overrides` item versions the options consulted."""
     options: list[RouteOptionBody]
+    workspace_file_steps: list[str]
+    """Steps that ask the host for a file in their workspace: the Thread needs a permission
+    profile whose `item_tools_workspace` opens it (Q-81)."""
 
     @classmethod
     def of(cls, listing: RouteOptionListing, vocabulary: CapabilityVocabulary) -> Self:
         return cls(
             report_received_at=listing.report_received_at,
             overrides_used=list(listing.overrides_used),
+            workspace_file_steps=list(listing.workspace_file_steps),
             options=[RouteOptionBody.of(option, vocabulary) for option in listing.options],
         )

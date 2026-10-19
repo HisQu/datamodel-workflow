@@ -40,3 +40,25 @@ describe("a connector's reported routes (Q-93)", () => {
     expect(status.gta).toEqual({ version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" });
   });
 });
+
+describe("a connector's permission profiles (CN-8, Q-81)", () => {
+  it("say whether reviewed tools may use their workspace; older connectors do not say, which means none", () => {
+    const status = decodeConnectorStatus({
+      online: true,
+      last_seen_at: null,
+      report_received_at: null,
+      report: {
+        agents: [],
+        api_routes: [],
+        permission_profiles: [
+          { name: "annual-reports", has_workspace: true, read: "deny", write: "deny", execute: "deny", fetch: "deny", skill_servers: [], item_tools_workspace: "read" },
+          { name: "dmw_tools_only", has_workspace: false, read: "deny", write: "deny", execute: "deny", fetch: "deny", skill_servers: [] },
+        ],
+      },
+    });
+    expect(status.permissionProfiles).toEqual([
+      { name: "annual-reports", itemToolsWorkspace: "read" },
+      { name: "dmw_tools_only", itemToolsWorkspace: "none" },
+    ]);
+  });
+});

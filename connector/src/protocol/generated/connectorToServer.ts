@@ -210,6 +210,10 @@ export type Name1 = string;
 export type HasWorkspace = boolean;
 export type AccessSetting = "allow" | "deny";
 export type SkillServers = string[];
+/**
+ * `none` from connectors that predate it.
+ */
+export type ItemToolsWorkspace = "none" | "read" | "read_write";
 export type PermissionProfiles = ProfileReport[];
 export type SkillServers1 = string[];
 export type MaximumConcurrentTurns = number;
@@ -700,6 +704,7 @@ export interface ProfileReport {
   execute: AccessSetting;
   fetch: AccessSetting;
   skill_servers: SkillServers;
+  item_tools_workspace?: ItemToolsWorkspace;
 }
 export interface CapabilityFact {
   subject: FactSubject;

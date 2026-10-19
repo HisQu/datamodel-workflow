@@ -1298,6 +1298,8 @@
       "noAgents": "This connector reports no agents.",
       "model": "Model",
       "profile": "Permission profile",
+      "workspaceProfileChosen": "Step {{steps}} reads a file from your workspace: this profile opens it to reviewed tools.",
+      "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace, such as annual-reports (`just configure-local` writes it).",
       "capabilityHint": "DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.",
       "attach": "Put live",
       "unavailable": {

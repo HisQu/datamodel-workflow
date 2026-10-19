@@ -15,7 +15,7 @@ import PairCommand from "../../connectors/PairCommand";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
-import { onlineConnectors, optionOf, routeChoicesOf, routeFitOf, routeOf, type HostingChoice } from "./routeChoices";
+import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, suggestedProfile, type HostingChoice } from "./routeChoices";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
@@ -101,6 +101,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
   const { state: optionsState } = useLoad(loadOptions);
   const options = optionsState.status === "loaded" ? optionsState.value.options : null;
+  const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
@@ -108,7 +109,10 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const [modelId, setModelId] = useState<string | null>(current.route?.model_id ?? null);
   const model = routeChoice?.models.some((candidate) => candidate.modelId === modelId) ? modelId : routeChoice?.kind === "api_key" ? (routeChoice.models[0]?.modelId ?? null) : null;
   const profiles = connector.status.permissionProfiles;
-  const [profile, setProfile] = useState(profiles.includes(current.permissionProfile) ? current.permissionProfile : (profiles[0] ?? current.permissionProfile));
+  // `null` until the host picks one: then the suggestion follows the server's answer.
+  const [chosenProfile, setProfile] = useState<string | null>(null);
+  const profile = chosenProfile ?? suggestedProfile(profiles, current.permissionProfile, workspaceFileSteps);
+  const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
   const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
   const fit = routeFitOf(options, route);
 
@@ -148,11 +152,16 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       <label className="block text-sm">
         <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.profile")}</span>
         <select className={FORM_SELECT_CLASS} value={profile} onChange={(event) => { setProfile(event.target.value); }}>
-          {(profiles.length === 0 ? [profile] : profiles).map((name) => (
+          {(profiles.length === 0 ? [profile] : profiles.map((candidate) => candidate.name)).map((name) => (
             <option key={name} value={name}>{name}</option>
           ))}
         </select>
       </label>
+      {workspaceFileSteps.length > 0 ? (
+        <p className={profileLacksWorkspace ? "app-status-text-warning text-xs" : "app-help-text text-xs"}>
+          {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
+        </p>
+      ) : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       <RouteCapabilityDetails option={optionOf(options, route)} />
       <div className="flex justify-end gap-2">

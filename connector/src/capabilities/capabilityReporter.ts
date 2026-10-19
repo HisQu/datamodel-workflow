@@ -173,6 +173,7 @@ export class CapabilityReporter implements AgentObservations {
               execute: profile.execute,
               fetch: profile.fetch,
               skill_servers: [...profile.skill_servers],
+              item_tools_workspace: profile.item_tools_workspace,
             }],
       ),
       skill_servers: Object.keys(configuration.skill_servers),

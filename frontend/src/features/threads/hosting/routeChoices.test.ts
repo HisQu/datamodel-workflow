@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RouteOption } from "../../../api/threads/routeOptions";
-import { routeFitOf } from "./routeChoices";
+import { routeFitOf, suggestedProfile } from "./routeChoices";
 
 const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
@@ -55,5 +55,29 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
         { stepKey: "annotate", capability: "reasoning", known: "no" },
       ],
     });
+  });
+});
+
+describe("the permission profile Go live… suggests (Q-81)", () => {
+  const profiles = [
+    { name: "dmw_tools_only", itemToolsWorkspace: "none" },
+    { name: "annual-reports", itemToolsWorkspace: "read" },
+  ] as const;
+
+  it("keeps the Thread's own profile when no step reads a workspace file", () => {
+    expect(suggestedProfile(profiles, "dmw_tools_only", [])).toBe("dmw_tools_only");
+  });
+
+  it("switches to a profile that opens the workspace to tools when a step needs it", () => {
+    expect(suggestedProfile(profiles, "dmw_tools_only", ["choose_report"])).toBe("annual-reports");
+  });
+
+  it("keeps the Thread's own profile when it opens the workspace already, or when none does", () => {
+    expect(suggestedProfile([...profiles, { name: "notes", itemToolsWorkspace: "read_write" }], "notes", ["choose_report"])).toBe("notes");
+    expect(suggestedProfile([profiles[0]], "dmw_tools_only", ["choose_report"])).toBe("dmw_tools_only");
+  });
+
+  it("falls back to the first offered profile when the Thread's is not on this connector", () => {
+    expect(suggestedProfile(profiles, "gone", [])).toBe("dmw_tools_only");
   });
 });

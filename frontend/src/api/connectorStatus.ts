@@ -24,6 +24,15 @@ const PROVIDER_ROUTE_STATES = enumMembers<ProviderRouteState>({
   unavailable: true,
 });
 export const FACT_SOURCES = enumMembers<FactSource>({ reported: true, probed: true, observed: true, override_host: true });
+export type ItemToolsWorkspace = ApiSchema<"ItemToolsWorkspace">;
+const ITEM_TOOLS_WORKSPACE = enumMembers<ItemToolsWorkspace>({ none: true, read: true, read_write: true });
+
+/** A permission profile on the host's PC (connector.md CN-8). */
+export interface ReportedProfile {
+  readonly name: string;
+  /** Whether reviewed tools may use its workspace (Q-81); `none` from older connectors. */
+  readonly itemToolsWorkspace: ItemToolsWorkspace;
+}
 
 export interface OfferedModel {
   readonly modelId: string;
@@ -69,8 +78,8 @@ export interface ConnectorStatus {
   readonly reportReceivedAt: string | null;
   readonly agents: readonly ReportedAgent[];
   readonly apiRoutes: readonly ReportedApiRoute[];
-  /** Names of the permission profiles on the PC (connector.md CN-8). */
-  readonly permissionProfiles: readonly string[];
+  /** The permission profiles on the PC (connector.md CN-8). */
+  readonly permissionProfiles: readonly ReportedProfile[];
   /** Fact sources per route, keyed `agent:<id>` or `api_key:<id>`. */
   readonly factSources: Readonly<Record<string, FactSourceCounts>>;
   readonly gta: ReportedGta | null;
@@ -93,9 +102,16 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     permissionProfiles:
       reported === null
         ? []
-        : readArray(reported["permission_profiles"], "permission profiles", (item) => readString(readObject(item, "profile"), "name")),
+        : readArray(reported["permission_profiles"], "permission profiles", (item) => decodeProfile(readObject(item, "profile"))),
     factSources: reported === null ? {} : countFactSources(reported["facts"]),
     gta: reported === null ? null : decodeGta(reported["gta"]),
+  };
+}
+
+function decodeProfile(profile: JsonObject): ReportedProfile {
+  return {
+    name: readString(profile, "name"),
+    itemToolsWorkspace: profile["item_tools_workspace"] === undefined ? "none" : readOneOf(profile, "item_tools_workspace", ITEM_TOOLS_WORKSPACE),
   };
 }
 

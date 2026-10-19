@@ -1,0 +1,50 @@
+"""A Workflow's outline marks the human steps that ask for a file in the host's workspace,
+so the web app can offer a permission profile that opens it to tools (Q-81)."""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+
+from dmw.content import (
+    FlatStep,
+    HumanStepDefinition,
+    StepStart,
+    TextResponse,
+    WorkflowRole,
+    WorkspaceFileResponse,
+)
+from dmw.kernel.refs import VersionRef
+from dmw.threads.service.outlines import _outline_step
+
+
+def _human_step(key: str, response: TextResponse | WorkspaceFileResponse) -> FlatStep:
+    return FlatStep(
+        key=key,
+        step=VersionRef.parse(
+            "01a154bc-e770-74a2-a55e-aa1ec0b99050@dd819ce587a258e4f4e65bdf59ce796a60664303"
+        ),
+        definition=HumanStepDefinition(
+            kind="human",
+            name="Choose the fictional report",
+            description="A participant names a fictional PDF.",
+            instructions="Name the PDF of Fabelwerk AG.",
+            inputs={},
+            response=response,
+        ),
+        role=WorkflowRole.MAIN,
+        start=StepStart.AUTOMATIC,
+        input_bindings=MappingProxyType({}),
+        enclosing=(),
+    )
+
+
+def test_a_human_step_asking_for_a_workspace_file_is_marked() -> None:
+    choose = _outline_step(
+        _human_step(
+            "choose_report", WorkspaceFileResponse(kind="workspace_file", suffixes=(".pdf",))
+        )
+    )
+    describe = _outline_step(_human_step("describe", TextResponse(kind="text")))
+
+    assert choose.asks_for_workspace_file
+    assert not describe.asks_for_workspace_file
