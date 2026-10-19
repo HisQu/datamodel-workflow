@@ -40,6 +40,7 @@ from dmw.threads.domain.turn_entries import (
     OutputKind,
     PlaceholderUse,
     TurnRequestedPayload,
+    TurnSkill,
     VersionsUsed,
 )
 from dmw.threads.preparation.compaction import compact
@@ -132,6 +133,7 @@ class _TurnBody:
     input_entries: tuple[int, ...]
     compaction: CompactionReport | None
     tools: TurnTools
+    skills: tuple[TurnSkill, ...]
     expected: ExpectedOutput
     limits: TurnLimits
     required: RequiredCapabilities
@@ -184,7 +186,9 @@ class TurnBuilder:
                     text=pending_messages_block(plan.covers, names),
                 )
             )
-        blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=turn_note(body.tools)))
+        blocks.append(
+            InputBlock(purpose=InputPurpose.TURN_NOTE, text=turn_note(body.tools, body.skills))
+        )
         self._check_size(blocks)
         payload = TurnRequestedPayload(
             kind="turn_requested",
@@ -217,6 +221,7 @@ class TurnBuilder:
             limits=body.limits,
             expected_output=body.expected,
             requested_by=plan.requested_by,
+            skills=body.skills,
         )
         return PreparedTurn(payload=payload, required_capabilities=body.required)
 
@@ -257,8 +262,9 @@ class TurnBuilder:
             tools=TurnTools(
                 dmw=list(step.tools.dmw),
                 skill_servers=list(step.tools.skill_servers),
-                agent_skills=list(step.tools.agent_skills),
+                agent_skills=[],
             ),
+            skills=await self._skills(step),
             expected=expected_output(step, placeholders.label_lists, view),
             limits=TurnLimits(
                 timeout_seconds=(
@@ -286,6 +292,7 @@ class TurnBuilder:
             input_entries=(),
             compaction=None,
             tools=tools,
+            skills=(),
             expected=ExpectedOutput(
                 kind=OutputKind.TEXT,
                 required=False,
@@ -322,6 +329,20 @@ class TurnBuilder:
         )
         blocks.append(InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=preamble))
         return blocks
+
+    async def _skills(self, step: AgentStepDefinition) -> tuple[TurnSkill, ...]:
+        skills: list[TurnSkill] = []
+        for use in step.skills:
+            skill = await self._content.process_items.open_skill(VersionRef.parse(use.skill))
+            skills.append(
+                TurnSkill(
+                    skill=use.skill,
+                    name=skill.name,
+                    description=skill.description,
+                    use=use.use.value,
+                )
+            )
+        return tuple(skills)
 
     def _step_reference(self, outline: WorkflowOutline | None, plan: TurnPlan) -> VersionRef:
         if plan.step is not None:

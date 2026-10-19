@@ -18,6 +18,7 @@ from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.settings import AnsweringPolicy
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.events import (
     ThreadEntryAppended,
@@ -31,8 +32,12 @@ from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.capabilities import load_capability_manifest
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
+from dmw.threads.preparation.selector_values import SelectorValueReader
+from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import PreparationPolicy, TurnBuilder
 from dmw.threads.screening import SecretScreening
+from dmw.threads.service.annotation_proposals import ContentAnnotationProposals
+from dmw.threads.service.builtin_tools import BuiltinToolRunner
 from dmw.threads.service.context import ServiceContext, ThreadsPolicy
 from dmw.threads.service.conversation import Conversation
 from dmw.threads.service.hosting import Hosting
@@ -45,7 +50,9 @@ from dmw.threads.service.route_options import RouteOptions
 from dmw.threads.service.runner import Runner, RunnerParts
 from dmw.threads.service.sessions import SessionPolicy
 from dmw.threads.service.thread_starts import ThreadStarts
+from dmw.threads.service.tool_proposals import ToolProposals
 from dmw.threads.service.tool_support import ToolSupport
+from dmw.threads.service.tool_turn_results import ToolTurnResults
 from dmw.threads.service.turn_results import TurnResults, turn_finished_key
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
@@ -108,7 +115,9 @@ class ThreadsModule:
                 turn.thread_id, turn_finished_key(turn.turn_id)
             )
             payload = stored.entry().payload if stored is not None else None
-            if stored is not None and isinstance(payload, TurnFinishedPayload):
+            if stored is not None and isinstance(
+                payload, TurnFinishedPayload | ToolTurnFinishedPayload
+            ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
         for thread in await storage.threads.list_not_closed():
             await self.runner.advance(thread.thread_id)
@@ -135,14 +144,25 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     screening = SecretScreening(settings.secret_patterns)
     manifest = load_capability_manifest(settings.model_capability_manifest_file)
     outlines = OutlineReader(content)
+    selectors = SelectorReader(content)
     runner = Runner(
         RunnerParts(
             storage=storage,
             log=log,
             outlines=outlines,
+            tool_builder=ToolTurnBuilder(
+                content,
+                selectors,
+                SelectorValueReader(content),
+                ToolPreparationPolicy(
+                    maximum_inline_input_bytes=settings.tools.maximum_inline_input_bytes,
+                    default_tool_timeout_seconds=settings.tools.default_tool_timeout_seconds,
+                    server_version=server_version,
+                ),
+            ),
             builder=TurnBuilder(
                 content,
-                SelectorReader(content),
+                selectors,
                 PreparationPolicy(
                     maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
                     characters_per_token=settings.preparation.estimated_characters_per_token,
@@ -163,6 +183,24 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         )
     )
     results = TurnResults(storage, log, screening, now=now)
+    tool_results = ToolTurnResults(
+        storage=storage,
+        log=log,
+        content=content,
+        results=results,
+        proposals=ToolProposals(content),
+        maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
+    )
+    results.connect_tool_failures(tool_results)
+    runner.connect_server_tools(
+        BuiltinToolRunner(
+            storage=storage,
+            content=content,
+            results=tool_results,
+            server_version=server_version,
+            now=now,
+        )
+    )
     presence = ConnectorPresence(started_at=now())
     context = ServiceContext(
         storage=storage,
@@ -205,7 +243,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         presence=presence,
         now=now,
     )
-    sender = TurnSender(hub, storage, tokens, events, now=now)
+    sender = TurnSender(
+        hub, storage, tokens, events, tool_files=content.process_items, results=results, now=now
+    )
     hub.connect(
         MessageHandlers(
             HandlerParts(
@@ -213,6 +253,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
                 sender=sender,
                 storage=storage,
                 results=results,
+                tool_results=tool_results,
                 runner=runner,
                 hosting=hosting,
                 identity=identity,
@@ -242,6 +283,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
+    events.subscribe(ThreadEntryAppended, ContentAnnotationProposals(context).on_entry_appended)
     return ThreadsModule(
         settings=settings,
         storage=storage,

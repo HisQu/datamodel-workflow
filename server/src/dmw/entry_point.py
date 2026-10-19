@@ -62,6 +62,8 @@ def main() -> int:
         log_config=None,
         access_log=False,
         server_header=False,
+        proxy_headers=True,
+        forwarded_allow_ips=list(settings.server.trusted_proxy_addresses),
         # A failing startup must stop the server, not be reported and skipped.
         lifespan="on",
     )

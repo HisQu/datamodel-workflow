@@ -2,7 +2,7 @@
 
 An administrator invites into the installation, optionally as an administrator; a project
 administrator invites into their project. The acceptance token goes back to the inviter
-(no email in the MVP; see `InvitationNotifier`). Accepting creates the account, and the
+(invitations send no mail). Accepting creates the account, and the
 membership if the invitation names a project.
 
 MongoDB runs without transactions here, so accepting is ordered: first the conditional
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.service.permission_history import PermissionHistoryService
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ class AcceptedInvitation:
 
 @final
 class InvitationService:
-    __slots__ = ("_access", "_clock", "_hasher", "_lifetime", "_policy", "_storage")
+    __slots__ = ("_access", "_clock", "_hasher", "_history", "_lifetime", "_policy", "_storage")
 
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
@@ -83,7 +84,9 @@ class InvitationService:
         policy: PasswordPolicy,
         clock: Clock,
         lifetime: timedelta,
+        history: PermissionHistoryService,
     ) -> None:
+        self._history = history
         self._storage = storage
         self._access = access
         self._hasher = hasher
@@ -188,6 +191,9 @@ class InvitationService:
             added_at=now,
         )
         await self._storage.memberships.insert(membership)
+        await self._history.membership_granted(
+            membership.project_id, user.id, membership.role, actor=invitation.invited_by
+        )
         return AcceptedInvitation(user=user, membership=membership)
 
     async def _transition(

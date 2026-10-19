@@ -130,10 +130,10 @@ def test_unknown_route_is_404_problem(client: TestClient) -> None:
 
 
 def test_wrong_method_is_405_problem_with_allow_header(client: TestClient) -> None:
-    response = client.post("/health/live")
+    response = client.post("/api/health/live")
 
     assert response.status_code == 405
-    _assert_problem(response.json(), status=405, code="method_not_allowed", path="/health/live")
+    _assert_problem(response.json(), status=405, code="method_not_allowed", path="/api/health/live")
     assert response.headers["allow"] == "GET"
 
 
@@ -151,8 +151,8 @@ def test_failure_after_response_started_is_logged_and_re_raised(
 def test_every_request_gets_a_new_request_id_and_one_log_line(
     client: TestClient, json_logs: JsonLogCapture
 ) -> None:
-    first = client.get("/health/live", headers={REQUEST_ID_HEADER: "client-chosen-value"})
-    second = client.get("/health/live")
+    first = client.get("/api/health/live", headers={REQUEST_ID_HEADER: "client-chosen-value"})
+    second = client.get("/api/health/live")
 
     first_request_id = RequestId.parse(first.headers[REQUEST_ID_HEADER])
     second_request_id = RequestId.parse(second.headers[REQUEST_ID_HEADER])
@@ -166,5 +166,5 @@ def test_every_request_gets_a_new_request_id_and_one_log_line(
     ]
     fields = request_lines[0]["fields"]
     assert isinstance(fields, dict)
-    assert (fields["method"], fields["path"], fields["status"]) == ("GET", "/health/live", 200)
+    assert (fields["method"], fields["path"], fields["status"]) == ("GET", "/api/health/live", 200)
     assert isinstance(fields["duration_milliseconds"], float)

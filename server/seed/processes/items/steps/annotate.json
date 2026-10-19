@@ -1,0 +1,97 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 24000,
+      "reduce_in_order": [
+        "labels"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Mark what one register entry is about with labels from the label list, following the annotation guideline, as the input of modelling (v1 NER).",
+  "format": "dmw-step/2",
+  "inputs": {
+    "expanded": {
+      "accepts": [
+        "text_units"
+      ],
+      "required": false
+    }
+  },
+  "item_id": "01a153ae-35c1-736a-b530-cd909e4d4621",
+  "kind": "agent",
+  "limits": null,
+  "name": "Annotate the entry for modelling",
+  "output": {
+    "destination": "content_change_set",
+    "kind": "annotations",
+    "label_list_placeholder": "labels",
+    "required": true
+  },
+  "placeholders": {
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "expanded": {
+      "input": "expanded",
+      "source": "input"
+    },
+    "guideline": {
+      "selector": {
+        "item": {
+          "item": "01a153ae-35c1-736a-b530-cd87165cf9ec"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "labels": {
+      "selector": {
+        "include_examples": "matching_subject",
+        "include_guidelines": true,
+        "kind": "label_list",
+        "label_list": {
+          "item": "01a153ae-35c1-736a-b530-cd9e258c6670"
+        },
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a153ae-35c1-736a-b530-cd8808789824@aea46c592bffd38b2eccf7482c69d90b578d9940",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 32000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "isolated"
+  },
+  "skills": [],
+  "tools": {
+    "dmw": [
+      "read_source_text",
+      "search_ontology_terms",
+      "submit_annotations"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

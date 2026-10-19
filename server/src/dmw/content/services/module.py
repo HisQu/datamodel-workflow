@@ -123,6 +123,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
                 maximum_prompt_characters=settings.maximum_prompt_characters,
                 maximum_labels_per_list=settings.maximum_labels_per_list,
                 maximum_workflow_steps=settings.maximum_workflow_steps,
+                maximum_workflow_depth=settings.maximum_workflow_depth,
+                maximum_tool_file_bytes=settings.maximum_tool_file_bytes,
+                maximum_skill_description_characters=(
+                    settings.maximum_skill_description_characters
+                ),
             ),
         ),
         check_engine=check_engine,

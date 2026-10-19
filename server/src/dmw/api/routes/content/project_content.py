@@ -6,17 +6,21 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action
+from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_bodies import (
+    ItemMadeByBody,
     ItemVersionBody,
     ProjectContentBody,
     ProjectItemListingBody,
 )
-from dmw.kernel.ids import ProjectId
+from dmw.content import ProjectItemKind
+from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
 
 DEFAULT_PAGE_SIZE: Final = 50
@@ -83,9 +87,63 @@ async def list_items(
     summary="The exact item version a reference names",
     responses=CONTENT_READ_RESPONSES,
 )
-async def open_item(reference: str, caller: Caller) -> ItemVersionBody:
+async def open_item(reference: str, caller: Caller, request: Request) -> ItemVersionBody:
     version_reference = VersionRef.parse(reference)
     service = caller.content.project_content
     record = await service.collection_of_item(version_reference.item_id)
     await caller.require(Action.READ_PROJECT, record.project_id)
-    return ItemVersionBody.of(await service.open_item(version_reference))
+    return await _item_version_body(version_reference, caller, request)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/items/by-id/{item_id}",
+    summary="An item of any kind at a model version (the latest if none is named), by ID",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def open_item_by_id(
+    project_id: str,
+    item_id: str,
+    caller: Caller,
+    request: Request,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemVersionBody:
+    """Resolves a floating `ItemSelector` (`{item: <id>}`) the way a Thread would."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    reference = await caller.content.process_items.find_item(model_version, ItemId.parse(item_id))
+    return await _item_version_body(reference, caller, request)
+
+
+async def _item_version_body(
+    reference: VersionRef, caller: Caller, request: Request
+) -> ItemVersionBody:
+    body = ItemVersionBody.of(await caller.content.project_content.open_item(reference))
+    if body.kind is not ProjectItemKind.ARTIFACT:
+        return body
+    return body.model_copy(update={"made_by": await _made_by(reference, caller, request)})
+
+
+async def _made_by(
+    reference: VersionRef, caller: Caller, request: Request
+) -> ItemMadeByBody | None:
+    """The change set that merged this artifact version and the Thread and Workflow its
+    origin names (processes.md P-13); `None` if it was not merged from a Thread."""
+    change_set = await caller.content.process_items.merged_change_set_of(reference)
+    if change_set is None:
+        return None
+    entries = change_set.origin.thread_entries if change_set.origin is not None else ()
+    thread = entries[0].thread_id if entries else None
+    workflow: str | None = None
+    if thread is not None:
+        try:
+            loaded = await application_resources(request).threads.runner.load(thread)
+            workflow = loaded.view.workflow
+        except DmwError:
+            workflow = None
+    return ItemMadeByBody(
+        change_set_id=str(change_set.change_set_id),
+        thread=str(thread) if thread is not None else None,
+        workflow=workflow,
+        origin_entries=[str(entry) for entry in entries],
+    )

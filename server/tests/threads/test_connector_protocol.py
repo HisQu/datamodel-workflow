@@ -21,6 +21,8 @@ from dmw.threads.connector_hub.protocol.codec import (
     decode_connector_frame,
     turn_input_digest,
 )
+from dmw.threads.connector_hub.protocol.connector_messages import TurnFinishedMessage
+from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
     connector_protocol_schemas,
@@ -28,6 +30,13 @@ from dmw.threads.connector_hub.protocol.schema_export import (
     write_connector_protocol_schemas,
 )
 from dmw.threads.connector_hub.protocol.server_messages import TurnStartMessage
+from dmw.threads.connector_hub.protocol.tool_turns import (
+    ToolTurnFinished,
+    ToolTurnStart,
+    tool_input_digest,
+    tool_run_digest,
+)
+from dmw.threads.connector_hub.protocol.turns import TurnStart
 from dmw.threads.connector_hub.protocol.values import format_timestamp, parse_timestamp
 
 if TYPE_CHECKING:
@@ -37,6 +46,19 @@ SCHEMA_ROOT: Final = Path(__file__).resolve().parents[3] / "schema"
 PROTOCOL_DIRECTORY: Final = SCHEMA_ROOT / CONNECTOR_PROTOCOL_DIRECTORY_NAME
 EXAMPLES_DIRECTORY: Final = PROTOCOL_DIRECTORY / "examples"
 EXAMPLE_FILES: Final = sorted(EXAMPLES_DIRECTORY.glob("*.json"))
+VARIANT_SUFFIXES: Final = (".tool",)
+"""`<type>.tool.json` shows the tool-turn payload of a type (feature `tool_runs/1`)."""
+
+
+def _message_type(path: Path) -> str:
+    return next(
+        (
+            path.stem.removesuffix(suffix)
+            for suffix in VARIANT_SUFFIXES
+            if path.stem.endswith(suffix)
+        ),
+        path.stem,
+    )
 
 
 def _example(path: Path) -> dict[str, object]:
@@ -54,10 +76,10 @@ def _adapters_for(message_type: str) -> list[TypeAdapter[object]]:
 
 
 def test_every_message_type_has_exactly_one_example_named_after_it() -> None:
-    example_types = {path.stem for path in EXAMPLE_FILES}
+    example_types = {path.stem for path in EXAMPLE_FILES if _message_type(path) == path.stem}
 
     assert example_types == SERVER_TO_CONNECTOR_MESSAGE_TYPES | CONNECTOR_TO_SERVER_MESSAGE_TYPES
-    assert all(_example(path)["type"] == path.stem for path in EXAMPLE_FILES)
+    assert all(_example(path)["type"] == _message_type(path) for path in EXAMPLE_FILES)
 
 
 @pytest.mark.parametrize("example_file", EXAMPLE_FILES, ids=lambda path: path.stem)
@@ -65,7 +87,7 @@ def test_example_parses_and_writes_back_unchanged(example_file: Path) -> None:
     # Writing back unchanged also catches misspelt optional fields, which parsing ignores.
     example = _example(example_file)
 
-    for adapter in _adapters_for(example_file.stem):
+    for adapter in _adapters_for(_message_type(example_file)):
         parsed = adapter.validate_python(example)
         assert adapter.dump_python(parsed, mode="json", by_alias=True) == example
 
@@ -73,7 +95,54 @@ def test_example_parses_and_writes_back_unchanged(example_file: Path) -> None:
 def test_turn_start_example_carries_the_digest_of_its_input() -> None:
     message = TurnStartMessage.model_validate(_example(EXAMPLES_DIRECTORY / "turn.start.json"))
 
+    assert isinstance(message.payload, TurnStart)
     assert message.payload.input_digest == turn_input_digest(message.payload.input)
+
+
+def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests() -> None:
+    start = TurnStartMessage.model_validate(_example(EXAMPLES_DIRECTORY / "turn.start.tool.json"))
+    finished = TurnFinishedMessage.model_validate(
+        _example(EXAMPLES_DIRECTORY / "turn.finished.tool.json")
+    )
+
+    assert isinstance(start.payload, ToolTurnStart)
+    assert isinstance(finished.payload, ToolTurnFinished)
+    tool = start.payload.tool
+    assert start.payload.input_digest == tool_input_digest(tool)
+    assert tool.run_digest == tool_run_digest(
+        tool.tool.ref,
+        tool.runtime,
+        dict(tool.parameters),
+        {name: value.digest for name, value in tool.inputs.items()},
+    )
+    assert finished.payload.tool_run.run_digest == tool.run_digest
+
+
+def test_agent_turn_payloads_never_parse_as_tool_payloads() -> None:
+    message = TurnStartMessage.model_validate(_example(EXAMPLES_DIRECTORY / "turn.start.json"))
+    finished = TurnFinishedMessage.model_validate(
+        _example(EXAMPLES_DIRECTORY / "turn.finished.json")
+    )
+
+    assert isinstance(message.payload, TurnStart)
+    assert not isinstance(finished.payload, ToolTurnFinished)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (1.0, "1"),
+        (1e-05, "0.00001"),
+        (1e-07, "1e-7"),
+        (1e21, "1e+21"),
+        (123456789012345680000.0, "123456789012345680000"),
+        (0.1, "0.1"),
+        (-2.5, "-2.5"),
+        ({"b": [True, None], "a": "Mönch"}, '{"a":"Mönch","b":[true,null]}'),
+    ],
+)
+def test_canonical_json_writes_numbers_as_ecmascript_does(value: object, expected: str) -> None:
+    assert jcs_text(value) == expected  # type: ignore[arg-type]
 
 
 def test_committed_schema_files_equal_a_fresh_export(tmp_path: Path) -> None:

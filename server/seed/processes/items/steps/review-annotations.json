@@ -1,0 +1,21 @@
+{
+  "description": "A participant checks the agent's annotations against the entry and the guideline before modelling.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Check every annotation against the entry and the annotation guideline. Correct wrong labels and spans, add what is missing, remove what the text does not state. Then confirm. Add a comment if the modelling step should know something, for example a fact no label covers.",
+  "item_id": "01a153ae-35c1-736a-b530-cd91ae14f74f",
+  "kind": "human",
+  "name": "Review the annotations",
+  "response": {
+    "comment": "optional",
+    "input": "annotations",
+    "kind": "review_output"
+  }
+}

@@ -1,0 +1,88 @@
+"""Rules the fold applies: hosting changes as Thread events, and state machine steps that
+turn an illegal transition into a log defect (threads.md T-7)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content import ValueKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.state_machine import IllegalStateTransitionError
+from dmw.threads.connector_hub.protocol.turns import ProviderContact
+from dmw.threads.domain.entries import HostingChange, HostingReason
+from dmw.threads.domain.lifecycles import (
+    STEP_PROGRESS_STATE_MACHINE,
+    THREAD_STATE_MACHINE,
+    StepProgressEvent,
+    StepProgressState,
+    ThreadEvent,
+    ThreadState,
+)
+from dmw.threads.domain.turn_entries import ToolValueOutput
+
+if TYPE_CHECKING:
+    from dmw.threads.connector_hub.protocol.turns import TurnOutcome
+    from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
+    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+    from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
+
+HOSTING_EVENTS: Final = {
+    (HostingChange.WENT_LIVE, HostingReason.ATTACHED): ThreadEvent.ATTACH,
+    (HostingChange.WENT_LIVE, HostingReason.CONNECTOR_RETURNED): ThreadEvent.CONNECTOR_RETURNED,
+    (HostingChange.SAVED, HostingReason.DETACHED): ThreadEvent.DETACH,
+    (HostingChange.SAVED, HostingReason.CONNECTOR_OFFLINE): ThreadEvent.CONNECTOR_OFFLINE,
+    (HostingChange.SAVED, HostingReason.CONNECTOR_REVOKED): ThreadEvent.DETACH,
+    (HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT): ThreadEvent.CLOSE,
+    (HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST): ThreadEvent.REOPEN,
+}
+
+
+def session_was_gone(provider_contact: ProviderContact, problem: RecordedProblem | None) -> bool:
+    """The turn failed only because the connector no longer had its agent session (T-5)."""
+    return (
+        provider_contact is ProviderContact.NONE
+        and problem is not None
+        and problem.code == ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier
+    )
+
+
+def apply_step(state: StepProgressState, event: StepProgressEvent) -> StepProgressState:
+    try:
+        return STEP_PROGRESS_STATE_MACHINE.apply(state, event)
+    except IllegalStateTransitionError as error:
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, error.message) from error
+
+
+def apply_thread(state: ThreadState, event: ThreadEvent) -> ThreadState:
+    try:
+        return THREAD_STATE_MACHINE.apply(state, event)
+    except IllegalStateTransitionError as error:
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, error.message) from error
+
+
+@dataclass(slots=True)
+class FoldHeader:
+    """The mutable header of a path view while folding."""
+
+    thread_id: str
+    project_id: str
+    title: str
+    state: ThreadState
+    host: str
+    attached_connector: str | None
+    settings: ThreadSettings
+    bindings: ThreadBindings
+    workflow: str | None
+    workflow_active: bool
+    workflow_completed: bool = False
+    last_number: int = 0
+    open_turn: OpenTurn | None = None
+    open_human_step: OpenHumanStep | None = None
+    last_turn_outcome: TurnOutcome | None = None
+
+
+def output_value_kind(structured: StructuredOutput) -> ValueKind:
+    if isinstance(structured, ToolValueOutput):
+        return structured.value_kind
+    return ValueKind(structured.output_kind)

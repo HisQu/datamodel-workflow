@@ -15,7 +15,7 @@ from dmw.content.reviews.model import (
     ReviewDecisionKind,
     ReviewSummary,
 )
-from dmw.kernel.checks import CheckStatus
+from dmw.kernel.checks import CheckKind, CheckStatus
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,6 +49,19 @@ def open_findings(
             if conflict_check is not None
             else 0
         ),
+    )
+
+
+def inconsistency_check_ids(check_run: CheckRun | None) -> tuple[str, ...]:
+    """Failing consistency checks at a head: a logically inconsistent model, which blocks a
+    merge outright (Q-40, decided 2026-10-20). Other open findings need an
+    acknowledgement."""
+    if check_run is None:
+        return ()
+    return tuple(
+        result.check_id
+        for result in check_run.report.results
+        if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
     )
 
 

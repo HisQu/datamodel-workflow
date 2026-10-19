@@ -11,6 +11,9 @@
 # Interface the HTTP server listens on. Containers set 0.0.0.0.
 host = "127.0.0.1"
 port = 8000
+# Proxies whose X-Forwarded-For header names the client's address, which throttling uses.
+# compose.yaml trusts the web container, the only peer that reaches the server there.
+trusted_proxy_addresses = ["127.0.0.1"]
 
 [mongo]
 # May contain credentials; it is never logged.
@@ -39,6 +42,12 @@ invitation_lifetime_hours = 168
 password_minimum_length = 12
 # Bounds the work of hashing an attacker-chosen password.
 password_maximum_length = 1024
+# Whether people may create their own account (Q-36): "off" (invitations only),
+# "with_approval" (a verified email waits for an administrator) or "open" (a verified
+# email is enough). Invitations and first-administrator setup work in every mode.
+self_registration = "with_approval"
+# Email verification and password reset links can be used once, for this long (v1: 30).
+email_token_lifetime_minutes = 30
 
 [accounts.session_cookie]
 name = "dmw_session"
@@ -55,6 +64,27 @@ same_site = "strict"
 time_cost = 2
 memory_cost_kibibytes = 19456
 parallelism = 1
+
+# Outgoing mail. Links point at threads.connector_hub.public_origin, the one origin of app
+# and API. "none" sends nothing: an administrator approves accounts whose email is not
+# verified, and people who forgot their password ask an administrator.
+[accounts.email]
+# One of: none, resend.
+sender = "none"
+# Sender as Resend knows it, on its verified domain: "DMW <dmw@example.invalid>".
+from_address = ""
+# Names the installation in the mails, such as "DMW at the example institute".
+installation_name = "DMW"
+# Secret; set it in the environment (DMW_ACCOUNTS__EMAIL__RESEND_API_KEY). Never logged.
+resend_api_key = ""
+resend_api_url = "https://api.resend.com"
+request_timeout_seconds = 10
+
+# Per email and per client address, over all requests that send mail.
+[accounts.request_throttling]
+window_minutes = 15
+requests_per_email = 3
+requests_per_client_address = 20
 
 # Project content (module B). See docs/components/content.md.
 [content]
@@ -88,6 +118,13 @@ maximum_listed_diff_triples = 1000
 maximum_prompt_characters = 200000
 maximum_labels_per_list = 2000
 maximum_workflow_steps = 100
+# Sub-workflows inside sub-workflows, counted from the Workflow a Thread runs
+# (docs/components/processes.md P-13).
+maximum_workflow_depth = 3
+# Largest tool file (P-2). 262144 = 256 KiB.
+maximum_tool_file_bytes = 262144
+# Longest skill description; the Agent Skills format allows 1024 (P-8).
+maximum_skill_description_characters = 200
 # Full-text indexes of corpus versions, one SQLite file per corpus, rebuilt from the
 # repositories whenever missing. Relative paths are relative to the working directory.
 search_index_directory = "data/search-indexes"
@@ -149,7 +186,7 @@ model_capability_manifest_file = ""
 # Text matching any of these RE2 patterns never enters a Thread's log (threads.md T-16).
 [[threads.secret_patterns]]
 name = "dmw_token"
-pattern = '\bdmw[siwmd]_[A-Za-z0-9_-]{20,}'
+pattern = '\bdmw[siwmdvr]_[A-Za-z0-9_-]{20,}'
 [[threads.secret_patterns]]
 name = "openai_key"
 pattern = '\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}'
@@ -169,6 +206,15 @@ pattern = '-----BEGIN [A-Z ]*PRIVATE KEY-----'
 [threads.preparation]
 # Token estimate of rendered input, for budgets (workflows.md W-9).
 estimated_characters_per_token = 4
+
+# Tool turns on a host's connector (docs/components/processes.md P-6).
+[threads.tools]
+# Input values sent inline in turn.start, and output values in turn.finished.
+# 262144 = 256 KiB; both must stay 64 KiB below the frame limit.
+maximum_inline_input_bytes = 262144
+maximum_inline_output_bytes = 262144
+# Wall time of a tool run where neither the tool nor the step sets one.
+default_tool_timeout_seconds = 300
 
 # The browser socket GET /threads/live (threads.md T-15).
 [threads.live_updates]
@@ -200,7 +246,8 @@ maximum_connectors_per_user = 10
 
 # The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md.
 [threads.mcp_endpoint]
-path = "/mcp"
+# The full path, under the API prefix; agents get public_origin + path.
+path = "/api/mcp"
 supported_protocol_versions = ["2025-11-25", "2025-06-18"]
 # Origins allowed when a request sends an Origin header; agents send none.
 allowed_origins = []

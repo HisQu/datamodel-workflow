@@ -17,7 +17,7 @@ from dmw.accounts.domain.sessions import (
     SessionEvent,
     SessionState,
 )
-from dmw.accounts.domain.users import AccountState
+from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountState
 from dmw.accounts.service.failures import (
     ResourceKindName,
     lost_transition_error,
@@ -77,6 +77,19 @@ def _authentication_required() -> DmwError:
     )
 
 
+def _not_active(state: AccountState) -> DmwError:
+    if state in PENDING_ACCOUNT_STATES:
+        message = (
+            "Confirm your email address first; the link is in the mail we sent."
+            if state is AccountState.PENDING_VERIFICATION
+            else "An administrator has not approved this account yet."
+        )
+        return DmwError(ErrorCode.ACCOUNT_PENDING, message, details={"state": state.value})
+    if state is AccountState.REJECTED:
+        return DmwError(ErrorCode.ACCOUNT_DISABLED, "This registration was not approved.")
+    return DmwError(ErrorCode.ACCOUNT_DISABLED, "This account is disabled.")
+
+
 @final
 class PasswordIdentityProvider:
     """`IdentityProvider[PasswordCredentials]`: DMW's own email-and-password login."""
@@ -97,7 +110,7 @@ class PasswordIdentityProvider:
             raise _invalid_credentials()
         if found.user.state is not AccountState.ACTIVE:
             # Said only to someone who knows the password.
-            raise DmwError(ErrorCode.ACCOUNT_DISABLED, "This account is disabled.")
+            raise _not_active(found.user.state)
         if self._hasher.needs_rehash(found.password_hash):
             # The hashing parameters changed. A concurrent change of the hash wins.
             await self._users.replace_password_hash(

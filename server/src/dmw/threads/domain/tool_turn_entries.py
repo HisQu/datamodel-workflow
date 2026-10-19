@@ -1,0 +1,138 @@
+"""Entry payloads about tool turns: the frozen request and the result (processes.md P-1,
+P-6, P-7).
+
+A tool turn is a turn: the same record, state machine, journal and at-most-once rule as an
+agent turn (threads.md T-11). Its request and result have their own shapes, because a
+tool turn has no prompt, agent, session or DMW tools: it runs one pinned tool version on
+frozen input values. Each output is a `step_output` entry whose part is the output's name;
+a proposal is a `step_output` with part `result` holding the change set.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import Field, JsonValue, StringConstraints
+
+from dmw.content import ValueKind
+from dmw.threads.connector_hub.protocol.tool_turns import (
+    ToolModelUse,
+    ToolRunLimits,
+    ToolRuntimeRoute,
+    ToolValue,
+)
+from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome, TurnUsage
+from dmw.threads.domain.turn_entries import RecordedProblem
+from dmw.threads.domain.values import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    EntryNumber,
+    KeyName,
+    LocalName,
+    StepKey,
+    ThreadsModel,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
+)
+
+Sha256Text = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+ToolText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+"""A tool `VersionRef`, or `builtin:<name>@<version>`."""
+
+
+class BuiltinToolRoute(ThreadsModel):
+    """Run a built-in tool on the server, inside the module that owns the data (P-3)."""
+
+    kind: Literal["built_in"]
+
+
+type ToolTurnRoute = Annotated[ToolRuntimeRoute | BuiltinToolRoute, Field(discriminator="kind")]
+
+
+class ToolInputUse(ThreadsModel):
+    """How one tool input was filled: by which selector or input slot, reading what."""
+
+    input: KeyName
+    source: Literal["selector", "input"]
+    selector_kind: str | None
+    selector_version: int | None
+    references_read: tuple[str, ...]
+    """Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from."""
+    input_entry: EntryNumber | None
+    """The `step_output` or other entry an input slot was bound to."""
+
+
+class ToolVersionsUsed(ThreadsModel):
+    """Every exact version a tool turn's input was built from (invariant 2, NFR-16)."""
+
+    workflow: VersionRefText | None
+    step: VersionRefText
+    tool: ToolText
+    content_version: CollectionVersionRefText
+    corpus_version: CollectionVersionRefText | None
+    subject: str | None
+    inputs: tuple[ToolInputUse, ...]
+    server_version: str
+
+
+class ToolRunPlan(ThreadsModel):
+    """The frozen input of a tool run: references and small values (P-6). The tool file
+    itself is read from the content repository by its reference when the turn is sent."""
+
+    tool: ToolText
+    tool_name: KeyName
+    model_use: ToolModelUse
+    parameters: dict[KeyName, JsonValue]
+    """Every declared parameter, defaults filled in."""
+    inputs: dict[KeyName, ToolValue]
+    outputs: dict[KeyName, ValueKind]
+    limits: ToolRunLimits | None
+    """`None` for a built-in tool."""
+    run_digest: Sha256Text
+
+
+class ToolTurnRequestedPayload(ThreadsModel):
+    """The frozen tool turn."""
+
+    kind: Literal["tool_turn_requested"]
+    turn_id: TurnIdText
+    step_key: StepKey
+    step: VersionRefText
+    based_on_entry: EntryNumber
+    route: ToolTurnRoute
+    permission_profile: LocalName | None
+    """The host's profile for item tools; `None` for a built-in tool."""
+    run: ToolRunPlan
+    versions_used: ToolVersionsUsed
+    proposes: KeyName | None
+    """The output the step proposes as a change set when the run completes."""
+    requested_by: UserIdText | None
+
+
+class ToolRuntimeUsed(ThreadsModel):
+    runtime: Literal["node", "built_in"]
+    version: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    """The runtime's version, or DMW's server version for a built-in tool."""
+    sdk_version: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None
+
+
+class ToolTurnFinishedPayload(ThreadsModel):
+    """The result of a tool turn, appended once (key `turn-finished:<turn id>`)."""
+
+    kind: Literal["tool_turn_finished"]
+    turn_id: TurnIdText
+    request_entry: EntryNumber
+    outcome: TurnOutcome
+    output_entries: tuple[EntryNumber, ...]
+    """The `step_output` entries of this run, one per output, then the proposal."""
+    runtime: ToolRuntimeUsed | None
+    """`None` when nothing ran."""
+    memoized: bool
+    usage: TurnUsage
+    provider_contact: ProviderContact
+    problem: RecordedProblem | None
+    connector_id: ConnectorIdText | None
+    started_at: str | None
+    finished_at: str | None
+    reported_by: Literal["connector", "server"]

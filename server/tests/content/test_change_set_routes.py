@@ -44,7 +44,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 def _log_in(client: TestClient, email: str) -> tuple[dict[str, str], str]:
     session = client.post(
-        "/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
+        "/api/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
     )
     assert session.status_code == 201, session.text
     body = session.json()
@@ -54,7 +54,7 @@ def _log_in(client: TestClient, email: str) -> tuple[dict[str, str], str]:
 def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, dict[str, str]]:
     """A project created by the administrator, and a reader member of it."""
     created = client.post(
-        "/accounts/first-administrator",
+        "/api/accounts/first-administrator",
         json={
             "setup_token": SETUP_TOKEN,
             "email": ADMINISTRATOR_EMAIL,
@@ -64,11 +64,13 @@ def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, 
     )
     assert created.status_code == 201, created.text
     administrator, administrator_id = _log_in(client, ADMINISTRATOR_EMAIL)
-    project = client.post("/projects", json={"name": "Fictional project"}, headers=administrator)
+    project = client.post(
+        "/api/projects", json={"name": "Fictional project"}, headers=administrator
+    )
     assert project.status_code == 201, project.text
     project_id: str = project.json()["id"]
     invitation = client.post(
-        "/accounts/invitations",
+        "/api/accounts/invitations",
         headers=administrator,
         json={
             "email": READER_EMAIL,
@@ -78,7 +80,7 @@ def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, 
     )
     assert invitation.status_code == 201, invitation.text
     accepted = client.post(
-        "/accounts/invitations/acceptance",
+        "/api/accounts/invitations/acceptance",
         json={
             "acceptance_token": invitation.json()["acceptance_token"],
             "password": PASSWORD,
@@ -134,7 +136,7 @@ def _assign_curator(
     client: TestClient, headers: dict[str, str], project_id: str, user_id: str, kind: str
 ) -> None:
     assigned = client.post(
-        f"/projects/{project_id}/curators",
+        f"/api/projects/{project_id}/curators",
         headers=headers,
         json={"user_id": user_id, "item_kind": kind, "item_id": None},
     )
@@ -147,19 +149,19 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     _assert_problem(
         client.post(
-            f"/projects/{project_id}/content/change-sets", json=_proposal(), headers=reader
+            f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=reader
         ),
         403,
         "permission_denied",
     )
 
     proposed = client.post(
-        f"/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
+        f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
     )
 
     assert proposed.status_code == 201, proposed.text
     view = proposed.json()
-    change_set = f"/content/change-sets/{view['change_set']['change_set_id']}"
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
     assert view["change_set"]["state"] == "open"
     assert {item["kind"] for item in view["items"]} == {
         "ontology_module",
@@ -193,13 +195,18 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     assert merged_change_set["state"] == "merged"
     assert [entry["event"] for entry in merged_change_set["history"]] == ["merge"]
     assert [decision["kind"] for decision in merged.json()["decisions"]] == ["merge"]
-    content = client.get(f"/projects/{project_id}/content", headers=reader).json()
-    items = client.get(f"/projects/{project_id}/content/items", headers=reader).json()
+    content = client.get(f"/api/projects/{project_id}/content", headers=reader).json()
+    items = client.get(f"/api/projects/{project_id}/content/items", headers=reader).json()
     assert items["version"] == content["latest_version"]
     assert items["total_item_count"] == 3
     reference = next(item["reference"] for item in items["items"] if item["kind"] == "shapes")
-    opened = client.get(f"/content/items/{reference}", headers=reader)
+    opened = client.get(f"/api/content/items/{reference}", headers=reader)
     assert opened.json()["rdf"]["inference"] == "none"
+    assert opened.json()["made_by"] is None, "only artifacts say what made them"
+    item_id = reference.split("@")[0]
+    by_id = client.get(f"/api/projects/{project_id}/content/items/by-id/{item_id}", headers=reader)
+    assert by_id.status_code == 200, by_id.text
+    assert by_id.json()["reference"] == reference
     _assert_problem(
         client.post(
             f"{change_set}/decisions",
@@ -218,9 +225,9 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     for kind in ("ontology_module", "shapes", "competency_question"):
         _assign_curator(client, administrator, project_id, administrator_id, kind)
     view = client.post(
-        f"/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
+        f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
     ).json()
-    change_set = f"/content/change-sets/{view['change_set']['change_set_id']}"
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
     core = next(item for item in view["items"] if item["kind"] == "ontology_module")
     feedback = {
         "kind": "request_changes",
@@ -287,7 +294,7 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     events = [entry["event"] for entry in reopened.json()["change_set"]["history"]]
     assert events == ["send_back", "resubmit", "scrap", "reopen"]
     listed = client.get(
-        f"/projects/{project_id}/content/change-sets", params={"state": "open"}, headers=reader
+        f"/api/projects/{project_id}/content/change-sets", params={"state": "open"}, headers=reader
     )
     assert [body["change_set_id"] for body in listed.json()] == [
         view["change_set"]["change_set_id"]
@@ -299,11 +306,11 @@ def test_change_set_without_changes_cannot_be_merged_but_can_be_scrapped(
 ) -> None:
     project_id, administrator, _, _ = _project_with_reader(client)
     view = client.post(
-        f"/projects/{project_id}/content/change-sets",
+        f"/api/projects/{project_id}/content/change-sets",
         json={"title": "Nothing yet", "edits": []},
         headers=administrator,
     ).json()
-    change_set = f"/content/change-sets/{view['change_set']['change_set_id']}"
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
 
     merge = {"reviewed_head": view["head"], "reason": "Empty."}
     _assert_problem(

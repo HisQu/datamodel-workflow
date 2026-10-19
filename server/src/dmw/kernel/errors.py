@@ -123,6 +123,15 @@ class ErrorCode(Enum):
         HTTPStatus.CONFLICT,
         "First-administrator setup closed",
     )
+    ACCOUNT_PENDING = ErrorCodeSpecification(
+        "account_pending", HTTPStatus.FORBIDDEN, "Account not active yet"
+    )
+    SELF_REGISTRATION_CLOSED = ErrorCodeSpecification(
+        "self_registration_closed", HTTPStatus.FORBIDDEN, "Self-registration closed"
+    )
+    EMAIL_LINK_INVALID = ErrorCodeSpecification(
+        "email_link_invalid", HTTPStatus.BAD_REQUEST, "Email link invalid"
+    )
     # Project content (module B).
     CONTENT_VERSION_CONFLICT = ErrorCodeSpecification(
         "content_version_conflict", HTTPStatus.CONFLICT, "Content version conflict"
@@ -159,6 +168,9 @@ class ErrorCode(Enum):
     )
     REVIEW_ACKNOWLEDGEMENT_REQUIRED = ErrorCodeSpecification(
         "review_acknowledgement_required", HTTPStatus.CONFLICT, "Review acknowledgement required"
+    )
+    MERGE_BLOCKED_BY_INCONSISTENCY = ErrorCodeSpecification(
+        "merge_blocked_by_inconsistency", HTTPStatus.CONFLICT, "Merge blocked by inconsistency"
     )
     # Steps and Workflows (module B, docs/components/workflows.md W-12).
     DEFINITION_INVALID = ErrorCodeSpecification(
@@ -257,6 +269,23 @@ class ErrorCode(Enum):
     )
     PROVIDER_REQUEST_FAILED = ErrorCodeSpecification(
         "provider_request_failed", HTTPStatus.BAD_GATEWAY, "Provider request failed"
+    )
+    # Tool runs (docs/components/processes.md P-5, P-6).
+    TOOL_NOT_REVIEWED = ErrorCodeSpecification(
+        "tool_not_reviewed", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool not reviewed"
+    )
+    TOOL_RUNTIME_UNAVAILABLE = ErrorCodeSpecification(
+        "tool_runtime_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool runtime unavailable"
+    )
+    TOOL_TIMED_OUT = ErrorCodeSpecification(
+        "tool_timed_out", HTTPStatus.GATEWAY_TIMEOUT, "Tool timed out"
+    )
+    TOOL_FAILED = ErrorCodeSpecification("tool_failed", HTTPStatus.BAD_GATEWAY, "Tool failed")
+    TOOL_OUTPUT_TOO_LARGE = ErrorCodeSpecification(
+        "tool_output_too_large", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool output too large"
+    )
+    ITEM_TOOLS_DENIED = ErrorCodeSpecification(
+        "item_tools_denied", HTTPStatus.FORBIDDEN, "Item tools denied"
     )
     # MCP endpoint (docs/components/mcp-endpoint.md, Errors).
     NO_ACTIVE_TURN = ErrorCodeSpecification("no_active_turn", HTTPStatus.CONFLICT, "No active turn")

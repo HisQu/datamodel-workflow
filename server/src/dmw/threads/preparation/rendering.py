@@ -14,16 +14,19 @@ its reduction ladder, level 0 first; compaction picks a level (W-9).
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
     ExampleInclusion,
+    ItemValue,
     OntologyTermFilter,
     SegmentTypeScope,
     SubjectRendering,
+    ValueKind,
 )
 from dmw.kernel.refs import SegmentPath, SegmentStep
-from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.domain.turn_entries import ChangeSetResult, ToolValueOutput
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -195,10 +198,29 @@ def competency_question_levels(
     )
 
 
+def item_text(item: ItemValue) -> str:
+    """An item as a prompt reads it (`item@1`): a Markdown artifact's Markdown, a prompt's
+    or skill's text, otherwise its content as JSON."""
+    content = item.content
+    if isinstance(content, dict):
+        for field in ("content", "text", "body", "turtle"):
+            if isinstance(content.get(field), str):
+                return str(content[field])
+    return json.dumps(content, ensure_ascii=False, indent=2, sort_keys=True)
+
+
 def structured_output_text(output: StructuredOutput) -> str:
     """An earlier step's structured output as a later prompt reads it."""
     if isinstance(output, ChangeSetResult):
         return f"Change set {output.change_set_id} at commit {output.head}."
+    if isinstance(output, ToolValueOutput):
+        if output.value_kind is ValueKind.TEXT_UNITS and isinstance(output.value, list):
+            return "\n\n".join(
+                str(unit.get("text", "")) for unit in output.value if isinstance(unit, dict)
+            )
+        if isinstance(output.value, str):
+            return output.value
+        return json.dumps(output.value, ensure_ascii=False, indent=2, sort_keys=True)
     lines = [f"Annotations of document {output.document} with label list {output.label_list}:"]
     for annotation in output.annotations:
         path = annotation.segment.partition("#")[2]

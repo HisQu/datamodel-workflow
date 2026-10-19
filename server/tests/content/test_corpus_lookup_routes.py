@@ -53,7 +53,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 def _log_in(client: TestClient, email: str) -> dict[str, str]:
     session = client.post(
-        "/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
+        "/api/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
     )
     assert session.status_code == 201, session.text
     return {"Authorization": f"Bearer {session.json()['session_token']}"}
@@ -61,7 +61,7 @@ def _log_in(client: TestClient, email: str) -> dict[str, str]:
 
 def _administrator(client: TestClient) -> dict[str, str]:
     created = client.post(
-        "/accounts/first-administrator",
+        "/api/accounts/first-administrator",
         json={
             "setup_token": SETUP_TOKEN,
             "email": ADMINISTRATOR_EMAIL,
@@ -76,13 +76,13 @@ def _administrator(client: TestClient) -> dict[str, str]:
 def _outsider(client: TestClient, administrator: dict[str, str]) -> dict[str, str]:
     """A member of no project."""
     invitation = client.post(
-        "/accounts/invitations",
+        "/api/accounts/invitations",
         headers=administrator,
         json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
     )
     assert invitation.status_code == 201, invitation.text
     accepted = client.post(
-        "/accounts/invitations/acceptance",
+        "/api/accounts/invitations/acceptance",
         json={
             "acceptance_token": invitation.json()["acceptance_token"],
             "password": PASSWORD,
@@ -96,10 +96,10 @@ def _outsider(client: TestClient, administrator: dict[str, str]) -> dict[str, st
 def _corpus(
     client: TestClient, headers: dict[str, str], segmentation: SegmentationConfiguration
 ) -> str:
-    project = client.post("/projects", json={"name": "Fictional project"}, headers=headers)
+    project = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
     assert project.status_code == 201, project.text
     corpus = client.post(
-        f"/projects/{project.json()['id']}/corpora",
+        f"/api/projects/{project.json()['id']}/corpora",
         json={"name": "Fictional register", "segmentation": segmentation.model_dump()},
         headers=headers,
     )
@@ -121,7 +121,7 @@ def _import_json_lines(
     if segmentation is not None:
         parameters["segmentation"] = segmentation.model_dump_json()
     imported = client.post(
-        f"/corpora/{corpus_id}/imports/json-lines",
+        f"/api/corpora/{corpus_id}/imports/json-lines",
         params=parameters,
         content="".join(
             json.dumps({"key": key, "text": text}) + "\n" for key, text in texts_by_key.items()
@@ -143,12 +143,14 @@ def test_latest_document_version_follows_reimports_and_needs_read_permission(
     newest = _import_json_lines(client, administrator, corpus_id, {"1/2": ENTRY_TWO})
     outsider = _outsider(client, administrator)
 
-    latest = client.get(f"/content/documents/{item_id}/latest", headers=administrator)
-    denied = client.get(f"/content/documents/{item_id}/latest", headers=outsider)
+    latest = client.get(f"/api/content/documents/{item_id}/latest", headers=administrator)
+    denied = client.get(f"/api/content/documents/{item_id}/latest", headers=outsider)
 
     assert latest.status_code == 200, latest.text
     assert latest.json()["corpus_version"] == newest.json()["version"]
-    document = client.get(f"/content/documents/{latest.json()['reference']}", headers=administrator)
+    document = client.get(
+        f"/api/content/documents/{latest.json()['reference']}", headers=administrator
+    )
     assert document.json()["text"] == f"{ENTRY_ONE} Amended."
     assert denied.status_code == 403
     assert denied.json()["code"] == "permission_denied"
@@ -158,7 +160,7 @@ def test_segmentation_and_documents_import_as_one_version(client: TestClient) ->
     administrator = _administrator(client)
     corpus_id = _corpus(client, administrator, FLAT_SEGMENTATION)
     _import_json_lines(client, administrator, corpus_id, {"1/1": ENTRY_ONE})
-    versions_before = client.get(f"/corpora/{corpus_id}/versions", headers=administrator).json()
+    versions_before = client.get(f"/api/corpora/{corpus_id}/versions", headers=administrator).json()
 
     imported = _import_json_lines(
         client,
@@ -168,7 +170,7 @@ def test_segmentation_and_documents_import_as_one_version(client: TestClient) ->
         segmentation=REGISTER_WITH_SENTENCES_SEGMENTATION,
     ).json()
 
-    versions_after = client.get(f"/corpora/{corpus_id}/versions", headers=administrator).json()
+    versions_after = client.get(f"/api/corpora/{corpus_id}/versions", headers=administrator).json()
     assert imported["segmentation_changed"] is True
     assert [version["reference"] for version in versions_after] == [
         imported["version"],
@@ -176,13 +178,13 @@ def test_segmentation_and_documents_import_as_one_version(client: TestClient) ->
     ]
     commit = imported["version"].split("@")[1]
     listing = client.get(
-        f"/corpora/{corpus_id}/versions/{commit}/documents", headers=administrator
+        f"/api/corpora/{corpus_id}/versions/{commit}/documents", headers=administrator
     ).json()
     # "1/1" was not in this import; the new segmentation cut it anew all the same.
     assert [entry["key"] for entry in listing["documents"]] == ["1/1", "1/2"]
     last_clauses = [
         client.get(
-            f"/content/documents/{entry['reference']}/segments/subentry.1/clause.2",
+            f"/api/content/documents/{entry['reference']}/segments/subentry.1/clause.2",
             headers=administrator,
         ).json()["text"]
         for entry in listing["documents"]
@@ -195,12 +197,12 @@ def test_corpus_response_carries_the_segmentation_of_its_latest_version(
 ) -> None:
     administrator = _administrator(client)
     corpus_id = _corpus(client, administrator, FLAT_SEGMENTATION)
-    created = client.get(f"/corpora/{corpus_id}", headers=administrator).json()
+    created = client.get(f"/api/corpora/{corpus_id}", headers=administrator).json()
 
     _import_json_lines(
         client, administrator, corpus_id, {"1/1": ENTRY_ONE}, segmentation=REGISTER_SEGMENTATION
     )
 
-    changed = client.get(f"/corpora/{corpus_id}", headers=administrator).json()
+    changed = client.get(f"/api/corpora/{corpus_id}", headers=administrator).json()
     assert created["segmentation"] == FLAT_SEGMENTATION.model_dump(mode="json")
     assert changed["segmentation"] == REGISTER_SEGMENTATION.model_dump(mode="json")

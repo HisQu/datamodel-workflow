@@ -9,6 +9,7 @@ version uses, a Workflow what its pinned step versions use.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -20,10 +21,14 @@ from dmw.content.model.project_items import (
     ProcessItemVersion,
     RdfItemVersion,
 )
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
+from dmw.content.process.skills import BundledTool, SkillContent
 from dmw.content.process.steps import AgentStepDefinition, StepContent
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tools import ToolContent
+from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, read_item_version
 from dmw.content.rdf.terms import Iri
@@ -104,7 +109,7 @@ class _PinnedReader:
             case ProcessItemVersion(content=content):
                 return self._process_terms(content)
 
-    def _process_terms(
+    def _process_terms(  # noqa: PLR0911 - one case per item kind
         self, content: ProcessContent
     ) -> tuple[frozenset[str], dict[str, VersionRef]]:
         match content:
@@ -112,12 +117,40 @@ class _PinnedReader:
                 return frozenset(term for term in self._changed_terms if term in text), {}
             case LabelListContent(labels=labels):
                 return frozenset(iri for label in labels for iri in label.ontology_terms), {}
-            case StepContent(definition=AgentStepDefinition(prompt=prompt)):
-                return self._through((VersionRef.parse(prompt),))
+            case StepContent(definition=AgentStepDefinition(prompt=prompt, skills=skills)):
+                return self._through(
+                    (VersionRef.parse(prompt), *(VersionRef.parse(use.skill) for use in skills))
+                )
+            case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):
+                return self._through((tool,))
             case WorkflowContent(steps=steps):
-                return self._through(VersionRef.parse(step.step) for step in steps)
+                return self._through(
+                    VersionRef.parse(step.step if isinstance(step, StepUse) else step.workflow)
+                    for step in steps
+                )
+            case SkillContent(body=body, files=files):
+                named = self._named_in(body)
+                via_terms, via = self._through(
+                    VersionRef.parse(bundled.tool)
+                    for bundled in files
+                    if isinstance(bundled, BundledTool)
+                )
+                return named | via_terms, via
+            case ToolContent(code=code):
+                return self._named_in(code), {}
+            case ArtifactContent(content=artifact_content):
+                text = (
+                    artifact_content
+                    if isinstance(artifact_content, str)
+                    else json.dumps(artifact_content, ensure_ascii=False)
+                )
+                return self._named_in(text), {}
             case _:
                 return frozenset(), {}
+
+    def _named_in(self, text: str) -> frozenset[str]:
+        """The changed terms a text names literally (prompts, skills, tools, artifacts)."""
+        return frozenset(term for term in self._changed_terms if term in text)
 
     def _through(
         self, pinned: Iterable[VersionRef]

@@ -9,7 +9,13 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.credentials import PasswordHash
-from dmw.accounts.domain.users import AccountRole, AccountState, User, UserCredentials
+from dmw.accounts.domain.users import (
+    AccountRole,
+    AccountState,
+    MessageLocale,
+    User,
+    UserCredentials,
+)
 from dmw.accounts.domain.values import DisplayName, EmailAddress
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -44,6 +50,8 @@ class _UserDocument(StoredDocument):
     password_hash: str
     first_administrator: bool
     created_at: datetime
+    # Added with self-registration; older records have none and read as English.
+    locale: MessageLocale = MessageLocale.ENGLISH
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -54,6 +62,7 @@ def _user_from(document: _UserDocument) -> User:
         account_role=document.account_role,
         state=document.state,
         created_at=document.created_at,
+        locale=document.locale,
     )
 
 
@@ -77,6 +86,7 @@ class UserRepository:
             password_hash=password_hash.encoded,
             first_administrator=first_administrator,
             created_at=user.created_at,
+            locale=user.locale,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -123,6 +133,29 @@ class UserRepository:
         return await self._collection.update_one(
             {"_id": user_id.value, "password_hash": expected.encoded},
             {"$set": {"password_hash": replacement.encoded}},
+        )
+
+    async def find_credentials_by_id(self, user_id: UserId) -> UserCredentials | None:
+        document = await self._collection.find_one({"_id": user_id.value})
+        if document is None:
+            return None
+        stored = _UserDocument.from_document(document)
+        return UserCredentials(
+            user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
+        )
+
+    async def list_in_states(self, states: Iterable[AccountState]) -> list[User]:
+        documents = await self._collection.find_many(
+            {"state": {"$in": [state.value for state in states]}},
+            sort=(("created_at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_user_from(_UserDocument.from_document(document)) for document in documents]
+
+    async def set_password_hash(self, user_id: UserId, password_hash: PasswordHash) -> bool:
+        """Replace the hash whatever it is now: a password reset."""
+        return await self._collection.update_one(
+            {"_id": user_id.value}, {"$set": {"password_hash": password_hash.encoded}}
         )
 
     async def change_state(

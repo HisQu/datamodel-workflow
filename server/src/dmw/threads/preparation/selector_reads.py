@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import (
     CompetencyQuestionsSelector,
     CompetencyQuestionVersion,
+    ItemValueSelector,
     LabelListSelector,
     OntologyTermRendering,
     OntologyTermsSelector,
@@ -25,6 +26,7 @@ from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.preparation.rendering import (
     competency_question_levels,
     filtered_terms,
+    item_text,
     label_list_levels,
     subject_text,
     term_card_levels,
@@ -131,6 +133,9 @@ class SelectorReader:
                 return await self._terms(content_version, selector, subject_text_or_none)
             case CompetencyQuestionsSelector():
                 return await self._questions(content_version, selector)
+            case ItemValueSelector():
+                item = await self._content.process_items.item_value(content_version, selector.item)
+                return RenderedSelector((item_text(item),), (str(item.ref),), None)
 
     async def _resolve(
         self, version: CollectionVersionRef, selector: ItemSelector, kind: ProjectItemKind

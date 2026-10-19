@@ -1,0 +1,14 @@
+{
+  "example_answer": "St Peter in Sonstwo: 4 fl.; the perpetual vicarage in Irgendwo: 12 m. arg.",
+  "expected_result": {
+    "kind": "at_least_one_solution"
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a153ae-35c1-736a-b530-cda317892297",
+  "question": "What is a benefice worth each year, and in which currency?",
+  "sparql": "PREFIX pet: <http://example.invalid/petitions#>\nSELECT ?benefice ?amount ?currency WHERE {\n  ?benefice pet:annualValue ?value .\n  ?value pet:amount ?amount ;\n    pet:currency ?currency .\n}\n",
+  "tags": [
+    "values"
+  ]
+}

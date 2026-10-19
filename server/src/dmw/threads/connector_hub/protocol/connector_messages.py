@@ -13,10 +13,10 @@ from pydantic import Field
 
 from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
 from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.connector_hub.protocol.tool_turns import TurnFinishedPayload
 from dmw.threads.connector_hub.protocol.turns import (
     ProgressEvent,
     TurnAttempt,
-    TurnFinished,
 )
 from dmw.threads.connector_hub.protocol.values import (
     Base64UrlValue,
@@ -171,7 +171,7 @@ class TurnFinishedMessage(ProtocolMessage):
     """Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`."""
 
     type: Literal["turn.finished"]
-    payload: TurnFinished
+    payload: TurnFinishedPayload
 
 
 class TurnCancelAckMessage(ProtocolMessage):

@@ -26,6 +26,7 @@ async def connected(
     running_turns: list[dict[str, str]] | None = None,
     pending_results: list[str] | None = None,
     live_sessions: list[str] | None = None,
+    features: list[str] | None = None,
 ) -> AsyncIterator[FakeConnectorSocket]:
     """A fake connector, authenticated (and with its hello sent), until the block ends."""
     socket = FakeConnectorSocket()
@@ -38,7 +39,7 @@ async def connected(
             "signature": VALID_SIGNATURE,
             "connector_version": "0.0.1-fictional",
             "protocol_versions": [1],
-            "features": [],
+            "features": features or [],
         },
     )
     await socket.wait_for("connection.welcome")

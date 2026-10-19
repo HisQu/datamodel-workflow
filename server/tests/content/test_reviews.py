@@ -204,3 +204,55 @@ async def test_a_new_commit_makes_earlier_approvals_outdated(
         )
         is ErrorCode.REVIEW_DECISION_STALE
     )
+
+
+@pytest.mark.asyncio
+async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_acknowledgement(
+    content_module: ContentModule,
+) -> None:
+    # Q-40 (decided 2026-10-20): logical inconsistency blocks; other findings need an
+    # acknowledgement. A fictional monk who is also a monastery, two disjoint classes.
+    reviews = content_module.reviews
+    project, core = await _merged_base(content_module)
+    inconsistent = _core(
+        CORE
+        + "ex:Monk owl:disjointWith ex:Monastery .\n"
+        + "ex:gerold a ex:Monk , ex:Monastery .\n"
+    )
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A monk who is a monastery",
+        edits=[ReplaceItem(item_id=core, content=inconsistent)],
+        actor=PROPOSER,
+    )
+    module = ItemLocation(kind=ProjectItemKind.ONTOLOGY_MODULE, item_id=core)
+    reviewed = await reviews.review_view(view.record.change_set_id, caller_covered=frozenset())
+    check_run = reviewed.change_set.check_run
+    assert check_run is not None
+    assert any(
+        result.kind.value == "consistency" and result.status.value == "fail"
+        for result in check_run.report.results
+    )
+
+    refused = await _error_code(
+        reviews.merge(
+            view.record.change_set_id,
+            reviewed_head=view.diff.head,
+            covered_items=frozenset({module}),
+            acknowledgement=AcknowledgementRequest(
+                check_run_id=check_run.check_run_id,
+                conflict_check_id=(
+                    reviewed.conflict_check.conflict_check_id
+                    if reviewed.conflict_check is not None
+                    else None
+                ),
+                note="Merging anyway.",
+            ),
+            reason="Approved.",
+            actor=MODEL_CURATOR,
+        )
+    )
+
+    assert refused is ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY
+    after = await reviews.review_view(view.record.change_set_id, caller_covered=frozenset())
+    assert after.change_set.record.state is not ChangeSetState.MERGED

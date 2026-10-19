@@ -1,0 +1,334 @@
+// /// dmw-tool
+// format = "dmw-tool/1"
+// item_id = "01a153ae-35c1-736a-b530-cd805411dc52"
+// name = "render_annotation_guideline"
+// description = "Write the annotation guideline for a label list from the ontology's term cards, with no prompt."
+// runtime = "node"
+// model_use = "none"
+//
+// [inputs.label_list]
+// accepts = ["item"]
+// required = true
+//
+// [inputs.terms]
+// accepts = ["term_cards"]
+// required = true
+//
+// [parameters.example_property]
+// type = "string"
+// pattern = "^[a-z][a-z0-9+.-]*:\\S+$"
+// default = "http://www.w3.org/2004/02/skos/core#example"
+//
+// [parameters.include_term_iris]
+// type = "boolean"
+// default = true
+//
+// [parameters.language]
+// type = "string"
+// pattern = "^[a-z]{2,3}$"
+// default = "en"
+//
+// [parameters.note_property]
+// type = "string"
+// pattern = "^[a-z][a-z0-9+.-]*:\\S+$"
+// default = "http://www.w3.org/2004/02/skos/core#editorialNote"
+//
+// [parameters.snippet_words]
+// type = "integer"
+// minimum = 0
+// maximum = 10
+// default = 3
+//
+// [parameters.title]
+// type = "string"
+// pattern = "^[^\\n]{1,120}$"
+// default = "Annotation guideline"
+//
+// [parameters.trigger_property]
+// type = "string"
+// pattern = "^[a-z][a-z0-9+.-]*:\\S+$"
+// description = "The annotation property that holds trigger phrases, like v1's stringInRG."
+//
+// [outputs.guideline]
+// kind = "item"
+//
+// [limits]
+// timeout_seconds = 60
+// memory_megabytes = 256
+// output_megabytes = 8
+// ///
+
+// Written new from v1's evidence
+// (legacy/deps/Ontology-Development-guidelines/src/rg_ontology_processor/generate_annotation_guidelines.py):
+// the guideline is made from the TBox and the curated label list, by code, with no
+// prompt, so it is redoable and stays in step with the ontology. As in v1:
+// - labels are grouped under their nearest superclass that is not itself a label;
+// - each label shows its definition, the ontology's editorial note, and standard
+//   examples: one per trigger phrase (longest first), cut from the first usage example
+//   that contains it, with the trigger in bold and a few words of context;
+// - an unknown ontology term fails the run instead of giving a half guideline.
+// New in DMW: the label list's own description, guidelines and examples are part of each
+// label, and the result is an artifact item whose derived_from names the exact label
+// list and ontology module versions it was made from (Q-43).
+
+import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+
+const PRINCIPLES = [
+  "Annotate only what the text states explicitly. Leave implied things untagged.",
+  "Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.",
+  "Spans of different labels never overlap. In doubt, choose the label the text's own words support best.",
+  "Abbreviation stops belong to the span: tag 'dioc.' with its full stop.",
+  "The examples are illustrations, not a closed list. The text to tag is in **bold**.",
+];
+
+/** The guideline item; the pure core of the tool. */
+export function renderGuideline(labelListItem, termCards, parameters) {
+  const labelList = labelListItem.content;
+  const cards = new Map(termCards.map((card) => [card.iri, card]));
+  const missing = labelList.labels
+    .flatMap((label) => label.ontology_terms)
+    .filter((iri) => !cards.has(iri));
+  if (missing.length > 0) {
+    throw new Error(`Unknown ontology terms in the label list: ${[...new Set(missing)].join(", ")}`);
+  }
+  const labelTerms = new Set(labelList.labels.flatMap((label) => label.ontology_terms));
+  const categories = new Map();
+  for (const label of labelList.labels) {
+    const category = categoryOf(label, cards, labelTerms, parameters.language);
+    if (!categories.has(category)) {
+      categories.set(category, []);
+    }
+    categories.get(category).push(label);
+  }
+  const lines = [`# ${parameters.title}: ${labelList.name}`, ""];
+  pushParagraph(lines, labelList.description);
+  lines.push("## General principles", "");
+  for (const principle of PRINCIPLES) {
+    lines.push(`* ${principle}`);
+  }
+  lines.push("");
+  for (const [category, labels] of categories) {
+    lines.push(`## Category: ${category}`, "");
+    for (const label of labels) {
+      lines.push(...labelSection(label, cards, parameters), "");
+    }
+  }
+  const text = `${lines.join("\n").trimEnd()}\n`;
+  return {
+    kind: "artifact",
+    content: {
+      kind: "artifact",
+      name: `${parameters.title}: ${labelList.name}`,
+      media_type: "text/markdown",
+      schema: "markdown",
+      derived_from: derivedFrom(labelListItem, labelList, cards),
+      content: text,
+    },
+  };
+}
+
+function labelSection(label, cards, parameters) {
+  const terms = label.ontology_terms.map((iri) => cards.get(iri));
+  const lines = [`### Label: ${label.name} (\`${label.key}\`)`, ""];
+  if (parameters.include_term_iris && terms.length > 0) {
+    lines.push(`* **Ontology terms:** ${terms.map((term) => `\`${term.iri}\``).join(", ")}`, "");
+  }
+  lines.push("#### Description", "");
+  pushParagraph(lines, label.description);
+  for (const term of terms) {
+    const definition = textIn(term.definition, parameters.language);
+    if (definition !== null && definition !== label.description) {
+      pushParagraph(lines, `Ontology: ${definition}`);
+    }
+  }
+  const notes = terms.flatMap((term) =>
+    annotationTexts(term, parameters.note_property, parameters.language),
+  );
+  for (const note of unique(notes)) {
+    lines.push(`* **Note:** ${note}`);
+  }
+  if (notes.length > 0) {
+    lines.push("");
+  }
+  if (label.guidelines.trim() !== "") {
+    lines.push("#### When to use it", "");
+    pushParagraph(lines, label.guidelines);
+  }
+  const triggers = unique(
+    terms.flatMap((term) => annotationTexts(term, parameters.trigger_property, null)),
+  );
+  const usage = unique(
+    terms.flatMap((term) => annotationTexts(term, parameters.example_property, null)),
+  );
+  const examples = standardExamples(triggers, usage, parameters.snippet_words);
+  const shown = new Set(examples.map((example) => example.value.toLowerCase()));
+  const listed = label.examples.filter((example) => !shown.has(example.toLowerCase()));
+  if (examples.length > 0 || listed.length > 0) {
+    lines.push("#### Standard examples", "");
+    for (const example of examples) {
+      lines.push(`* Text: ${example.snippet}  `);
+      lines.push(`  Annotation: \`[Type: ${label.key}, Value: "${example.value}"]\``);
+    }
+    for (const example of listed) {
+      lines.push(`* From the label list: ${example}`);
+    }
+    lines.push("");
+  }
+  return trimTrailingBlank(lines);
+}
+
+/** Per trigger, longest first: a snippet of the first usage example containing it. */
+function standardExamples(triggers, usage, window) {
+  const examples = [];
+  const seen = new Set();
+  const longestFirst = [...triggers].sort((left, right) => right.length - left.length);
+  for (const trigger of longestFirst) {
+    const found = snippetFor(trigger, usage, window);
+    const example = found ?? { snippet: `**${trigger}**`, value: trigger };
+    const signature = `${example.snippet}\u0000${example.value.toLowerCase()}`;
+    if (!seen.has(signature)) {
+      seen.add(signature);
+      examples.push(example);
+    }
+  }
+  return examples;
+}
+
+function snippetFor(trigger, usage, window) {
+  const pattern = new RegExp(escapeRegExp(trigger), "iu");
+  for (const text of usage) {
+    const match = pattern.exec(text);
+    if (match !== null) {
+      return { snippet: snippet(text, match.index, match[0], window), value: match[0] };
+    }
+  }
+  return null;
+}
+
+/** Up to `window` words before and after the match, the match in bold. */
+function snippet(text, start, matched, window) {
+  const end = start + matched.length;
+  const before = text.slice(0, start).split(/\s+/u).filter(Boolean);
+  const after = text.slice(end).split(/\s+/u).filter(Boolean);
+  const kept = before.slice(Math.max(0, before.length - window));
+  const parts = [];
+  if (kept.length < before.length) {
+    parts.push("…");
+  }
+  parts.push(...kept, `**${matched}**`, ...after.slice(0, window));
+  if (after.length > window) {
+    parts.push("…");
+  }
+  return parts.join(" ");
+}
+
+/** The nearest superclass that is not a label's own term, by breadth-first search. */
+function categoryOf(label, cards, labelTerms, language) {
+  const start = label.ontology_terms[0];
+  if (start === undefined) {
+    return "Other";
+  }
+  const queue = [...(cards.get(start).parents ?? [])];
+  const visited = new Set([start]);
+  let root = start;
+  while (queue.length > 0) {
+    const iri = queue.shift();
+    if (visited.has(iri) || !cards.has(iri)) {
+      continue;
+    }
+    visited.add(iri);
+    if (!labelTerms.has(iri)) {
+      return displayLabel(cards.get(iri), language);
+    }
+    root = iri;
+    queue.push(...(cards.get(iri).parents ?? []));
+  }
+  // No superclass outside the label list: the label's own top class names the group.
+  return displayLabel(cards.get(root), language);
+}
+
+function derivedFrom(labelListItem, labelList, cards) {
+  const modules = new Set();
+  for (const iri of labelList.labels.flatMap((label) => label.ontology_terms)) {
+    if (typeof cards.get(iri).module === "string") {
+      modules.add(cards.get(iri).module);
+    }
+  }
+  return [labelListItem.ref, ...[...modules].sort()];
+}
+
+function displayLabel(card, language) {
+  const labels = card.labels ?? [];
+  const preferred =
+    labels.find((label) => languageOf(label) === language) ??
+    labels.find((label) => languageOf(label) === null) ??
+    labels[0];
+  if (preferred !== undefined) {
+    return textOf(preferred);
+  }
+  return card.iri.split(/[#/]/u).pop();
+}
+
+/** Literal values of one annotation property on a card, preferred language first. */
+function annotationTexts(card, property, language) {
+  const values = card.annotations?.[property] ?? [];
+  const ordered =
+    language === null
+      ? values
+      : [...values].sort((left, right) => rank(left, language) - rank(right, language));
+  return ordered.map(textOf).filter((text) => text.trim() !== "");
+}
+
+function rank(value, language) {
+  const valueLanguage = languageOf(value);
+  if (valueLanguage === language) {
+    return 0;
+  }
+  return valueLanguage === null ? 1 : 2;
+}
+
+function textIn(value, language) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    const sorted = [...value].sort((left, right) => rank(left, language) - rank(right, language));
+    return sorted.length > 0 ? textOf(sorted[0]) : null;
+  }
+  return textOf(value);
+}
+
+function textOf(value) {
+  return typeof value === "string" ? value : value.text;
+}
+
+function languageOf(value) {
+  return typeof value === "string" ? null : (value.language ?? null);
+}
+
+function pushParagraph(lines, text) {
+  const trimmed = text.trim();
+  if (trimmed !== "") {
+    lines.push(...trimmed.split("\n").map((line) => line.trimEnd()), "");
+  }
+}
+
+function trimTrailingBlank(lines) {
+  while (lines.length > 0 && lines[lines.length - 1] === "") {
+    lines.pop();
+  }
+  return lines;
+}
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+const request = await readRequest();
+await writeResult({
+  guideline: renderGuideline(request.inputs.label_list, request.inputs.terms, request.parameters),
+});

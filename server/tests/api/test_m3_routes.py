@@ -47,7 +47,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 def _log_in(client: TestClient, email: str) -> dict[str, str]:
     session = client.post(
-        "/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
+        "/api/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
     )
     assert session.status_code == 201, session.text
     return {"Authorization": f"Bearer {session.json()['session_token']}"}
@@ -55,7 +55,7 @@ def _log_in(client: TestClient, email: str) -> dict[str, str]:
 
 def _administrator(client: TestClient) -> dict[str, str]:
     created = client.post(
-        "/accounts/first-administrator",
+        "/api/accounts/first-administrator",
         json={
             "setup_token": SETUP_TOKEN,
             "email": ADMINISTRATOR_EMAIL,
@@ -69,13 +69,13 @@ def _administrator(client: TestClient) -> dict[str, str]:
 
 def _outsider(client: TestClient, administrator: dict[str, str]) -> dict[str, str]:
     invitation = client.post(
-        "/accounts/invitations",
+        "/api/accounts/invitations",
         headers=administrator,
         json={"email": OUTSIDER_EMAIL, "account_role": "member", "membership": None},
     )
     assert invitation.status_code == 201, invitation.text
     accepted = client.post(
-        "/accounts/invitations/acceptance",
+        "/api/accounts/invitations/acceptance",
         json={
             "acceptance_token": invitation.json()["acceptance_token"],
             "password": PASSWORD,
@@ -92,7 +92,7 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     administrator = _administrator(client)
     public_key = Ed25519PrivateKey.generate().public_key().public_bytes_raw()
     started = client.post(
-        "/connectors/device-authorizations",
+        "/api/connectors/device-authorizations",
         json={
             "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
             "label": "Fictional laptop",
@@ -104,17 +104,19 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     codes = started.json()
     poll = {"device_code": codes["device_code"]}
 
-    pending = client.post("/connectors/device-authorizations/poll", json=poll)
+    pending = client.post("/api/connectors/device-authorizations/poll", json=poll)
     shown = client.get(
-        "/connectors/device-authorizations/lookup",
+        "/api/connectors/device-authorizations/lookup",
         params={"user_code": codes["user_code"].lower()},
         headers=administrator,
     )
     approved = client.post(
-        f"/connectors/device-authorizations/{codes['user_code']}/approve", headers=administrator
+        f"/api/connectors/device-authorizations/{codes['user_code']}/approve", headers=administrator
     )
-    listed = client.get("/connectors", headers=administrator)
-    revoked = client.delete(f"/connectors/{approved.json()['connector_id']}", headers=administrator)
+    listed = client.get("/api/connectors", headers=administrator)
+    revoked = client.delete(
+        f"/api/connectors/{approved.json()['connector_id']}", headers=administrator
+    )
 
     assert codes["verification_uri"] == f"{SERVER_ORIGIN}/connectors/pair"
     assert codes["device_code"].startswith("dmwd_")
@@ -127,9 +129,11 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
 
 def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestClient) -> None:
     administrator = _administrator(client)
-    project = client.post("/projects", json={"name": "Fictional project"}, headers=administrator)
+    project = client.post(
+        "/api/projects", json={"name": "Fictional project"}, headers=administrator
+    )
     corpus = client.post(
-        f"/projects/{project.json()['id']}/corpora",
+        f"/api/projects/{project.json()['id']}/corpora",
         json={
             "name": "Fictional register",
             "segmentation": {
@@ -142,7 +146,7 @@ def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestC
     )
     corpus_id = corpus.json()["corpus_id"]
     imported = client.post(
-        f"/corpora/{corpus_id}/imports",
+        f"/api/corpora/{corpus_id}/imports",
         json={
             "mode": "upsert",
             "expected_version": None,
@@ -155,10 +159,10 @@ def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestC
     outsider = _outsider(client, administrator)
 
     found = client.get(
-        f"/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=administrator
+        f"/api/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=administrator
     )
     denied = client.get(
-        f"/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=outsider
+        f"/api/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=outsider
     )
 
     assert found.status_code == 200, found.text

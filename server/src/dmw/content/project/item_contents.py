@@ -18,9 +18,12 @@ from pydantic import (
 )
 
 from dmw.content.model.item_values import ContentModel, ItemName
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
+from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import (
@@ -190,7 +193,15 @@ class FewShotExampleContent(ContentModel):
 
 
 type RdfGraphContent = OntologyModuleContent | ShapesContent
-type ProcessDefinitionContent = PromptContent | LabelListContent | StepContent | WorkflowContent
+type ProcessDefinitionContent = (
+    PromptContent
+    | LabelListContent
+    | StepContent
+    | WorkflowContent
+    | ToolContent
+    | SkillContent
+    | ArtifactContent
+)
 type AnyItemContent = (
     OntologyModuleContent
     | ShapesContent
@@ -200,6 +211,9 @@ type AnyItemContent = (
     | LabelListContent
     | StepContent
     | WorkflowContent
+    | ToolContent
+    | SkillContent
+    | ArtifactContent
 )
 type ItemContent = Annotated[AnyItemContent, Field(discriminator="kind")]
 """Any item's content, told apart by `kind`: the form API bodies accept."""

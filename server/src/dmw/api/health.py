@@ -1,7 +1,7 @@
 """Health routes for container orchestration and monitoring.
 
-- `GET /health/live`: the process is up and serving HTTP. Never touches dependencies.
-- `GET /health/ready`: the server can do its work now, i.e. MongoDB answers. Otherwise
+- `GET /api/health/live`: the process is up and serving HTTP. Never touches dependencies.
+- `GET /api/health/ready`: the server can do its work now, i.e. MongoDB answers. Otherwise
   503 problem details with code `dependency_unavailable`.
 """
 

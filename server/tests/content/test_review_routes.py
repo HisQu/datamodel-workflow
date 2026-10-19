@@ -61,7 +61,7 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
     _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
     base = client.post(
-        f"/projects/{project_id}/content/change-sets",
+        f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
         json={
             "title": "Base",
@@ -72,14 +72,14 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
         },
     ).json()
     merged_base = client.post(
-        f"/content/change-sets/{base['change_set']['change_set_id']}/merge",
+        f"/api/content/change-sets/{base['change_set']['change_set_id']}/merge",
         headers=administrator,
         json={"reviewed_head": base["head"], "reason": "Base."},
     )
     assert merged_base.status_code == 200, merged_base.text
     core = next(item for item in base["items"] if item["kind"] == "ontology_module")
     renamed = client.post(
-        f"/projects/{project_id}/content/change-sets",
+        f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
         json={
             "title": "Rename monks, ask about them",
@@ -106,10 +106,10 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
             ],
         },
     ).json()
-    change_set = f"/content/change-sets/{renamed['change_set']['change_set_id']}"
+    change_set = f"/api/content/change-sets/{renamed['change_set']['change_set_id']}"
     head = renamed["head"]
     comment = client.post(
-        f"/projects/{project_id}/comments",
+        f"/api/projects/{project_id}/comments",
         headers=reader,
         json={"subject_kind": "ontology_term", "subject": f"{EX}Monk", "body": "Keep Monk?"},
     )
@@ -159,6 +159,6 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     assert recorded["open_findings"]["conflict_finding_count"] >= 1
     assert recorded["note"] == "The example follows in the next change set."
     merged_list = client.get(
-        f"/projects/{project_id}/reviews", params={"view": "merged"}, headers=reader
+        f"/api/projects/{project_id}/reviews", params={"view": "merged"}, headers=reader
     ).json()
     assert merged_list[0]["change_set"]["change_set_id"] == renamed["change_set"]["change_set_id"]

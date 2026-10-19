@@ -1,0 +1,124 @@
+"""Which project permissions existed when (Q-67): an append-only history of grants and
+revocations, and the pure fold that answers "who held what at time T".
+
+Memberships and curator assignments themselves are current state and may be deleted; the
+history is never changed. Earlier review decisions keep counting after a revocation
+("what's done is done"); the history says what the reviewer held when deciding.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+    from datetime import datetime
+
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
+    from dmw.accounts.domain.projects import CurationScope, ProjectRole
+    from dmw.accounts.domain.values import ItemKindName
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+
+class PermissionChange(StrEnum):
+    MEMBERSHIP_GRANTED = "membership_granted"
+    PROJECT_ROLE_CHANGED = "project_role_changed"
+    MEMBERSHIP_REVOKED = "membership_revoked"
+    CURATION_GRANTED = "curation_granted"
+    CURATION_REVOKED = "curation_revoked"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MembershipGrant:
+    """What a membership event says: the project role held from then on."""
+
+    role: ProjectRole
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CurationGrant:
+    """What a curation event is about: one curator assignment and its scope."""
+
+    assignment_id: CuratorAssignmentId
+    scope: CurationScope
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PermissionEvent:
+    """One grant or revocation in one project. Immutable once recorded."""
+
+    id: PermissionEventId
+    """A UUIDv7: events sort in the order they were recorded."""
+    project_id: ProjectId
+    change: PermissionChange
+    user_id: UserId
+    """Whose permission changed."""
+    membership: MembershipGrant | None
+    """For `MEMBERSHIP_GRANTED` and `PROJECT_ROLE_CHANGED`."""
+    curation: CurationGrant | None
+    """For `CURATION_GRANTED` and `CURATION_REVOKED`."""
+    actor: UserId | None
+    """Who made the change; None only for events reconstructed from older records."""
+    at: datetime
+    reconstructed: bool
+    """Rebuilt from a membership or assignment that existed before the history did."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HeldCuration:
+    assignment_id: CuratorAssignmentId
+    user_id: UserId
+    scope: CurationScope
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectPermissions:
+    """The permissions of one project as they stood at one time."""
+
+    project_id: ProjectId
+    at: datetime
+    roles: Mapping[UserId, ProjectRole]
+    curations: tuple[HeldCuration, ...]
+
+    def curators_of(self, item_kind: ItemKindName, item_id: ItemId) -> frozenset[UserId]:
+        """Members whose scopes covered the item then (scopes add up, Q-29)."""
+        return frozenset(
+            held.user_id
+            for held in self.curations
+            if held.user_id in self.roles and held.scope.covers(item_kind, item_id)
+        )
+
+
+def permissions_at(
+    project_id: ProjectId, events: Iterable[PermissionEvent], at: datetime
+) -> ProjectPermissions:
+    """Replay the project's events up to and including `at`, in recorded order."""
+    roles: dict[UserId, ProjectRole] = {}
+    curations: dict[CuratorAssignmentId, HeldCuration] = {}
+    for event in sorted(events, key=lambda event: event.id.value):
+        if event.project_id != project_id or event.at > at:
+            continue
+        match event.change:
+            case PermissionChange.MEMBERSHIP_GRANTED | PermissionChange.PROJECT_ROLE_CHANGED:
+                if event.membership is not None:
+                    roles[event.user_id] = event.membership.role
+            case PermissionChange.MEMBERSHIP_REVOKED:
+                roles.pop(event.user_id, None)
+            case PermissionChange.CURATION_GRANTED:
+                if event.curation is not None:
+                    curations[event.curation.assignment_id] = HeldCuration(
+                        assignment_id=event.curation.assignment_id,
+                        user_id=event.user_id,
+                        scope=event.curation.scope,
+                    )
+            case PermissionChange.CURATION_REVOKED:
+                if event.curation is not None:
+                    curations.pop(event.curation.assignment_id, None)
+    return ProjectPermissions(
+        project_id=project_id,
+        at=at,
+        roles=roles,
+        curations=tuple(curations.values()),
+    )

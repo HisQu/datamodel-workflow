@@ -5,18 +5,39 @@ record moves to `dispatched` first, then `turn.start` goes out. A `fresh` or `is
 session gets its agent session record and a new MCP token scoped to it; a `continue`
 turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows only after a
 retriable rejection.
+
+A tool turn (processes.md P-6) goes out as a `ToolTurnStart` with the tool file read from
+the content repository by its reference, only to a connector that agreed to `tool_runs/1`;
+to any other it fails at once with `tool_runtime_unavailable`. Built-in tool turns run on
+the server and are never sent.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
+from dmw.kernel.refs import VersionRef
 from dmw.threads.connector_hub import outbound
-from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, McpAccess, TurnStart
+from dmw.threads.connector_hub.protocol.tool_turns import (
+    TOOL_RUNS_FEATURE,
+    ToolFile,
+    ToolOutputDeclaration,
+    ToolRunRequest,
+    ToolRuntimeRoute,
+    ToolTurnStart,
+    tool_input_digest,
+)
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentSessionMode,
+    McpAccess,
+    ProviderContact,
+    TurnStart,
+)
 from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import ThreadStateChanged
 from dmw.threads.persistence.hosting import StoredAgentSession
@@ -32,25 +53,45 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import SessionTokens
+    from dmw.threads.service.turn_results import TurnResults
+
+
+class ToolFiles(Protocol):
+    """Module B's tool files, by reference."""
+
+    async def tool_file(self, reference: VersionRef) -> bytes: ...
 
 
 @final
 class TurnSender:
-    __slots__ = ("_events", "_hub", "_not_before", "_now", "_storage", "_tokens")
+    __slots__ = (
+        "_events",
+        "_hub",
+        "_not_before",
+        "_now",
+        "_results",
+        "_storage",
+        "_tokens",
+        "_tool_files",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators, then the rest by keyword
         self,
         hub: ConnectorHub,
         storage: ThreadsStorage,
         tokens: SessionTokens,
         events: EventBus,
         *,
+        tool_files: ToolFiles,
+        results: TurnResults,
         now: Callable[[], datetime],
     ) -> None:
         self._hub = hub
         self._storage = storage
         self._tokens = tokens
         self._events = events
+        self._tool_files = tool_files
+        self._results = results
         self._now = now
         self._not_before: dict[TurnId, datetime] = {}
 
@@ -68,6 +109,8 @@ class TurnSender:
         if connection is None:
             return
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
+            if turn.runs_on_server:
+                continue
             not_before = self._not_before.get(turn.turn_id)
             if not_before is not None and self._now() < not_before:
                 continue
@@ -79,6 +122,9 @@ class TurnSender:
         again with the same attempt for a turn already dispatched to this connector."""
         now = self._now()
         request = await self._request(turn)
+        if isinstance(request, ToolTurnRequestedPayload):
+            await self._send_tool_turn(connection, turn, request, first=first)
+            return
         if first:
             moved = await self._storage.turns.transition(
                 turn,
@@ -109,6 +155,81 @@ class TurnSender:
             tools=request.tools,
             limits=request.limits,
             mcp=mcp,
+        )
+        await connection.send(outbound.turn_start(now, start))
+        await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+
+    async def _send_tool_turn(
+        self,
+        connection: ConnectorConnection,
+        turn: TurnRecord,
+        request: ToolTurnRequestedPayload,
+        *,
+        first: bool,
+    ) -> None:
+        now = self._now()
+        if TOOL_RUNS_FEATURE not in connection.features or not isinstance(
+            request.route, ToolRuntimeRoute
+        ):
+            await self._results.fail(
+                turn,
+                DmwError(
+                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                    "The host's connector does not run tools; update it to a version that "
+                    "speaks tool_runs/1.",
+                    details={"feature": TOOL_RUNS_FEATURE},
+                ),
+                provider_contact=ProviderContact.NONE,
+            )
+            await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            return
+        reference = VersionRef.parse(request.run.tool)
+        text = (await self._tool_files.tool_file(reference)).decode()
+        run = request.run
+        if run.limits is None or request.permission_profile is None:
+            raise DmwError(
+                ErrorCode.THREAD_LOG_INVALID, "An item tool turn names no limits or profile."
+            )
+        tool = ToolRunRequest(
+            tool=ToolFile(
+                ref=run.tool,
+                blob_id=str(reference.version),
+                name=run.tool_name,
+                file_name=f"{run.tool_name}.mjs",
+                text=text,
+            ),
+            runtime=request.route.runtime,
+            model_use=run.model_use,
+            parameters=dict(run.parameters),
+            inputs=dict(run.inputs),
+            outputs={name: ToolOutputDeclaration(kind=kind) for name, kind in run.outputs.items()},
+            limits=run.limits,
+            run_digest=run.run_digest,
+        )
+        if first:
+            moved = await self._storage.turns.transition(
+                turn,
+                TurnEvent.DISPATCH,
+                now=now,
+                changes={"connector_id": connection.connector_id.value, "dispatched_at": now},
+            )
+            if moved is None:
+                return
+            turn = moved
+        else:
+            await self._storage.turns.update_details(turn.turn_id, {"dispatched_at": now}, now)
+        start = ToolTurnStart(
+            turn_id=str(turn.turn_id),
+            attempt=turn.attempt,
+            thread_id=str(turn.thread_id),
+            project_id=str(turn.project_id),
+            request_entry_number=turn.request_entry,
+            based_on_entry_number=request.based_on_entry,
+            step_key=request.step_key,
+            route=request.route,
+            permission_profile=request.permission_profile,
+            tool=tool,
+            input_digest=tool_input_digest(tool),
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
@@ -154,9 +275,11 @@ class TurnSender:
             expires_at=format_timestamp(issued.expires_at),
         )
 
-    async def _request(self, turn: TurnRecord) -> TurnRequestedPayload:
+    async def _request(self, turn: TurnRecord) -> TurnRequestedPayload | ToolTurnRequestedPayload:
         stored = await self._storage.entries.find(turn.thread_id, turn.request_entry)
         payload = stored.entry().payload if stored is not None else None
-        if not isinstance(payload, TurnRequestedPayload) or payload.turn_id != str(turn.turn_id):
+        if not isinstance(
+            payload, TurnRequestedPayload | ToolTurnRequestedPayload
+        ) or payload.turn_id != str(turn.turn_id):
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         return payload

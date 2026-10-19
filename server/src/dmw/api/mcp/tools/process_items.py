@@ -1,0 +1,387 @@
+"""Skills and process items over MCP (processes.md P-10, P-12).
+
+- `list_skills`, `read_skill`, `read_skill_file`: the skills the turn's step offers or
+  requests, and nothing else (`tool_not_allowed`); a skill is read as its rendered Agent
+  Skills folder, its artifacts resolved at the Thread's model version.
+- `list_process_items`, `read_process_item`: any prompt, label list, step, Workflow, tool,
+  skill or artifact, so a Thread can talk about the process it runs.
+- `validate_definition`: every check a commit would run, without committing, so the agent
+  fixes problems in the same turn before `propose_change_set`.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
+
+from pydantic import Field, JsonValue
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.content import FloatingItemSelector, PinnedItemSelector, ProjectItemKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.content import RenderedSkill
+    from dmw.threads import TurnSkill
+
+LISTING_PAGE: Final = 200
+SKILL_FILE: Final = "SKILL.md"
+PROCESS_KINDS: Final = tuple(kind for kind in ProjectItemKind if kind.is_process_definition)
+
+SkillName = Annotated[str, Field(min_length=1, max_length=64)]
+
+
+def _content_version(context: ToolContext) -> CollectionVersionRef:
+    return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
+
+
+def _turn_skill(context: ToolContext, name: str) -> TurnSkill:
+    """The turn's skill of this name; `tool_not_allowed` for any other (P-10)."""
+    skill = next((skill for skill in context.active.request.skills if skill.name == name), None)
+    if skill is None:
+        raise DmwError(
+            ErrorCode.TOOL_NOT_ALLOWED,
+            "This turn's step offers no skill of this name; list_skills names those it does.",
+            details={"skill": name},
+        )
+    return skill
+
+
+async def _rendered(context: ToolContext, skill: TurnSkill) -> RenderedSkill:
+    return await context.content.process_items.render_skill(
+        VersionRef.parse(skill.skill), _content_version(context)
+    )
+
+
+class ListSkillsInput(ToolModel):
+    pass
+
+
+class SkillSummary(ToolModel):
+    name: str
+    description: str
+    use: str
+    """`requested`: the step asks you to use it; `offered`: you decide."""
+    skill: str
+
+
+class ListSkillsOutput(ToolModel):
+    skills: list[SkillSummary]
+
+
+class ListSkills(TypedTool[ListSkillsInput]):
+    name: ClassVar[str] = "list_skills"
+    description: ClassVar[str] = "List the skills this step offers you, each with one sentence."
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ListSkillsInput]:
+        return ListSkillsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ListSkillsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ListSkillsInput) -> ToolResult:
+        skills = context.active.request.skills
+        return ToolResult(
+            output=ListSkillsOutput(
+                skills=[
+                    SkillSummary(
+                        name=skill.name,
+                        description=skill.description,
+                        use=skill.use,
+                        skill=skill.skill,
+                    )
+                    for skill in skills
+                ]
+            ),
+            recorded_arguments={},
+            result_summary={"skills": len(skills)},
+            references_read=tuple(skill.skill for skill in skills),
+        )
+
+
+class ReadSkillInput(ToolModel):
+    name: SkillName
+
+
+class ReadSkillOutput(ToolModel):
+    name: str
+    skill: str
+    digest: str
+    """The rendered folder's digest (`skill_rendering@1`)."""
+    skill_md: str
+    """The rendered `SKILL.md`: frontmatter, instructions and bundled tools."""
+    files: list[str]
+    """The other files of the folder; read one with read_skill_file."""
+
+
+class ReadSkill(TypedTool[ReadSkillInput]):
+    name: ClassVar[str] = "read_skill"
+    description: ClassVar[str] = "Read one of this step's skills: its SKILL.md and file list."
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadSkillInput]:
+        return ReadSkillInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadSkillOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadSkillInput) -> ToolResult:
+        skill = _turn_skill(context, arguments.name)
+        rendered = await _rendered(context, skill)
+        return ToolResult(
+            output=ReadSkillOutput(
+                name=rendered.name,
+                skill=skill.skill,
+                digest=rendered.digest,
+                skill_md=rendered.files[SKILL_FILE].decode(),
+                files=[path for path in rendered.files if path != SKILL_FILE],
+            ),
+            recorded_arguments={"name": arguments.name},
+            result_summary={"digest": rendered.digest, "files": len(rendered.files)},
+            references_read=(skill.skill, str(_content_version(context))),
+        )
+
+
+class ReadSkillFileInput(ToolModel):
+    name: SkillName
+    path: Annotated[str, Field(min_length=1, max_length=500)]
+
+
+class ReadSkillFileOutput(ToolModel):
+    name: str
+    path: str
+    text: str
+
+
+class ReadSkillFile(TypedTool[ReadSkillFileInput]):
+    name: ClassVar[str] = "read_skill_file"
+    description: ClassVar[str] = "Read one file a skill bundles, by its path in the skill."
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadSkillFileInput]:
+        return ReadSkillFileInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadSkillFileOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadSkillFileInput) -> ToolResult:
+        skill = _turn_skill(context, arguments.name)
+        rendered = await _rendered(context, skill)
+        content = rendered.files.get(arguments.path)
+        if content is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The skill has no file at this path.",
+                details={"resource_kind": "skill_file", "path": arguments.path},
+            )
+        return ToolResult(
+            output=ReadSkillFileOutput(
+                name=rendered.name, path=arguments.path, text=content.decode()
+            ),
+            recorded_arguments={"name": arguments.name, "path": arguments.path},
+            result_summary={"characters": len(content)},
+            references_read=(skill.skill, str(_content_version(context))),
+        )
+
+
+class ListProcessItemsInput(ToolModel):
+    kinds: list[ProjectItemKind] | None = None
+    """Process kinds to list; all of them when omitted."""
+    text: Annotated[str, Field(max_length=200)] | None = None
+    """Only items whose name contains this text, ignoring case."""
+
+
+class ProcessItemSummary(ToolModel):
+    kind: str
+    item_id: str
+    name: str
+    reference: str
+
+
+class ListProcessItemsOutput(ToolModel):
+    content_version: str
+    items: list[ProcessItemSummary]
+
+
+class ListProcessItems(TypedTool[ListProcessItemsInput]):
+    name: ClassVar[str] = "list_process_items"
+    description: ClassVar[str] = (
+        "List the prompts, label lists, steps, Workflows, tools, skills and artifacts of the "
+        "Thread's model version."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ListProcessItemsInput]:
+        return ListProcessItemsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ListProcessItemsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ListProcessItemsInput) -> ToolResult:
+        version = _content_version(context)
+        kinds = frozenset(arguments.kinds or PROCESS_KINDS) & frozenset(PROCESS_KINDS)
+        needle = (arguments.text or "").casefold()
+        items: list[ProcessItemSummary] = []
+        offset = 0
+        while True:
+            page = await context.content.project_content.list_items(
+                version, offset=offset, limit=LISTING_PAGE
+            )
+            items.extend(
+                ProcessItemSummary(
+                    kind=entry.kind.value,
+                    item_id=str(entry.item_id),
+                    name=entry.name,
+                    reference=str(entry.reference),
+                )
+                for entry in page.items
+                if entry.kind in kinds and needle in entry.name.casefold()
+            )
+            offset += len(page.items)
+            if not page.items or offset >= page.total_item_count:
+                break
+        return ToolResult(
+            output=ListProcessItemsOutput(content_version=str(version), items=items),
+            recorded_arguments={
+                "kinds": [kind.value for kind in sorted(kinds)],
+                "text": arguments.text,
+            },
+            result_summary={"items": len(items)},
+            references_read=(str(version),),
+        )
+
+
+class ReadProcessItemInput(ToolModel):
+    item: Annotated[str, Field(min_length=36, max_length=200)]
+    """An item ID (as of the Thread's model version) or an exact `<item id>@<blob id>`."""
+
+
+class ReadProcessItemOutput(ToolModel):
+    reference: str
+    kind: str
+    content: JsonValue
+    """The item's content as `propose_change_set` takes it."""
+
+
+class ReadProcessItem(TypedTool[ReadProcessItemInput]):
+    name: ClassVar[str] = "read_process_item"
+    description: ClassVar[str] = (
+        "Read one process item (prompt, label list, step, Workflow, tool, skill or artifact)."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadProcessItemInput]:
+        return ReadProcessItemInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadProcessItemOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadProcessItemInput) -> ToolResult:
+        version = _content_version(context)
+        selector = (
+            PinnedItemSelector(version=arguments.item)
+            if "@" in arguments.item
+            else FloatingItemSelector(item=arguments.item)
+        )
+        item = await context.content.process_items.item_value(version, selector)
+        if not item.kind.is_process_definition:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This is no process item; read ontology and questions with their tools.",
+                details={"resource_kind": "process_item", "item_kind": item.kind.value},
+            )
+        reference = str(item.ref)
+        return ToolResult(
+            output=ReadProcessItemOutput(
+                reference=reference, kind=item.kind.value, content=item.content
+            ),
+            recorded_arguments={"item": arguments.item},
+            result_summary={"kind": item.kind.value},
+            references_read=(reference,),
+        )
+
+
+class ValidateDefinitionInput(ToolModel):
+    content: JsonValue
+    """The item content, as `propose_change_set` would take it."""
+    item_id: Annotated[str, Field(min_length=36, max_length=36)] | None = None
+    """The item it would replace; omit for a new item."""
+
+
+class DefinitionProblemBody(ToolModel):
+    path: str
+    message: str
+
+
+class ValidateDefinitionOutput(ToolModel):
+    valid: bool
+    problems: list[DefinitionProblemBody]
+
+
+class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
+    name: ClassVar[str] = "validate_definition"
+    description: ClassVar[str] = (
+        "Check a process item before proposing it: its format and every rule across items."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ValidateDefinitionInput]:
+        return ValidateDefinitionInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ValidateDefinitionOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ValidateDefinitionInput) -> ToolResult:
+        item_id = (
+            ItemId.parse(arguments.item_id) if arguments.item_id is not None else ItemId.generate()
+        )
+        problems = await context.content.process_items.validate_definition(
+            context.loaded.thread.project_id, item_id, arguments.content
+        )
+        kind = arguments.content.get("kind") if isinstance(arguments.content, dict) else None
+        return ToolResult(
+            output=ValidateDefinitionOutput(
+                valid=not problems,
+                problems=[
+                    DefinitionProblemBody(path=problem.path, message=problem.message)
+                    for problem in problems
+                ],
+            ),
+            recorded_arguments={"kind": kind if isinstance(kind, str) else None},
+            result_summary={"problems": len(problems)},
+            references_read=(),
+        )

@@ -40,3 +40,17 @@ class ScopedTokenId(TypedIdentifier):
     """One token for the MCP endpoint, scoped to one agent session of one Thread."""
 
     __slots__ = ()
+
+
+@final
+class EmailTokenId(TypedIdentifier):
+    """One emailed link: an email verification or a password reset."""
+
+    __slots__ = ()
+
+
+@final
+class PermissionEventId(TypedIdentifier):
+    """One recorded grant or revocation of a project permission (Q-67)."""
+
+    __slots__ = ()

@@ -2,31 +2,41 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
+from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
+from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.domain.credentials import PasswordPolicy
+from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.service.access_control import AccessControl
 from dmw.accounts.service.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.service.connector_pairing import ConnectorPairingService, ConnectorPolicy
 from dmw.accounts.service.curators import CuratorService
+from dmw.accounts.service.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.service.first_administrator import FirstAdministratorService
 from dmw.accounts.service.invitations import InvitationService
 from dmw.accounts.service.members import MemberService
+from dmw.accounts.service.password_resets import PasswordResetService
+from dmw.accounts.service.permission_history import PermissionHistoryService
 from dmw.accounts.service.projects import ProjectService
+from dmw.accounts.service.registration import RegistrationService
+from dmw.accounts.service.request_throttle import RequestThrottle
 from dmw.accounts.service.scoped_tokens import ScopedTokenService
 from dmw.accounts.service.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.service.users import UserAdministrationService
+from dmw.kernel.config import EmailSenderKind
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from dmw.accounts.ports import Clock
-    from dmw.kernel.config import AccountsSettings, ConnectorHubSettings
+    from dmw.accounts.ports import Clock, EmailSender
+    from dmw.kernel.config import AccountsSettings, ConnectorHubSettings, EmailSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -51,23 +61,32 @@ class AccountsModule:
     projects: ProjectService
     members: MemberService
     curators: CuratorService
+    permission_history: PermissionHistoryService
+    registration: RegistrationService
+    password_resets: PasswordResetService
+    email_sender: EmailSender
+    """The configured adapter; `RecordingEmailSender` keeps what it would have sent."""
+    email_outbox: EmailOutbox
+    """Sends in the background; wait for it at shutdown."""
     connector_pairing: ConnectorPairingService
     connector_authentication: ConnectorAuthenticationService
     scoped_tokens: ScopedTokenService
     connector_policy: ConnectorPolicy
 
 
-def build_accounts_module(
+def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     connection: DatabaseConnection,
     settings: AccountsSettings,
     *,
     connector_hub: ConnectorHubSettings,
     clock: Clock,
     events: EventBus,
+    email_sender: EmailSender | None = None,
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
-    authentication settings (`[threads.connector_hub]`), which module A enforces. Revoked
-    connectors are announced on `events`."""
+    authentication settings (`[threads.connector_hub]`), which module A enforces; its
+    public origin is also where mailed links point. Revoked connectors are announced on
+    `events`. `email_sender` replaces the configured adapter (tests)."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -82,6 +101,27 @@ def build_accounts_module(
     hasher = Argon2PasswordHasher(settings.password_hashing)
     policy = PasswordPolicy.from_settings(settings)
     access = AccessControl(storage.memberships, storage.curator_assignments)
+    history = PermissionHistoryService(storage=storage, access=access, clock=clock)
+    sender = email_sender if email_sender is not None else _configured_sender(settings.email)
+    outbox = EmailOutbox(
+        sender,
+        installation_name=settings.email.installation_name,
+        link_lifetime_minutes=settings.email_token_lifetime_minutes,
+    )
+    links = WebAppLinks(connector_hub.public_origin)
+    issuer = EmailTokenIssuer(
+        tokens=storage.email_tokens,
+        clock=clock,
+        lifetime=timedelta(minutes=settings.email_token_lifetime_minutes),
+        links=links,
+    )
+    throttling = settings.request_throttling
+    throttle = RequestThrottle(
+        clock=clock,
+        window=timedelta(minutes=throttling.window_minutes),
+        per_email=throttling.requests_per_email,
+        per_address=throttling.requests_per_client_address,
+    )
     sessions = SessionService(
         sessions=storage.sessions,
         users=storage.users,
@@ -89,10 +129,23 @@ def build_accounts_module(
         clock=clock,
         lifetime=timedelta(minutes=settings.session_lifetime_minutes),
     )
+    registration = RegistrationService(
+        users=storage.users,
+        hasher=hasher,
+        policy=policy,
+        clock=clock,
+        issuer=issuer,
+        outbox=outbox,
+        throttle=throttle,
+        mode=settings.self_registration,
+    )
+
+    preparation = _OneTimePreparation(storage, history)
+
     return AccountsModule(
         settings=settings,
         clock=clock,
-        ensure_storage_ready=storage.ensure_ready,
+        ensure_storage_ready=preparation.run,
         access=access,
         sessions=sessions,
         first_administrator=FirstAdministratorService(
@@ -109,11 +162,28 @@ def build_accounts_module(
             policy=policy,
             clock=clock,
             lifetime=timedelta(hours=settings.invitation_lifetime_hours),
+            history=history,
         ),
-        users=UserAdministrationService(users=storage.users, sessions=sessions, access=access),
-        projects=ProjectService(storage=storage, access=access, clock=clock),
-        members=MemberService(storage=storage, access=access, clock=clock),
-        curators=CuratorService(storage=storage, access=access, clock=clock),
+        users=UserAdministrationService(
+            users=storage.users, sessions=sessions, access=access, outbox=outbox, links=links
+        ),
+        projects=ProjectService(storage=storage, access=access, clock=clock, history=history),
+        members=MemberService(storage=storage, access=access, clock=clock, history=history),
+        curators=CuratorService(storage=storage, access=access, clock=clock, history=history),
+        permission_history=history,
+        registration=registration,
+        password_resets=PasswordResetService(
+            users=storage.users,
+            hasher=hasher,
+            policy=policy,
+            issuer=issuer,
+            outbox=outbox,
+            throttle=throttle,
+            sessions=sessions,
+            registration=registration,
+        ),
+        email_sender=sender,
+        email_outbox=outbox,
         connector_pairing=ConnectorPairingService(
             storage=storage,
             signatures=signatures,
@@ -127,3 +197,32 @@ def build_accounts_module(
         scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
         connector_policy=connector_policy,
     )
+
+
+def _configured_sender(settings: EmailSettings) -> EmailSender:
+    if settings.sender is EmailSenderKind.RESEND:
+        return ResendEmailSender(settings)
+    return RecordingEmailSender()
+
+
+class _OneTimePreparation:
+    """Indexes first (invariant 9), then the permission history of older records; both
+    once. A failure is tried again by the next request."""
+
+    __slots__ = ("_done", "_history", "_lock", "_storage")
+
+    def __init__(self, storage: AccountsStorage, history: PermissionHistoryService) -> None:
+        self._storage = storage
+        self._history = history
+        self._lock = asyncio.Lock()
+        self._done = False
+
+    async def run(self) -> None:
+        if self._done:
+            return
+        async with self._lock:
+            # Another request may have finished it while this one waited for the lock.
+            if not self._done:
+                await self._storage.ensure_ready()
+                await self._history.reconstruct_if_empty()
+                self._done = True

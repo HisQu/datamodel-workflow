@@ -9,7 +9,7 @@ whose entry exists, so startup can repair one the server stopped before writing.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
@@ -63,9 +63,22 @@ def turn_finished_key(turn_id: TurnId) -> str:
     return f"{TURN_FINISHED_KEY_PREFIX}{turn_id}"
 
 
+class ToolTurnFailures(Protocol):
+    """Writes a tool turn's result when the server ends it (`tool_turn_results.py`)."""
+
+    async def fail(
+        self,
+        turn: TurnRecord,
+        error: DmwError,
+        *,
+        provider_contact: ProviderContact,
+        outcome: TurnOutcome = TurnOutcome.FAILED,
+    ) -> int: ...
+
+
 @final
 class TurnResults:
-    __slots__ = ("_log", "_now", "_screening", "_storage")
+    __slots__ = ("_log", "_now", "_screening", "_storage", "_tool_failures")
 
     def __init__(
         self,
@@ -79,6 +92,10 @@ class TurnResults:
         self._log = log
         self._screening = screening
         self._now = now
+        self._tool_failures: ToolTurnFailures | None = None
+
+    def connect_tool_failures(self, tool_failures: ToolTurnFailures) -> None:
+        self._tool_failures = tool_failures
 
     async def accept(self, result: TurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's result; the number of its `turn_finished` entry."""
@@ -138,6 +155,10 @@ class TurnResults:
         rejected, interrupted or orphaned (T-11). Unknown stays unknown: `possible`."""
         if turn.finished_entry is not None:
             return turn.finished_entry
+        if turn.session_key is None and self._tool_failures is not None:
+            return await self._tool_failures.fail(
+                turn, error, provider_contact=provider_contact, outcome=outcome
+            )
         payload = TurnFinishedPayload(
             kind="turn_finished",
             turn_id=str(turn.turn_id),

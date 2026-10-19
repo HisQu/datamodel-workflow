@@ -1,0 +1,119 @@
+"""Permission history collection: insert and read only. Nothing updates or deletes it."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Final
+
+from pydantic import Field
+
+from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
+from dmw.accounts.domain.permission_history import (
+    CurationGrant,
+    MembershipGrant,
+    PermissionChange,
+    PermissionEvent,
+)
+from dmw.accounts.domain.projects import CurationScope, ProjectRole
+from dmw.accounts.domain.values import ItemKindName
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.stored_documents import StoredDocument
+
+if TYPE_CHECKING:
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
+
+PERMISSION_EVENTS_COLLECTION_NAME: Final = "accounts_permission_events"
+
+PERMISSION_EVENT_INDEXES: Final = (
+    IndexDefinition(
+        name="project_order",
+        keys=(("project_id", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)),
+    ),
+)
+
+
+class _PermissionEventDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
+    project_id: uuid.UUID
+    change: PermissionChange
+    user_id: uuid.UUID
+    role: ProjectRole | None
+    assignment_id: uuid.UUID | None
+    item_kind: str | None
+    item_id: uuid.UUID | None
+    actor: uuid.UUID | None
+    at: datetime
+    reconstructed: bool
+
+
+def _event_from(document: Document) -> PermissionEvent:
+    stored = _PermissionEventDocument.from_document(document)
+    curation = None
+    if stored.assignment_id is not None and stored.item_kind is not None:
+        curation = CurationGrant(
+            assignment_id=CuratorAssignmentId(stored.assignment_id),
+            scope=CurationScope(
+                item_kind=ItemKindName(stored.item_kind),
+                item_id=ItemId(stored.item_id) if stored.item_id is not None else None,
+            ),
+        )
+    return PermissionEvent(
+        id=PermissionEventId(stored.id),
+        project_id=ProjectId(stored.project_id),
+        change=stored.change,
+        user_id=UserId(stored.user_id),
+        membership=MembershipGrant(role=stored.role) if stored.role is not None else None,
+        curation=curation,
+        actor=UserId(stored.actor) if stored.actor is not None else None,
+        at=stored.at,
+        reconstructed=stored.reconstructed,
+    )
+
+
+class PermissionEventRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, collection: DocumentCollection) -> None:
+        self._collection = collection
+
+    async def insert(self, event: PermissionEvent) -> None:
+        curation = event.curation
+        document = _PermissionEventDocument(
+            id=event.id.value,
+            project_id=event.project_id.value,
+            change=event.change,
+            user_id=event.user_id.value,
+            role=event.membership.role if event.membership is not None else None,
+            assignment_id=curation.assignment_id.value if curation is not None else None,
+            item_kind=curation.scope.item_kind.name if curation is not None else None,
+            item_id=(
+                curation.scope.item_id.value
+                if curation is not None and curation.scope.item_id is not None
+                else None
+            ),
+            actor=event.actor.value if event.actor is not None else None,
+            at=event.at,
+            reconstructed=event.reconstructed,
+        )
+        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
+
+    async def list_for(self, project_id: ProjectId, *, limit: int | None) -> list[PermissionEvent]:
+        """The project's events in recorded order; with `limit`, the newest that many."""
+        if limit is None:
+            documents = await self._collection.find_many(
+                {"project_id": project_id.value},
+                sort=(("_id", SortDirection.ASCENDING),),
+                limit=None,
+            )
+            return [_event_from(document) for document in documents]
+        documents = await self._collection.find_many(
+            {"project_id": project_id.value}, sort=(("_id", SortDirection.DESCENDING),), limit=limit
+        )
+        return [_event_from(document) for document in reversed(documents)]
+
+    async def is_empty(self) -> bool:
+        return await self._collection.count({}) == 0

@@ -17,22 +17,24 @@ from typing import TYPE_CHECKING, Final
 from dmw.content import (
     AgentStepDefinition,
     CompactionMethod,
+    EqualsRequirement,
     InputBinding,
     InputSource,
     OutputPartName,
-    PartKind,
     PromptContent,
     PromptTemplate,
-    RequiredCapabilities,
     SequenceStructure,
     SessionMode,
     SessionPolicy,
     StepContent,
     StepStart,
+    StepUse,
     TextOutput,
     ToolPermissions,
+    ToolStepDefinition,
+    ValueKind,
     WorkflowContent,
-    WorkflowStep,
+    WorkflowRole,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
@@ -231,17 +233,18 @@ def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -
             prompt=prompt,
             placeholders={},
             inputs={},
-            tools=ToolPermissions(dmw=picked.dmw_tools, skill_servers=(), agent_skills=()),
+            skills=(),
+            tools=ToolPermissions(dmw=picked.dmw_tools, item_tools=(), skill_servers=()),
             output=TextOutput(kind="text"),
             session=SessionPolicy(mode=SessionMode.THREAD),
             context_compaction=NONE_COMPACTION,
-            required_capabilities=RequiredCapabilities(
-                text=True,
-                reasoning=False,
-                tools=bool(picked.dmw_tools),
-                skills=False,
-                image_input=False,
-                minimum_context_tokens=None,
+            requirements=(
+                EqualsRequirement(capability="text", equals=True),
+                *(
+                    (EqualsRequirement(capability="tools", equals=True),)
+                    if picked.dmw_tools
+                    else ()
+                ),
             ),
             limits=None,
         ),
@@ -280,9 +283,10 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
         number: position for position, entry in enumerate(picked) for number in entry.produced
     }
     workflow_steps = [
-        WorkflowStep(
+        StepUse(
             key=keys[position],
             step=steps[position],
+            role=WorkflowRole.MAIN,
             start=entry.pick.start,
             input_bindings=_bindings(
                 position,
@@ -301,6 +305,7 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
         description=description,
         structure=SequenceStructure(kind="sequence"),
         steps=tuple(workflow_steps),
+        exports={},
         derived_from=derived_from,
     )
 
@@ -324,7 +329,7 @@ def _bindings(  # noqa: PLR0913 - one step's wiring
         part = _part(
             picked[producer].produced[input_entry],
             definitions[producer],
-            frozenset(definition.inputs[slot].accepts),
+            frozenset(definition.slots()[slot].accepts),
         )
         if part is not None:
             bindings[slot] = InputBinding(from_step=keys[producer], part=part)
@@ -336,12 +341,14 @@ def _slot_of(definition: StepDefinition, source: str) -> str | None:
     if isinstance(definition, AgentStepDefinition):
         placeholder = definition.placeholders.get(source)
         return placeholder.input if isinstance(placeholder, InputSource) else None
-    return source if source in definition.inputs else None
+    return source if source in definition.slots() else None
 
 
 def _part(
-    produced_kind: str, producer: StepDefinition, accepts: frozenset[PartKind]
+    produced_kind: str, producer: StepDefinition, accepts: frozenset[ValueKind]
 ) -> OutputPartName | None:
+    if isinstance(producer, ToolStepDefinition):
+        return None  # tool turns are not saved as steps yet
     parts = producer.output_part_kinds()
     for part in _PART_PREFERENCE.get(produced_kind, ()):
         if part in parts and parts[part] & accepts:

@@ -35,6 +35,7 @@ from dmw.threads.connector_hub.protocol.server_messages import (
     ConnectionWelcome,
     TurnCancelReason,
 )
+from dmw.threads.connector_hub.protocol.tool_turns import TOOL_RUNS_FEATURE
 from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
@@ -60,6 +61,8 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
+SERVER_FEATURES: Final = frozenset({TOOL_RUNS_FEATURE})
+"""Features this server speaks; a connection agrees to those both sides list."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -201,7 +204,7 @@ class ConnectorHub:
             user_id=identity.user_id,
             opened_at=now,
             last_received_at=now,
-            features=frozenset(response.payload.features),
+            features=frozenset(response.payload.features) & SERVER_FEATURES,
         )
         await self._register(connection)
         await connection.send(
@@ -215,7 +218,7 @@ class ConnectorHub:
                     missed_heartbeats_before_offline=self._policy.missed_heartbeats_before_offline,
                     maximum_frame_bytes=self._policy.maximum_frame_bytes,
                     mcp_endpoint_url=self._policy.mcp_endpoint_url,
-                    features=[],
+                    features=sorted(connection.features),
                     server_time=format_timestamp(now),
                 ),
                 response.message_id,

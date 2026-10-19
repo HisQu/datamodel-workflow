@@ -7,8 +7,11 @@
     few-shot-examples/<shard>/<item id>.json          dmw-few-shot-example/1 (reviews.md R-6)
     prompts/<shard>/<item id>.md                      dmw-prompt/1 (workflows.md W-1)
     label-lists/<shard>/<item id>.json                dmw-label-list/1
-    steps/<shard>/<item id>.json                      dmw-step/1
-    workflows/<shard>/<item id>.json                  dmw-workflow/1
+    steps/<shard>/<item id>.json                      dmw-step/2 (reads dmw-step/1)
+    workflows/<shard>/<item id>.json                  dmw-workflow/2 (reads dmw-workflow/1)
+    tools/<shard>/<item id>.mjs                       dmw-tool/1 (processes.md P-2)
+    skills/<shard>/<item id>.md                       dmw-skill/1 (P-8)
+    artifacts/<shard>/<item id>.md or .json           dmw-artifact/1 (P-7)
 
 Kind names are also what module A stores in curator assignments.
 """
@@ -41,6 +44,9 @@ class ProjectItemKind(StrEnum):
     LABEL_LIST = "label_list"
     STEP = "step"
     WORKFLOW = "workflow"
+    TOOL = "tool"
+    SKILL = "skill"
+    ARTIFACT = "artifact"
 
     @property
     def is_rdf_graph(self) -> bool:
@@ -48,7 +54,8 @@ class ProjectItemKind(StrEnum):
 
     @property
     def is_process_definition(self) -> bool:
-        """Prompts, label lists, steps and Workflows (workflows.md W-1)."""
+        """Prompts, label lists, steps, Workflows, tools, skills and artifacts (workflows.md
+        W-1, processes.md)."""
         return self in _PROCESS_DEFINITION_KINDS
 
 
@@ -59,6 +66,9 @@ _PROCESS_DEFINITION_KINDS: Final = frozenset(
         ProjectItemKind.LABEL_LIST,
         ProjectItemKind.STEP,
         ProjectItemKind.WORKFLOW,
+        ProjectItemKind.TOOL,
+        ProjectItemKind.SKILL,
+        ProjectItemKind.ARTIFACT,
     }
 )
 
@@ -66,23 +76,33 @@ _PROCESS_DEFINITION_KINDS: Final = frozenset(
 @dataclass(frozen=True, slots=True)
 class ItemKindLayout:
     directory: RepositoryPath
-    suffix: str
+    suffixes: tuple[str, ...]
+    """The first is the kind's usual suffix; artifacts have one per media type."""
+
+    @property
+    def suffix(self) -> str:
+        return self.suffixes[0]
 
 
 ITEM_KIND_LAYOUTS: Final[Mapping[ProjectItemKind, ItemKindLayout]] = MappingProxyType(
     {
-        ProjectItemKind.ONTOLOGY_MODULE: ItemKindLayout(RepositoryPath("ontology-modules"), ".ttl"),
-        ProjectItemKind.SHAPES: ItemKindLayout(RepositoryPath("shapes"), ".ttl"),
+        ProjectItemKind.ONTOLOGY_MODULE: ItemKindLayout(
+            RepositoryPath("ontology-modules"), (".ttl",)
+        ),
+        ProjectItemKind.SHAPES: ItemKindLayout(RepositoryPath("shapes"), (".ttl",)),
         ProjectItemKind.COMPETENCY_QUESTION: ItemKindLayout(
-            RepositoryPath("competency-questions"), ".json"
+            RepositoryPath("competency-questions"), (".json",)
         ),
         ProjectItemKind.FEW_SHOT_EXAMPLE: ItemKindLayout(
-            RepositoryPath("few-shot-examples"), ".json"
+            RepositoryPath("few-shot-examples"), (".json",)
         ),
-        ProjectItemKind.PROMPT: ItemKindLayout(RepositoryPath("prompts"), ".md"),
-        ProjectItemKind.LABEL_LIST: ItemKindLayout(RepositoryPath("label-lists"), ".json"),
-        ProjectItemKind.STEP: ItemKindLayout(RepositoryPath("steps"), ".json"),
-        ProjectItemKind.WORKFLOW: ItemKindLayout(RepositoryPath("workflows"), ".json"),
+        ProjectItemKind.PROMPT: ItemKindLayout(RepositoryPath("prompts"), (".md",)),
+        ProjectItemKind.LABEL_LIST: ItemKindLayout(RepositoryPath("label-lists"), (".json",)),
+        ProjectItemKind.STEP: ItemKindLayout(RepositoryPath("steps"), (".json",)),
+        ProjectItemKind.WORKFLOW: ItemKindLayout(RepositoryPath("workflows"), (".json",)),
+        ProjectItemKind.TOOL: ItemKindLayout(RepositoryPath("tools"), (".mjs",)),
+        ProjectItemKind.SKILL: ItemKindLayout(RepositoryPath("skills"), (".md",)),
+        ProjectItemKind.ARTIFACT: ItemKindLayout(RepositoryPath("artifacts"), (".md", ".json")),
     }
 )
 
@@ -95,9 +115,20 @@ class ItemLocation:
     item_id: ItemId
 
 
-def item_path(kind: ProjectItemKind, item_id: ItemId) -> RepositoryPath:
+def item_path(kind: ProjectItemKind, item_id: ItemId, suffix: str | None = None) -> RepositoryPath:
+    """The item's path; `suffix` chooses among a kind's suffixes (artifacts)."""
     layout = ITEM_KIND_LAYOUTS[kind]
-    return sharded_item_path(layout.directory, item_id, layout.suffix)
+    chosen = layout.suffix if suffix is None else suffix
+    if chosen not in layout.suffixes:
+        message = f"a {kind.value} item has no '{chosen}' files"
+        raise ValueError(message)
+    return sharded_item_path(layout.directory, item_id, chosen)
+
+
+def item_paths(kind: ProjectItemKind, item_id: ItemId) -> tuple[RepositoryPath, ...]:
+    """Every path the item may be at; one for most kinds."""
+    layout = ITEM_KIND_LAYOUTS[kind]
+    return tuple(sharded_item_path(layout.directory, item_id, suffix) for suffix in layout.suffixes)
 
 
 def item_location_of_path(path: RepositoryPath) -> ItemLocation | None:
@@ -108,8 +139,12 @@ def item_location_of_path(path: RepositoryPath) -> ItemLocation | None:
     top_directory = path.segments[0]
     for kind, layout in ITEM_KIND_LAYOUTS.items():
         if layout.directory.text == top_directory:
+            suffix = next(
+                (suffix for suffix in layout.suffixes if path.text.endswith(suffix)),
+                layout.suffix,
+            )
             return ItemLocation(
-                kind=kind, item_id=item_id_of_sharded_path(layout.directory, path, layout.suffix)
+                kind=kind, item_id=item_id_of_sharded_path(layout.directory, path, suffix)
             )
     raise DmwError(
         ErrorCode.STORED_CONTENT_INVALID,

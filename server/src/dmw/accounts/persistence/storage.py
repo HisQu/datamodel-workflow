@@ -23,10 +23,20 @@ from dmw.accounts.persistence.curators import (
     CURATOR_ASSIGNMENTS_COLLECTION_NAME,
     CuratorAssignmentRepository,
 )
+from dmw.accounts.persistence.email_tokens import (
+    EMAIL_TOKEN_INDEXES,
+    EMAIL_TOKENS_COLLECTION_NAME,
+    EmailTokenRepository,
+)
 from dmw.accounts.persistence.invitations import (
     INVITATION_INDEXES,
     INVITATIONS_COLLECTION_NAME,
     InvitationRepository,
+)
+from dmw.accounts.persistence.permission_events import (
+    PERMISSION_EVENT_INDEXES,
+    PERMISSION_EVENTS_COLLECTION_NAME,
+    PermissionEventRepository,
 )
 from dmw.accounts.persistence.projects import (
     MEMBERSHIP_INDEXES,
@@ -62,6 +72,8 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (DEVICE_AUTHORIZATIONS_COLLECTION_NAME, DEVICE_AUTHORIZATION_INDEXES),
     (CONNECTOR_DEVICES_COLLECTION_NAME, CONNECTOR_DEVICE_INDEXES),
     (SCOPED_TOKENS_COLLECTION_NAME, SCOPED_TOKEN_INDEXES),
+    (EMAIL_TOKENS_COLLECTION_NAME, EMAIL_TOKEN_INDEXES),
+    (PERMISSION_EVENTS_COLLECTION_NAME, PERMISSION_EVENT_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -78,8 +90,10 @@ class AccountsStorage:
         "connector_devices",
         "curator_assignments",
         "device_authorizations",
+        "email_tokens",
         "invitations",
         "memberships",
+        "permission_events",
         "projects",
         "scoped_tokens",
         "sessions",
@@ -110,6 +124,12 @@ class AccountsStorage:
         )
         self.scoped_tokens: Final = ScopedTokenRepository(
             self._collections[SCOPED_TOKENS_COLLECTION_NAME]
+        )
+        self.email_tokens: Final = EmailTokenRepository(
+            self._collections[EMAIL_TOKENS_COLLECTION_NAME]
+        )
+        self.permission_events: Final = PermissionEventRepository(
+            self._collections[PERMISSION_EVENTS_COLLECTION_NAME]
         )
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()

@@ -15,6 +15,7 @@ from dmw.content import (
     ProjectItemKind,
     StepContent,
     StepStart,
+    StepUse,
     TextResponse,
 )
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
@@ -146,12 +147,11 @@ async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
     assert workflow_item.new is not None
     workflow = await content_module.process_items.open_workflow(workflow_item.new)
     assert workflow.derived_from == f"{log.thread_id}#{saved_at}"
-    assert [step.key for step in workflow.steps] == [f"reply_{reply}", "check"]
-    assert [step.start for step in workflow.steps] == [StepStart.ON_REQUEST, StepStart.AUTOMATIC]
-    assert workflow.steps[1].step == review_step
-    new_step = await content_module.process_items.open_step(
-        VersionRef.parse(workflow.steps[0].step)
-    )
+    uses = [step for step in workflow.steps if isinstance(step, StepUse)]
+    assert [step.key for step in uses] == [f"reply_{reply}", "check"]
+    assert [step.start for step in uses] == [StepStart.ON_REQUEST, StepStart.AUTOMATIC]
+    assert uses[1].step == review_step
+    new_step = await content_module.process_items.open_step(VersionRef.parse(uses[0].step))
     prompt = await content_module.process_items.open_prompt(
         VersionRef.parse(new_step.definition.prompt)  # type: ignore[union-attr]
     )

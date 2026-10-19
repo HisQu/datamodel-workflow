@@ -1,0 +1,171 @@
+"""Self-registration, email verification and password reset (Q-36, as in v1).
+
+The request routes answer 202 whether or not the email has an account, so they reveal
+nothing; they are throttled per email and client address (`rate_limited`). The links in
+the mails carry one-time tokens that the confirmation routes take.
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from http import HTTPStatus
+from typing import Final, Literal
+
+from fastapi import APIRouter, Request
+from pydantic import Field, SecretStr
+
+from dmw.accounts import (
+    AccountState,
+    ClientAddress,
+    EmailAddress,
+    MessageLocale,
+    Registration,
+)
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.dependencies import Accounts
+from dmw.api.routes.accounts.requests import RequestBody, display_name_of, password_of, token_of
+from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.kernel.config import SelfRegistration
+
+registration_router = APIRouter(prefix="/accounts", tags=["accounts"])
+
+_REQUEST_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    422: problem_response_documentation("`request_validation_failed` or `invalid_value`."),
+    429: problem_response_documentation("`rate_limited`: wait and try again."),
+}
+_CONFIRMATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    400: problem_response_documentation(
+        "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+    ),
+    422: problem_response_documentation("`request_validation_failed` or `invalid_value`."),
+}
+
+
+class RegistrationStatusBody(ResponseBody):
+    self_registration: SelfRegistration
+    email_delivery: bool = Field(
+        description=(
+            "False when the server sends no mail: an administrator then approves accounts "
+            "whose email is not verified, and a forgotten password needs an administrator."
+        )
+    )
+
+
+class RequestAcceptedBody(ResponseBody):
+    status: Literal["accepted"]
+
+
+class EmailVerifiedBody(ResponseBody):
+    account_state: AccountState
+    """`pending_approval` (an administrator decides next) or `active`."""
+
+
+class RegistrationBody(RequestBody):
+    email: str
+    password: SecretStr
+    display_name: str
+    locale: MessageLocale
+    """The language of the mails the account gets."""
+
+
+class EmailRequestBody(RequestBody):
+    email: str
+
+
+class EmailLinkConfirmationBody(RequestBody):
+    token: SecretStr
+
+
+class PasswordResetConfirmationBody(RequestBody):
+    token: SecretStr
+    new_password: SecretStr
+
+
+def _client_address(request: Request) -> ClientAddress:
+    # Behind the web container, uvicorn takes it from X-Forwarded-For of trusted proxies
+    # (server.trusted_proxy_addresses).
+    return ClientAddress(request.client.host if request.client is not None else "unknown")
+
+
+_ACCEPTED: Final = RequestAcceptedBody(status="accepted")
+
+
+@registration_router.get("/registration", summary="Whether people may create their own account")
+async def report_registration(accounts: Accounts) -> RegistrationStatusBody:
+    status = accounts.registration.status()
+    return RegistrationStatusBody(
+        self_registration=status.self_registration, email_delivery=status.email_delivery
+    )
+
+
+@registration_router.post(
+    "/registrations",
+    summary="Create an account that waits for email verification (and approval)",
+    status_code=HTTPStatus.ACCEPTED,
+    responses={
+        **_REQUEST_RESPONSES,
+        403: problem_response_documentation("`self_registration_closed`."),
+    },
+)
+async def register(
+    body: RegistrationBody, request: Request, accounts: Accounts
+) -> RequestAcceptedBody:
+    await accounts.registration.register(
+        Registration(
+            email=EmailAddress.parse(body.email),
+            password=password_of(body.password),
+            display_name=display_name_of(body.display_name),
+            locale=body.locale,
+        ),
+        _client_address(request),
+    )
+    return _ACCEPTED
+
+
+@registration_router.post(
+    "/email-verifications",
+    summary="Send a new verification link, if the email has an unverified account",
+    status_code=HTTPStatus.ACCEPTED,
+    responses=_REQUEST_RESPONSES,
+)
+async def request_email_verification(
+    body: EmailRequestBody, request: Request, accounts: Accounts
+) -> RequestAcceptedBody:
+    await accounts.registration.request_verification(
+        EmailAddress.parse(body.email), _client_address(request)
+    )
+    return _ACCEPTED
+
+
+@registration_router.post(
+    "/email-verifications/confirmation",
+    summary="Confirm an email address with the link from the mail, once",
+    responses=_CONFIRMATION_RESPONSES,
+)
+async def confirm_email_verification(
+    body: EmailLinkConfirmationBody, accounts: Accounts
+) -> EmailVerifiedBody:
+    user = await accounts.registration.confirm_verification(token_of(body.token))
+    return EmailVerifiedBody(account_state=user.state)
+
+
+@registration_router.post(
+    "/password-resets",
+    summary="Send a password reset link, if the email has an account",
+    status_code=HTTPStatus.ACCEPTED,
+    responses=_REQUEST_RESPONSES,
+)
+async def request_password_reset(
+    body: EmailRequestBody, request: Request, accounts: Accounts
+) -> RequestAcceptedBody:
+    await accounts.password_resets.request(EmailAddress.parse(body.email), _client_address(request))
+    return _ACCEPTED
+
+
+@registration_router.post(
+    "/password-resets/confirmation",
+    summary="Choose a new password with the link from the mail, once; ends every session",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=_CONFIRMATION_RESPONSES,
+)
+async def confirm_password_reset(body: PasswordResetConfirmationBody, accounts: Accounts) -> None:
+    await accounts.password_resets.confirm(token_of(body.token), password_of(body.new_password))

@@ -1,0 +1,172 @@
+"""Self-registration and email verification, as in v1 (Q-36), with administrator approval.
+
+`pending_verification → pending_approval → active` (or straight to `active` when
+self-registration is `open`). Invitations and first-administrator setup are unchanged.
+
+No answer reveals whether an email has an account: registering with a taken email sends
+its owner an "account exists" mail and answers like a new registration, after hashing the
+password all the same, so it also takes as long.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.email_tokens import EmailTokenPurpose
+from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
+from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
+from dmw.accounts.service.email_links import APP_START_PAGE, SIGN_IN_PAGE
+from dmw.accounts.service.failures import apply_account_event, existing_user
+from dmw.kernel.config import SelfRegistration
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
+from dmw.kernel.persistence.documents import InsertOutcome
+
+if TYPE_CHECKING:
+    from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
+    from dmw.accounts.domain.users import MessageLocale
+    from dmw.accounts.domain.values import DisplayName, EmailAddress
+    from dmw.accounts.email.outbox import EmailOutbox
+    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.ports import Clock, PasswordHasher
+    from dmw.accounts.service.email_links import EmailTokenIssuer
+    from dmw.accounts.service.request_throttle import ClientAddress, RequestThrottle
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RegistrationStatus:
+    """What the sign-in page offers."""
+
+    self_registration: SelfRegistration
+    email_delivery: bool
+    """False with sender `none`: mails are not sent, so an administrator approves
+    unverified accounts, and a forgotten password needs an administrator."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Registration:
+    email: EmailAddress
+    password: Password
+    display_name: DisplayName
+    locale: MessageLocale
+
+
+@final
+class RegistrationService:
+    __slots__ = (
+        "_clock",
+        "_hasher",
+        "_issuer",
+        "_mode",
+        "_outbox",
+        "_policy",
+        "_throttle",
+        "_users",
+    )
+
+    def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
+        self,
+        *,
+        users: UserRepository,
+        hasher: PasswordHasher,
+        policy: PasswordPolicy,
+        clock: Clock,
+        issuer: EmailTokenIssuer,
+        outbox: EmailOutbox,
+        throttle: RequestThrottle,
+        mode: SelfRegistration,
+    ) -> None:
+        self._users = users
+        self._hasher = hasher
+        self._policy = policy
+        self._clock = clock
+        self._issuer = issuer
+        self._outbox = outbox
+        self._throttle = throttle
+        self._mode = mode
+
+    def status(self) -> RegistrationStatus:
+        return RegistrationStatus(
+            self_registration=self._mode, email_delivery=self._outbox.delivers
+        )
+
+    async def register(self, registration: Registration, address: ClientAddress) -> None:
+        """Create a `pending_verification` account and mail its link. Answers the same
+        whether or not the email has an account."""
+        if self._mode is SelfRegistration.OFF:
+            raise DmwError(
+                ErrorCode.SELF_REGISTRATION_CLOSED,
+                "This installation creates accounts by invitation only.",
+            )
+        self._throttle.admit(registration.email, address)
+        self._policy.check(registration.password)
+        password_hash = await self._hasher.hash(registration.password)
+        user = User(
+            id=UserId.generate(),
+            email=registration.email,
+            display_name=registration.display_name,
+            account_role=AccountRole.MEMBER,
+            state=AccountState.PENDING_VERIFICATION,
+            created_at=self._clock.now(),
+            locale=registration.locale,
+        )
+        outcome = await self._users.insert(user, password_hash, first_administrator=False)
+        if outcome is InsertOutcome.INSERTED:
+            await self._send_verification(user)
+            return
+        existing = await self._users.find_by_email(registration.email)
+        if existing is not None:
+            await self._answer_existing(existing)
+
+    async def request_verification(self, email: EmailAddress, address: ClientAddress) -> None:
+        """Send a new verification link if the email has an unverified account."""
+        self._throttle.admit(email, address)
+        user = await self._users.find_by_email(email)
+        if user is not None and user.state is AccountState.PENDING_VERIFICATION:
+            await self._send_verification(user)
+
+    async def confirm_verification(self, token: SecretToken) -> User:
+        """Use a verification link once; the account moves on (or stays, if it already
+        has). `EMAIL_LINK_INVALID` for any link that does not work."""
+        used = await self._issuer.use(token, EmailTokenPurpose.VERIFY_EMAIL)
+        return await self.mark_email_verified(await existing_user(self._users, used.user_id))
+
+    async def mark_email_verified(self, user: User) -> User:
+        """The owner proved the email (a verification or a reset link)."""
+        if user.state is not AccountState.PENDING_VERIFICATION:
+            return user
+        event = (
+            AccountEvent.VERIFY_EMAIL_OPEN
+            if self._mode is SelfRegistration.OPEN
+            else AccountEvent.VERIFY_EMAIL
+        )
+        verified = await apply_account_event(self._users, user, event)
+        if verified.state is AccountState.PENDING_APPROVAL:
+            self._mail(verified, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
+        return verified
+
+    async def _answer_existing(self, user: User) -> None:
+        if user.state is AccountState.PENDING_VERIFICATION:
+            await self._send_verification(user)
+        elif user.state in {AccountState.ACTIVE, AccountState.PENDING_APPROVAL}:
+            self._mail(user, EmailTemplate.ACCOUNT_EXISTS, SIGN_IN_PAGE)
+        # Disabled and rejected accounts get nothing; the answer is the same anyway.
+
+    async def _send_verification(self, user: User) -> None:
+        link = await self._issuer.issue_link(user.id, EmailTokenPurpose.VERIFY_EMAIL)
+        self._outbox.submit(account_email(user, EmailTemplate.EMAIL_VERIFICATION, link))
+
+    def _mail(self, user: User, template: EmailTemplate, page: str) -> None:
+        self._outbox.submit(account_email(user, template, self._issuer.links.page(page)))
+
+
+def account_email(user: User, template: EmailTemplate, link: str) -> OutgoingEmail:
+    """A mail to `user`, in their language."""
+    return OutgoingEmail(
+        recipient=user.email,
+        recipient_name=user.display_name.text,
+        locale=user.locale,
+        template=template,
+        link=link,
+    )

@@ -1,0 +1,297 @@
+# dmw-ontology-module/1
+# item_id: 01a153ae-35c1-736a-b530-cd9f52b4c984
+# name: Fictional petitions core
+
+# A tiny invented ontology for an invented register of petitions to the made-up curia
+# of Valdoria. Every name, place and phrase is fictional. It plays the role v1's TBox
+# played for guideline generation: classes carry definitions, trigger phrases
+# (pet:triggerPhrase, like v1's stringInRG), usage examples (skos:example) and notes
+# (skos:editorialNote).
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix pet: <http://example.invalid/petitions#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.invalid/petitions> a owl:Ontology ;
+    rdfs:label "Fictional petitions core"@en ;
+    skos:definition "Petitions, the people and institutions in them, and the grants they ask for, in an invented register."@en .
+
+pet:triggerPhrase a owl:AnnotationProperty ;
+    rdfs:label "trigger phrase"@en ;
+    skos:definition "A word or abbreviation in the register's text that signals the class."@en .
+
+# ---------------------------------------------------------------- agents
+
+pet:Agent a owl:Class ;
+    rdfs:label "Agent"@en ;
+    skos:definition "Someone who acts or is acted on in a petition: a person or an institution."@en .
+
+pet:Person a owl:Class ;
+    rdfs:subClassOf pet:Agent ;
+    owl:disjointWith pet:Institution ;
+    rdfs:label "Person"@en ;
+    skos:definition "A human being named in a petition, with the name as the register writes it."@en ;
+    skos:editorialNote "Include name additions such as 'de Sonstwo'; leave out titles and offices."@en ;
+    skos:example "Ortwin Fabelmann cler. Nirg. dioc." .
+
+pet:Institution a owl:Class ;
+    rdfs:subClassOf pet:Agent ;
+    rdfs:label "Institution"@en ;
+    skos:definition "A church body that holds property and rights."@en .
+
+pet:Church a owl:Class ;
+    rdfs:subClassOf pet:Institution ;
+    rdfs:label "Church"@en ;
+    skos:definition "A church or chapel, including a parish church."@en ;
+    pet:triggerPhrase "eccl." , "par. eccl." , "capel." ;
+    skos:example "prov. de par. eccl. s. Petri in Sonstwo" , "capel. s. Nikolai in Irgendwo" .
+
+pet:Monastery a owl:Class ;
+    rdfs:subClassOf pet:Institution ;
+    rdfs:label "Monastery"@en ;
+    skos:definition "A house of monks or nuns living under a rule."@en ;
+    pet:triggerPhrase "mon." ;
+    skos:example "monach. mon. s. Clare in Oedland o. s. B." .
+
+# ---------------------------------------------------------------- places
+
+pet:Place a owl:Class ;
+    owl:disjointWith pet:Agent ;
+    rdfs:label "Place"@en ;
+    skos:definition "A region or a settlement."@en .
+
+pet:Diocese a owl:Class ;
+    rdfs:subClassOf pet:Place ;
+    rdfs:label "Diocese"@en ;
+    skos:definition "The district of a bishop, named by its adjective and 'dioc.'."@en ;
+    skos:editorialNote "Tag the adjective together with 'dioc.', as one span."@en ;
+    pet:triggerPhrase "Nirg. dioc." , "Sonst. dioc." ;
+    skos:example "Ortwin Fabelmann cler. Nirg. dioc." , "Gerlach Nirgendwer presb. Sonst. dioc." .
+
+pet:Settlement a owl:Class ;
+    rdfs:subClassOf pet:Place ;
+    rdfs:label "Settlement"@en ;
+    skos:definition "A town or village named in the text."@en ;
+    skos:editorialNote "Tag the name only, without 'in'."@en ;
+    skos:example "par. eccl. s. Petri in Sonstwo" .
+
+# ---------------------------------------------------------------- status and offices
+
+pet:PersonalStatus a owl:Class ;
+    rdfs:label "Personal status"@en ;
+    skos:definition "What a person is by ordination or by estate."@en .
+
+pet:ClericalStatus a owl:Class ;
+    rdfs:subClassOf pet:PersonalStatus ;
+    rdfs:label "Clerical status"@en ;
+    skos:definition "The status of a cleric or priest."@en ;
+    pet:triggerPhrase "cler." , "presb." ;
+    skos:example "Ortwin Fabelmann cler. Nirg. dioc." , "Gerlach Nirgendwer presb. Sonst. dioc." .
+
+pet:Office a owl:Class ;
+    rdfs:label "Office"@en ;
+    skos:definition "A post a person holds: a canonry, a rectorship, a notary's office or an abbacy."@en ;
+    skos:editorialNote "Offices are not labels yet; they are modelled when a petition names one."@en .
+
+pet:Canonry a owl:Class ;
+    rdfs:subClassOf pet:Office ;
+    rdfs:label "Canonry"@en ;
+    skos:definition "The office of a canon of a chapter."@en ;
+    pet:triggerPhrase "can." ;
+    skos:example "can. eccl. Nirg." .
+
+pet:Rectorship a owl:Class ;
+    rdfs:subClassOf pet:Office ;
+    rdfs:label "Rectorship"@en ;
+    skos:definition "The office of the rector of a church."@en ;
+    pet:triggerPhrase "rect." ;
+    skos:example "rect. par. eccl. in Irgendwo" .
+
+pet:NotaryOffice a owl:Class ;
+    rdfs:subClassOf pet:Office ;
+    rdfs:label "Notary office"@en ;
+    skos:definition "The office of a notary."@en ;
+    pet:triggerPhrase "not." ;
+    skos:example "not. publ." .
+
+# ---------------------------------------------------------------- grants
+
+pet:Petition a owl:Class ;
+    rdfs:label "Petition"@en ;
+    skos:definition "One request to the curia, as one numbered entry of the register records it."@en .
+
+pet:Grant a owl:Class ;
+    rdfs:label "Grant"@en ;
+    skos:definition "The favour a petition asks for."@en .
+
+pet:Provision a owl:Class ;
+    rdfs:subClassOf pet:Grant ;
+    rdfs:label "Provision"@en ;
+    skos:definition "The grant of a benefice to the petitioner."@en ;
+    pet:triggerPhrase "prov." ;
+    skos:example "prov. de par. eccl. s. Petri in Sonstwo" .
+
+pet:Dispensation a owl:Class ;
+    rdfs:subClassOf pet:Grant ;
+    rdfs:label "Dispensation"@en ;
+    skos:definition "Release from a rule of church law, such as a defect of birth."@en ;
+    pet:triggerPhrase "disp." ;
+    skos:example "disp. de def. nat." .
+
+pet:Confirmation a owl:Class ;
+    rdfs:subClassOf pet:Grant ;
+    rdfs:label "Confirmation"@en ;
+    skos:definition "Confirmation of a right, a grant or an election made earlier."@en ;
+    pet:triggerPhrase "conf." ;
+    skos:example "conf. elect. in abb." .
+
+# ---------------------------------------------------------------- benefices and vacancies
+
+pet:Endowment a owl:Class ;
+    rdfs:label "Endowment"@en ;
+    skos:definition "Property and income attached to a church post."@en .
+
+pet:Benefice a owl:Class ;
+    rdfs:subClassOf pet:Endowment ;
+    rdfs:label "Benefice"@en ;
+    skos:definition "A church post with its income, granted to one holder."@en ;
+    skos:editorialNote "A parish church is tagged as a church; 'benef.' and 'perp. vic.' are benefices."@en ;
+    pet:triggerPhrase "benef." , "perp. vic." ;
+    skos:example "perp. vic. par. eccl. in Irgendwo" .
+
+pet:VacancyReason a owl:Class ;
+    rdfs:label "Vacancy reason"@en ;
+    skos:definition "Why a benefice became free."@en .
+
+pet:VacancyByDeath a owl:Class ;
+    rdfs:subClassOf pet:VacancyReason ;
+    rdfs:label "Vacancy by death"@en ;
+    skos:definition "The benefice became free when its holder died."@en ;
+    pet:triggerPhrase "p.o." ;
+    skos:example "vac. p.o. Henrici Ungenannt" .
+
+pet:VacancyByResignation a owl:Class ;
+    rdfs:subClassOf pet:VacancyReason ;
+    rdfs:label "Vacancy by resignation"@en ;
+    skos:definition "The benefice became free when its holder resigned it."@en ;
+    pet:triggerPhrase "p. res." ;
+    skos:example "vac. p. res. Wolframi Leer" .
+
+# ---------------------------------------------------------------- values and sources
+
+pet:MonetaryValue a owl:Class ;
+    rdfs:label "Monetary value"@en ;
+    skos:definition "An amount of money with its currency, such as a benefice's yearly income."@en ;
+    pet:triggerPhrase "fl." , "m. arg." ;
+    skos:example "(4 fl.)" , "(12 m. arg.)" .
+
+pet:SourceReference a owl:Class ;
+    rdfs:label "Source reference"@en ;
+    skos:definition "Where the register records the petition: volume and folio."@en ;
+    skos:editorialNote "Tag the whole reference as one span, with its folios."@en ;
+    pet:triggerPhrase "Reg. Pet." ;
+    skos:example "Reg. Pet. 12 45v" .
+
+# ---------------------------------------------------------------- properties
+
+pet:petitioner a owl:ObjectProperty ;
+    rdfs:label "petitioner"@en ;
+    skos:definition "The person who submits the petition."@en ;
+    rdfs:domain pet:Petition ;
+    rdfs:range pet:Person .
+
+pet:requests a owl:ObjectProperty ;
+    rdfs:label "requests"@en ;
+    skos:definition "The grant a petition asks for."@en ;
+    rdfs:domain pet:Petition ;
+    rdfs:range pet:Grant .
+
+pet:concernsBenefice a owl:ObjectProperty ;
+    rdfs:label "concerns benefice"@en ;
+    skos:definition "The benefice a grant is about."@en ;
+    rdfs:domain pet:Grant ;
+    rdfs:range pet:Benefice .
+
+pet:attachedTo a owl:ObjectProperty ;
+    rdfs:label "attached to"@en ;
+    skos:definition "The institution whose income the benefice draws on."@en ;
+    rdfs:domain pet:Benefice ;
+    rdfs:range pet:Institution .
+
+pet:inDiocese a owl:ObjectProperty ;
+    rdfs:label "in diocese"@en ;
+    skos:definition "The diocese a benefice or institution belongs to."@en ;
+    rdfs:range pet:Diocese .
+
+pet:locatedIn a owl:ObjectProperty ;
+    rdfs:label "located in"@en ;
+    skos:definition "The settlement an institution stands in."@en ;
+    rdfs:domain pet:Institution ;
+    rdfs:range pet:Settlement .
+
+pet:vacancy a owl:ObjectProperty ;
+    rdfs:label "vacancy"@en ;
+    skos:definition "How the benefice of a provision became free."@en ;
+    rdfs:domain pet:Provision ;
+    rdfs:range pet:VacancyReason .
+
+pet:previousHolder a owl:ObjectProperty ;
+    rdfs:label "previous holder"@en ;
+    skos:definition "The person who held the benefice before it became free."@en ;
+    rdfs:domain pet:VacancyReason ;
+    rdfs:range pet:Person .
+
+pet:hasStatus a owl:ObjectProperty ;
+    rdfs:label "has status"@en ;
+    skos:definition "The personal status of a person."@en ;
+    rdfs:domain pet:Person ;
+    rdfs:range pet:PersonalStatus .
+
+pet:holdsOffice a owl:ObjectProperty ;
+    rdfs:label "holds office"@en ;
+    skos:definition "An office the person holds when petitioning."@en ;
+    rdfs:domain pet:Person ;
+    rdfs:range pet:Office .
+
+pet:annualValue a owl:ObjectProperty ;
+    rdfs:label "annual value"@en ;
+    skos:definition "The yearly income of a benefice."@en ;
+    rdfs:domain pet:Benefice ;
+    rdfs:range pet:MonetaryValue .
+
+pet:recordedIn a owl:ObjectProperty ;
+    rdfs:label "recorded in"@en ;
+    skos:definition "The register entry that records the petition."@en ;
+    rdfs:domain pet:Petition ;
+    rdfs:range pet:SourceReference .
+
+pet:hasName a owl:DatatypeProperty ;
+    rdfs:label "has name"@en ;
+    skos:definition "The name as the register writes it."@en ;
+    rdfs:range xsd:string .
+
+pet:amount a owl:DatatypeProperty ;
+    rdfs:label "amount"@en ;
+    skos:definition "The number of currency units."@en ;
+    rdfs:domain pet:MonetaryValue ;
+    rdfs:range xsd:decimal .
+
+pet:currency a owl:DatatypeProperty ;
+    rdfs:label "currency"@en ;
+    skos:definition "The currency as the register abbreviates it, such as 'fl.'."@en ;
+    rdfs:domain pet:MonetaryValue ;
+    rdfs:range xsd:string .
+
+pet:folio a owl:DatatypeProperty ;
+    rdfs:label "folio"@en ;
+    skos:definition "Volume and folio of the register entry."@en ;
+    rdfs:domain pet:SourceReference ;
+    rdfs:range xsd:string .
+
+pet:petitionDate a owl:DatatypeProperty ;
+    rdfs:label "petition date"@en ;
+    skos:definition "The day the petition was signed."@en ;
+    rdfs:domain pet:Petition ;
+    rdfs:range xsd:date .

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.protocol.turns import TurnTools
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.turn_entries import TurnSkill
     from dmw.threads.preparation.turn_builder import TurnPlan
 
 
@@ -81,6 +82,7 @@ def expected_output(
             label_list=str(label_lists[step.output.label_list_placeholder]),
             document=str(document) if document is not None else None,
             allowed_item_kinds=(),
+            destination=step.output.destination,
         )
     if isinstance(step.output, ChangeSetOutput):
         return ExpectedOutput(
@@ -95,10 +97,21 @@ def expected_output(
     )
 
 
-def turn_note(tools: TurnTools) -> str:
-    if not tools.dmw:
-        return "No DMW tools are available in this turn."
-    return f"DMW tools in this turn: {', '.join(tools.dmw)}."
+def turn_note(tools: TurnTools, skills: Sequence[TurnSkill] = ()) -> str:
+    lines = [
+        f"DMW tools in this turn: {', '.join(tools.dmw)}."
+        if tools.dmw
+        else "No DMW tools are available in this turn."
+    ]
+    if skills:
+        lines.append(
+            "Skills in this turn (read one with the DMW tool read_skill before you use it): "
+            + "; ".join(f"{skill.name}: {skill.description}" for skill in skills)
+        )
+    lines.extend(
+        f"Use the skill {skill.name} for this step." for skill in skills if skill.use == "requested"
+    )
+    return "\n".join(lines)
 
 
 def entry_text(entry: ThreadEntry) -> str:

@@ -37,6 +37,7 @@ __all__ = [
     "ProjectIdText",
     "SegmentRefText",
     "SessionKeyText",
+    "StepKey",
     "ThreadEntryRefText",
     "ThreadIdText",
     "ThreadsModel",
@@ -57,7 +58,12 @@ class ThreadsModel(BaseModel):
 
 
 KeyName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
-"""A step key, placeholder, slot or tool name."""
+"""A placeholder, slot, part or tool name."""
+StepKey = Annotated[
+    str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}(\.[a-z][a-z0-9_]{0,62}){0,7}$")
+]
+"""A step's key in the flattened Workflow: `<outer key>.<inner key>` inside sub-workflows
+(processes.md P-13)."""
 LocalName = Annotated[str, StringConstraints(pattern=LOCAL_NAME_PATTERN)]
 """A name on the host's PC: an agent, API route, permission profile or skill server."""
 EntryNumber = Annotated[int, Field(ge=1)]

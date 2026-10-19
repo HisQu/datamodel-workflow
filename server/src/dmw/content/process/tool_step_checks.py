@@ -1,0 +1,228 @@
+"""Cross-item rules of a tool step (processes.md P-1 to P-3, P-6, P-7, Q-43).
+
+- The tool resolves: a pinned `tool` item version, or a built-in tool the catalogue has.
+- Its inputs are the tool's: no unknown input, every required one fed. A selector feeds
+  an input only if it renders a value of a kind the input accepts; a slot only if every
+  kind it accepts is one the input accepts.
+- Its parameters are declared by the tool and fit their declarations; a parameter
+  without a default has a value.
+- What it proposes is an output of kind `item` or `annotations`; content annotations are
+  always proposed, into a change set (`OUTPUT_DESTINATIONS`), as an artifact.
+- Its limits stay below the tool's own; its requirements name known capabilities.
+
+Whether the tool is reviewed is not a definition rule: a change set may propose a tool and
+the step that runs it together. The runner refuses an unreviewed tool (P-5).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.process.definition_context import (
+    DefinitionContext,
+    DefinitionProblem,
+    pinned,
+    requirement_path_problems,
+)
+from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.selectors import SelectorKind
+from dmw.content.process.step_inputs import InputSource, SelectorSource
+from dmw.content.process.tool_steps import PROPOSED_CHANGE_SET_PART, BuiltinToolRef
+from dmw.content.process.tools import ToolContent, parameter_value_problem
+from dmw.content.process.values import OUTPUT_DESTINATIONS, OutputDestination, ValueKind
+from dmw.content.project.item_kinds import ProjectItemKind
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from dmw.content.process.selectors import Selector
+    from dmw.content.process.tool_steps import ToolStepDefinition
+    from dmw.content.process.tools import ToolInterface
+
+type SelectorChecker = Callable[[Selector, str], list[DefinitionProblem]]
+
+_PROPOSABLE_OUTPUT_KINDS = frozenset({ValueKind.ITEM, ValueKind.ANNOTATIONS})
+
+
+def tool_step_problems(
+    step: ToolStepDefinition,
+    path: str,
+    context: DefinitionContext,
+    selector_problems: SelectorChecker,
+) -> list[DefinitionProblem]:
+    problems = requirement_path_problems(step.requirements, f"{path}.requirements")
+    interface = _interface(step, path, context, problems)
+    for name, source in step.inputs.items():
+        if isinstance(source, SelectorSource):
+            problems.extend(selector_problems(source.selector, f"{path}.inputs.{name}.selector"))
+    if interface is None:
+        return problems
+    problems.extend(_input_problems(step, path, interface, context))
+    problems.extend(_parameter_problems(step, path, interface))
+    problems.extend(_output_problems(step, path, interface, context))
+    problems.extend(_limit_problems(step, path, interface))
+    return problems
+
+
+def _interface(
+    step: ToolStepDefinition,
+    path: str,
+    context: DefinitionContext,
+    problems: list[DefinitionProblem],
+) -> ToolInterface | None:
+    reference = step.tool_reference
+    if isinstance(reference, BuiltinToolRef):
+        interface = context.catalogue.builtin_tool(reference)
+        if interface is None:
+            problems.append(DefinitionProblem(f"{path}.tool", f"No built-in tool '{reference}'."))
+        return interface
+    resolved = pinned(step.tool, f"{path}.tool", ProjectItemKind.TOOL, context, problems)
+    if resolved is None or not isinstance(resolved.definition, ToolContent):
+        return None
+    return resolved.definition.interface()
+
+
+def _input_problems(
+    step: ToolStepDefinition, path: str, interface: ToolInterface, context: DefinitionContext
+) -> list[DefinitionProblem]:
+    problems = [
+        DefinitionProblem(f"{path}.inputs.{name}", "The tool has no such input.")
+        for name in sorted(set(step.inputs) - set(interface.inputs))
+    ]
+    problems.extend(
+        DefinitionProblem(f"{path}.inputs", f"The tool's required input '{name}' has no source.")
+        for name, declared in sorted(interface.inputs.items())
+        if declared.required and name not in step.inputs
+    )
+    for name, source in step.inputs.items():
+        declared_input = interface.inputs.get(name)
+        if declared_input is None:
+            continue
+        accepts = frozenset(declared_input.accepts)
+        if isinstance(source, SelectorSource):
+            selector = source.selector
+            rendered = context.catalogue.selector_value_kind(
+                SelectorKind(selector.kind), selector.version
+            )
+            if rendered is None:
+                problems.append(
+                    DefinitionProblem(
+                        f"{path}.inputs.{name}.selector",
+                        f"Selector '{selector.kind}' version {selector.version} renders no value.",
+                    )
+                )
+            elif rendered not in accepts:
+                problems.append(
+                    DefinitionProblem(
+                        f"{path}.inputs.{name}.selector",
+                        f"The selector renders '{rendered}', which the input does not accept.",
+                    )
+                )
+        elif isinstance(source, InputSource):
+            slot = step.input_slots[source.input]
+            if not frozenset(slot.accepts) <= accepts:
+                problems.append(
+                    DefinitionProblem(
+                        f"{path}.input_slots.{source.input}.accepts",
+                        f"The slot accepts kinds tool input '{name}' does not.",
+                    )
+                )
+    return problems
+
+
+def _parameter_problems(
+    step: ToolStepDefinition, path: str, interface: ToolInterface
+) -> list[DefinitionProblem]:
+    problems: list[DefinitionProblem] = []
+    for name, value in step.parameters.items():
+        declared = interface.parameters.get(name)
+        if declared is None:
+            problems.append(
+                DefinitionProblem(f"{path}.parameters.{name}", "The tool has no such parameter.")
+            )
+            continue
+        problem = parameter_value_problem(declared, value)
+        if problem is not None:
+            problems.append(DefinitionProblem(f"{path}.parameters.{name}", problem))
+    problems.extend(
+        DefinitionProblem(
+            f"{path}.parameters", f"Parameter '{name}' has no default, so it needs a value."
+        )
+        for name, declared in sorted(interface.parameters.items())
+        if declared.default is None and name not in step.parameters
+    )
+    return problems
+
+
+def _output_problems(
+    step: ToolStepDefinition, path: str, interface: ToolInterface, context: DefinitionContext
+) -> list[DefinitionProblem]:
+    problems: list[DefinitionProblem] = []
+    proposed = step.propose.output if step.propose is not None else None
+    if step.propose is not None and PROPOSED_CHANGE_SET_PART in interface.outputs:
+        problems.append(
+            DefinitionProblem(
+                f"{path}.propose",
+                f"The tool has an output '{PROPOSED_CHANGE_SET_PART}', the part a proposal fills.",
+            )
+        )
+    for name, kind in sorted(interface.outputs.items()):
+        if OUTPUT_DESTINATIONS[kind] is OutputDestination.CONTENT_CHANGE_SET and name != proposed:
+            problems.append(
+                DefinitionProblem(
+                    f"{path}.propose",
+                    f"Output '{name}' holds content annotations, which go into a change set "
+                    "(Q-43): propose it.",
+                )
+            )
+    if step.propose is None:
+        return problems
+    propose_path = f"{path}.propose"
+    output_kind = interface.outputs.get(step.propose.output)
+    target = step.propose.target
+    if output_kind is None:
+        problems.append(DefinitionProblem(f"{propose_path}.output", "The tool has no such output."))
+    elif output_kind not in _PROPOSABLE_OUTPUT_KINDS:
+        problems.append(
+            DefinitionProblem(
+                f"{propose_path}.output",
+                f"A '{output_kind}' output cannot be proposed; an 'item' or 'annotations' can.",
+            )
+        )
+    elif output_kind is ValueKind.ANNOTATIONS and target.kind is not ProjectItemKind.ARTIFACT:
+        problems.append(
+            DefinitionProblem(
+                f"{propose_path}.as.kind", "Content annotations are proposed as an artifact."
+            )
+        )
+    if isinstance(target.item, PinnedItemSelector):
+        pinned(
+            target.item.version, f"{propose_path}.as.item.version", target.kind, context, problems
+        )
+    elif target.item != "new" and not context.item_exists(target.kind, target.item.item_id):
+        problems.append(
+            DefinitionProblem(
+                f"{propose_path}.as.item", f"No {target.kind.value} has this item ID."
+            )
+        )
+    return problems
+
+
+def _limit_problems(
+    step: ToolStepDefinition, path: str, interface: ToolInterface
+) -> list[DefinitionProblem]:
+    own = interface.limits
+    if step.limits is None or own is None:
+        return []
+    pairs = (
+        ("timeout_seconds", step.limits.timeout_seconds, own.timeout_seconds),
+        ("memory_megabytes", step.limits.memory_megabytes, own.memory_megabytes),
+        ("output_megabytes", step.limits.output_megabytes, own.output_megabytes),
+    )
+    return [
+        DefinitionProblem(
+            f"{path}.limits.{name}", f"A step may only lower the tool's limit of {maximum}."
+        )
+        for name, value, maximum in pairs
+        if value is not None and value > maximum
+    ]

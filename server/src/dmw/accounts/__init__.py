@@ -1,14 +1,17 @@
 """Accounts and projects (module A). Spec: docs/components/accounts.md.
 
-Owns users, sessions, invitations, projects, members, roles and curator assignments.
-Answers who someone is and what they may do: sign up by invitation, log in, and check a
-permission (`can(principal, action, resource)`).
+Owns users, sessions, invitations, email tokens, projects, members, roles, curator
+assignments and their history. Answers who someone is and what they may do: sign up by
+invitation or by registration with email verification and approval, reset a password, log
+in, check a permission (`can(principal, action, resource)`), and tell which permissions
+existed when.
 
 Imports only the kernel. Other code uses only what this package exports: build the
 module with `build_accounts_module`, then call its services. Other modules never import
 it; the API checks permissions before calling them.
 """
 
+from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
 from dmw.accounts.domain.connectors import (
     ConnectorDevice,
@@ -30,6 +33,7 @@ from dmw.accounts.domain.identifiers import (
     CuratorAssignmentId,
     DeviceAuthorizationId,
     InvitationId,
+    PermissionEventId,
     ScopedTokenId,
     SessionId,
 )
@@ -38,6 +42,14 @@ from dmw.accounts.domain.invitations import (
     InvitationState,
     InvitationTerms,
     InvitedMembership,
+)
+from dmw.accounts.domain.permission_history import (
+    CurationGrant,
+    HeldCuration,
+    MembershipGrant,
+    PermissionChange,
+    PermissionEvent,
+    ProjectPermissions,
 )
 from dmw.accounts.domain.permissions import (
     Action,
@@ -63,9 +75,10 @@ from dmw.accounts.domain.scoped_tokens import (
     TokenScopeFilter,
 )
 from dmw.accounts.domain.sessions import Session, SessionState, SessionTransport
-from dmw.accounts.domain.users import AccountRole, AccountState, User
+from dmw.accounts.domain.users import AccountRole, AccountState, MessageLocale, User
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, ProjectName
-from dmw.accounts.ports import Clock
+from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
+from dmw.accounts.ports import Clock, EmailSender
 from dmw.accounts.service.connector_authentication import (
     AuthenticatedConnector,
     ConnectorAuthenticationService,
@@ -80,6 +93,8 @@ from dmw.accounts.service.connector_pairing import (
 from dmw.accounts.service.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.service.module import AccountsModule, build_accounts_module
 from dmw.accounts.service.projects import ProjectOverview
+from dmw.accounts.service.registration import Registration, RegistrationStatus
+from dmw.accounts.service.request_throttle import ClientAddress
 from dmw.accounts.service.scoped_tokens import (
     IssuedScopedToken,
     ScopedTokenGrant,
@@ -99,6 +114,7 @@ __all__ = [
     "Action",
     "AuthenticatedConnector",
     "AuthenticatedSession",
+    "ClientAddress",
     "Clock",
     "ConnectorAuthenticationService",
     "ConnectorChallenge",
@@ -106,6 +122,7 @@ __all__ = [
     "ConnectorDeviceState",
     "ConnectorPairingService",
     "ConnectorPolicy",
+    "CurationGrant",
     "CurationScope",
     "CuratorAssignment",
     "CuratorAssignmentId",
@@ -118,6 +135,9 @@ __all__ = [
     "DevicePublicKey",
     "DisplayName",
     "EmailAddress",
+    "EmailSender",
+    "EmailTemplate",
+    "HeldCuration",
     "InstallationResource",
     "Invitation",
     "InvitationId",
@@ -128,16 +148,26 @@ __all__ = [
     "IssuedScopedToken",
     "ItemKindName",
     "ItemResource",
+    "MembershipGrant",
+    "MessageLocale",
     "Password",
     "PasswordCredentials",
+    "PermissionChange",
+    "PermissionEvent",
+    "PermissionEventId",
     "Principal",
     "Project",
     "ProjectAccess",
     "ProjectMember",
     "ProjectName",
     "ProjectOverview",
+    "ProjectPermissions",
     "ProjectResource",
     "ProjectRole",
+    "RecordingEmailSender",
+    "Registration",
+    "RegistrationStatus",
+    "RenderedEmail",
     "Resource",
     "ScopedToken",
     "ScopedTokenGrant",

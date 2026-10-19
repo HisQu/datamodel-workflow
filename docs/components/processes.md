@@ -585,3 +585,48 @@ default is kept for agents; item tools have their own profile setting (Q-81).
 None in this document. Seed tools are written new from v1 evidence; v1 data used as seed
 artifacts needs carry-over rows (Q-80,
 [v1-workflow-as-processes.md](v1-workflow-as-processes.md#questions-for-johannes)).
+
+## As built (server, 2026-10-20: WP0 to WP4, WP6a, WP6b)
+
+Code: `server/src/dmw/content/process/` (formats, checks, flattening, skill rendering),
+`server/src/dmw/threads/` (tool turns, built-in tools, proposals), the MCP tools in
+`server/src/dmw/api/mcp/tools/term_reads.py` and `process_items.py`. Contract summary for
+the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
+
+- **Wire (WP0):** feature `tool_runs/1` (feature names may now carry `/<n>`). `turn.start`
+  and `turn.finished` payloads are a `oneOf` of the agent payload and `ToolTurnStart` /
+  `ToolTurnFinished`, told apart by their required `tool` / `tool_run` field. The tool
+  file travels inline with its Git blob ID (blob fetch is W2-2). Digests are RFC 8785 with
+  ECMAScript number formatting. `run_digest` is the server's part of the memo key
+  (`{tool, runtime, parameters, inputs}`); the connector adds its runtime identity.
+- **Entries:** a tool turn uses the same turn record and state machine as an agent turn,
+  but its own entries, `tool_turn_requested` and `tool_turn_finished`, because it has no
+  prompt, agent, session or DMW tools (deviation from P-1's wording "a `turn_requested`
+  entry"). Each output is a `step_output` with the output's name as part and a `value`
+  output; a proposal adds part `result` (the change set). Step keys may be flattened
+  (`outer.inner`) in entries, settings and on the wire.
+- **Built-in tools:** queued like any turn, never sent to a connector; the runner runs a
+  queued built-in after each round. `builtin:run_checks@1`: input `change_set`, output
+  `report` (`check_report`). Not memoised yet.
+- **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
+  head or at a commit of its first-parent history". A definition check does not require
+  bundled or pinned tools to be reviewed (a change set may propose a tool and its step
+  together); the runner refuses an unreviewed tool with `tool_not_reviewed`.
+- **Proposals (P-7, Q-43):** a proposed artifact's `derived_from` is set by the server to
+  the content version and the item versions the run read; a rerun whose item equals
+  `main`'s proposes nothing. Destinations by kind are explicit (`OUTPUT_DESTINATIONS`).
+  Agent annotation steps now declare `destination` (`content_change_set` or
+  `knowledge_data`, required; `/1` reads as `knowledge_data`). Content annotations are
+  proposed as an artifact (`dmw-annotation-set/1`) when the turn completes, origin the
+  `step_output`; the K-1 handoff to module D skips them and their human review.
+- **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
+  the generated Tools section says to call `run_tool` (W2-6). The turn records its
+  skills (`skills` on `turn_requested`); the turn note names them and asks for requested
+  ones. `read_term_cards` takes the annotation properties as an argument (no project
+  setting yet).
+- **Requirements (CAP-5):** keys are checked against today's matching keys (`text`,
+  `reasoning`, `tools`, `skills`, `image_input`, `context_tokens`) until the vocabulary is
+  configuration (W2-3). Tools with `model_use = "embedding"` are refused with
+  `tool_runtime_unavailable` until W2-1.
+- **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
+  other open findings still need the acknowledgement.

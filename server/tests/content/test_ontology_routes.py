@@ -54,7 +54,7 @@ def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:
     for kind in ITEM_KINDS:
         _assign_curator(client, administrator, project_id, administrator_id, kind)
     proposed = client.post(
-        f"/projects/{project_id}/content/change-sets",
+        f"/api/projects/{project_id}/content/change-sets",
         headers=administrator,
         json={
             "title": "Add the fictional model",
@@ -88,18 +88,18 @@ def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:
     assert proposed.status_code == 201, proposed.text
     body = proposed.json()
     merged = client.post(
-        f"/content/change-sets/{body['change_set']['change_set_id']}/merge",
+        f"/api/content/change-sets/{body['change_set']['change_set_id']}/merge",
         headers=administrator,
         json={"reviewed_head": body["head"], "reason": "Base model."},
     )
     assert merged.status_code == 200, merged.text
-    latest = client.get(f"/projects/{project_id}/content", headers=reader).json()
+    latest = client.get(f"/api/projects/{project_id}/content", headers=reader).json()
     return project_id, reader, latest["latest_version"].split("@")[1]
 
 
 def test_reader_browses_searches_and_reads_a_term(client: TestClient) -> None:
     project_id, reader, commit = _merged_model(client)
-    base = f"/projects/{project_id}/content/ontology"
+    base = f"/api/projects/{project_id}/content/ontology"
 
     listing = client.get(f"{base}/terms", headers=reader)
     found = client.get(f"{base}/search", params={"query": "mon", "version": commit}, headers=reader)
@@ -147,7 +147,7 @@ def test_reader_browses_searches_and_reads_a_term(client: TestClient) -> None:
 
 def test_unknown_terms_and_versions_are_not_found(client: TestClient) -> None:
     project_id, reader, _ = _merged_model(client)
-    base = f"/projects/{project_id}/content/ontology"
+    base = f"/api/projects/{project_id}/content/ontology"
 
     unknown_term = client.get(f"{base}/term", params={"iri": f"{EX}Nobody"}, headers=reader)
     unknown_version = client.get(f"{base}/terms", params={"version": "1" * 40}, headers=reader)

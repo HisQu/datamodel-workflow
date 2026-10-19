@@ -22,10 +22,10 @@ NFR-10 for its part.
 
 The Streamable HTTP transport of MCP 2025-11-25, in its stateless form:
 
-- `POST /mcp`: one JSON-RPC message per request. Requests are answered with
+- `POST /api/mcp`: one JSON-RPC message per request. Requests are answered with
   `Content-Type: application/json`; notifications and responses with 202 and no body.
   JSON-RPC batches are rejected (400).
-- `GET /mcp` and `DELETE /mcp`: 405. There is no server-initiated stream, so no sampling,
+- `GET /api/mcp` and `DELETE /api/mcp`: 405. There is no server-initiated stream, so no sampling,
   elicitation or `tools/list_changed` in the MVP.
 - No `MCP-Session-Id`. Every request carries its token, so there is no MCP session to
   hijack or lose; the agent session that matters is DMW's own (T-5).
@@ -78,7 +78,7 @@ sequenceDiagram
   participant A as Accounts (A)
   participant C as Threads (C)
   participant X as B / C / D functions
-  AG->>E: POST /mcp tools/call (Bearer dmwm_…)
+  AG->>E: POST /api/mcp tools/call (Bearer dmwm_…)
   E->>E: Origin, protocol version, body size
   E->>A: authenticate_scoped_token
   A-->>E: host principal, project, scope
@@ -201,7 +201,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 
 | Setting | Default | Range |
 |---|---|---|
-| `path` | `/mcp` | |
+| `path` | `/api/mcp` | under `/api`, which the web server forwards (Q-35) |
 | `supported_protocol_versions` | `["2025-11-25", "2025-06-18"]` | MCP versions with structured tool output |
 | `allowed_origins` | `[]` | origins allowed when an `Origin` header is sent |
 | `server_instructions` | a short text on what DMW's tools are for | ≤ 2000 characters |

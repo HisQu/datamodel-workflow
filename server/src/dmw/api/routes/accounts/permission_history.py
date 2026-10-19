@@ -1,0 +1,186 @@
+"""Which project permissions existed when (Q-67): the history of grants and revocations,
+and who held which role and curation at a given time. For project administrators and
+administrators (`manage_members`).
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from datetime import datetime
+from typing import Annotated, Final
+
+from fastapi import APIRouter, Query
+from pydantic import AwareDatetime, Field
+
+from dmw.accounts import (
+    AccountsModule,
+    ItemKindName,
+    PermissionChange,
+    PermissionEvent,
+    ProjectPermissions,
+    ProjectRole,
+)
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.accounts.dependencies import (
+    AUTHENTICATED_ROUTE_RESPONSES,
+    Accounts,
+    CurrentPrincipal,
+)
+from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+DEFAULT_HISTORY_LIMIT: Final = 200
+MAXIMUM_HISTORY_LIMIT: Final = 1000
+
+permission_history_router = APIRouter(prefix="/projects", tags=["projects"])
+
+_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **AUTHENTICATED_ROUTE_RESPONSES,
+    404: problem_response_documentation("`resource_not_found`: no such project."),
+}
+
+
+class PersonBody(ResponseBody):
+    user_id: str
+    display_name: str | None = Field(description="None if the account no longer exists.")
+
+
+class PermissionEventBody(ResponseBody):
+    id: str
+    change: PermissionChange
+    user: PersonBody
+    role: ProjectRole | None
+    assignment_id: str | None
+    item_kind: str | None
+    item_id: str | None = Field(description="None for a kind-wide curation.")
+    actor: PersonBody | None = Field(description="None for an event rebuilt from old records.")
+    at: datetime
+    reconstructed: bool
+
+
+class HeldRoleBody(ResponseBody):
+    user: PersonBody
+    role: ProjectRole
+
+
+class HeldCurationBody(ResponseBody):
+    assignment_id: str
+    user: PersonBody
+    item_kind: str
+    item_id: str | None
+
+
+class ProjectPermissionsBody(ResponseBody):
+    at: datetime
+    roles: list[HeldRoleBody]
+    curations: list[HeldCurationBody]
+    item_curators: list[PersonBody] | None = Field(
+        description="With item_kind and item_id: the members who curated that item then."
+    )
+
+
+@permission_history_router.get(
+    "/{project_id}/permission-history",
+    summary="Grants and revocations of memberships, roles and curations, oldest first",
+    responses=_RESPONSES,
+)
+async def list_permission_history(
+    project_id: str,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+    limit: Annotated[int, Query(ge=1, le=MAXIMUM_HISTORY_LIMIT)] = DEFAULT_HISTORY_LIMIT,
+) -> list[PermissionEventBody]:
+    events = await accounts.permission_history.history(
+        principal, ProjectId.parse(project_id), limit=limit
+    )
+    names = await _names(
+        accounts,
+        [event.user_id for event in events]
+        + [event.actor for event in events if event.actor is not None],
+    )
+    return [_event_body(event, names) for event in events]
+
+
+@permission_history_router.get(
+    "/{project_id}/permissions",
+    summary="Who held which role and curation in the project at a time",
+    responses=_RESPONSES,
+)
+async def read_permissions_at(  # noqa: PLR0913 - path, query and dependencies
+    project_id: str,
+    *,
+    at: AwareDatetime,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+    item_kind: str | None = None,
+    item_id: str | None = None,
+) -> ProjectPermissionsBody:
+    permissions = await accounts.permission_history.permissions_at(
+        principal, ProjectId.parse(project_id), at
+    )
+    return await _permissions_body(accounts, permissions, item_kind, item_id)
+
+
+async def _permissions_body(
+    accounts: AccountsModule,
+    permissions: ProjectPermissions,
+    item_kind: str | None,
+    item_id: str | None,
+) -> ProjectPermissionsBody:
+    item_curators = (
+        permissions.curators_of(ItemKindName(item_kind), ItemId.parse(item_id))
+        if item_kind is not None and item_id is not None
+        else None
+    )
+    names = await _names(
+        accounts,
+        [*permissions.roles, *(held.user_id for held in permissions.curations)],
+    )
+    return ProjectPermissionsBody(
+        at=permissions.at,
+        roles=[
+            HeldRoleBody(user=_person(user_id, names), role=role)
+            for user_id, role in permissions.roles.items()
+        ],
+        curations=[
+            HeldCurationBody(
+                assignment_id=str(held.assignment_id),
+                user=_person(held.user_id, names),
+                item_kind=held.scope.item_kind.name,
+                item_id=str(held.scope.item_id) if held.scope.item_id is not None else None,
+            )
+            for held in permissions.curations
+        ],
+        item_curators=(
+            None
+            if item_curators is None
+            else [_person(user_id, names) for user_id in sorted(item_curators, key=str)]
+        ),
+    )
+
+
+async def _names(accounts: AccountsModule, user_ids: list[UserId]) -> dict[UserId, str]:
+    return await accounts.users.display_names(set(user_ids))
+
+
+def _person(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
+    return PersonBody(user_id=str(user_id), display_name=names.get(user_id))
+
+
+def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
+    curation = event.curation
+    return PermissionEventBody(
+        id=str(event.id),
+        change=event.change,
+        user=_person(event.user_id, names),
+        role=event.membership.role if event.membership is not None else None,
+        assignment_id=str(curation.assignment_id) if curation is not None else None,
+        item_kind=curation.scope.item_kind.name if curation is not None else None,
+        item_id=(
+            str(curation.scope.item_id)
+            if curation is not None and curation.scope.item_id is not None
+            else None
+        ),
+        actor=_person(event.actor, names) if event.actor is not None else None,
+        at=event.at,
+        reconstructed=event.reconstructed,
+    )

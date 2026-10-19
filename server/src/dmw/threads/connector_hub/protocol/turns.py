@@ -30,6 +30,12 @@ DmwToolName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$"
 ToolCallIdentifier = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 """The agent's ID of one of its tool calls."""
 
+StepKey = Annotated[
+    str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}(\.[a-z][a-z0-9_]{0,62}){0,7}$")
+]
+"""A step's key in the flattened Workflow: `<outer key>.<inner key>` inside sub-workflows
+(processes.md P-13)."""
+
 
 class TurnKind(StrEnum):
     REPLY = "reply"
@@ -112,7 +118,7 @@ class TurnStart(ProtocolModel):
     based_on_entry_number: Annotated[int, Field(ge=1)]
     """The last entry its input reflects."""
     kind: TurnKind
-    step_key: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")] | None
+    step_key: StepKey | None
     route: TurnRoute
     permission_profile: LocalName
     agent_session: AgentSessionRequest

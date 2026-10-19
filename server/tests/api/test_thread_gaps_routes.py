@@ -78,7 +78,7 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
     invitation = _ok(
         world,
         "POST",
-        "/accounts/invitations",
+        "/api/accounts/invitations",
         world.headers,
         json={
             "email": RECIPIENT_EMAIL,
@@ -87,7 +87,7 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
         },
     )
     world.client.post(
-        "/accounts/invitations/acceptance",
+        "/api/accounts/invitations/acceptance",
         json={
             "acceptance_token": at(invitation, "acceptance_token"),
             "password": PASSWORD,
@@ -95,11 +95,11 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
         },
     ).raise_for_status()
     session = world.client.post(
-        "/accounts/sessions",
+        "/api/accounts/sessions",
         json={"email": RECIPIENT_EMAIL, "password": PASSWORD, "transport": "bearer"},
     )
     session.raise_for_status()
-    members = each(_ok(world, "GET", f"/projects/{world.project_id}/members", world.headers))
+    members = each(_ok(world, "GET", f"/api/projects/{world.project_id}/members", world.headers))
     (user_id,) = (
         str(at(member, "user", "id"))
         for member in members
@@ -116,51 +116,51 @@ def test_incoming_host_offers_follow_permissions_and_close_when_decided(
     offer = _ok(
         world,
         "POST",
-        f"/threads/{world.thread_id}/host-offers",
+        f"/api/threads/{world.thread_id}/host-offers",
         world.headers,
         json={"to_user": recipient},
     )
     offer_id = str(at(offer, "offer_id"))
 
-    (incoming,) = each(_ok(world, "GET", "/host-offers", recipient_headers))
+    (incoming,) = each(_ok(world, "GET", "/api/host-offers", recipient_headers))
     assert at(incoming, "offer_id") == offer_id
     assert at(incoming, "thread_title") == "Annotate the fictional entry"
     assert at(incoming, "project_id") == world.project_id
     assert at(incoming, "from_display_name") == "Ada Fictional"
-    assert _ok(world, "GET", "/host-offers", world.headers) == []
-    own = each(_ok(world, "GET", f"/threads/{world.thread_id}/host-offers", world.headers))
+    assert _ok(world, "GET", "/api/host-offers", world.headers) == []
+    own = each(_ok(world, "GET", f"/api/threads/{world.thread_id}/host-offers", world.headers))
     assert [at(item, "offer_id") for item in own] == [offer_id]
-    assert _ok(world, "GET", f"/threads/{world.thread_id}/host-offers", recipient_headers) == []
+    assert _ok(world, "GET", f"/api/threads/{world.thread_id}/host-offers", recipient_headers) == []
 
-    _ok(world, "DELETE", f"/projects/{world.project_id}/members/{recipient}", world.headers)
-    assert _ok(world, "GET", "/host-offers", recipient_headers) == [], "project not readable"
+    _ok(world, "DELETE", f"/api/projects/{world.project_id}/members/{recipient}", world.headers)
+    assert _ok(world, "GET", "/api/host-offers", recipient_headers) == [], "project not readable"
     _ok(
         world,
         "POST",
-        f"/projects/{world.project_id}/members",
+        f"/api/projects/{world.project_id}/members",
         world.headers,
         json={"email": RECIPIENT_EMAIL, "role": "contributor"},
     )
-    assert len(each(_ok(world, "GET", "/host-offers", recipient_headers))) == 1
+    assert len(each(_ok(world, "GET", "/api/host-offers", recipient_headers))) == 1
 
-    _ok(world, "POST", f"/host-offers/{offer_id}/decline", recipient_headers)
-    assert _ok(world, "GET", "/host-offers", recipient_headers) == []
-    assert _ok(world, "GET", f"/threads/{world.thread_id}/host-offers", world.headers) == []
+    _ok(world, "POST", f"/api/host-offers/{offer_id}/decline", recipient_headers)
+    assert _ok(world, "GET", "/api/host-offers", recipient_headers) == []
+    assert _ok(world, "GET", f"/api/threads/{world.thread_id}/host-offers", world.headers) == []
 
 
 def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> None:
     world = api_world
-    (listed,) = each(_ok(world, "GET", f"/projects/{world.project_id}/threads", world.headers))
-    thread = _ok(world, "GET", f"/threads/{world.thread_id}", world.headers)
+    (listed,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
+    thread = _ok(world, "GET", f"/api/threads/{world.thread_id}", world.headers)
     assert at(listed, "last_entry_number") == at(thread, "last_entry_number")
     assert at(listed, "open_turn") is None
     assert at(listed, "last_turn_failed") is False
     assert at(thread, "agent_mention") == "@agent"
-    address = _ok(world, "GET", "/connectors/server-address", world.headers)
+    address = _ok(world, "GET", "/api/connectors/server-address", world.headers)
     assert address == {"origin": SERVER_ORIGIN}
 
     def status() -> object:
-        (connector,) = each(_ok(world, "GET", "/connectors", world.headers))
+        (connector,) = each(_ok(world, "GET", "/api/connectors", world.headers))
         return at(connector, "status")
 
     assert at(status(), "last_seen_at") is None, "never connected"
@@ -174,13 +174,13 @@ def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> Non
 def test_a_readable_project_can_be_followed_on_the_browser_socket(api_world: ApiWorld) -> None:
     world = api_world
     headers = {"origin": "http://testserver", "cookie": world.cookie}
-    with world.client.websocket_connect("/threads/live", headers=headers) as live:
+    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
         live.send_json({"type": "subscribe_project", "project_id": world.project_id, "limit": 20})
         listed = receive_until(live, "thread_list")
         assert [at(item, "thread_id") for item in each(listed, "threads")] == [world.thread_id]
 
         world.client.post(
-            f"/threads/{world.thread_id}/messages",
+            f"/api/threads/{world.thread_id}/messages",
             json={"text": "A fictional note", "client_message_id": "note-listed"},
             headers=world.headers,
         ).raise_for_status()

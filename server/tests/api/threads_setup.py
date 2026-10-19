@@ -95,7 +95,9 @@ def message(message_type: str, payload: dict[str, JsonValue]) -> str:
 @contextmanager
 def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
     """The connector socket, authenticated and after its hello, until the block ends."""
-    with world.client.websocket_connect("/connectors/live", subprotocols=[SUBPROTOCOL]) as session:
+    with world.client.websocket_connect(
+        "/api/connectors/live", subprotocols=[SUBPROTOCOL]
+    ) as session:
         _authenticate(world, session)
         yield session
 
@@ -144,7 +146,7 @@ def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str,
 def build_api_world(client: TestClient) -> ApiWorld:
     _ok(
         client.post(
-            "/accounts/first-administrator",
+            "/api/accounts/first-administrator",
             json={
                 "setup_token": SETUP_TOKEN,
                 "email": EMAIL,
@@ -156,25 +158,25 @@ def build_api_world(client: TestClient) -> ApiWorld:
     )
     bearer = _ok(
         client.post(
-            "/accounts/sessions",
+            "/api/accounts/sessions",
             json={"email": EMAIL, "password": PASSWORD, "transport": "bearer"},
         ),
         201,
     )
     headers = {"Authorization": f"Bearer {bearer['session_token']}"}
     cookie_session = client.post(
-        "/accounts/sessions", json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"}
+        "/api/accounts/sessions", json={"email": EMAIL, "password": PASSWORD, "transport": "cookie"}
     )
     assert cookie_session.status_code == 201, cookie_session.text
     cookie = f"dmw_session={cookie_session.cookies['dmw_session']}"
     client.cookies.clear()
     project = _ok(
-        client.post("/projects", json={"name": "Fictional project"}, headers=headers), 201
+        client.post("/api/projects", json={"name": "Fictional project"}, headers=headers), 201
     )
     project_id = str(project["id"])
     corpus = _ok(
         client.post(
-            f"/projects/{project_id}/corpora",
+            f"/api/projects/{project_id}/corpora",
             json={"name": "Fictional register", "segmentation": SEGMENTATION},
             headers=headers,
         ),
@@ -182,7 +184,7 @@ def build_api_world(client: TestClient) -> ApiWorld:
     )
     imported = _ok(
         client.post(
-            f"/corpora/{corpus['corpus_id']}/imports",
+            f"/api/corpora/{corpus['corpus_id']}/imports",
             json={
                 "mode": "upsert",
                 "expected_version": None,
@@ -195,7 +197,7 @@ def build_api_world(client: TestClient) -> ApiWorld:
     corpus_version = str(imported["version"])
     listing = _ok(
         client.get(
-            f"/corpora/{corpus['corpus_id']}/versions/{corpus_version.split('@')[1]}/documents",
+            f"/api/corpora/{corpus['corpus_id']}/versions/{corpus_version.split('@')[1]}/documents",
             headers=headers,
         )
     )
@@ -205,7 +207,7 @@ def build_api_world(client: TestClient) -> ApiWorld:
     document = str(documents[0]["reference"])
     view = _ok(
         client.post(
-            f"/projects/{project_id}/content/change-sets",
+            f"/api/projects/{project_id}/content/change-sets",
             json={
                 "title": "Add the fictional annotation Workflow",
                 "edits": [
@@ -225,7 +227,7 @@ def build_api_world(client: TestClient) -> ApiWorld:
     )
     view = _ok(
         client.post(
-            f"/content/change-sets/{change_set_id}/commits",
+            f"/api/content/change-sets/{change_set_id}/commits",
             json={
                 "expected_head": view["head"],
                 "edits": [{"operation": "create", "content": step.model_dump(mode="json")}],
@@ -236,7 +238,7 @@ def build_api_world(client: TestClient) -> ApiWorld:
     workflow = one_step_workflow(_new(view, "step"), start="automatic")
     view = _ok(
         client.post(
-            f"/content/change-sets/{change_set_id}/commits",
+            f"/api/content/change-sets/{change_set_id}/commits",
             json={
                 "expected_head": view["head"],
                 "edits": [{"operation": "create", "content": workflow.model_dump(mode="json")}],
@@ -244,14 +246,14 @@ def build_api_world(client: TestClient) -> ApiWorld:
             headers=headers,
         )
     )
-    content = _ok(client.get(f"/projects/{project_id}/content", headers=headers))
+    content = _ok(client.get(f"/api/projects/{project_id}/content", headers=headers))
     content_version = f"{content['collection_id']}@{view['head']}"
 
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key().public_bytes_raw()
     started = _ok(
         client.post(
-            "/connectors/device-authorizations",
+            "/api/connectors/device-authorizations",
             json={
                 "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
                 "label": "Fictional laptop",
@@ -263,13 +265,13 @@ def build_api_world(client: TestClient) -> ApiWorld:
     )
     approved = _ok(
         client.post(
-            f"/connectors/device-authorizations/{started['user_code']}/approve", headers=headers
+            f"/api/connectors/device-authorizations/{started['user_code']}/approve", headers=headers
         ),
         201,
     )
     thread = _ok(
         client.post(
-            f"/projects/{project_id}/threads",
+            f"/api/projects/{project_id}/threads",
             json={
                 "title": "Annotate the fictional entry",
                 "workflow": _new(view, "workflow"),

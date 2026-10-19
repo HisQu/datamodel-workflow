@@ -19,6 +19,7 @@ from dmw.threads.domain.values import (
     CollectionVersionRefText,
     KeyName,
     LocalName,
+    StepKey,
     ThreadsModel,
     VersionRefText,
 )
@@ -69,7 +70,7 @@ class ThreadSettings(ThreadsModel):
     answering_policy: AnsweringPolicy
     route: TurnRoute | None
     """The default route; `None` until the host picks one, and then no turn can run."""
-    step_routes: dict[KeyName, TurnRoute] = Field(max_length=MAXIMUM_STEP_ROUTES)
+    step_routes: dict[StepKey, TurnRoute] = Field(max_length=MAXIMUM_STEP_ROUTES)
     """Routes for single step keys, overriding the default."""
     permission_profile: LocalName
     """A profile name on the host's PC (connector.md CN-8)."""

@@ -17,6 +17,7 @@ from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.model.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations
 from dmw.content.ontology.term_details import term_details
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
@@ -26,6 +27,8 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
@@ -70,6 +73,26 @@ class OntologyTermDetails:
     details: TermDetails
     usage: tuple[ItemUsage, ...]
     """The items at the version that use the term, other than the modules declaring it."""
+
+
+@dataclass(frozen=True, slots=True)
+class TermCards:
+    """Cards of the requested terms the model version declares (processes.md P-11)."""
+
+    content_version: CollectionVersionRef
+    modules_read: tuple[VersionRef, ...]
+    cards: tuple[JsonValue, ...]
+    unknown_iris: tuple[str, ...]
+    """Requested IRIs the version declares no term for."""
+
+
+@dataclass(frozen=True, slots=True)
+class TermUsage:
+    """How one term is used: properties, subclasses and the items that name it."""
+
+    content_version: CollectionVersionRef
+    relations: TermRelations
+    usage: tuple[ItemUsage, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +210,48 @@ class OntologyService:
             if item_usage.item.reference not in declaring
         )
         return OntologyTermDetails(content_version=content_version, details=details, usage=usage)
+
+    async def term_cards(
+        self,
+        content_version: CollectionVersionRef,
+        iris: Sequence[str],
+        *,
+        annotation_properties: Sequence[str],
+        modules: Sequence[ItemId] | None = None,
+    ) -> TermCards:
+        """Cards for these IRIs, in the given order, with the annotation properties named."""
+        model = await self._model(content_version, modules)
+        known = [model.terms[iri] for iri in dict.fromkeys(iris) if iri in model.terms]
+        return TermCards(
+            content_version=content_version,
+            modules_read=tuple(module.reference for module in model.modules),
+            cards=tuple(term_card_values(model, known, annotation_properties)),
+            unknown_iris=tuple(iri for iri in dict.fromkeys(iris) if iri not in model.terms),
+        )
+
+    async def term_cards_of_terms(
+        self,
+        content_version: CollectionVersionRef,
+        terms: Sequence[OntologyTerm],
+        *,
+        annotation_properties: Sequence[str],
+        modules: Sequence[ItemId] | None,
+    ) -> tuple[JsonValue, ...]:
+        """Cards of terms already listed at this version (the `ontology_terms@2` value)."""
+        model = await self._model(content_version, modules)
+        return tuple(term_card_values(model, terms, annotation_properties))
+
+    async def term_usage(self, content_version: CollectionVersionRef, iri: str) -> TermUsage:
+        """Which properties take the term as domain or range, its subclasses, and the
+        shapes, questions, examples, label lists and process items that name it (the
+        conflict check's item usage scan, reviews.md R-5)."""
+        details = await self.term_details(content_version, iri)
+        model = await self._model(content_version, None)
+        return TermUsage(
+            content_version=content_version,
+            relations=term_relations(model, iri),
+            usage=details.usage,
+        )
 
     async def model_graph(self, content_version: CollectionVersionRef) -> ModelGraph:
         """Every ontology module of the version as one graph (the conflict check's input)."""

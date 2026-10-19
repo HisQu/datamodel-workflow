@@ -12,9 +12,19 @@ With Docker, from the repository root:
 docker compose up --build
 ```
 
-The server listens on <http://127.0.0.1:8000>, MongoDB on `127.0.0.1:27017`. The API is
-documented at <http://127.0.0.1:8000/docs>. `docker compose down` stops everything;
-add `-v` to delete the database volume too.
+This starts three containers: `web` (the built web app on a small nginx, published on
+<http://127.0.0.1:8080>), `server` (this server, reachable only inside the compose
+network) and `mongo` (`127.0.0.1:27017`). The app and the API share that one origin
+(Q-35): `web` serves the app and forwards `/api/...` (WebSockets too) and the public IRIs
+`/id/...` to the server, without stripping anything. The API is documented at
+<http://127.0.0.1:8080/api/docs>. `docker compose down` stops everything; add `-v` to
+delete the database and data volumes too.
+
+On a server, put a TLS proxy (Caddy, nginx, a load balancer) in front of `web` that
+publishes `https://` and forwards everything, WebSocket upgrades included, to
+`127.0.0.1:8080`. Certificates belong to that proxy, not to DMW. Then set
+`threads.connector_hub.public_origin` and `data.identifiers.iri_base` to the `https`
+origin, and remove `DMW_ACCOUNTS__SESSION_COOKIE__SECURE` from `compose.yaml`.
 
 Without Docker, you need [uv](https://docs.astral.sh/uv/) and a MongoDB on
 `127.0.0.1:27017` (for example `docker compose up mongo`). From `server/`:
@@ -24,10 +34,22 @@ uv sync
 uv run dmw-server
 ```
 
+Every route is under `/api` (Q-35): `/api/accounts/...`, `/api/projects/...`,
+`/api/content/...`, `/api/threads/...`, the sockets `/api/threads/live` and
+`/api/connectors/live`, and the MCP endpoint `/api/mcp`. The only exception are the public
+IRIs at the path of `data.identifiers.iri_base` (`/id/...`, ADR-0012), which must resolve
+as published. OpenAPI: `/api/docs` and `/api/openapi.json`.
+
 Health checks:
 
-- `GET /health/live`: the process is up.
-- `GET /health/ready`: MongoDB is reachable. Otherwise 503 problem details.
+- `GET /api/health/live`: the process is up. The image's `HEALTHCHECK` calls it inside
+  the container, on `127.0.0.1:8000`.
+- `GET /api/health/ready`: MongoDB is reachable. Otherwise 503 problem details.
+
+Behind a proxy, set `server.trusted_proxy_addresses` to the proxies whose
+`X-Forwarded-For` names the client (default `["127.0.0.1"]`; `compose.yaml` trusts the
+`web` container). The request throttling of sign-up and password reset counts by that
+address.
 
 ## Configure
 
@@ -61,18 +83,40 @@ secure = false
 ```
 
 or with `DMW_ACCOUNTS__SESSION_COOKIE__SECURE=false`. The server then logs a warning at
-startup. Never turn it off on a server others reach. Where the web app is served outside
-local development is open (Q-35 in `docs/open-questions.md`).
+startup. Never turn it off on a server others reach. `compose.yaml` turns it off for
+`http://127.0.0.1:8080`; remove that line once TLS is in front.
+
+## Sign-up and mail
+
+Accounts come from first-administrator setup, invitations, and self-registration
+(`accounts.self_registration`: `off`, `with_approval` (default) or `open`; Q-36, as in v1).
+A registration confirms its email by a link, then waits for an administrator (Profile →
+Registrations in the web app) unless the mode is `open`. "Forgot password" mails a reset
+link; choosing the new password ends every session. Links work once, for
+`accounts.email_token_lifetime_minutes` (30), and point at
+`threads.connector_hub.public_origin`.
+
+Mail goes out through `accounts.email.sender`:
+
+- `none` (default): nothing is sent. Local installs use this; an administrator then
+  approves registrations whose email is not confirmed, and resets need an administrator.
+- `resend`: Resend's HTTP API, as v1. Set `accounts.email.from_address` (on the domain
+  verified at Resend) and the key in the environment only:
+  `DMW_ACCOUNTS__EMAIL__RESEND_API_KEY=...`. The key is never logged or returned.
+
+The request routes are throttled per email and client address
+(`[accounts.request_throttling]`); the web container adds `limit_req` as a second layer.
 
 ## Connectors and Threads locally
 
 A connector pairs with and connects to `threads.connector_hub.public_origin`, which it
-also signs, so set it to the address the connector uses, for example
-`DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN=http://127.0.0.1:8000` (plain `http` is
-accepted for loopback addresses only). Then `dmw-connector pair http://127.0.0.1:8000`
-and `dmw-connector run` (see `connector/README.md`). The server serves two WebSockets:
-`/connectors/live` for connectors and `/threads/live` for browsers; the MCP endpoint is
-`POST /mcp`.
+also signs. It is the one origin of app and API, so set it to the address the browser
+uses: `http://127.0.0.1:5173` with the Vite dev server, `http://127.0.0.1:8080` with
+Docker (`compose.yaml` sets it), the `https` host on a server. Plain `http` is accepted
+for loopback addresses only. Then `dmw-connector pair <that origin>` and
+`dmw-connector run` (see `connector/README.md`); the connector adds `/api` itself. The
+server serves two WebSockets, `/api/connectors/live` for connectors and
+`/api/threads/live` for browsers; the MCP endpoint is `POST /api/mcp`.
 
 Which models can run which steps comes from
 [`src/dmw/kernel/model-capabilities.toml`](src/dmw/kernel/model-capabilities.toml); name

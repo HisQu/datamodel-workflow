@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.service.permission_history import PermissionHistoryService
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -31,12 +32,20 @@ class ProjectOverview:
 
 @final
 class ProjectService:
-    __slots__ = ("_access", "_clock", "_storage")
+    __slots__ = ("_access", "_clock", "_history", "_storage")
 
-    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        storage: AccountsStorage,
+        access: AccessControl,
+        clock: Clock,
+        history: PermissionHistoryService,
+    ) -> None:
         self._storage = storage
         self._access = access
         self._clock = clock
+        self._history = history
 
     async def create(self, principal: Principal, name: ProjectName) -> Project:
         await self._access.require(principal, Action.CREATE_PROJECT, InstallationResource())
@@ -56,6 +65,12 @@ class ProjectService:
                 added_by=principal.user_id,
                 added_at=now,
             )
+        )
+        await self._history.membership_granted(
+            project.id,
+            principal.user_id,
+            ProjectRole.PROJECT_ADMINISTRATOR,
+            actor=principal.user_id,
         )
         return project
 

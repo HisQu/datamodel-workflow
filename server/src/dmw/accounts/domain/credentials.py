@@ -75,6 +75,10 @@ class TokenPurpose(StrEnum):
     """A connector's proof, while it is being paired, that it asked for that pairing."""
     MCP = "dmwm_"
     """The MCP endpoint's token for one agent session of one Thread (ADR-0009)."""
+    EMAIL_VERIFICATION = "dmwv_"
+    """The link in a verification mail: proves the owner reads the email."""
+    PASSWORD_RESET = "dmwr_"  # noqa: S105 - a token prefix, not a password
+    """The link in a password reset mail."""
 
 
 @dataclass(frozen=True, slots=True)

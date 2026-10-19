@@ -1,9 +1,10 @@
-"""The step catalogue port (workflows.md W-12): what exists for steps to name.
+"""The step catalogue port (workflows.md W-12, processes.md P-3, P-6): what exists for
+steps to name.
 
-The tools are the MCP endpoint's, the selector rendering and compaction methods module
-C's. Module B never imports either; the composition injects a catalogue, as it injects
-the check engine. B uses it only to refuse definitions that name something that does
-not exist.
+The DMW tools are the MCP endpoint's, the selector renderings, compaction methods and
+built-in tools module C's. Module B never imports either; the composition injects a
+catalogue, as it injects the check engine. B uses it only to refuse definitions that name
+something that does not exist.
 """
 
 from __future__ import annotations
@@ -17,7 +18,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.selectors import SelectorKind
-    from dmw.content.process.steps import PartKind
+    from dmw.content.process.tool_steps import BuiltinToolRef
+    from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.values import ValueKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +28,7 @@ class CatalogueTool:
     """A DMW tool a step may list, and the output part kind it submits, if any."""
 
     name: str
-    submits: PartKind | None
+    submits: ValueKind | None
 
 
 class StepCatalogue(Protocol):
@@ -35,6 +38,15 @@ class StepCatalogue(Protocol):
 
     def selector_versions(self, kind: SelectorKind) -> frozenset[int]:
         """The versions of a selector kind that can be rendered; empty if none."""
+        ...
+
+    def selector_value_kind(self, kind: SelectorKind, version: int) -> ValueKind | None:
+        """The value kind a selector version renders for a tool input (P-6); `None` if it
+        renders only text."""
+        ...
+
+    def builtin_tool(self, reference: BuiltinToolRef) -> ToolInterface | None:
+        """The interface of a built-in tool (P-3); `None` if there is no such tool."""
         ...
 
     def compaction_parameter_problems(

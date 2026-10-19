@@ -1,7 +1,8 @@
 """Messages from the server to a connector (connector-protocol.md, Server to connector).
 
 Keychain messages (`keychain.snapshot`, `keychain.put.result`) join in M4 behind the
-`keychain` feature; new types are sent only to peers that agreed to their feature.
+`keychain` feature; new types are sent only to peers that agreed to their feature. A
+`turn.start` for a tool turn is sent only to peers that agreed to `tool_runs/1`.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
-from dmw.threads.connector_hub.protocol.turns import TurnStart
+from dmw.threads.connector_hub.protocol.tool_turns import TurnStartPayload
 from dmw.threads.connector_hub.protocol.values import (
     Base64UrlValue,
     EmptyPayload,
@@ -142,7 +143,7 @@ class TurnStartMessage(ProtocolMessage):
     """Reliable: re-sent until `turn.accepted`, `turn.rejected` or `turn.status`."""
 
     type: Literal["turn.start"]
-    payload: TurnStart
+    payload: TurnStartPayload
 
 
 class TurnCancelMessage(ProtocolMessage):

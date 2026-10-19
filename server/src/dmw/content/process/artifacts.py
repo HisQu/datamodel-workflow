@@ -1,0 +1,216 @@
+"""Artifacts: curated, versioned files that are not ontology, prompts or steps
+(processes.md P-7, ADR-0018), format `dmw-artifact/1`.
+
+Text artifacts are Markdown with a line header, `artifacts/<shard>/<item id>.md`:
+
+    <!-- dmw-artifact/1 -->
+    <!-- item_id: 0192f0e2-… -->
+    <!-- name: Annotation guideline -->
+    <!-- media_type: text/markdown -->
+    <!-- schema: markdown -->
+    <!-- derived_from: 0192f0a0-…@<commit id> -->
+
+    # Annotation guideline
+    …
+
+Structured artifacts are canonical JSON, `artifacts/<shard>/<item id>.json`, with
+`format`, `item_id`, `name`, `media_type`, `schema`, `derived_from` and `content`.
+
+`derived_from` lists the exact versions the artifact was made from (a content version, a
+label list version), so "bound to the ontology version" (Q-43) is part of the item
+version and the conflict check sees what it was made from.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Annotated, Final, Literal, Self
+
+from pydantic import (
+    Field,
+    JsonValue,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+
+from dmw.content.model.canonical_json import canonical_json_bytes
+from dmw.content.model.item_values import ItemName
+from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+ARTIFACT_FORMAT: Final = "dmw-artifact/1"
+ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
+MAXIMUM_DERIVED_FROM: Final = 50
+_COMMENT_END: Final = "-->"
+_HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
+_SINGLE_KEYS: Final = ("item_id", "name", "media_type", "schema")
+
+ArtifactSchema = Annotated[
+    str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{0,62}(/[1-9][0-9]{0,5})?$")
+]
+"""A known content format such as `markdown` or `dmw-abbreviation-table/1`."""
+
+
+def _is_derivation_source(text: str) -> str:
+    for parse in (VersionRef.parse, CollectionVersionRef.parse):
+        try:
+            parse(text)
+        except DmwError:
+            continue
+        return text
+    message = f"'{text}' is neither an item version nor a content version"
+    raise ValueError(message)
+
+
+DerivationSource = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+"""An item version (`<item id>@<blob id>`) or a content version
+(`<collection id>@<commit id>`) the artifact was made from."""
+
+
+class ArtifactMediaType(StrEnum):
+    MARKDOWN = "text/markdown"
+    JSON = "application/json"
+
+
+class ArtifactContent(DefinitionModel):
+    kind: Literal["artifact"]
+    name: ItemName
+    media_type: ArtifactMediaType
+    schema_name: ArtifactSchema = Field(alias="schema")
+    derived_from: tuple[DerivationSource, ...] = Field(max_length=MAXIMUM_DERIVED_FROM)
+    content: JsonValue
+    """Markdown text for `text/markdown`; any JSON value for `application/json`."""
+
+    model_config = DefinitionModel.model_config | {"populate_by_name": True}
+
+    @field_validator("derived_from", mode="after")
+    @classmethod
+    def _sources_are_references(cls, sources: tuple[str, ...]) -> tuple[str, ...]:
+        for source in sources:
+            _is_derivation_source(source)
+        if len(set(sources)) != len(sources):
+            message = "a derived_from version is listed twice"
+            raise ValueError(message)
+        return sources
+
+    @field_validator("name", mode="after")
+    @classmethod
+    def _name_fits_in_a_comment(cls, name: str) -> str:
+        if _COMMENT_END in name:
+            message = f"an artifact's name may not contain '{_COMMENT_END}'"
+            raise ValueError(message)
+        return name
+
+    @model_validator(mode="after")
+    def _content_fits_the_media_type(self) -> Self:
+        if self.media_type is ArtifactMediaType.MARKDOWN and not isinstance(self.content, str):
+            message = "a text/markdown artifact's content is a string"
+            raise ValueError(message)
+        return self
+
+    @property
+    def item_kind(self) -> ProjectItemKind:
+        return ProjectItemKind.ARTIFACT
+
+    @property
+    def file_suffix(self) -> str:
+        return ".md" if self.media_type is ArtifactMediaType.MARKDOWN else ".json"
+
+
+@dataclass(frozen=True, slots=True)
+class StoredArtifact:
+    item_id: ItemId
+    content: ArtifactContent
+
+
+def is_artifact_file(content: bytes) -> bool:
+    if content.startswith(ARTIFACT_TEXT_FILE_START):
+        return True
+    if not content.startswith(b"{"):
+        return False
+    try:
+        fields = json.loads(content)
+    except ValueError:
+        return False
+    return isinstance(fields, dict) and fields.get("format") == ARTIFACT_FORMAT
+
+
+def serialise_artifact(item_id: ItemId, artifact: ArtifactContent) -> bytes:
+    if artifact.media_type is ArtifactMediaType.MARKDOWN:
+        lines = [
+            f"<!-- {ARTIFACT_FORMAT} -->",
+            f"<!-- item_id: {item_id} -->",
+            f"<!-- name: {artifact.name} -->",
+            f"<!-- media_type: {artifact.media_type.value} -->",
+            f"<!-- schema: {artifact.schema_name} -->",
+            *(f"<!-- derived_from: {source} -->" for source in artifact.derived_from),
+        ]
+        assert isinstance(artifact.content, str)  # noqa: S101 - the model validator holds
+        return ("\n".join(lines) + "\n\n").encode() + artifact.content.encode()
+    fields: dict[str, JsonValue] = artifact.model_dump(mode="json", by_alias=True)
+    fields.pop("kind")
+    return canonical_json_bytes({**fields, "format": ARTIFACT_FORMAT, "item_id": str(item_id)})
+
+
+def parse_artifact(content: bytes) -> StoredArtifact:
+    """A stored artifact file; `STORED_CONTENT_INVALID` with every problem if it is not."""
+    try:
+        if content.startswith(ARTIFACT_TEXT_FILE_START):
+            item_id_text, fields = _text_fields(content.decode())
+        else:
+            loaded = json.loads(content)
+            if not isinstance(loaded, dict) or loaded.pop("format", None) != ARTIFACT_FORMAT:
+                raise _stored_invalid(["The file is no dmw-artifact/1 JSON object."])
+            item_id_text = str(loaded.pop("item_id", ""))
+            fields = loaded
+        item_id = ItemId.parse(item_id_text)
+        artifact = ArtifactContent.model_validate({**fields, "kind": "artifact"})
+    except ValidationError as error:
+        problems = [
+            f"{'.'.join(str(part) for part in problem['loc'])}: {problem['msg']}"
+            for problem in error.errors(include_url=False, include_input=False)
+        ]
+        raise _stored_invalid(problems, cause=error) from error
+    except (ValueError, DmwError) as error:
+        if isinstance(error, DmwError) and error.code is ErrorCode.STORED_CONTENT_INVALID:
+            raise
+        raise _stored_invalid([str(error)], cause=error) from error
+    return StoredArtifact(item_id=item_id, content=artifact)
+
+
+def _text_fields(text: str) -> tuple[str, dict[str, JsonValue]]:
+    header_text, separator, body = text.partition("\n\n")
+    if not separator:
+        raise _stored_invalid(["The header is not followed by an empty line."])
+    single: dict[str, str] = {}
+    derived_from: list[JsonValue] = []
+    for number, line in enumerate(header_text.split("\n")[1:], start=2):
+        match = _HEADER_LINE.fullmatch(line)
+        if match is None:
+            raise _stored_invalid([f"Header line {number} is not '<!-- key: value -->'."])
+        key, value = match.group("key"), match.group("value")
+        if key == "derived_from":
+            derived_from.append(value)
+        elif key in _SINGLE_KEYS and key not in single:
+            single[key] = value
+        else:
+            raise _stored_invalid([f"Header line {number} has an unknown or repeated key."])
+    item_id = single.pop("item_id", "")
+    return item_id, {**single, "derived_from": derived_from, "content": body}
+
+
+def _stored_invalid(problems: list[str], *, cause: BaseException | None = None) -> DmwError:
+    return DmwError(
+        ErrorCode.STORED_CONTENT_INVALID,
+        f"A stored file does not match the format {ARTIFACT_FORMAT}.",
+        details={"format": ARTIFACT_FORMAT, "problems": list(problems)},
+        cause=cause,
+    )

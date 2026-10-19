@@ -1,0 +1,142 @@
+{
+  "content": {
+    "case_sensitive": false,
+    "entries": [
+      {
+        "abbreviation": "sup. def. nat.",
+        "expansion": "super defectu natalium"
+      },
+      {
+        "abbreviation": "not. publ.",
+        "expansion": "notarius publicus"
+      },
+      {
+        "abbreviation": "par. eccl.",
+        "expansion": "parrochialem ecclesiam"
+      },
+      {
+        "abbreviation": "perp. vic.",
+        "expansion": "perpetuam vicariam"
+      },
+      {
+        "abbreviation": "Reg. Pet.",
+        "expansion": "Registrum petitionum"
+      },
+      {
+        "abbreviation": "o. s. B.",
+        "expansion": "ordinis sancti Benedicti"
+      },
+      {
+        "abbreviation": "m. arg.",
+        "expansion": "marcarum argenti"
+      },
+      {
+        "abbreviation": "monial.",
+        "expansion": "monialis"
+      },
+      {
+        "abbreviation": "p. res.",
+        "expansion": "per resignationem"
+      },
+      {
+        "abbreviation": "abbat.",
+        "expansion": "abbatissam"
+      },
+      {
+        "abbreviation": "benef.",
+        "expansion": "beneficium"
+      },
+      {
+        "abbreviation": "capel.",
+        "expansion": "capelle"
+      },
+      {
+        "abbreviation": "elect.",
+        "expansion": "electionis"
+      },
+      {
+        "abbreviation": "presb.",
+        "expansion": "presbiter"
+      },
+      {
+        "abbreviation": "Sonst.",
+        "expansion": "Sonstensis"
+      },
+      {
+        "abbreviation": "cler.",
+        "expansion": "clericus"
+      },
+      {
+        "abbreviation": "conf.",
+        "expansion": "confirmationem"
+      },
+      {
+        "abbreviation": "dioc.",
+        "expansion": "diocesis"
+      },
+      {
+        "abbreviation": "disp.",
+        "expansion": "dispensationem"
+      },
+      {
+        "abbreviation": "eccl.",
+        "expansion": "ecclesie"
+      },
+      {
+        "abbreviation": "Nirg.",
+        "expansion": "Nirgendensis"
+      },
+      {
+        "abbreviation": "prov.",
+        "expansion": "provisionem"
+      },
+      {
+        "abbreviation": "unac.",
+        "expansion": "unacum"
+      },
+      {
+        "abbreviation": "mon.",
+        "expansion": "monasterii"
+      },
+      {
+        "abbreviation": "p.o.",
+        "expansion": "per obitum"
+      },
+      {
+        "abbreviation": "vac.",
+        "expansion": "vacantem"
+      },
+      {
+        "abbreviation": "val.",
+        "expansion": "valeat"
+      },
+      {
+        "abbreviation": "aug",
+        "expansion": "augusti"
+      },
+      {
+        "abbreviation": "fl.",
+        "expansion": "florenorum"
+      },
+      {
+        "abbreviation": "ian",
+        "expansion": "ianuarii"
+      },
+      {
+        "abbreviation": "iun",
+        "expansion": "iunii"
+      },
+      {
+        "abbreviation": "mai",
+        "expansion": "maii"
+      }
+    ],
+    "source": "Invented for the DMW demo; no real register was used. Like v1's table, it leaves out abbreviations with more than one solution: 'can.' (canonicus or canonicatus) and 's.' (sanctus, sancti or sancte) stay as written."
+  },
+  "derived_from": [],
+  "format": "dmw-artifact/1",
+  "item_id": "01a153ae-35c1-736a-b530-cd848cb298b5",
+  "media_type": "application/json",
+  "name": "Fictional register abbreviations",
+  "schema": "dmw-abbreviation-table/1"
+}

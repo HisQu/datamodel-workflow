@@ -15,11 +15,11 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
-from dmw.content import HumanStepDefinition
+from dmw.content import HumanStepDefinition, ToolStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, AgentSessionRequest
+from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HumanStepInput,
@@ -38,8 +38,10 @@ from dmw.threads.domain.runner import (
     NoDecision,
     RequestAgentTurn,
     RequestHumanStep,
+    RequestToolTurn,
     decide,
 )
+from dmw.threads.domain.tool_turn_entries import BuiltinToolRoute, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
 from dmw.threads.persistence.turns import StoredTurn
@@ -57,7 +59,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.events import EventBus
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnRoute
+    from dmw.threads.connector_hub.protocol.turns import TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -66,6 +68,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory
     from dmw.threads.preparation.capabilities import CapabilityManifest
+    from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.service.log import ThreadLog
     from dmw.threads.service.outlines import OutlineReader
@@ -73,6 +76,14 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 MAXIMUM_ROUNDS: Final = 8
 """Decisions one `advance` makes before it stops; each normally needs one or two."""
+
+
+class ServerToolRunner(Protocol):
+    """Runs built-in tool turns on the server (processes.md P-3)."""
+
+    async def run_queued(self, thread_id: ThreadId) -> bool:
+        """Run the Thread's queued built-in tool turn, if any; whether one ran."""
+        ...
 
 
 class TurnDispatcher(Protocol):
@@ -99,6 +110,7 @@ class RunnerParts:
     log: ThreadLog
     outlines: OutlineReader
     builder: TurnBuilder
+    tool_builder: ToolTurnBuilder
     content: ContentModule
     manifest: CapabilityManifest
     participants: ParticipantDirectory
@@ -109,15 +121,19 @@ class RunnerParts:
 
 @final
 class Runner:
-    __slots__ = ("_dispatcher", "_locks", "_parts")
+    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools")
 
     def __init__(self, parts: RunnerParts) -> None:
         self._parts = parts
         self._locks = KeyedLocks()
         self._dispatcher: TurnDispatcher | None = None
+        self._server_tools: ServerToolRunner | None = None
 
     def connect_dispatcher(self, dispatcher: TurnDispatcher) -> None:
         self._dispatcher = dispatcher
+
+    def connect_server_tools(self, server_tools: ServerToolRunner) -> None:
+        self._server_tools = server_tools
 
     @property
     def locks(self) -> KeyedLocks:
@@ -145,16 +161,20 @@ class Runner:
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
 
     async def advance(self, thread_id: ThreadId) -> None:
-        """Decide and record what is due, then dispatch. Never raises for a decision that
-        could not be made: that is a `problem` entry or a log line."""
-        try:
-            async with self._locks.held(thread_id):
-                await self._advance_locked(thread_id)
-        except DmwError as error:
-            _logger.warning(
-                "The runner could not advance a Thread",
-                extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
-            )
+        """Decide and record what is due, run a due built-in tool, then dispatch. Never
+        raises for a decision that could not be made: that is a `problem` entry or a log
+        line."""
+        for _run in range(MAXIMUM_ROUNDS):
+            try:
+                async with self._locks.held(thread_id):
+                    await self._advance_locked(thread_id)
+            except DmwError as error:
+                _logger.warning(
+                    "The runner could not advance a Thread",
+                    extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
+                )
+            if self._server_tools is None or not await self._server_tools.run_queued(thread_id):
+                break
         if self._dispatcher is not None:
             await self._dispatcher.dispatch_thread(thread_id)
 
@@ -205,6 +225,17 @@ class Runner:
                     draft = await self._or_problem(
                         self.turn_draft(loaded, plan), decision.candidate, decision.step_key
                     )
+                case RequestToolTurn():
+                    plan = self.plan(
+                        loaded,
+                        turn_kind=TurnKind.STEP,
+                        step_key=decision.step_key,
+                        covers=(),
+                        requested_by=None,
+                    )
+                    draft = await self._or_problem(
+                        self.turn_draft(loaded, plan), decision.candidate, decision.step_key
+                    )
             try:
                 await self.record(loaded, draft)
             except DmwError as error:
@@ -220,7 +251,7 @@ class Runner:
             loaded.thread, draft, expected_last=loaded.view.last_number
         )
         payload = appended.entry.payload
-        if isinstance(payload, TurnRequestedPayload):
+        if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload):
             await self._create_turn_record(loaded, appended.entry.number, payload)
         return appended.entry
 
@@ -262,7 +293,11 @@ class Runner:
         )
 
     async def turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
-        """Prepare a turn and check that the attached connector can run it."""
+        """Prepare a turn: a tool turn for a tool step (processes.md P-6), otherwise an
+        agent turn the attached connector is checked to be able to run."""
+        tool_draft = await self._tool_turn_draft(loaded, plan)
+        if tool_draft is not None:
+            return tool_draft
         names = await self._names(loaded)
         prepared = await self._parts.builder.build(
             loaded.view, loaded.outline, loaded.path, plan, names
@@ -279,6 +314,37 @@ class Runner:
                 user_author(plan.requested_by) if plan.requested_by is not None else SYSTEM_AUTHOR
             ),
             payload=prepared.payload,
+            turn_id=TurnId.parse(plan.turn_id),
+        )
+
+    async def _tool_turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft | None:
+        """The draft of a tool turn, or `None` if the plan's step is no tool step."""
+        if plan.turn_kind is not TurnKind.STEP:
+            return None
+        outline_step = (
+            loaded.outline.step(plan.step_key)
+            if loaded.outline is not None and plan.step_key is not None
+            else None
+        )
+        reference = plan.step or (outline_step.step if outline_step is not None else None)
+        if reference is None:
+            return None
+        definition = (await self._parts.content.process_items.open_step(reference)).definition
+        if not isinstance(definition, ToolStepDefinition):
+            return None
+        payload = await self._parts.tool_builder.build(
+            loaded.view,
+            outline=loaded.outline,
+            path=loaded.path,
+            plan=plan,
+            step_reference=reference,
+            step=definition,
+        )
+        return EntryDraft(
+            author=(
+                user_author(plan.requested_by) if plan.requested_by is not None else SYSTEM_AUTHOR
+            ),
+            payload=payload,
             turn_id=TurnId.parse(plan.turn_id),
         )
 
@@ -302,7 +368,7 @@ class Runner:
                 HumanStepInput(
                     slot=slot,
                     from_entry=output.entry if output is not None else None,
-                    part=binding[1].value if binding is not None else None,
+                    part=binding[1] if binding is not None else None,
                     text=(
                         structured_output_text(structured)
                         if structured is not None
@@ -349,9 +415,14 @@ class Runner:
         return await self._parts.participants.display_names(authors)
 
     async def _create_turn_record(
-        self, loaded: LoadedThread, number: int, payload: TurnRequestedPayload
+        self,
+        loaded: LoadedThread,
+        number: int,
+        payload: TurnRequestedPayload | ToolTurnRequestedPayload,
     ) -> TurnRecord:
+        """A tool turn has no agent session; a built-in one is never sent to a connector."""
         now = self._parts.now()
+        session = payload.session if isinstance(payload, TurnRequestedPayload) else None
         return await self._parts.storage.turns.insert(
             StoredTurn(
                 turn_id=uuid.UUID(payload.turn_id),
@@ -362,8 +433,12 @@ class Runner:
                 state=TurnState.QUEUED,
                 attempt=1,
                 connector_id=None,
-                session_key=AgentSessionKey.parse(payload.session.key).value,
-                session_mode=AgentSessionMode(payload.session.mode),
+                session_key=(
+                    AgentSessionKey.parse(session.key).value if session is not None else None
+                ),
+                session_mode=AgentSessionMode(session.mode) if session is not None else None,
+                runs_on_server=isinstance(payload, ToolTurnRequestedPayload)
+                and isinstance(payload.route, BuiltinToolRoute),
                 created_at=now,
                 dispatched_at=None,
                 accepted_at=None,
@@ -384,5 +459,7 @@ class Runner:
         request = next(
             (entry for entry in loaded.path if entry.number == open_turn.request_entry), None
         )
-        if request is not None and isinstance(request.payload, TurnRequestedPayload):
+        if request is not None and isinstance(
+            request.payload, TurnRequestedPayload | ToolTurnRequestedPayload
+        ):
             await self._create_turn_record(loaded, request.number, request.payload)

@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
+    from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnStart
     from dmw.threads.connector_hub.protocol.turns import TurnStart
 
 EMPTY: Final = EmptyPayload()
@@ -148,7 +149,7 @@ def heartbeat_ack(now: datetime, in_reply_to: str) -> str:
     )
 
 
-def turn_start(now: datetime, payload: TurnStart) -> str:
+def turn_start(now: datetime, payload: TurnStart | ToolTurnStart) -> str:
     return encode_server_message(
         TurnStartMessage.model_validate(
             {**_envelope(now, None), "type": "turn.start", "payload": payload}

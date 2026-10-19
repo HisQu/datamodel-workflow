@@ -1,0 +1,188 @@
+// /// dmw-tool
+// format = "dmw-tool/1"
+// item_id = "01a153ae-35c1-736a-b530-cd81ed1dd6b8"
+// name = "expand_abbreviations"
+// description = "Expand known abbreviations in text units and keep a map back to the original text."
+// runtime = "node"
+// model_use = "none"
+//
+// [inputs.table]
+// accepts = ["item"]
+// required = true
+//
+// [inputs.units]
+// accepts = ["text_units"]
+// required = true
+//
+// [outputs.expanded]
+// kind = "text_units"
+//
+// [limits]
+// timeout_seconds = 120
+// memory_megabytes = 256
+// output_megabytes = 64
+// ///
+
+// Written new from v1's evidence (legacy/deps/Embedding/src/embedding/resolve_abbreviations.py,
+// resolve_text_with_abbreviations): longest abbreviation first, whole words only, the
+// table's own case rule. Where v1 removed every full stop, replaced, and put the stops
+// back, this tool matches abbreviations with their stops in place, left to right, so
+// each expanded span maps back to the exact span it replaced. The corpus never changes:
+// the result is derived text with a map to the original code points.
+//
+// The table is an artifact with schema dmw-abbreviation-table/1:
+//   {entries: [{abbreviation, expansion}], case_sensitive, source}
+// The map follows the text_units value kind: each output unit's source_map covers its
+// whole text in order, one span per unchanged run and one per expansion. Offsets count
+// Unicode code points, like DMW's segment offsets. If an input unit was itself derived
+// (it has a source_map), the new map points through it to the original text.
+
+import { createHash } from "node:crypto";
+import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+
+const TABLE_SCHEMA = "dmw-abbreviation-table/1";
+
+/** Expand every unit; the pure core of the tool. */
+export function expandUnits(units, tableItem) {
+  const table = abbreviationTable(tableItem);
+  return units.map((unit) => expandUnit(unit, table));
+}
+
+function abbreviationTable(tableItem) {
+  const artifact = tableItem.content;
+  if (artifact.schema !== TABLE_SCHEMA) {
+    throw new Error(`The table must be an artifact with schema ${TABLE_SCHEMA}.`);
+  }
+  const caseSensitive = artifact.content.case_sensitive === true;
+  const fold = (text) => (caseSensitive ? text : text.toLowerCase());
+  const entries = artifact.content.entries
+    .map((entry) => ({
+      abbreviation: Array.from(fold(entry.abbreviation)),
+      expansion: Array.from(entry.expansion),
+    }))
+    .filter((entry) => entry.abbreviation.length > 0)
+    // Longest first, so "par. eccl." wins over "eccl.". Ties keep table order.
+    .sort((left, right) => right.abbreviation.length - left.abbreviation.length);
+  return { entries, fold };
+}
+
+function expandUnit(unit, table) {
+  const original = Array.from(unit.text);
+  const folded = Array.from(table.fold(unit.text));
+  // Folding can change the number of code points (rare letters); then match on the
+  // original text exactly, never on a misaligned copy.
+  const comparable = folded.length === original.length ? folded : original;
+  const output = [];
+  const spans = [];
+  let unchangedStart = 0;
+  let position = 0;
+  while (position < original.length) {
+    const entry = matchAt(comparable, position, table.entries);
+    if (entry === null) {
+      position += 1;
+      continue;
+    }
+    pushUnchanged(original, unchangedStart, position, output, spans);
+    const start = output.length;
+    output.push(...entry.expansion);
+    spans.push({
+      start,
+      end: output.length,
+      original_start: position,
+      original_end: position + entry.abbreviation.length,
+    });
+    position += entry.abbreviation.length;
+    unchangedStart = position;
+  }
+  pushUnchanged(original, unchangedStart, original.length, output, spans);
+  const text = output.join("");
+  return {
+    unit: unit.unit,
+    text,
+    text_sha256: `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`,
+    source_map: throughEarlierMap(spans, unit.source_map ?? []),
+  };
+}
+
+function pushUnchanged(original, from, to, output, spans) {
+  if (to <= from) {
+    return;
+  }
+  const start = output.length;
+  output.push(...original.slice(from, to));
+  spans.push({ start, end: output.length, original_start: from, original_end: to });
+}
+
+/** The longest entry that matches at `position` as a whole word, or null. */
+function matchAt(text, position, entries) {
+  if (position > 0 && isWordCharacter(text[position - 1])) {
+    return null;
+  }
+  for (const entry of entries) {
+    const end = position + entry.abbreviation.length;
+    if (end > text.length || !sameAt(text, position, entry.abbreviation)) {
+      continue;
+    }
+    // An abbreviation that ends in a letter must not run into the next word;
+    // one that ends in a full stop is complete by itself.
+    const last = entry.abbreviation[entry.abbreviation.length - 1];
+    if (isWordCharacter(last) && end < text.length && isWordCharacter(text[end])) {
+      continue;
+    }
+    return entry;
+  }
+  return null;
+}
+
+function sameAt(text, position, characters) {
+  for (let index = 0; index < characters.length; index += 1) {
+    if (text[position + index] !== characters[index]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isWordCharacter(character) {
+  return /[\p{L}\p{N}]/u.test(character);
+}
+
+/**
+ * Point each new span at the original text when the input text was already derived.
+ * An unchanged span maps position by position; a span that replaced text maps as a whole.
+ */
+function throughEarlierMap(spans, earlierMap) {
+  if (earlierMap.length === 0) {
+    return spans;
+  }
+  return spans.map((span) => ({
+    start: span.start,
+    end: span.end,
+    original_start: originalPosition(span.original_start, earlierMap, "start"),
+    original_end: originalPosition(span.original_end, earlierMap, "end"),
+  }));
+}
+
+function originalPosition(position, earlierMap, side) {
+  for (const span of earlierMap) {
+    const inside =
+      side === "start"
+        ? position >= span.start && position < span.end
+        : position > span.start && position <= span.end;
+    if (!inside) {
+      continue;
+    }
+    const sameLength = span.end - span.start === span.original_end - span.original_start;
+    if (sameLength) {
+      return span.original_start + (position - span.start);
+    }
+    return side === "start" ? span.original_start : span.original_end;
+  }
+  // A position past the last span: the end of the original.
+  return earlierMap[earlierMap.length - 1].original_end;
+}
+
+const request = await readRequest();
+await writeResult({
+  expanded: expandUnits(request.inputs.units, request.inputs.table),
+});

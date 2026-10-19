@@ -23,7 +23,12 @@ from dmw.content.reviews.model import (
     ReviewListView,
     ReviewView,
 )
-from dmw.content.reviews.rules import open_findings, review_summary, uncovered_items
+from dmw.content.reviews.rules import (
+    inconsistency_check_ids,
+    open_findings,
+    review_summary,
+    uncovered_items,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -88,6 +93,7 @@ class ReviewService:
         covered_items: frozenset[ItemLocation],
         comment: str,
         actor: UserId,
+        reviewer_grants: tuple[str, ...] = (),
     ) -> ReviewView:
         """Approve, request changes (send back) or scrap, on exactly `reviewed_head`."""
         if kind is ReviewDecisionKind.MERGE:
@@ -116,6 +122,7 @@ class ReviewService:
             comment=comment,
             actor=actor,
             acknowledgement=None,
+            reviewer_grants=reviewer_grants,
         )
         return await self.review_view(change_set_id, caller_covered=covered_items)
 
@@ -128,9 +135,11 @@ class ReviewService:
         acknowledgement: AcknowledgementRequest | None,
         reason: str,
         actor: UserId,
+        reviewer_grants: tuple[str, ...] = (),
     ) -> ReviewView:
-        """Merge exactly `reviewed_head` if every touched item is covered (R-2), with an
-        acknowledgement of whatever is open there (R-3). Nothing is written otherwise."""
+        """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
+        at it is logically consistent (Q-40), and with an acknowledgement of whatever else
+        is open there (R-3). Nothing is written otherwise."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return await self.review_view(change_set_id, caller_covered=covered_items)
@@ -149,6 +158,7 @@ class ReviewService:
                     ]
                 },
             )
+        await self._require_consistent(change_set_id, reviewed_head)
         acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
@@ -161,6 +171,7 @@ class ReviewService:
             comment=reason,
             actor=actor,
             acknowledgement=acknowledged,
+            reviewer_grants=reviewer_grants,
         )
         return await self.review_view(change_set_id, caller_covered=covered_items)
 
@@ -249,6 +260,17 @@ class ReviewService:
                 details={"field": "comment", "setting": "content.maximum_comment_characters"},
             )
 
+    async def _require_consistent(self, change_set_id: ChangeSetId, head: GitObjectId) -> None:
+        check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
+        inconsistent = inconsistency_check_ids(check_run)
+        if inconsistent:
+            raise DmwError(
+                ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
+                "The model at this head is logically inconsistent; an acknowledgement cannot "
+                "merge it. Fix the change set first.",
+                details={"failing_check_ids": list(inconsistent)},
+            )
+
     async def _acknowledged(
         self,
         change_set_id: ChangeSetId,
@@ -304,6 +326,7 @@ class ReviewService:
         covered_items: frozenset[ItemLocation],
         comment: str,
         actor: UserId,
+        reviewer_grants: tuple[str, ...],
         acknowledgement: MergeAcknowledgement | None,
     ) -> None:
         await self._context.records.review_decisions.insert(
@@ -317,6 +340,7 @@ class ReviewService:
                 comment=comment,
                 acknowledgement=acknowledgement,
                 at=self._context.now(),
+                reviewer_grants=reviewer_grants,
             )
         )
 

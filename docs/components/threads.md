@@ -308,7 +308,8 @@ Built in M6: `dmw.threads.knowledge_handoff` folds the log into module D's
 
 ### T-15 · Live updates for browsers
 
-- WebSocket `GET /threads/live`, authenticated by the session cookie; the `Origin` header
+- WebSocket `GET /api/threads/live` (every route is under `/api`, Q-35), authenticated by
+  the session cookie; the `Origin` header
   must be an allowed origin (a browser cannot send the CSRF header on a WebSocket).
 - The client sends `subscribe {thread_id, after_entry}` and `unsubscribe`. The server
   answers with `entries` (contiguous, in order, after that number), then pushes every new

@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import SystemClock, build_accounts_module
 from dmw.api.health import health_router
 from dmw.api.mcp.endpoint import mcp_router
+from dmw.api.paths import API_PATH_PREFIX, api_path
 from dmw.api.problem_responses import (
     problem_response_documentation,
     register_framework_error_handlers,
@@ -50,6 +51,8 @@ API_TITLE: Final = "DMW server"
 DISTRIBUTION_NAME: Final = "dmw"
 MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
 """How often the connector hub sweeps (grace, orphans, re-sends, queued turns)."""
+EMAIL_SHUTDOWN_GRACE_SECONDS: Final = 5.0
+"""How long shutdown waits for mails still being sent."""
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -151,26 +154,34 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 stop.set()
                 await background
                 await threads.connector_hub.shut_down()
+                await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
     application = FastAPI(
         title=API_TITLE,
         version=version(DISTRIBUTION_NAME),
         lifespan=lifespan,
         responses={500: problem_response_documentation("Unexpected server error.")},
+        docs_url=api_path("/docs"),
+        redoc_url=api_path("/redoc"),
+        swagger_ui_oauth2_redirect_url=api_path("/docs/oauth2-redirect"),
+        openapi_url=api_path("/openapi.json"),
     )
     application.add_middleware(RequestContextMiddleware)
     register_framework_error_handlers(application)
-    application.include_router(health_router)
     for router in (
+        health_router,
         *ACCOUNTS_ROUTERS,
         *CONTENT_ROUTERS,
         *CONNECTORS_ROUTERS,
         *THREADS_ROUTERS,
         *DATA_ROUTERS,
     ):
-        application.include_router(router)
+        application.include_router(router, prefix=API_PATH_PREFIX)
+    # Public IRIs keep their own path: they must resolve as published (ADR-0012).
     application.include_router(
         identifiers_router(KnowledgeIris(settings.data.identifiers.iri_base).base_path)
     )
+    # Its path is configured in full (default `/api/mcp`), because module C hands the URL
+    # to agents.
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
     return application

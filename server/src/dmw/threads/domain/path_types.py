@@ -9,15 +9,15 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content import OutputPartName, RequiredCapabilities, StepStart
+    from dmw.content import RequiredCapabilities, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
-    from dmw.threads.domain.turn_entries import OutputKind, StructuredOutput
+    from dmw.threads.domain.turn_entries import StructuredOutput
 
-type StepKind = Literal["agent", "human"]
+type StepKind = Literal["agent", "human", "tool"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,15 +26,19 @@ class OutlineStep:
     step: VersionRef
     start: StepStart
     kind: StepKind
-    input_bindings: Mapping[str, tuple[str, OutputPartName]]
+    role: WorkflowRole
+    input_bindings: Mapping[str, tuple[str, str]]
     """Input slot → (earlier step key, output part)."""
     required_capabilities: RequiredCapabilities | None
-    """What an agent step requires of a model; `None` for a human step."""
+    """What an agent step requires of a model; `None` for a human or tool step."""
+    runs_on_server: bool
+    """A tool step with a built-in tool: it needs no connector (processes.md P-3)."""
 
 
 @dataclass(frozen=True, slots=True)
 class WorkflowOutline:
-    """What the runner needs of a Workflow version: its steps in order."""
+    """What the runner needs of a Workflow version: its flattened steps in order
+    (processes.md P-13)."""
 
     workflow: VersionRef
     steps: tuple[OutlineStep, ...]
@@ -79,7 +83,7 @@ class PartOutput:
     """The latest output of one step part on the path."""
 
     entry: int
-    kind: OutputKind | Literal["choice"]
+    kind: ValueKind
     text: str | None
     structured: StructuredOutput | None
 
@@ -105,5 +109,6 @@ class PathView:
     """The outcome of the last finished turn; `None` before any, or once another is requested."""
     uncovered_messages: tuple[UncoveredMessage, ...]
     step_progress: Mapping[str, StepProgress]
-    outputs: Mapping[tuple[str, OutputPartName], PartOutput]
+    outputs: Mapping[tuple[str, str], PartOutput]
+    """(step key, part) → its latest output."""
     blocked_candidates: frozenset[str]

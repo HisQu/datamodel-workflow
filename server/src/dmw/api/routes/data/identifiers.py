@@ -15,6 +15,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Request, Response
 
 from dmw.accounts import Action
+from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, DataCaller
 from dmw.data import (
@@ -158,15 +159,16 @@ def _described(  # noqa: PLR0913 - the description's fields
     kind: str,
     reference: str | None,
     project_id: str | None,
-    api_path: str | None,
+    route_path: str | None,
     *,
     rdf: bool = False,
 ) -> IriDescriptionBody:
+    """`route_path` is written without the API prefix, as the routes are."""
     return IriDescriptionBody(
         iri=iri,
         kind=kind,
         reference=reference,
         project_id=project_id,
-        api_path=api_path,
+        api_path=api_path(route_path) if route_path is not None else None,
         rdf_formats=RDF_FORMATS if rdf else [],
     )

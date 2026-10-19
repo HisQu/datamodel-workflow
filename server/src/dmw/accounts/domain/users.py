@@ -24,11 +24,24 @@ class AccountRole(StrEnum):
 
 
 class AccountState(StrEnum):
+    PENDING_VERIFICATION = "pending_verification"
+    """Registered by its owner; the email is not proven yet."""
+    PENDING_APPROVAL = "pending_approval"
+    """The email is proven; an administrator decides."""
     ACTIVE = "active"
     DISABLED = "disabled"
+    REJECTED = "rejected"
+    """An administrator turned the registration down. The record stays, so the email
+    cannot simply register again."""
 
 
 class AccountEvent(StrEnum):
+    VERIFY_EMAIL = "verify_email"
+    """The owner used the link sent to the email (or a password reset link)."""
+    VERIFY_EMAIL_OPEN = "verify_email_open"
+    """As `VERIFY_EMAIL`, where self-registration needs no approval."""
+    APPROVE = "approve"
+    REJECT = "reject"
     DISABLE = "disable"
     ENABLE = "enable"
 
@@ -36,10 +49,35 @@ class AccountEvent(StrEnum):
 ACCOUNT_STATE_MACHINE: Final = StateMachine[AccountState, AccountEvent](
     name="account",
     transitions=[
+        Transition(
+            AccountState.PENDING_VERIFICATION,
+            AccountEvent.VERIFY_EMAIL,
+            AccountState.PENDING_APPROVAL,
+        ),
+        Transition(
+            AccountState.PENDING_VERIFICATION, AccountEvent.VERIFY_EMAIL_OPEN, AccountState.ACTIVE
+        ),
+        # An administrator may vouch for an email that was not verified, for installations
+        # that send no mail.
+        Transition(AccountState.PENDING_VERIFICATION, AccountEvent.APPROVE, AccountState.ACTIVE),
+        Transition(AccountState.PENDING_APPROVAL, AccountEvent.APPROVE, AccountState.ACTIVE),
+        Transition(AccountState.PENDING_VERIFICATION, AccountEvent.REJECT, AccountState.REJECTED),
+        Transition(AccountState.PENDING_APPROVAL, AccountEvent.REJECT, AccountState.REJECTED),
         Transition(AccountState.ACTIVE, AccountEvent.DISABLE, AccountState.DISABLED),
         Transition(AccountState.DISABLED, AccountEvent.ENABLE, AccountState.ACTIVE),
     ],
 )
+
+PENDING_ACCOUNT_STATES: Final = frozenset(
+    {AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL}
+)
+
+
+class MessageLocale(StrEnum):
+    """The language of the mails a user gets. English is the fallback."""
+
+    ENGLISH = "en"
+    GERMAN = "de"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -52,6 +90,7 @@ class User:
     account_role: AccountRole
     state: AccountState
     created_at: datetime
+    locale: MessageLocale = MessageLocale.ENGLISH
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

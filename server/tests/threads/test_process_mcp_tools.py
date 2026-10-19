@@ -1,0 +1,226 @@
+"""The MCP tools of processes as data (processes.md P-10 to P-12; build plan WP6a, WP6b):
+an agent turn lists and reads exactly its step's skills, a skill it was not given is
+`tool_not_allowed`, term cards and term usage read the bound model version and record
+what they read, and process items are listed, read and validated without committing.
+Fictional data only."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.accounts import AccountRole, Principal
+from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools.process_items import (
+    ListProcessItems,
+    ListProcessItemsInput,
+    ListSkills,
+    ListSkillsInput,
+    ReadProcessItem,
+    ReadProcessItemInput,
+    ReadSkill,
+    ReadSkillInput,
+    ValidateDefinition,
+    ValidateDefinitionInput,
+)
+from dmw.api.mcp.tools.term_reads import (
+    FindTermUsage,
+    ReadTermCards,
+    TermCardsInput,
+    TermUsageInput,
+)
+from dmw.content import OntologyModuleContent, PromptContent, StepContent
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import AgentSessionKey, TurnId
+from dmw.kernel.refs import VersionRef
+from tests.support import at, each
+from tests.threads.hub_support import connected
+from tests.threads.process_support import Proposal, lookup_skill, use, workflow
+
+if TYPE_CHECKING:
+    from dmw.threads import LoadedThread
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+EX: Final = "https://example.invalid/fictional#"
+MODEL: Final = f"""@prefix ex: <{EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+ex:Person a owl:Class ; rdfs:label "Person"@en ; skos:altLabel "Human"@en .
+ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
+"""
+
+
+@pytest.fixture
+def world(processes_world: World) -> World:
+    return processes_world
+
+
+def _agent_step(prompt: str, skill: str) -> StepContent:
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "agent",
+                "name": "Model with the lookup skill",
+                "description": "",
+                "prompt": prompt,
+                "placeholders": {
+                    "document": {
+                        "source": "selector",
+                        "selector": {
+                            "kind": "subject_text",
+                            "version": 1,
+                            "scope": "document",
+                            "render": "plain",
+                        },
+                    }
+                },
+                "inputs": {},
+                "skills": [{"skill": skill, "use": "requested"}],
+                "tools": {
+                    "dmw": ["list_skills", "read_skill", "read_term_cards"],
+                    "item_tools": [],
+                    "skill_servers": [],
+                },
+                "output": {"kind": "text"},
+                "session": {"mode": "isolated"},
+                "context_compaction": {"method": "none", "version": 1, "parameters": {}},
+                "requirements": [
+                    {"capability": "text", "equals": True},
+                    {"capability": "tools", "equals": True},
+                ],
+                "limits": None,
+            },
+        }
+    )
+
+
+async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
+    proposal = Proposal(world)
+    await proposal.add(
+        OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=MODEL)
+    )
+    prompt = await proposal.add(
+        PromptContent(kind="prompt", name="Model", text="Model this entry: {document}")
+    )
+    skill = await proposal.add(lookup_skill())
+    step = await proposal.add(_agent_step(prompt, skill))
+    pipeline = await proposal.add(workflow([use("model", step)]))
+    version = await proposal.merge()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Talk about the process",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        note = str(each(start, "input")[-1])
+        assert "ontology-lookup" in note, "the turn note names the requested skill"
+        assert "Use the skill ontology-lookup" in note
+        socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
+        key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
+        turn_id = TurnId.parse(str(at(start, "turn_id")))
+        for _ in range(100):
+            turn = await world.threads.storage.turns.find(turn_id)
+            if turn is not None and turn.state.value == "running":
+                break
+            await asyncio.sleep(0.02)
+        active = await world.threads.tool_support.active_turn(loaded.thread.thread_id, key)
+    reloaded = await world.threads.runner.load(loaded.thread.thread_id)
+    context = ToolContext(
+        content=world.content,
+        threads=world.threads,
+        loaded=reloaded,
+        active=active,
+        principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
+        settings=world.threads.settings.mcp_endpoint,
+    )
+    return context, loaded, skill
+
+
+async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: World) -> None:
+    context, _loaded, skill = await _context(world)
+
+    listed = await ListSkills().run(context, ListSkillsInput())
+    assert listed.output.model_dump()["skills"] == [
+        {
+            "name": "ontology-lookup",
+            "description": "Find ontology terms step by step.",
+            "use": "requested",
+            "skill": skill,
+        }
+    ]
+    read = await ReadSkill().run(context, ReadSkillInput(name="ontology-lookup"))
+    skill_md = read.output.model_dump()["skill_md"]
+    assert skill_md.startswith("---\nname: ontology-lookup\n")
+    assert "Search terms, then read their cards." in skill_md
+    assert skill in read.references_read
+
+    with pytest.raises(DmwError) as refused:
+        await ReadSkill().run(context, ReadSkillInput(name="guideline-lookup"))
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+
+
+async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: World) -> None:
+    context, _loaded, _skill = await _context(world)
+    version = context.loaded.view.bindings.content_version
+
+    cards = await ReadTermCards().run(
+        context,
+        TermCardsInput(
+            iris=[f"{EX}Person", f"{EX}Unicorn"],
+            annotation_properties=["http://www.w3.org/2004/02/skos/core#altLabel"],
+        ),
+    )
+    output = cards.output.model_dump()
+    assert output["unknown_iris"] == [f"{EX}Unicorn"]
+    (card,) = output["cards"]
+    assert card["iri"] == f"{EX}Person"
+    assert card["annotations"] == {
+        "http://www.w3.org/2004/02/skos/core#altLabel": [{"text": "Human", "language": "en"}]
+    }
+    assert cards.references_read[0] == version
+
+    usage = await FindTermUsage().run(context, TermUsageInput(iri=f"{EX}Person"))
+    found = usage.output.model_dump()
+    assert found["domain_of"] == [f"{EX}livesIn"]
+    assert found["subclasses"] == [f"{EX}Monk"]
+    assert usage.references_read[0] == version
+
+
+async def test_process_items_are_listed_read_and_validated_without_a_commit(
+    world: World,
+) -> None:
+    context, _loaded, skill = await _context(world)
+
+    listed = await ListProcessItems().run(context, ListProcessItemsInput(kinds=None, text=None))
+    kinds = {item["kind"] for item in listed.output.model_dump()["items"]}
+    assert {"prompt", "skill", "step", "workflow"} <= kinds
+    assert "ontology_module" not in kinds
+
+    read = await ReadProcessItem().run(context, ReadProcessItemInput(item=skill))
+    content = read.output.model_dump()["content"]
+    assert content["name"] == "ontology-lookup"
+
+    changed = {**content, "description": "Look terms up.\nTwice."}
+    checked = await ValidateDefinition().run(context, ValidateDefinitionInput(content=changed))
+    assert checked.output.model_dump()["valid"] is False
+    fine = await ValidateDefinition().run(
+        context, ValidateDefinitionInput(content={**content, "description": "Look terms up."})
+    )
+    assert fine.output.model_dump() == {"valid": True, "problems": []}
+    head = await world.content.project_content.latest_version(world.project_id)
+    assert str(head) == context.loaded.view.bindings.content_version, "nothing was committed"

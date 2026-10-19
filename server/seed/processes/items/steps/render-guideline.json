@@ -1,0 +1,57 @@
+{
+  "description": "Write the annotation guideline from the label list and the ontology's term cards, by code and with no prompt, and propose it for review.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "label_list": {
+      "selector": {
+        "include_examples": "all",
+        "include_guidelines": true,
+        "kind": "label_list",
+        "label_list": {
+          "item": "01a153ae-35c1-736a-b530-cd9e258c6670"
+        },
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "terms": {
+      "selector": {
+        "annotation_properties": [
+          "http://example.invalid/petitions#triggerPhrase",
+          "http://www.w3.org/2004/02/skos/core#example",
+          "http://www.w3.org/2004/02/skos/core#editorialNote"
+        ],
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": [
+          "class"
+        ],
+        "version": 2
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a153ae-35c1-736a-b530-cd8e01cacf7e",
+  "kind": "tool",
+  "limits": null,
+  "name": "Render the annotation guideline",
+  "parameters": {
+    "trigger_property": "http://example.invalid/petitions#triggerPhrase"
+  },
+  "propose": {
+    "as": {
+      "item": {
+        "item": "01a153ae-35c1-736a-b530-cd87165cf9ec"
+      },
+      "kind": "artifact",
+      "name": "Annotation guideline"
+    },
+    "output": "guideline",
+    "title": "Annotation guideline from the current label list and ontology"
+  },
+  "requirements": [],
+  "tool": "01a153ae-35c1-736a-b530-cd805411dc52@a67611dd233cced7f60e408e619db9302e0bbbf4"
+}

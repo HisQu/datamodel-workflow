@@ -20,8 +20,8 @@ def test_live_and_not_ready_while_mongo_is_unreachable(
     unreachable_mongo_settings: DmwSettings, json_logs: JsonLogCapture
 ) -> None:
     with TestClient(create_app(unreachable_mongo_settings)) as client:
-        live = client.get("/health/live")
-        ready = client.get("/health/ready")
+        live = client.get("/api/health/live")
+        ready = client.get("/api/health/ready")
 
     assert live.status_code == 200
     assert live.json() == {"status": "live"}
@@ -43,7 +43,7 @@ def test_live_and_not_ready_while_mongo_is_unreachable(
 @pytest.mark.mongo_integration
 def test_ready_when_mongo_is_reachable(reachable_mongo_settings: DmwSettings) -> None:
     with TestClient(create_app(reachable_mongo_settings)) as client:
-        ready = client.get("/health/ready")
+        ready = client.get("/api/health/ready")
 
     assert ready.status_code == 200
     assert ready.json() == {"status": "ready"}
@@ -51,8 +51,21 @@ def test_ready_when_mongo_is_reachable(reachable_mongo_settings: DmwSettings) ->
 
 def test_openapi_documents_problem_details(unreachable_mongo_settings: DmwSettings) -> None:
     with TestClient(create_app(unreachable_mongo_settings)) as client:
-        schema = client.get("/openapi.json").json()
+        schema = client.get("/api/openapi.json").json()
 
-    readiness_responses = schema["paths"]["/health/ready"]["get"]["responses"]
+    readiness_responses = schema["paths"]["/api/health/ready"]["get"]["responses"]
     assert PROBLEM_JSON_MEDIA_TYPE in readiness_responses["503"]["content"]
     assert "ProblemDetails" in schema["components"]["schemas"]
+
+
+def test_routes_live_under_api_and_public_iris_keep_their_path(
+    unreachable_mongo_settings: DmwSettings,
+) -> None:
+    """One public origin (Q-35): the web server forwards /api and /id unchanged."""
+    with TestClient(create_app(unreachable_mongo_settings)) as client:
+        paths = set(client.get("/api/openapi.json").json()["paths"])
+        assert client.get("/health/live").status_code == 404
+        assert client.get("/mcp").status_code == 404
+        assert client.get("/api/mcp").status_code == 405
+
+    assert {path for path in paths if not path.startswith("/api/")} == {"/id/{iri_path}"}

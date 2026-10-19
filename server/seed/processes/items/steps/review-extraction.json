@@ -1,0 +1,21 @@
+{
+  "description": "A participant checks that the extraction is complete and exact before it becomes knowledge data.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Check the extraction against the entry, segment by segment. Every fact the labels can express must be marked, and every span must say exactly what the text says. Correct, add or remove, then confirm. The confirmed result is recorded as proposed knowledge data; a curator of the label list accepts it there. Note in your comment any fact the released model cannot express.",
+  "item_id": "01a153bc-62c0-7702-84d4-97cae36f6858",
+  "kind": "human",
+  "name": "Review the extraction",
+  "response": {
+    "comment": "optional",
+    "input": "annotations",
+    "kind": "review_output"
+  }
+}

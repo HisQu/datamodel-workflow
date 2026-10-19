@@ -15,22 +15,21 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_checks import (
+    DefinitionContext,
     EditedDefinition,
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.label_lists import LabelListContent
-from dmw.content.process.prompts import PromptContent
-from dmw.content.process.steps import StepContent
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
     RemoveItem,
     ReplaceItem,
 )
-from dmw.content.project.item_kinds import item_path
+from dmw.content.project.item_kinds import item_path, item_paths
 from dmw.content.project.rdf_patches import patched_rdf_content
 from dmw.content.versioning.ports import RemoveFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -40,6 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
@@ -99,18 +99,21 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                     plan,
                     context,
                     edit_index=index,
-                    path=item_path(content.item_kind, item_id),
+                    path=item_path(content.item_kind, item_id, _suffix_of(content)),
                     item_id=item_id,
                     content=content,
                     stored_blob=None,
                 )
             case ReplaceItem(item_id=item_id, content=content, based_on=based_on):
                 stored = _existing(context, plan, content.item_kind, item_id, based_on)
+                path = item_path(content.item_kind, item_id, _suffix_of(content))
+                if path != stored.path:
+                    plan.changes.append(RemoveFile(stored.path))
                 if _write(
                     plan,
                     context,
                     edit_index=index,
-                    path=stored.path,
+                    path=path,
                     item_id=item_id,
                     content=content,
                     stored_blob=stored.blob,
@@ -143,8 +146,12 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 plan.removed += 1
     require_valid_definitions(
         plan.definitions,
-        resolve=lambda reference: _resolved_item(context, plan, reference),
-        catalogue=context.catalogue,
+        DefinitionContext(
+            resolve=lambda reference: _resolved_item(context, plan, reference),
+            item_exists=lambda kind, item_id: _item_exists(context, plan, kind, item_id),
+            catalogue=context.catalogue,
+            maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
+        ),
     )
     return PlannedItemEdits(
         changes=tuple(plan.changes),
@@ -169,9 +176,10 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
     """Plan writing `content`; False if it equals the stored file."""
     file_content = context.codec.serialise(item_id, content)
     blob = context.blob_id_of(file_content)
-    if isinstance(content, PromptContent | LabelListContent | StepContent | WorkflowContent):
+    if isinstance(content, PROCESS_CONTENT_TYPES):
+        definition: ProcessContent = content
         plan.definitions.append(
-            EditedDefinition(edit_index=edit_index, item_id=item_id, content=content)
+            EditedDefinition(edit_index=edit_index, item_id=item_id, content=definition)
         )
     if blob == stored_blob:
         return False
@@ -183,7 +191,7 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
 def _require_new(
     context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
 ) -> None:
-    if item_id in plan.edited or context.stored_file_at(item_path(kind, item_id)) is not None:
+    if item_id in plan.edited or _stored_item_file(context, kind, item_id) is not None:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "A created item needs a new item ID.",
@@ -206,7 +214,7 @@ def _existing(
             details={"item_id": str(item_id)},
         )
     plan.edited.add(item_id)
-    stored = context.stored_file_at(item_path(kind, item_id))
+    stored = _stored_item_file(context, kind, item_id)
     if stored is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
@@ -224,6 +232,34 @@ def _existing(
             },
         )
     return stored
+
+
+def _stored_item_file(
+    context: ItemEditContext, kind: ProjectItemKind, item_id: ItemId
+) -> StoredFile | None:
+    return next(
+        (
+            stored
+            for path in item_paths(kind, item_id)
+            if (stored := context.stored_file_at(path)) is not None
+        ),
+        None,
+    )
+
+
+def _item_exists(
+    context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
+) -> bool:
+    """In the tree the edits apply to, or written by this commit."""
+    return _stored_item_file(context, kind, item_id) is not None or any(
+        edited.item_id == item_id and edited.content.item_kind is kind
+        for edited in plan.definitions
+    )
+
+
+def _suffix_of(content: AnyItemContent) -> str | None:
+    """The file suffix a content needs where its kind has several (artifacts)."""
+    return content.file_suffix if isinstance(content, ArtifactContent) else None
 
 
 def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:

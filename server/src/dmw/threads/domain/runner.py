@@ -14,6 +14,10 @@ an attached connector requests no agent turn: it waits until the host attaches o
 whose turn failed only because the connector no longer had its agent session, before any
 provider was contacted, is requested once more (T-5); the session record is closed, so
 the new turn is `fresh`.
+
+A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
+step, with no messages handed over. A built-in tool runs on the server and needs no
+connector; an item tool runs on the host's connector and waits for it.
 """
 
 from __future__ import annotations
@@ -40,6 +44,12 @@ class RequestAgentTurn:
 
 
 @dataclass(frozen=True, slots=True)
+class RequestToolTurn:
+    step_key: str
+    candidate: str
+
+
+@dataclass(frozen=True, slots=True)
 class RequestHumanStep:
     step_key: str
     candidate: str
@@ -55,7 +65,9 @@ class NoDecision:
     """Nothing to do now."""
 
 
-type Decision = RequestAgentTurn | RequestHumanStep | CompleteWorkflow | NoDecision
+type Decision = (
+    RequestAgentTurn | RequestToolTurn | RequestHumanStep | CompleteWorkflow | NoDecision
+)
 
 NOTHING = NoDecision()
 
@@ -111,6 +123,11 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             if view.open_human_step is not None:
                 return None
             return RequestHumanStep(step_key=step.key, candidate=candidate)
+        if step.kind == "tool":
+            connector_ready = step.runs_on_server or view.attached_connector is not None
+            if step.start is StepStart.AUTOMATIC and connector_ready:
+                return RequestToolTurn(step_key=step.key, candidate=candidate)
+            return None
         if step.start is StepStart.AUTOMATIC and view.attached_connector is not None:
             return RequestAgentTurn(
                 turn_kind=TurnKind.STEP, step_key=step.key, covers=pending, candidate=candidate

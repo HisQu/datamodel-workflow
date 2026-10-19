@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
+from dmw.content import AnnotationDestination, ValueKind
 from dmw.threads.connector_hub.protocol.turns import (
     AgentRan,
     AgentSessionRequest,
@@ -35,6 +36,7 @@ from dmw.threads.domain.values import (
     KeyName,
     LocalName,
     SegmentRefText,
+    StepKey,
     ThreadsModel,
     TurnIdText,
     UserIdText,
@@ -87,6 +89,9 @@ class ExpectedOutput(ThreadsModel):
     """For annotations: the subject document they anchor to."""
     allowed_item_kinds: tuple[KeyName, ...]
     """For change sets, and for `reply` turns: item kinds `propose_change_set` may touch."""
+    destination: AnnotationDestination | None = None
+    """For annotations: content change set or knowledge data (Q-43). `None` in turns
+    requested before the field existed, which went to knowledge data."""
 
 
 class PlaceholderUse(ThreadsModel):
@@ -130,13 +135,23 @@ class VersionsUsed(ThreadsModel):
     server_version: str
 
 
+class TurnSkill(ThreadsModel):
+    """A skill the step offers or requests in this turn (processes.md P-9); the MCP
+    endpoint's `list_skills` and `read_skill` serve exactly these."""
+
+    skill: VersionRefText
+    name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    description: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    use: Literal["offered", "requested"]
+
+
 class TurnRequestedPayload(ThreadsModel):
     """The frozen turn (T-4): the connector receives exactly this input."""
 
     kind: Literal["turn_requested"]
     turn_id: TurnIdText
     turn_kind: TurnKind
-    step_key: KeyName | None
+    step_key: StepKey | None
     step: VersionRefText | None
     covers: tuple[EntryNumber, ...]
     """Message entries this turn hands over."""
@@ -152,6 +167,8 @@ class TurnRequestedPayload(ThreadsModel):
     expected_output: ExpectedOutput
     requested_by: UserIdText | None
     """The participant who asked for it, or `None` for the runner."""
+    skills: tuple[TurnSkill, ...] = ()
+    """The step's skills, pinned; empty for replies and turns before skills existed."""
 
 
 class ToolCallPayload(ThreadsModel):
@@ -196,17 +213,29 @@ class ChangeSetResult(ThreadsModel):
     head: str
 
 
+class ToolValueOutput(ThreadsModel):
+    """One output of a tool run, inline (processes.md P-7)."""
+
+    output_kind: Literal["value"]
+    value_kind: ValueKind
+    value: JsonValue
+    digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+    """`sha256:` of the RFC 8785 form of `value`."""
+
+
 type StructuredOutput = Annotated[
-    AnnotationSet | ChangeSetResult, Field(discriminator="output_kind")
+    AnnotationSet | ChangeSetResult | ToolValueOutput, Field(discriminator="output_kind")
 ]
 
 
 class StepOutputPayload(ThreadsModel):
-    """A valid structured submission; a later one in the same turn replaces it."""
+    """A valid structured submission; a later one in the same turn replaces it. An agent
+    step's is part `result`; a tool step has one per output, named like the output, and
+    `result` for the change set it proposed."""
 
     kind: Literal["step_output"]
     turn_id: TurnIdText
-    part: Literal["result"]
+    part: KeyName
     output: StructuredOutput
 
 

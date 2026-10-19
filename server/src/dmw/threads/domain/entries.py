@@ -14,6 +14,10 @@ from typing import Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+from dmw.threads.domain.tool_turn_entries import (
+    ToolTurnFinishedPayload,
+    ToolTurnRequestedPayload,
+)
 from dmw.threads.domain.turn_entries import (
     RecordedProblem,
     StepOutputPayload,
@@ -28,6 +32,7 @@ from dmw.threads.domain.values import (
     HostOfferIdText,
     KeyName,
     ProjectIdText,
+    StepKey,
     ThreadEntryRefText,
     ThreadIdText,
     ThreadsModel,
@@ -48,6 +53,8 @@ class EntryKind(StrEnum):
     TOOL_CALL = "tool_call"
     STEP_OUTPUT = "step_output"
     TURN_FINISHED = "turn_finished"
+    TOOL_TURN_REQUESTED = "tool_turn_requested"
+    TOOL_TURN_FINISHED = "tool_turn_finished"
     HUMAN_STEP_REQUESTED = "human_step_requested"
     HUMAN_INPUT = "human_input"
     SETTINGS_CHANGED = "settings_changed"
@@ -110,7 +117,7 @@ class ForkOriginPayload(ThreadsModel):
     bindings: ThreadBindings
     workflow: VersionRefText | None
     settings: ThreadSettings
-    continue_with_step: KeyName | None
+    continue_with_step: StepKey | None
     """With another Workflow version: the step key to go on with."""
     offer_entry: EntryNumber | None
     """The `fork_offered` entry this fork accepts, if any."""
@@ -159,7 +166,7 @@ class HumanStepInput(ThreadsModel):
 
 class HumanStepRequestedPayload(ThreadsModel):
     kind: Literal["human_step_requested"]
-    step_key: KeyName
+    step_key: StepKey
     step: VersionRefText
     instructions: str
     inputs: tuple[HumanStepInput, ...]
@@ -199,7 +206,7 @@ class WorkflowEventKind(StrEnum):
 class WorkflowEventPayload(ThreadsModel):
     kind: Literal["workflow_event"]
     event: WorkflowEventKind
-    step_key: KeyName | None
+    step_key: StepKey | None
     workflow: VersionRefText | None
 
 
@@ -249,7 +256,7 @@ class ProblemConcern(ThreadsModel):
 
     candidate: str | None
     """The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one."""
-    step_key: KeyName | None
+    step_key: StepKey | None
     thread_id: ThreadIdText | None
 
 
@@ -269,6 +276,8 @@ type EntryPayload = Annotated[
     | ToolCallPayload
     | StepOutputPayload
     | TurnFinishedPayload
+    | ToolTurnRequestedPayload
+    | ToolTurnFinishedPayload
     | HumanStepRequestedPayload
     | HumanInputPayload
     | SettingsChangedPayload

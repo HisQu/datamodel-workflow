@@ -85,26 +85,29 @@ def annotation_step(prompt: str, label_list_item: str) -> StepContent:
             },
         },
         "inputs": {},
+        "skills": [],
         "tools": {
             "dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
+            "item_tools": [],
             "skill_servers": [],
-            "agent_skills": [],
         },
-        "output": {"kind": "annotations", "label_list_placeholder": "labels", "required": True},
+        "output": {
+            "kind": "annotations",
+            "label_list_placeholder": "labels",
+            "required": True,
+            "destination": "knowledge_data",
+        },
         "session": {"mode": "isolated"},
         "context_compaction": {
             "method": "fit_to_budget",
             "version": 1,
             "parameters": {"maximum_input_tokens": 24000, "reduce_in_order": ["labels"]},
         },
-        "required_capabilities": {
-            "text": True,
-            "tools": True,
-            "reasoning": False,
-            "skills": False,
-            "image_input": False,
-            "minimum_context_tokens": 32000,
-        },
+        "requirements": [
+            {"capability": "text", "equals": True},
+            {"capability": "tools", "equals": True},
+            {"capability": "context_tokens", "at_least": 32000},
+        ],
         "limits": None,
     }
     return StepContent.model_validate({"kind": "step", "definition": definition})
@@ -144,6 +147,7 @@ def proposal_step(prompt: str) -> StepContent:
             "annotations": {"accepts": ["annotations"], "required": True},
             "feedback": {"accepts": ["text"], "required": False},
         },
+        "skills": [],
         "tools": {
             "dmw": [
                 "search_ontology_terms",
@@ -152,8 +156,8 @@ def proposal_step(prompt: str) -> StepContent:
                 "propose_change_set",
                 "run_checks",
             ],
+            "item_tools": [],
             "skill_servers": [],
-            "agent_skills": [],
         },
         "output": {
             "kind": "change_set",
@@ -174,14 +178,12 @@ def proposal_step(prompt: str) -> StepContent:
                 "reduce_in_order": ["questions", "ontology"],
             },
         },
-        "required_capabilities": {
-            "text": True,
-            "tools": True,
-            "reasoning": True,
-            "skills": False,
-            "image_input": False,
-            "minimum_context_tokens": 128000,
-        },
+        "requirements": [
+            {"capability": "text", "equals": True},
+            {"capability": "tools", "equals": True},
+            {"capability": "reasoning", "equals": True},
+            {"capability": "context_tokens", "at_least": 128000},
+        ],
         "limits": None,
     }
     return StepContent.model_validate({"kind": "step", "definition": definition})
@@ -209,17 +211,26 @@ def workflow(annotate: str, review: str, propose: str) -> WorkflowContent:
             "name": "Annotate and model",
             "description": "Annotate a document, review it, then propose model changes.",
             "structure": {"kind": "sequence"},
+            "exports": {},
             "steps": [
-                {"key": "annotate", "step": annotate, "start": "automatic", "input_bindings": {}},
+                {
+                    "key": "annotate",
+                    "step": annotate,
+                    "role": "main",
+                    "start": "automatic",
+                    "input_bindings": {},
+                },
                 {
                     "key": "review",
                     "step": review,
+                    "role": "main",
                     "start": "automatic",
                     "input_bindings": {"annotations": {"from_step": "annotate", "part": "result"}},
                 },
                 {
                     "key": "propose",
                     "step": propose,
+                    "role": "main",
                     "start": "on_request",
                     "input_bindings": {
                         "annotations": {"from_step": "review", "part": "result"},

@@ -1,0 +1,65 @@
+# dmw-shapes/1
+# item_id: 01a153ae-35c1-736a-b530-cda0bef236e7
+# name: Fictional petitions shapes
+# inference: none
+
+# What a modelled petition must state. The shapes see the graphs as written (no
+# inference), so every node in a proposal needs its rdf:type.
+# pet:BeneficeShape is the one the demo document trips on purpose: its text never names
+# the diocese of the benefice, so a faithful proposal leaves pet:inDiocese out and the
+# check step reports the violation for the curator to decide on.
+
+@prefix pet: <http://example.invalid/petitions#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+pet:PetitionShape a sh:NodeShape ;
+    sh:targetClass pet:Petition ;
+    sh:property [
+        sh:path pet:petitioner ;
+        sh:minCount 1 ;
+        sh:class pet:Person ;
+        sh:message "A petition names at least one petitioner, typed as pet:Person." ;
+    ] , [
+        sh:path pet:requests ;
+        sh:minCount 1 ;
+        sh:message "A petition asks for at least one grant." ;
+    ] , [
+        sh:path pet:recordedIn ;
+        sh:maxCount 1 ;
+        sh:class pet:SourceReference ;
+        sh:message "A petition is recorded in at most one register entry." ;
+    ] .
+
+pet:ProvisionShape a sh:NodeShape ;
+    sh:targetClass pet:Provision ;
+    sh:property [
+        sh:path pet:concernsBenefice ;
+        sh:minCount 1 ;
+        sh:class pet:Benefice ;
+        sh:message "A provision names the benefice it grants." ;
+    ] .
+
+pet:BeneficeShape a sh:NodeShape ;
+    sh:targetClass pet:Benefice ;
+    sh:property [
+        sh:path pet:inDiocese ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class pet:Diocese ;
+        sh:message "A benefice belongs to exactly one diocese." ;
+    ] .
+
+pet:MonetaryValueShape a sh:NodeShape ;
+    sh:targetClass pet:MonetaryValue ;
+    sh:property [
+        sh:path pet:amount ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:message "A monetary value has one amount, as a decimal." ;
+    ] , [
+        sh:path pet:currency ;
+        sh:minCount 1 ;
+        sh:message "A monetary value names its currency." ;
+    ] .

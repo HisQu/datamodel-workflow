@@ -15,19 +15,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
-from dmw.content import OutputPartName
+from dmw.content import OutputPartName, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.connector_hub.protocol.turns import (
+    ProviderContact,
+    TurnKind,
+    TurnOutcome,
+)
 from dmw.threads.domain.answering import UncoveredMessage
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HostChangedPayload,
     HostingChange,
     HostingChangedPayload,
-    HostingReason,
     HumanInputPayload,
     HumanStepRequestedPayload,
     MessagePayload,
@@ -39,12 +41,18 @@ from dmw.threads.domain.entries import (
     WorkflowEventPayload,
 )
 from dmw.threads.domain.lifecycles import (
-    STEP_PROGRESS_STATE_MACHINE,
-    THREAD_STATE_MACHINE,
     StepProgressEvent,
     StepProgressState,
     ThreadEvent,
     ThreadState,
+)
+from dmw.threads.domain.path_rules import (
+    HOSTING_EVENTS,
+    FoldHeader,
+    apply_step,
+    apply_thread,
+    output_value_kind,
+    session_was_gone,
 )
 from dmw.threads.domain.path_types import (
     OpenHumanStep,
@@ -52,6 +60,10 @@ from dmw.threads.domain.path_types import (
     PartOutput,
     PathView,
     StepProgress,
+)
+from dmw.threads.domain.tool_turn_entries import (
+    ToolTurnFinishedPayload,
+    ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import (
     OutputKind,
@@ -66,49 +78,17 @@ if TYPE_CHECKING:
 
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
-    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
-
-
-_HOSTING_EVENTS: Final = {
-    (HostingChange.WENT_LIVE, HostingReason.ATTACHED): ThreadEvent.ATTACH,
-    (HostingChange.WENT_LIVE, HostingReason.CONNECTOR_RETURNED): ThreadEvent.CONNECTOR_RETURNED,
-    (HostingChange.SAVED, HostingReason.DETACHED): ThreadEvent.DETACH,
-    (HostingChange.SAVED, HostingReason.CONNECTOR_OFFLINE): ThreadEvent.CONNECTOR_OFFLINE,
-    (HostingChange.SAVED, HostingReason.CONNECTOR_REVOKED): ThreadEvent.DETACH,
-    (HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT): ThreadEvent.CLOSE,
-    (HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST): ThreadEvent.REOPEN,
-}
-
-
-@dataclass(slots=True)
-class _Header:
-    """The mutable part of the view while folding."""
-
-    thread_id: str
-    project_id: str
-    title: str
-    state: ThreadState
-    host: str
-    attached_connector: str | None
-    settings: ThreadSettings
-    bindings: ThreadBindings
-    workflow: str | None
-    workflow_active: bool
-    workflow_completed: bool = False
-    last_number: int = 0
-    open_turn: OpenTurn | None = None
-    open_human_step: OpenHumanStep | None = None
-    last_turn_outcome: TurnOutcome | None = None
 
 
 @dataclass(slots=True)
 class _Fold:
     outline: WorkflowOutline | None
     first_own_number: int
-    header_or_none: _Header | None = None
+    header_or_none: FoldHeader | None = None
     progress: dict[str, StepProgress] = field(default_factory=dict)
-    outputs: dict[tuple[str, OutputPartName], PartOutput] = field(default_factory=dict)
-    step_outputs: dict[str, tuple[int, StructuredOutput]] = field(default_factory=dict)
+    outputs: dict[tuple[str, str], PartOutput] = field(default_factory=dict)
+    step_outputs: dict[str, dict[str, tuple[int, StructuredOutput]]] = field(default_factory=dict)
+    """Turn ID -> part -> its latest `step_output` (entry number, output)."""
     required_outputs: dict[int, bool] = field(default_factory=dict)
     """Request entry → whether its turn must submit a structured output."""
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
@@ -116,7 +96,7 @@ class _Fold:
     blocked: set[str] = field(default_factory=set)
 
     @property
-    def header(self) -> _Header:
+    def header(self) -> FoldHeader:
         if self.header_or_none is None:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "The path does not start with thread_started."
@@ -140,11 +120,24 @@ class _Fold:
                         addresses_agent=payload.addresses_agent,
                     )
             case TurnRequestedPayload():
-                self._turn_requested(entry, payload)
+                self._turn_opened(
+                    entry.number,
+                    payload.turn_id,
+                    payload.turn_kind,
+                    payload.step_key,
+                    payload.covers,
+                )
+            case ToolTurnRequestedPayload():
+                self._turn_opened(
+                    entry.number, payload.turn_id, TurnKind.STEP, payload.step_key, ()
+                )
             case StepOutputPayload():
-                self.step_outputs[payload.turn_id] = (entry.number, payload.output)
+                parts = self.step_outputs.setdefault(payload.turn_id, {})
+                parts[payload.part] = (entry.number, payload.output)
             case TurnFinishedPayload():
                 self._turn_finished(payload, own=own)
+            case ToolTurnFinishedPayload():
+                self._tool_turn_finished(payload, own=own)
             case HumanStepRequestedPayload():
                 self._human_step_requested(entry, payload)
             case HumanInputPayload():
@@ -160,7 +153,7 @@ class _Fold:
                 header = self.header
                 header.host = payload.to_user
                 header.attached_connector = payload.connector_id
-                header.state = _apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
+                header.state = apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
             case HostingChangedPayload():
                 self._hosting_changed(payload)
             case ProblemPayload():
@@ -173,7 +166,7 @@ class _Fold:
     # ------------------------------------------------------------ per kind
 
     def _start(self, entry: ThreadEntry, payload: ThreadStartedPayload, *, own: bool) -> None:
-        self.header_or_none = _Header(
+        self.header_or_none = FoldHeader(
             thread_id=entry.thread_id,
             project_id=payload.project_id,
             title=payload.title,
@@ -228,7 +221,14 @@ class _Fold:
         if continue_with is not None:
             self._became_due(continue_with, own=False)
 
-    def _turn_requested(self, entry: ThreadEntry, payload: TurnRequestedPayload) -> None:
+    def _turn_opened(
+        self,
+        number: int,
+        turn_id: str,
+        turn_kind: TurnKind,
+        step_key: str | None,
+        covers: tuple[int, ...],
+    ) -> None:
         header = self.header
         if header.open_turn is not None:
             raise DmwError(
@@ -236,47 +236,78 @@ class _Fold:
             )
         self.blocked.clear()
         self.covers_of_open_turn = tuple(
-            self.uncovered.pop(number) for number in payload.covers if number in self.uncovered
+            self.uncovered.pop(message) for message in covers if message in self.uncovered
         )
         header.last_turn_outcome = None
         header.open_turn = OpenTurn(
-            turn_id=payload.turn_id,
-            request_entry=entry.number,
-            turn_kind=payload.turn_kind,
-            step_key=payload.step_key,
-            covers=payload.covers,
+            turn_id=turn_id,
+            request_entry=number,
+            turn_kind=turn_kind,
+            step_key=step_key,
+            covers=covers,
         )
-        if payload.step_key is not None:
-            self._step_requested(payload.step_key, StepProgressEvent.TURN_REQUESTED)
+        if step_key is not None:
+            self._step_requested(step_key, StepProgressEvent.TURN_REQUESTED)
 
-    def _turn_finished(self, payload: TurnFinishedPayload, *, own: bool) -> None:
+    def _turn_closed(
+        self, turn_id: str, outcome: TurnOutcome, provider_contact: ProviderContact
+    ) -> str | None:
+        """Close the open turn; the step key it ran, if any."""
         header = self.header
         open_turn = header.open_turn
-        if open_turn is None or open_turn.turn_id != payload.turn_id:
+        if open_turn is None or open_turn.turn_id != turn_id:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A turn finished that was not the open turn."
             )
-        if (
-            payload.outcome is TurnOutcome.FAILED
-            and payload.provider_contact is ProviderContact.NONE
-        ):
+        if outcome is TurnOutcome.FAILED and provider_contact is ProviderContact.NONE:
             # Nothing was paid, so the covered messages are pending again (T-6).
             for message in self.covers_of_open_turn:
                 self.uncovered[message.number] = message
         self.covers_of_open_turn = ()
         header.open_turn = None
-        header.last_turn_outcome = payload.outcome
-        key = open_turn.step_key
+        header.last_turn_outcome = outcome
+        return open_turn.step_key
+
+    def _turn_finished(self, payload: TurnFinishedPayload, *, own: bool) -> None:
+        key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
         if key is None:
             return
         self._record_agent_outputs(key, payload)
-        progress = self.progress.get(key)
-        if progress is None or progress.state is not StepProgressState.IN_PROGRESS:
-            return
         output_missing = payload.output_entry is None and self.required_outputs.get(
             payload.request_entry, False
         )
-        match payload.outcome:
+        self._step_finished(key, payload.outcome, own=own, output_missing=output_missing)
+        if (
+            own
+            and payload.outcome is TurnOutcome.FAILED
+            and session_was_gone(payload.provider_contact, payload.problem)
+            and key in self.progress
+        ):
+            self.progress[key] = replace(self.progress[key], retry_fresh=True)
+
+    def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
+        key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
+        if key is None:
+            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn ran no step.")
+        if payload.outcome is TurnOutcome.COMPLETED:
+            for part, (number, structured) in self.step_outputs.get(payload.turn_id, {}).items():
+                self.outputs[(key, part)] = PartOutput(
+                    entry=number,
+                    kind=output_value_kind(structured),
+                    text=None,
+                    structured=structured,
+                )
+        self._step_finished(
+            key, payload.outcome, own=own, output_missing=not payload.output_entries
+        )
+
+    def _step_finished(
+        self, key: str, outcome: TurnOutcome, *, own: bool, output_missing: bool
+    ) -> None:
+        progress = self.progress.get(key)
+        if progress is None or progress.state is not StepProgressState.IN_PROGRESS:
+            return
+        match outcome:
             case TurnOutcome.COMPLETED if output_missing:
                 self._step_event(key, StepProgressEvent.OUTPUT_MISSING)
             case TurnOutcome.COMPLETED:
@@ -284,8 +315,6 @@ class _Fold:
                 self._following_due(key, own=own)
             case TurnOutcome.FAILED:
                 self._step_event(key, StepProgressEvent.TURN_FAILED)
-                if own and _session_was_gone(payload):
-                    self.progress[key] = replace(self.progress[key], retry_fresh=True)
             case TurnOutcome.CANCELLED:
                 self._step_event(key, StepProgressEvent.TURN_CANCELLED)
 
@@ -295,18 +324,15 @@ class _Fold:
         if payload.agent_messages:
             self.outputs[(key, OutputPartName.ANSWER)] = PartOutput(
                 entry=payload.request_entry,
-                kind=OutputKind.TEXT,
+                kind=ValueKind.TEXT,
                 text=payload.agent_messages[-1],
                 structured=None,
             )
-        submitted = self.step_outputs.get(payload.turn_id)
+        submitted = self.step_outputs.get(payload.turn_id, {}).get(OutputPartName.RESULT)
         if submitted is not None:
             number, structured = submitted
             self.outputs[(key, OutputPartName.RESULT)] = PartOutput(
-                entry=number,
-                kind=OutputKind(structured.output_kind),
-                text=None,
-                structured=structured,
+                entry=number, kind=output_value_kind(structured), text=None, structured=structured
             )
 
     def _human_step_requested(self, entry: ThreadEntry, payload: HumanStepRequestedPayload) -> None:
@@ -326,16 +352,16 @@ class _Fold:
         key = open_step.step_key
         if payload.comment is not None:
             self.outputs[(key, OutputPartName.COMMENT)] = PartOutput(
-                entry=entry.number, kind=OutputKind.TEXT, text=payload.comment, structured=None
+                entry=entry.number, kind=ValueKind.TEXT, text=payload.comment, structured=None
             )
         if payload.choice is not None:
             self.outputs[(key, OutputPartName.CHOICE)] = PartOutput(
-                entry=entry.number, kind="choice", text=payload.choice, structured=None
+                entry=entry.number, kind=ValueKind.CHOICE, text=payload.choice, structured=None
             )
         if payload.result is not None:
             self.outputs[(key, OutputPartName.RESULT)] = PartOutput(
                 entry=entry.number,
-                kind=OutputKind(payload.result.output_kind),
+                kind=output_value_kind(payload.result),
                 text=None,
                 structured=payload.result,
             )
@@ -370,7 +396,7 @@ class _Fold:
 
     def _hosting_changed(self, payload: HostingChangedPayload) -> None:
         header = self.header
-        event = _HOSTING_EVENTS.get((payload.change, payload.reason))
+        event = HOSTING_EVENTS.get((payload.change, payload.reason))
         if event is None:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID,
@@ -381,7 +407,7 @@ class _Fold:
             header.attached_connector = payload.connector_id
         elif event is ThreadEvent.DETACH:
             header.attached_connector = None
-        header.state = _apply_thread(header.state, event)
+        header.state = apply_thread(header.state, event)
 
     # ------------------------------------------------------------ progress
 
@@ -401,7 +427,7 @@ class _Fold:
         if progress is None or progress.state is not StepProgressState.NOT_DUE:
             return
         self.progress[key] = StepProgress(
-            state=_apply_step(progress.state, StepProgressEvent.BECAME_DUE),
+            state=apply_step(progress.state, StepProgressEvent.BECAME_DUE),
             automatic_eligible=own,
         )
 
@@ -427,7 +453,7 @@ class _Fold:
                 f"The path names step key '{key}', which its Workflow lacks.",
             )
         self.progress[key] = StepProgress(
-            state=_apply_step(progress.state, event), automatic_eligible=False
+            state=apply_step(progress.state, event), automatic_eligible=False
         )
 
     def result(self) -> PathView:
@@ -470,25 +496,3 @@ def fold_path(
             )
         fold.apply(entry)
     return fold.result()
-
-
-def _session_was_gone(payload: TurnFinishedPayload) -> bool:
-    return (
-        payload.provider_contact is ProviderContact.NONE
-        and payload.problem is not None
-        and payload.problem.code == ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier
-    )
-
-
-def _apply_step(state: StepProgressState, event: StepProgressEvent) -> StepProgressState:
-    try:
-        return STEP_PROGRESS_STATE_MACHINE.apply(state, event)
-    except IllegalStateTransitionError as error:
-        raise DmwError(ErrorCode.THREAD_LOG_INVALID, error.message) from error
-
-
-def _apply_thread(state: ThreadState, event: ThreadEvent) -> ThreadState:
-    try:
-        return THREAD_STATE_MACHINE.apply(state, event)
-    except IllegalStateTransitionError as error:
-        raise DmwError(ErrorCode.THREAD_LOG_INVALID, error.message) from error

@@ -64,7 +64,7 @@ def _rpc(
     world: ApiWorld, token: str, method: str, params: dict[str, JsonValue] | None = None
 ) -> dict[str, JsonValue]:
     response = world.client.post(
-        "/mcp",
+        "/api/mcp",
         headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"},
         json={"jsonrpc": "2.0", "id": 7, "method": method, "params": params or {}},
     )
@@ -89,7 +89,7 @@ def _problem_code(result: dict[str, JsonValue]) -> object:
 
 def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str, JsonValue]:
     attached = world.client.post(
-        f"/threads/{world.thread_id}/attach",
+        f"/api/threads/{world.thread_id}/attach",
         json={"connector_id": world.connector_id},
         headers=world.headers,
     )
@@ -106,21 +106,21 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         mcp = start["mcp"]
         assert isinstance(mcp, dict)
         token = str(mcp["token"])
-        assert mcp["url"] == f"{SERVER_ORIGIN}/mcp"
+        assert mcp["url"] == f"{SERVER_ORIGIN}/api/mcp"
 
-        assert world.client.get("/mcp").status_code == 405
+        assert world.client.get("/api/mcp").status_code == 405
         assert (
             world.client.post(
-                "/mcp", headers={**MCP_HEADERS, "Authorization": "Bearer dmwm_made-up"}, json={}
+                "/api/mcp", headers={**MCP_HEADERS, "Authorization": "Bearer dmwm_made-up"}, json={}
             ).status_code
             == 401
         )
         batch = world.client.post(
-            "/mcp", headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"}, json=[{}]
+            "/api/mcp", headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"}, json=[{}]
         )
         assert batch.status_code == 400
         foreign = world.client.post(
-            "/mcp",
+            "/api/mcp",
             headers={
                 **MCP_HEADERS,
                 "Authorization": f"Bearer {token}",
@@ -185,7 +185,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         assert receive_until(connector, "turn.finished.ack")["type"] == "turn.finished.ack"
 
     entries = world.client.get(
-        f"/threads/{world.thread_id}/entries", params={"after": 0}, headers=world.headers
+        f"/api/threads/{world.thread_id}/entries", params={"after": 0}, headers=world.headers
     ).json()["entries"]
     kinds = [entry["payload"]["kind"] for entry in entries]
     assert kinds.count("tool_call") >= 4, "allowed and refused calls of the running turn"
@@ -196,7 +196,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
     ]
     assert "tool_not_allowed" in outcomes
     assert "output_invalid" in outcomes
-    thread = world.client.get(f"/threads/{world.thread_id}", headers=world.headers).json()
+    thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
     assert thread["workflow_progress"] == {"annotate": "done"}
 
 
@@ -204,18 +204,18 @@ def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld)
     world = api_world
     for index in range(3):
         posted = world.client.post(
-            f"/threads/{world.thread_id}/messages",
+            f"/api/threads/{world.thread_id}/messages",
             json={"text": f"Fictional note {index}", "client_message_id": f"note-{index}"},
             headers=world.headers,
         )
         assert posted.status_code == 201, posted.text
     headers = {"origin": "http://testserver", "cookie": world.cookie}
-    with world.client.websocket_connect("/threads/live", headers=headers) as live:
+    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
         live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 2})
         backfill = each(receive_until(live, "entries"), "entries")
         assert [at(entry, "number") for entry in backfill] == [3, 4]
         world.client.post(
-            f"/threads/{world.thread_id}/messages",
+            f"/api/threads/{world.thread_id}/messages",
             json={"text": "A new fictional note", "client_message_id": "note-new"},
             headers=world.headers,
         )
@@ -225,7 +225,8 @@ def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld)
     with (
         pytest.raises(WebSocketDisconnect),
         world.client.websocket_connect(
-            "/threads/live", headers={"origin": "https://elsewhere.invalid", "cookie": world.cookie}
+            "/api/threads/live",
+            headers={"origin": "https://elsewhere.invalid", "cookie": world.cookie},
         ) as refused,
     ):
         refused.receive_json()
@@ -238,7 +239,9 @@ def test_revoking_the_connector_closes_its_socket_and_ends_its_tokens(api_world:
         token = str(at(start, "mcp", "token"))
         assert _rpc(world, token, "ping")["result"] == {}
 
-        revoked = world.client.delete(f"/connectors/{world.connector_id}", headers=world.headers)
+        revoked = world.client.delete(
+            f"/api/connectors/{world.connector_id}", headers=world.headers
+        )
         assert revoked.status_code == 200, revoked.text
         assert receive_until(connector, "connector.revoked")["type"] == "connector.revoked"
         with pytest.raises(WebSocketDisconnect) as closed:
@@ -246,13 +249,13 @@ def test_revoking_the_connector_closes_its_socket_and_ends_its_tokens(api_world:
         assert closed.value.code == 4403
 
     after = world.client.post(
-        "/mcp",
+        "/api/mcp",
         headers={**MCP_HEADERS, "Authorization": f"Bearer {token}"},
         json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
     )
     assert after.status_code == 401
     assert after.headers["www-authenticate"] == 'Bearer error="invalid_token"'
-    thread = world.client.get(f"/threads/{world.thread_id}", headers=world.headers).json()
+    thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
     assert thread["state"] == "saved"
-    listed = world.client.get("/connectors", headers=world.headers).json()
+    listed = world.client.get("/api/connectors", headers=world.headers).json()
     assert listed[0]["status"]["online"] is False

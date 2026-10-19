@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content import (
+    ArtifactContent,
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
@@ -24,7 +25,9 @@ from dmw.content import (
     PromptContent,
     RemoveItem,
     ReplaceItem,
+    SkillContent,
     StepContent,
+    ToolContent,
     WorkflowContent,
 )
 from dmw.kernel.checks import InferenceMode
@@ -114,7 +117,13 @@ type ItemEditBody = Annotated[
 ]
 
 type ProcessDefinitionBody = Annotated[
-    PromptContent | LabelListContent | StepContent | WorkflowContent,
+    PromptContent
+    | LabelListContent
+    | StepContent
+    | WorkflowContent
+    | ToolContent
+    | SkillContent
+    | ArtifactContent,
     Field(discriminator="kind"),
 ]
 
@@ -170,6 +179,16 @@ class RdfItemBody(_Body):
     triple_count: int
 
 
+class ItemMadeByBody(_Body):
+    """Where an artifact version came from: the merged change set that brought it, and
+    the Workflow and Thread its origin names (processes.md P-13)."""
+
+    change_set_id: str
+    thread: str | None
+    workflow: str | None = Field(description="The Workflow version the Thread followed.")
+    origin_entries: list[str] = Field(description="`<thread id>#<entry number>` each.")
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
@@ -182,7 +201,12 @@ class ItemVersionBody(_Body):
         default=None, description="Set for few-shot examples; the output in canonical Turtle."
     )
     definition: ProcessDefinitionBody | None = Field(
-        description="Set for prompts, label lists, steps and Workflows."
+        description="Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
+    )
+    made_by: ItemMadeByBody | None = Field(
+        default=None,
+        description="Artifacts only: the change set, Thread and Workflow that made this "
+        "version; null if it was not merged from a Thread.",
     )
 
     @classmethod

@@ -1,0 +1,205 @@
+"""Recording and reading which project permissions existed when (Q-67).
+
+The services that grant or revoke a membership, a project role or a curator assignment
+record an event right after the change. Without transactions this is a second write: if
+it fails, the change stands, the request fails, and the failure is logged.
+
+Records made before the history existed are reconstructed once, at the first start with
+this code, from the memberships and assignments that exist then (`reconstructed: true`).
+Earlier role changes and removals are not known.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.accounts.domain.identifiers import PermissionEventId
+from dmw.accounts.domain.permission_history import (
+    CurationGrant,
+    MembershipGrant,
+    PermissionChange,
+    PermissionEvent,
+    ProjectPermissions,
+    permissions_at,
+)
+from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.service.failures import existing_project
+from dmw.kernel.structured_logging import log_fields
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
+    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.ports import Clock
+    from dmw.accounts.service.access_control import AccessControl
+    from dmw.kernel.ids import ProjectId, UserId
+
+_logger: Final = logging.getLogger(__name__)
+
+
+@final
+class PermissionHistoryService:
+    __slots__ = ("_access", "_clock", "_storage")
+
+    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+        self._storage = storage
+        self._access = access
+        self._clock = clock
+
+    # ------------------------------------------------------------------ reading
+
+    async def history(
+        self, principal: Principal, project_id: ProjectId, *, limit: int
+    ) -> list[PermissionEvent]:
+        """The project's newest `limit` events, oldest first. Needs `manage_members`."""
+        await self._require_may_read(principal, project_id)
+        return await self._storage.permission_events.list_for(project_id, limit=limit)
+
+    async def permissions_at(
+        self, principal: Principal, project_id: ProjectId, at: datetime
+    ) -> ProjectPermissions:
+        """Who held which role and curation in the project at `at`."""
+        await self._require_may_read(principal, project_id)
+        events = await self._storage.permission_events.list_for(project_id, limit=None)
+        return permissions_at(project_id, events, at)
+
+    async def _require_may_read(self, principal: Principal, project_id: ProjectId) -> None:
+        await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+
+    # ---------------------------------------------------------------- recording
+
+    async def membership_granted(
+        self, project_id: ProjectId, user_id: UserId, role: ProjectRole, *, actor: UserId
+    ) -> None:
+        await self._record(
+            project_id,
+            PermissionChange.MEMBERSHIP_GRANTED,
+            user_id,
+            membership=MembershipGrant(role=role),
+            actor=actor,
+        )
+
+    async def project_role_changed(
+        self, project_id: ProjectId, user_id: UserId, role: ProjectRole, *, actor: UserId
+    ) -> None:
+        await self._record(
+            project_id,
+            PermissionChange.PROJECT_ROLE_CHANGED,
+            user_id,
+            membership=MembershipGrant(role=role),
+            actor=actor,
+        )
+
+    async def membership_revoked(
+        self, project_id: ProjectId, user_id: UserId, *, actor: UserId
+    ) -> None:
+        await self._record(project_id, PermissionChange.MEMBERSHIP_REVOKED, user_id, actor=actor)
+
+    async def curation_granted(self, assignment: CuratorAssignment, *, actor: UserId) -> None:
+        await self._record_curation(PermissionChange.CURATION_GRANTED, assignment, actor=actor)
+
+    async def curation_revoked(self, assignment: CuratorAssignment, *, actor: UserId) -> None:
+        await self._record_curation(PermissionChange.CURATION_REVOKED, assignment, actor=actor)
+
+    async def reconstruct_if_empty(self) -> int:
+        """Once: events for the memberships and assignments that predate the history.
+        Returns how many it wrote."""
+        if not await self._storage.permission_events.is_empty():
+            return 0
+        written = 0
+        for project in await self._storage.projects.list_by_ids(None):
+            for membership in await self._storage.memberships.list_for_project(project.id):
+                await self._storage.permission_events.insert(
+                    _reconstructed(
+                        project.id,
+                        PermissionChange.MEMBERSHIP_GRANTED,
+                        membership.user_id,
+                        at=membership.added_at,
+                        membership=MembershipGrant(role=membership.role),
+                    )
+                )
+                written += 1
+            for assignment in await self._storage.curator_assignments.list_for(project.id):
+                await self._storage.permission_events.insert(
+                    _reconstructed(
+                        project.id,
+                        PermissionChange.CURATION_GRANTED,
+                        assignment.user_id,
+                        at=assignment.assigned_at,
+                        curation=CurationGrant(assignment_id=assignment.id, scope=assignment.scope),
+                    )
+                )
+                written += 1
+        if written:
+            _logger.info(
+                "Permission history reconstructed from existing records",
+                extra=log_fields(event_count=written),
+            )
+        return written
+
+    async def _record_curation(
+        self, change: PermissionChange, assignment: CuratorAssignment, *, actor: UserId
+    ) -> None:
+        await self._record(
+            assignment.project_id,
+            change,
+            assignment.user_id,
+            curation=CurationGrant(assignment_id=assignment.id, scope=assignment.scope),
+            actor=actor,
+        )
+
+    async def _record(  # noqa: PLR0913 - one event, by keyword
+        self,
+        project_id: ProjectId,
+        change: PermissionChange,
+        user_id: UserId,
+        *,
+        actor: UserId,
+        membership: MembershipGrant | None = None,
+        curation: CurationGrant | None = None,
+    ) -> None:
+        event = PermissionEvent(
+            id=PermissionEventId.generate(),
+            project_id=project_id,
+            change=change,
+            user_id=user_id,
+            membership=membership,
+            curation=curation,
+            actor=actor,
+            at=self._clock.now(),
+            reconstructed=False,
+        )
+        try:
+            await self._storage.permission_events.insert(event)
+        except Exception:
+            _logger.exception(
+                "A permission change was made but not recorded in the history",
+                extra=log_fields(project_id=str(project_id), change=change.value),
+            )
+            raise
+
+
+def _reconstructed(  # noqa: PLR0913 - one event, by keyword
+    project_id: ProjectId,
+    change: PermissionChange,
+    user_id: UserId,
+    *,
+    at: datetime,
+    membership: MembershipGrant | None = None,
+    curation: CurationGrant | None = None,
+) -> PermissionEvent:
+    return PermissionEvent(
+        id=PermissionEventId.generate(),
+        project_id=project_id,
+        change=change,
+        user_id=user_id,
+        membership=membership,
+        curation=curation,
+        actor=None,
+        at=at,
+        reconstructed=True,
+    )

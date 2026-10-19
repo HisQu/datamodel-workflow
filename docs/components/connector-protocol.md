@@ -15,8 +15,9 @@ NFR-6 (no secrets on the wire beyond the scoped MCP token).
 
 ## Transport and framing
 
-- **WebSocket over TLS**: `wss://<server>/connectors/live`. Plain `ws://` only to a loopback
-  server. The connector always connects outward, so the server needs no access to PCs
+- **WebSocket over TLS**: `wss://<server>/api/connectors/live`. Plain `ws://` only to a
+  loopback server. The connector pairs with an origin and adds the API's fixed path `/api`
+  itself (Q-35); the signed challenge names the origin only. The connector always connects outward, so the server needs no access to PCs
   (architecture §6).
 - Subprotocol `dmw-connector.v1` in `Sec-WebSocket-Protocol`; the server refuses other
   values.

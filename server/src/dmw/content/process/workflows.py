@@ -1,8 +1,14 @@
-"""Workflows: an ordered structure of pinned steps with their input wiring (W-7).
+"""Workflows: an ordered structure of pinned steps and sub-workflows with their input
+wiring (W-7, processes.md P-13), format `dmw-workflow/2`.
+
+A `WorkflowStep` names a step or a sub-workflow, both pinned, and its `role`: `main` or
+`input`, which the view uses and the runner ignores. A Workflow `exports` named parts of
+its steps, so a parent binds a sub-workflow's export like a step's part. `dmw-workflow/1`
+files are read as `/2`: every step `main`, no exports.
 
 A sequence now; a later `graph` structure adds edges and conditions without changing
 the step format. Rules within one Workflow are checked here; whether a bound part's kind
-fits its slot needs the pinned steps and is checked in `definition_checks.py`.
+fits its slot needs the pinned items and is checked in `definition_checks.py`.
 """
 
 from __future__ import annotations
@@ -20,11 +26,11 @@ from dmw.content.process.definition_values import (
     ThreadEntryRefText,
     VersionRefText,
 )
-from dmw.content.process.steps import OutputPartName
 from dmw.content.project.item_kinds import ProjectItemKind
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
+MAXIMUM_EXPORTS: Final = 50
 
 
 class StepStart(StrEnum):
@@ -34,22 +40,48 @@ class StepStart(StrEnum):
     """It waits until a participant starts it."""
 
 
+class WorkflowRole(StrEnum):
+    MAIN = "main"
+    """Part of the main pipeline, shown in its row."""
+    INPUT = "input"
+    """Prepares an input of the main pipeline; collapsed in the view by default."""
+
+
 class SequenceStructure(DefinitionModel):
     kind: Literal["sequence"]
 
 
 class InputBinding(DefinitionModel):
     from_step: KeyName
-    part: OutputPartName
+    part: KeyName
+    """A part of that step (W-6, a tool output's name), or an export of that
+    sub-workflow."""
 
 
-class WorkflowStep(DefinitionModel):
+class StepUse(DefinitionModel):
+    """Runs one step version."""
+
     key: KeyName
     step: VersionRefText
     """The step version, pinned (W-5)."""
+    role: WorkflowRole
     start: StepStart
     """Required, no default: whether a step may spend money unasked is the author's choice."""
     input_bindings: dict[KeyName, InputBinding]
+
+
+class SubWorkflowUse(DefinitionModel):
+    """Runs every step of a pinned Workflow version, in its place. Its steps take their
+    inputs from their own selectors and bindings; its exports are its parts here."""
+
+    key: KeyName
+    workflow: VersionRefText
+    """The Workflow version, pinned (W-5)."""
+    role: WorkflowRole
+
+
+type WorkflowStep = StepUse | SubWorkflowUse
+"""Told apart by `step` or `workflow`."""
 
 
 class WorkflowContent(DefinitionModel):
@@ -58,6 +90,8 @@ class WorkflowContent(DefinitionModel):
     description: DefinitionText
     structure: SequenceStructure
     steps: tuple[WorkflowStep, ...] = Field(min_length=1, max_length=MAXIMUM_STEPS_OF_ANY_WORKFLOW)
+    exports: dict[KeyName, InputBinding] = Field(max_length=MAXIMUM_EXPORTS)
+    """Name → a part of one of its steps, which a parent Workflow can bind."""
     derived_from: ThreadEntryRefText | None
     """Set by "save as Workflow" (W-12)."""
 
@@ -68,7 +102,8 @@ class WorkflowContent(DefinitionModel):
             if step.key in earlier:
                 message = f"step key '{step.key}' is used twice"
                 raise ValueError(message)
-            for slot, binding in step.input_bindings.items():
+            bindings = step.input_bindings if isinstance(step, StepUse) else {}
+            for slot, binding in bindings.items():
                 if binding.from_step not in earlier:
                     message = (
                         f"step '{step.key}' binds input '{slot}' to '{binding.from_step}', "
@@ -76,6 +111,10 @@ class WorkflowContent(DefinitionModel):
                     )
                     raise ValueError(message)
             earlier.add(step.key)
+        for name, export in self.exports.items():
+            if export.from_step not in earlier:
+                message = f"export '{name}' reads step '{export.from_step}', which is no step"
+                raise ValueError(message)
         return self
 
     @property

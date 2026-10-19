@@ -121,6 +121,12 @@ class DecisionBody(_Body):
     reviewed_head: str
     outdated: bool = Field(description="True if the change set has another head now.")
     covered_items: list[ItemLocationBody]
+    reviewer_grants: list[str] = Field(
+        description=(
+            "The curator assignments that let the reviewer decide, as they were then; see "
+            "the project's permission history."
+        )
+    )
     comment: str
     acknowledgement: AcknowledgementRecordBody | None
     at: datetime
@@ -135,6 +141,7 @@ class DecisionBody(_Body):
             reviewed_head=str(decision.reviewed_head),
             outdated=str(decision.reviewed_head) != head,
             covered_items=_locations(decision.covered_items),
+            reviewer_grants=list(decision.reviewer_grants),
             comment=decision.comment,
             acknowledgement=(
                 None

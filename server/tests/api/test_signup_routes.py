@@ -1,0 +1,275 @@
+"""Sign-up over HTTP (Q-36) and the permission history behind reviews (Q-67), against
+MongoDB. The `none` mail adapter keeps what it would have sent; the tests follow its links
+as a person would. Fictional people only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.accounts import (
+    AccountsModule,
+    EmailTemplate,
+    RecordingEmailSender,
+    build_accounts_module,
+)
+from dmw.api import application
+from tests.accounts.support import PASSWORD, SETUP_TOKEN, accounts_test_settings
+from tests.accounts.support import disposable_test_database as disposable_accounts_database
+from tests.content.mongo_support import (
+    SIGNUP_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.content.test_change_set_routes import (
+    _assert_problem,
+    _assign_curator,
+    _project_with_reader,
+)
+from tests.fictional_ontologies import CORE_TURTLE
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from dmw.accounts import RenderedEmail
+
+pytestmark = pytest.mark.mongo_integration
+
+ADMINISTRATOR_EMAIL: Final = "ada.signup@example.org"
+NEW_PASSWORD: Final = "another fictional passphrase"  # noqa: S105 - fictional
+
+
+class _App:
+    """A running app and its accounts module, caught as the lifespan builds it."""
+
+    def __init__(self, client: TestClient, captured: list[AccountsModule]) -> None:
+        self.client = client
+        self._captured = captured
+
+    @property
+    def accounts(self) -> AccountsModule:
+        return self._captured[-1]
+
+    def mails(self, template: EmailTemplate) -> list[RenderedEmail]:
+        self.client.portal.call(self.accounts.email_outbox.wait_until_sent)  # type: ignore[union-attr]
+        sender = self.accounts.email_sender
+        assert isinstance(sender, RecordingEmailSender)
+        return [mail for mail in sender.recorded if mail.template is template]
+
+    def token_of_last(self, template: EmailTemplate) -> str:
+        return parse_qs(urlsplit(self.mails(template)[-1].link).query)["token"][0]
+
+
+def _capture_accounts(monkeypatch: pytest.MonkeyPatch) -> list[AccountsModule]:
+    captured: list[AccountsModule] = []
+
+    def capture(*args: object, **kwargs: object) -> AccountsModule:
+        module = build_accounts_module(*args, **kwargs)  # type: ignore[arg-type]
+        captured.append(module)
+        return module
+
+    monkeypatch.setattr("dmw.api.application.build_accounts_module", capture)
+    return captured
+
+
+@pytest.fixture
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[_App]:
+    captured = _capture_accounts(monkeypatch)
+    with disposable_accounts_database(SIGNUP_TEST_DATABASE_PREFIX) as database_name:
+        settings = accounts_test_settings(tmp_path, database_name=database_name)
+        with TestClient(application.create_app(settings)) as client:
+            yield _App(client, captured)
+
+
+def _bearer(client: TestClient, email: str, password: str = PASSWORD.plaintext) -> dict[str, str]:
+    session = client.post(
+        "/api/accounts/sessions", json={"email": email, "password": password, "transport": "bearer"}
+    )
+    assert session.status_code == 201, session.text
+    return {"Authorization": f"Bearer {session.json()['session_token']}"}
+
+
+def _administrator(client: TestClient) -> dict[str, str]:
+    created = client.post(
+        "/api/accounts/first-administrator",
+        json={
+            "setup_token": SETUP_TOKEN,
+            "email": ADMINISTRATOR_EMAIL,
+            "password": PASSWORD.plaintext,
+            "display_name": "Ada Signup",
+        },
+    )
+    assert created.status_code == 201, created.text
+    return _bearer(client, ADMINISTRATOR_EMAIL)
+
+
+def test_a_registration_is_verified_by_link_and_approved_by_an_administrator(app: _App) -> None:
+    client = app.client
+    administrator = _administrator(client)
+    status = client.get("/api/accounts/registration").json()
+    assert status == {"self_registration": "with_approval", "email_delivery": False}
+
+    registered = client.post(
+        "/api/accounts/registrations",
+        json={
+            "email": "bo.signup@example.org",
+            "password": PASSWORD.plaintext,
+            "display_name": "Bo Signup",
+            "locale": "de",
+        },
+    )
+    assert registered.status_code == 202, registered.text
+    assert app.mails(EmailTemplate.EMAIL_VERIFICATION)[-1].subject.startswith("Bestätigen")
+    _assert_problem(
+        client.post(
+            "/api/accounts/sessions",
+            json={
+                "email": "bo.signup@example.org",
+                "password": PASSWORD.plaintext,
+                "transport": "bearer",
+            },
+        ),
+        403,
+        "account_pending",
+    )
+
+    token = app.token_of_last(EmailTemplate.EMAIL_VERIFICATION)
+    confirmed = client.post("/api/accounts/email-verifications/confirmation", json={"token": token})
+    assert confirmed.json() == {"account_state": "pending_approval"}
+    _assert_problem(
+        client.post("/api/accounts/email-verifications/confirmation", json={"token": token}),
+        400,
+        "email_link_invalid",
+    )
+
+    pending = client.get("/api/accounts/users/pending", headers=administrator).json()
+    assert [user["email"] for user in pending] == ["bo.signup@example.org"]
+    approved = client.post(f"/api/accounts/users/{pending[0]['id']}/approve", headers=administrator)
+    assert approved.json()["state"] == "active"
+    _bearer(client, "bo.signup@example.org")
+
+
+def test_request_routes_answer_alike_and_a_reset_ends_every_session(app: _App) -> None:
+    client = app.client
+    administrator = _administrator(client)
+    for email in (ADMINISTRATOR_EMAIL, "nobody.signup@example.org"):
+        answer = client.post("/api/accounts/password-resets", json={"email": email})
+        assert (answer.status_code, answer.json()) == (202, {"status": "accepted"})
+    assert len(app.mails(EmailTemplate.PASSWORD_RESET)) == 1
+
+    reset = client.post(
+        "/api/accounts/password-resets/confirmation",
+        json={
+            "token": app.token_of_last(EmailTemplate.PASSWORD_RESET),
+            "new_password": NEW_PASSWORD,
+        },
+    )
+    assert reset.status_code == 204, reset.text
+    _assert_problem(
+        client.get("/api/accounts/sessions/current", headers=administrator),
+        401,
+        "authentication_required",
+    )
+    _bearer(client, ADMINISTRATOR_EMAIL, NEW_PASSWORD)
+
+
+def test_a_past_approval_counts_after_its_curator_assignment_is_removed(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            _past_approval_counts(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _past_approval_counts(client: TestClient) -> None:
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    members = client.get(f"/api/projects/{project_id}/members", headers=administrator).json()
+    reader_id = next(member["user"]["id"] for member in members if member["role"] == "reader")
+    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    assigned = client.post(
+        f"/api/projects/{project_id}/curators",
+        headers=administrator,
+        json={"user_id": reader_id, "item_kind": "competency_question", "item_id": None},
+    )
+    assert assigned.status_code == 201, assigned.text
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        headers=administrator,
+        json={
+            "title": "Core and a question",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "ontology_module",
+                        "name": "Fictional core",
+                        "turtle": CORE_TURTLE,
+                    },
+                },
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "competency_question",
+                        "question": "Which fictional persons are there?",
+                        "sparql": "SELECT ?person WHERE { ?person a ?type }",
+                        "example_answer": None,
+                        "expected_result": None,
+                        "tags": [],
+                    },
+                },
+            ],
+        },
+    ).json()
+    change_set = f"/api/content/change-sets/{proposed['change_set']['change_set_id']}"
+    head = proposed["head"]
+    approved = client.post(
+        f"{change_set}/decisions", headers=reader, json={"kind": "approve", "reviewed_head": head}
+    )
+    assert approved.status_code == 200, approved.text
+    decision = approved.json()["decisions"][0]
+    assert decision["reviewer_grants"] == [assigned.json()["id"]]
+
+    removed = client.delete(
+        f"/api/projects/{project_id}/curators/{assigned.json()['id']}", headers=administrator
+    )
+    assert removed.status_code == 204, removed.text
+
+    # What's done is done: the question stays approved by its curator of that day.
+    merged = client.post(
+        f"{change_set}/merge",
+        headers=administrator,
+        json={"reviewed_head": head, "reason": "Approved while curated."},
+    )
+    assert merged.status_code == 200, merged.text
+    assert merged.json()["review"]["change_set"]["state"] == "merged"
+
+    history = client.get(f"/api/projects/{project_id}/permission-history", headers=administrator)
+    changes = [(event["change"], event["user"]["user_id"]) for event in history.json()]
+    assert ("curation_granted", reader_id) in changes
+    assert changes[-1] == ("curation_revoked", reader_id)
+    then = client.get(
+        f"/api/projects/{project_id}/permissions",
+        headers=administrator,
+        params={
+            "at": decision["at"],
+            "item_kind": "competency_question",
+            "item_id": _question_item(proposed),
+        },
+    ).json()
+    assert [person["user_id"] for person in then["item_curators"]] == [reader_id]
+    _assert_problem(
+        client.get(f"/api/projects/{project_id}/permission-history", headers=reader),
+        403,
+        "permission_denied",
+    )
+
+
+def _question_item(proposed: dict[str, object]) -> str:
+    items = proposed["items"]
+    assert isinstance(items, list)
+    return next(str(item["item_id"]) for item in items if item["kind"] == "competency_question")

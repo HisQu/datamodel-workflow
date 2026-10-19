@@ -96,6 +96,10 @@ class ReviewDecision:
     comment: str
     acknowledgement: MergeAcknowledgement | None
     at: datetime
+    reviewer_grants: tuple[str, ...] = ()
+    """Module A's IDs of the curator assignments that let the reviewer decide (Q-67). The
+    decision keeps counting after one is removed; A's permission history tells who
+    granted it and when. Empty where no curation was needed."""
 
 
 @dataclass(frozen=True, slots=True)

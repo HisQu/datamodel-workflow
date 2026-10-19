@@ -81,16 +81,29 @@ class ContentCaller:
         covered: set[ItemLocation] = set()
         for item in items:
             if await self.accounts.access.can(
-                self.principal,
-                Action.REVIEW_CHANGE,
-                ItemResource(
-                    project_id=project_id,
-                    item_kind=ItemKindName(item.kind.value),
-                    item_id=item.item_id,
-                ),
+                self.principal, Action.REVIEW_CHANGE, _item_resource(project_id, item)
             ):
                 covered.add(item)
         return frozenset(covered)
+
+    async def curation_grants_for(
+        self, project_id: ProjectId, items: Sequence[ItemLocation]
+    ) -> tuple[str, ...]:
+        """The IDs of the caller's curator assignments that cover any of `items` now, for
+        a review decision to keep (Q-67)."""
+        grants: set[str] = set()
+        for item in items:
+            assignments = await self.accounts.access.covering_assignments(
+                self.principal, _item_resource(project_id, item)
+            )
+            grants.update(str(assignment) for assignment in assignments)
+        return tuple(sorted(grants))
+
+
+def _item_resource(project_id: ProjectId, item: ItemLocation) -> ItemResource:
+    return ItemResource(
+        project_id=project_id, item_kind=ItemKindName(item.kind.value), item_id=item.item_id
+    )
 
 
 async def content_caller(

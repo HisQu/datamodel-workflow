@@ -159,15 +159,17 @@ def annotation_step(prompt: str, label_list_item: str, *, required: bool) -> Ste
                     },
                 },
                 "inputs": {},
+                "skills": [],
                 "tools": {
                     "dmw": ["read_source_text", "submit_annotations"],
+                    "item_tools": [],
                     "skill_servers": [],
-                    "agent_skills": [],
                 },
                 "output": {
                     "kind": "annotations",
                     "label_list_placeholder": "labels",
                     "required": required,
+                    "destination": "knowledge_data",
                 },
                 "session": {"mode": "isolated"},
                 "context_compaction": {
@@ -175,14 +177,11 @@ def annotation_step(prompt: str, label_list_item: str, *, required: bool) -> Ste
                     "version": 1,
                     "parameters": {"maximum_input_tokens": 24000, "reduce_in_order": ["labels"]},
                 },
-                "required_capabilities": {
-                    "text": True,
-                    "tools": True,
-                    "reasoning": False,
-                    "skills": False,
-                    "image_input": False,
-                    "minimum_context_tokens": 32000,
-                },
+                "requirements": [
+                    {"capability": "text", "equals": True},
+                    {"capability": "tools", "equals": True},
+                    {"capability": "context_tokens", "at_least": 32000},
+                ],
                 "limits": None,
             },
         }
@@ -196,7 +195,16 @@ def one_step_workflow(step: str, *, start: str) -> WorkflowContent:
             "name": "Annotate one entry",
             "description": "One annotation step.",
             "structure": {"kind": "sequence"},
-            "steps": [{"key": "annotate", "step": step, "start": start, "input_bindings": {}}],
+            "exports": {},
+            "steps": [
+                {
+                    "key": "annotate",
+                    "step": step,
+                    "role": "main",
+                    "start": start,
+                    "input_bindings": {},
+                }
+            ],
             "derived_from": None,
         }
     )

@@ -1,9 +1,12 @@
-"""The step catalogue: what steps may name, declared where it is implemented (W-12).
+"""The step catalogue: what steps may name, declared where it is implemented (W-12,
+processes.md P-3, P-6).
 
 Module B checks definitions against this through its `StepCatalogue` port and never
-imports module C. Selector versions come from the renderers in `rendering.py`, compaction
-methods from `compaction.py`, and the DMW tools from `DMW_TOOLS`, which the MCP endpoint
-implements one by one (a test holds the two lists together).
+imports module C. Selector versions and their value renderings come from the renderers
+in `rendering.py` and `selector_values.py`, compaction methods from `compaction.py`, the
+DMW tools from `DMW_TOOLS`, which the MCP endpoint implements one by one (a test holds the
+two lists together), and built-in tools from `BUILTIN_TOOLS`, which `builtin_tools.py`
+runs.
 """
 
 from __future__ import annotations
@@ -11,7 +14,15 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import CatalogueTool, PartKind, SelectorKind
+from dmw.content import (
+    BuiltinToolRef,
+    CatalogueTool,
+    ModelUse,
+    SelectorKind,
+    ToolInput,
+    ToolInterface,
+    ValueKind,
+)
 from dmw.threads.preparation.compaction import compaction_parameter_problems
 
 if TYPE_CHECKING:
@@ -27,21 +38,71 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("search_corpus", submits=None),
             CatalogueTool("search_ontology_terms", submits=None),
             CatalogueTool("read_ontology_slice", submits=None),
+            CatalogueTool("read_term_cards", submits=None),
+            CatalogueTool("find_term_usage", submits=None),
             CatalogueTool("read_competency_questions", submits=None),
             CatalogueTool("search_threads", submits=None),
             CatalogueTool("read_thread_entries", submits=None),
-            CatalogueTool("propose_change_set", submits=PartKind.CHANGE_SET),
+            CatalogueTool("list_skills", submits=None),
+            CatalogueTool("read_skill", submits=None),
+            CatalogueTool("read_skill_file", submits=None),
+            CatalogueTool("list_process_items", submits=None),
+            CatalogueTool("read_process_item", submits=None),
+            CatalogueTool("validate_definition", submits=None),
+            CatalogueTool("propose_change_set", submits=ValueKind.CHANGE_SET),
             CatalogueTool("run_checks", submits=None),
-            CatalogueTool("submit_annotations", submits=PartKind.ANNOTATIONS),
+            CatalogueTool("submit_annotations", submits=ValueKind.ANNOTATIONS),
         )
     }
 )
-"""The MCP endpoint's tools of M3 (mcp-endpoint.md, Tools)."""
+"""The MCP endpoint's tools (mcp-endpoint.md, Tools; processes.md, Provided interface)."""
 
 SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyType(
-    {kind: frozenset({1}) for kind in SelectorKind}
+    {
+        SelectorKind.SUBJECT_TEXT: frozenset({1}),
+        SelectorKind.LABEL_LIST: frozenset({1}),
+        SelectorKind.ONTOLOGY_TERMS: frozenset({1, 2}),
+        SelectorKind.COMPETENCY_QUESTIONS: frozenset({1}),
+        SelectorKind.ITEM: frozenset({1}),
+    }
 )
-"""Every selector kind renders at version 1 (`rendering.py`)."""
+"""The versions `rendering.py` renders as text."""
+
+SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = MappingProxyType(
+    {
+        (SelectorKind.SUBJECT_TEXT, 1): ValueKind.TEXT_UNITS,
+        (SelectorKind.LABEL_LIST, 1): ValueKind.ITEM,
+        (SelectorKind.ONTOLOGY_TERMS, 2): ValueKind.TERM_CARDS,
+        (SelectorKind.ITEM, 1): ValueKind.ITEM,
+    }
+)
+"""The value each selector version renders for a tool input (`selector_values.py`)."""
+
+RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
+CHECKED_CHANGE_SET_INPUT: Final = "change_set"
+CHECK_REPORT_OUTPUT: Final = "report"
+
+BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
+    {
+        RUN_CHECKS: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    CHECKED_CHANGE_SET_INPUT: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=True,
+                        description="The change set whose head is checked.",
+                    )
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        )
+    }
+)
+"""Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
+classes over a change-set head, through D's check contract."""
 
 
 @final
@@ -55,6 +116,12 @@ class ThreadsStepCatalogue:
 
     def selector_versions(self, kind: SelectorKind) -> frozenset[int]:
         return SELECTOR_VERSIONS.get(kind, frozenset())
+
+    def selector_value_kind(self, kind: SelectorKind, version: int) -> ValueKind | None:
+        return SELECTOR_VALUE_KINDS.get((kind, version))
+
+    def builtin_tool(self, reference: BuiltinToolRef) -> ToolInterface | None:
+        return BUILTIN_TOOLS.get(reference)
 
     def compaction_parameter_problems(
         self,

@@ -5,13 +5,13 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/health/live": {
+    "/api/health/live": {
       "get": {
         "tags": [
           "health"
         ],
         "summary": "The process is up",
-        "operationId": "report_liveness_health_live_get",
+        "operationId": "report_liveness_api_health_live_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -37,13 +37,13 @@
         }
       }
     },
-    "/health/ready": {
+    "/api/health/ready": {
       "get": {
         "tags": [
           "health"
         ],
         "summary": "The server can serve requests: MongoDB is reachable",
-        "operationId": "report_readiness_health_ready_get",
+        "operationId": "report_readiness_api_health_ready_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -80,13 +80,13 @@
         }
       }
     },
-    "/accounts/first-administrator": {
+    "/api/accounts/first-administrator": {
       "get": {
         "tags": [
           "accounts"
         ],
         "summary": "Whether first-administrator setup is open",
-        "operationId": "report_first_administrator_setup_accounts_first_administrator_get",
+        "operationId": "report_first_administrator_setup_api_accounts_first_administrator_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -116,7 +116,7 @@
           "accounts"
         ],
         "summary": "Create the first administrator with the configured setup token, once",
-        "operationId": "set_up_first_administrator_accounts_first_administrator_post",
+        "operationId": "set_up_first_administrator_api_accounts_first_administrator_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -184,13 +184,13 @@
         }
       }
     },
-    "/accounts/sessions": {
+    "/api/accounts/sessions": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Log in with email and password",
-        "operationId": "log_in_accounts_sessions_post",
+        "operationId": "log_in_api_accounts_sessions_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -258,13 +258,13 @@
         }
       }
     },
-    "/accounts/sessions/current": {
+    "/api/accounts/sessions/current": {
       "get": {
         "tags": [
           "accounts"
         ],
         "summary": "The current session and its user",
-        "operationId": "report_current_session_accounts_sessions_current_get",
+        "operationId": "report_current_session_api_accounts_sessions_current_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -316,7 +316,7 @@
           "accounts"
         ],
         "summary": "Log out",
-        "operationId": "log_out_accounts_sessions_current_delete",
+        "operationId": "log_out_api_accounts_sessions_current_delete",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -357,13 +357,369 @@
         }
       }
     },
-    "/accounts/invitations": {
+    "/api/accounts/registration": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Whether people may create their own account",
+        "operationId": "report_registration_api_accounts_registration_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/registrations": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Create an account that waits for email verification (and approval)",
+        "operationId": "register_api_accounts_registrations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAcceptedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: wait and try again.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`self_registration_closed`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/email-verifications": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Send a new verification link, if the email has an unverified account",
+        "operationId": "request_email_verification_api_accounts_email_verifications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAcceptedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: wait and try again.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/email-verifications/confirmation": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Confirm an email address with the link from the mail, once",
+        "operationId": "confirm_email_verification_api_accounts_email_verifications_confirmation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailLinkConfirmationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerifiedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/password-resets": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Send a password reset link, if the email has an account",
+        "operationId": "request_password_reset_api_accounts_password_resets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAcceptedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: wait and try again.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/password-resets/confirmation": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Choose a new password with the link from the mail, once; ends every session",
+        "operationId": "confirm_password_reset_api_accounts_password_resets_confirmation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/invitations": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Invite someone by email; the acceptance token comes back once",
-        "operationId": "invite_accounts_invitations_post",
+        "operationId": "invite_api_accounts_invitations_post",
         "requestBody": {
           "required": true,
           "content": {
@@ -446,7 +802,7 @@
           "accounts"
         ],
         "summary": "Invitations into a project, or all invitations (administrators)",
-        "operationId": "list_invitations_accounts_invitations_get",
+        "operationId": "list_invitations_api_accounts_invitations_get",
         "parameters": [
           {
             "name": "project_id",
@@ -475,7 +831,7 @@
                   "items": {
                     "$ref": "#/components/schemas/InvitationResponseBody"
                   },
-                  "title": "Response List Invitations Accounts Invitations Get"
+                  "title": "Response List Invitations Api Accounts Invitations Get"
                 }
               }
             }
@@ -526,13 +882,13 @@
         }
       }
     },
-    "/accounts/invitations/{invitation_id}/revoke": {
+    "/api/accounts/invitations/{invitation_id}/revoke": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Revoke a pending invitation",
-        "operationId": "revoke_invitation_accounts_invitations__invitation_id__revoke_post",
+        "operationId": "revoke_invitation_api_accounts_invitations__invitation_id__revoke_post",
         "parameters": [
           {
             "name": "invitation_id",
@@ -612,13 +968,13 @@
         }
       }
     },
-    "/accounts/invitations/acceptance": {
+    "/api/accounts/invitations/acceptance": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Accept an invitation: create the account, and join its project",
-        "operationId": "accept_invitation_accounts_invitations_acceptance_post",
+        "operationId": "accept_invitation_api_accounts_invitations_acceptance_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -686,13 +1042,13 @@
         }
       }
     },
-    "/accounts/users": {
+    "/api/accounts/users": {
       "get": {
         "tags": [
           "accounts"
         ],
         "summary": "All accounts",
-        "operationId": "list_users_accounts_users_get",
+        "operationId": "list_users_api_accounts_users_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -703,7 +1059,7 @@
                     "$ref": "#/components/schemas/UserBody"
                   },
                   "type": "array",
-                  "title": "Response List Users Accounts Users Get"
+                  "title": "Response List Users Api Accounts Users Get"
                 }
               }
             }
@@ -744,13 +1100,265 @@
         }
       }
     },
-    "/accounts/users/{user_id}/disable": {
+    "/api/accounts/users/pending": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Registrations waiting for an administrator, oldest first",
+        "operationId": "list_pending_users_api_accounts_users_pending_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserBody"
+                  },
+                  "type": "array",
+                  "title": "Response List Pending Users Api Accounts Users Pending Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/users/{user_id}/approve": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Approve a registration; its owner gets a mail and can sign in",
+        "operationId": "approve_user_api_accounts_users__user_id__approve_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no such account.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: not in a state that allows it (already decided).",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/users/{user_id}/reject": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Turn a registration down",
+        "operationId": "reject_user_api_accounts_users__user_id__reject_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no such account.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`illegal_state_transition`: not in a state that allows it (already decided).",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/users/{user_id}/disable": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Disable an account and end its sessions",
-        "operationId": "disable_user_accounts_users__user_id__disable_post",
+        "operationId": "disable_user_api_accounts_users__user_id__disable_post",
         "parameters": [
           {
             "name": "user_id",
@@ -818,7 +1426,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`: already in that state.",
+            "description": "`illegal_state_transition`: not in a state that allows it (already decided).",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -841,13 +1449,13 @@
         }
       }
     },
-    "/accounts/users/{user_id}/enable": {
+    "/api/accounts/users/{user_id}/enable": {
       "post": {
         "tags": [
           "accounts"
         ],
         "summary": "Enable a disabled account",
-        "operationId": "enable_user_accounts_users__user_id__enable_post",
+        "operationId": "enable_user_api_accounts_users__user_id__enable_post",
         "parameters": [
           {
             "name": "user_id",
@@ -915,7 +1523,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`: already in that state.",
+            "description": "`illegal_state_transition`: not in a state that allows it (already decided).",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -938,13 +1546,13 @@
         }
       }
     },
-    "/projects": {
+    "/api/projects": {
       "get": {
         "tags": [
           "projects"
         ],
         "summary": "The projects the caller can see",
-        "operationId": "list_projects_projects_get",
+        "operationId": "list_projects_api_projects_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -955,7 +1563,7 @@
                     "$ref": "#/components/schemas/ProjectBody"
                   },
                   "type": "array",
-                  "title": "Response List Projects Projects Get"
+                  "title": "Response List Projects Api Projects Get"
                 }
               }
             }
@@ -1000,7 +1608,7 @@
           "projects"
         ],
         "summary": "Create a project; its creator becomes its project administrator",
-        "operationId": "create_project_projects_post",
+        "operationId": "create_project_api_projects_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1068,13 +1676,13 @@
         }
       }
     },
-    "/projects/{project_id}": {
+    "/api/projects/{project_id}": {
       "get": {
         "tags": [
           "projects"
         ],
         "summary": "A project and what the caller may do in it",
-        "operationId": "read_project_projects__project_id__get",
+        "operationId": "read_project_api_projects__project_id__get",
         "parameters": [
           {
             "name": "project_id",
@@ -1154,13 +1762,13 @@
         }
       }
     },
-    "/projects/{project_id}/members": {
+    "/api/projects/{project_id}/members": {
       "get": {
         "tags": [
           "projects"
         ],
         "summary": "The project's members",
-        "operationId": "list_members_projects__project_id__members_get",
+        "operationId": "list_members_api_projects__project_id__members_get",
         "parameters": [
           {
             "name": "project_id",
@@ -1182,7 +1790,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ProjectMemberBody"
                   },
-                  "title": "Response List Members Projects  Project Id  Members Get"
+                  "title": "Response List Members Api Projects  Project Id  Members Get"
                 }
               }
             }
@@ -1248,7 +1856,7 @@
           "projects"
         ],
         "summary": "Add an existing account as a member",
-        "operationId": "add_member_projects__project_id__members_post",
+        "operationId": "add_member_api_projects__project_id__members_post",
         "parameters": [
           {
             "name": "project_id",
@@ -1349,13 +1957,13 @@
         }
       }
     },
-    "/projects/{project_id}/members/{user_id}": {
+    "/api/projects/{project_id}/members/{user_id}": {
       "put": {
         "tags": [
           "projects"
         ],
         "summary": "Change a member's role",
-        "operationId": "change_member_role_projects__project_id__members__user_id__put",
+        "operationId": "change_member_role_api_projects__project_id__members__user_id__put",
         "parameters": [
           {
             "name": "project_id",
@@ -1469,7 +2077,7 @@
           "projects"
         ],
         "summary": "Remove a member and their curator assignments",
-        "operationId": "remove_member_projects__project_id__members__user_id__delete",
+        "operationId": "remove_member_api_projects__project_id__members__user_id__delete",
         "parameters": [
           {
             "name": "project_id",
@@ -1562,13 +2170,13 @@
         }
       }
     },
-    "/projects/{project_id}/curators": {
+    "/api/projects/{project_id}/curators": {
       "get": {
         "tags": [
           "projects"
         ],
         "summary": "Who curates which kind of item, or which item",
-        "operationId": "list_curators_projects__project_id__curators_get",
+        "operationId": "list_curators_api_projects__project_id__curators_get",
         "parameters": [
           {
             "name": "project_id",
@@ -1590,7 +2198,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CuratorAssignmentBody-Output"
                   },
-                  "title": "Response List Curators Projects  Project Id  Curators Get"
+                  "title": "Response List Curators Api Projects  Project Id  Curators Get"
                 }
               }
             }
@@ -1656,7 +2264,7 @@
           "projects"
         ],
         "summary": "Make a member a curator of an item kind, or of one item",
-        "operationId": "assign_curator_projects__project_id__curators_post",
+        "operationId": "assign_curator_api_projects__project_id__curators_post",
         "parameters": [
           {
             "name": "project_id",
@@ -1757,13 +2365,13 @@
         }
       }
     },
-    "/projects/{project_id}/curators/{assignment_id}": {
+    "/api/projects/{project_id}/curators/{assignment_id}": {
       "delete": {
         "tags": [
           "projects"
         ],
         "summary": "Remove a curator assignment",
-        "operationId": "remove_curator_projects__project_id__curators__assignment_id__delete",
+        "operationId": "remove_curator_api_projects__project_id__curators__assignment_id__delete",
         "parameters": [
           {
             "name": "project_id",
@@ -1845,13 +2453,243 @@
         }
       }
     },
-    "/projects/{project_id}/corpora": {
+    "/api/projects/{project_id}/permission-history": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Grants and revocations of memberships, roles and curations, oldest first",
+        "operationId": "list_permission_history_api_projects__project_id__permission_history_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionEventBody"
+                  },
+                  "title": "Response List Permission History Api Projects  Project Id  Permission History Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no such project.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/permissions": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Who held which role and curation in the project at a time",
+        "operationId": "read_permissions_at_api_projects__project_id__permissions_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "At"
+            }
+          },
+          {
+            "name": "item_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Kind"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPermissionsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no such project.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/corpora": {
       "post": {
         "tags": [
           "corpora"
         ],
         "summary": "Create a corpus with its segmentation; its first version holds no documents",
-        "operationId": "create_corpus_projects__project_id__corpora_post",
+        "operationId": "create_corpus_api_projects__project_id__corpora_post",
         "parameters": [
           {
             "name": "project_id",
@@ -1979,7 +2817,7 @@
           "corpora"
         ],
         "summary": "The project's corpora, oldest first",
-        "operationId": "list_corpora_projects__project_id__corpora_get",
+        "operationId": "list_corpora_api_projects__project_id__corpora_get",
         "parameters": [
           {
             "name": "project_id",
@@ -2001,7 +2839,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CorpusBody"
                   },
-                  "title": "Response List Corpora Projects  Project Id  Corpora Get"
+                  "title": "Response List Corpora Api Projects  Project Id  Corpora Get"
                 }
               }
             }
@@ -2074,13 +2912,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}": {
+    "/api/corpora/{corpus_id}": {
       "get": {
         "tags": [
           "corpora"
         ],
         "summary": "A corpus and its latest version",
-        "operationId": "read_corpus_corpora__corpus_id__get",
+        "operationId": "read_corpus_api_corpora__corpus_id__get",
         "parameters": [
           {
             "name": "corpus_id",
@@ -2171,13 +3009,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}/imports": {
+    "/api/corpora/{corpus_id}/imports": {
       "post": {
         "tags": [
           "corpora"
         ],
         "summary": "Import documents as one new corpus version (none if nothing changed)",
-        "operationId": "import_documents_corpora__corpus_id__imports_post",
+        "operationId": "import_documents_api_corpora__corpus_id__imports_post",
         "parameters": [
           {
             "name": "corpus_id",
@@ -2301,13 +3139,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}/imports/json-lines": {
+    "/api/corpora/{corpus_id}/imports/json-lines": {
       "post": {
         "tags": [
           "corpora"
         ],
         "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version",
-        "operationId": "import_json_lines_corpora__corpus_id__imports_json_lines_post",
+        "operationId": "import_json_lines_api_corpora__corpus_id__imports_json_lines_post",
         "parameters": [
           {
             "name": "corpus_id",
@@ -2479,13 +3317,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}/versions": {
+    "/api/corpora/{corpus_id}/versions": {
       "get": {
         "tags": [
           "corpora"
         ],
         "summary": "The corpus's versions, newest first",
-        "operationId": "list_versions_corpora__corpus_id__versions_get",
+        "operationId": "list_versions_api_corpora__corpus_id__versions_get",
         "parameters": [
           {
             "name": "corpus_id",
@@ -2520,7 +3358,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CorpusVersionBody"
                   },
-                  "title": "Response List Versions Corpora  Corpus Id  Versions Get"
+                  "title": "Response List Versions Api Corpora  Corpus Id  Versions Get"
                 }
               }
             }
@@ -2593,13 +3431,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}/versions/{commit}/documents": {
+    "/api/corpora/{corpus_id}/versions/{commit}/documents": {
       "get": {
         "tags": [
           "corpora"
         ],
         "summary": "One page of the documents in a corpus version, in creation order",
-        "operationId": "list_documents_corpora__corpus_id__versions__commit__documents_get",
+        "operationId": "list_documents_api_corpora__corpus_id__versions__commit__documents_get",
         "parameters": [
           {
             "name": "corpus_id",
@@ -2723,13 +3561,13 @@
         }
       }
     },
-    "/content/documents/{document_id}/latest": {
+    "/api/content/documents/{document_id}/latest": {
       "get": {
         "tags": [
           "content references"
         ],
         "summary": "The version of a document in the latest version of its corpus",
-        "operationId": "find_latest_document_version_content_documents__document_id__latest_get",
+        "operationId": "find_latest_document_version_api_content_documents__document_id__latest_get",
         "parameters": [
           {
             "name": "document_id",
@@ -2820,13 +3658,13 @@
         }
       }
     },
-    "/content/documents/{reference}": {
+    "/api/content/documents/{reference}": {
       "get": {
         "tags": [
           "content references"
         ],
         "summary": "The exact document version a reference names",
-        "operationId": "open_document_content_documents__reference__get",
+        "operationId": "open_document_api_content_documents__reference__get",
         "parameters": [
           {
             "name": "reference",
@@ -2917,13 +3755,13 @@
         }
       }
     },
-    "/content/documents/{reference}/segments/{segment_path}": {
+    "/api/content/documents/{reference}/segments/{segment_path}": {
       "get": {
         "tags": [
           "content references"
         ],
         "summary": "One segment of an exact document version, with its text",
-        "operationId": "open_segment_content_documents__reference__segments__segment_path__get",
+        "operationId": "open_segment_api_content_documents__reference__segments__segment_path__get",
         "parameters": [
           {
             "name": "reference",
@@ -3023,13 +3861,13 @@
         }
       }
     },
-    "/projects/{project_id}/content": {
+    "/api/projects/{project_id}/content": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "The project's content and its latest model version",
-        "operationId": "read_project_content_projects__project_id__content_get",
+        "operationId": "read_project_content_api_projects__project_id__content_get",
         "parameters": [
           {
             "name": "project_id",
@@ -3120,13 +3958,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/versions": {
+    "/api/projects/{project_id}/content/versions": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "The project's model versions, newest first",
-        "operationId": "list_model_versions_projects__project_id__content_versions_get",
+        "operationId": "list_model_versions_api_projects__project_id__content_versions_get",
         "parameters": [
           {
             "name": "project_id",
@@ -3161,7 +3999,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CollectionVersionBody"
                   },
-                  "title": "Response List Model Versions Projects  Project Id  Content Versions Get"
+                  "title": "Response List Model Versions Api Projects  Project Id  Content Versions Get"
                 }
               }
             }
@@ -3234,13 +4072,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/items": {
+    "/api/projects/{project_id}/content/items": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "One page of the items in a model version (the latest if none is named)",
-        "operationId": "list_items_projects__project_id__content_items_get",
+        "operationId": "list_items_api_projects__project_id__content_items_get",
         "parameters": [
           {
             "name": "project_id",
@@ -3373,13 +4211,13 @@
         }
       }
     },
-    "/content/items/{reference}": {
+    "/api/content/items/{reference}": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "The exact item version a reference names",
-        "operationId": "open_item_content_items__reference__get",
+        "operationId": "open_item_api_content_items__reference__get",
         "parameters": [
           {
             "name": "reference",
@@ -3470,13 +4308,138 @@
         }
       }
     },
-    "/projects/{project_id}/content/change-sets": {
+    "/api/projects/{project_id}/content/items/by-id/{item_id}": {
+      "get": {
+        "tags": [
+          "project content"
+        ],
+        "summary": "An item of any kind at a model version (the latest if none is named), by ID",
+        "description": "Resolves a floating `ItemSelector` (`{item: <id>}`) the way a Thread would.",
+        "operationId": "open_item_by_id_api_projects__project_id__content_items_by_id__item_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemVersionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/content/change-sets": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Propose a change set with item edits; it is checked at once",
-        "operationId": "propose_change_set_projects__project_id__content_change_sets_post",
+        "operationId": "propose_change_set_api_projects__project_id__content_change_sets_post",
         "parameters": [
           {
             "name": "project_id",
@@ -3604,7 +4567,7 @@
           "change sets"
         ],
         "summary": "The project's change sets, newest first",
-        "operationId": "list_change_sets_projects__project_id__content_change_sets_get",
+        "operationId": "list_change_sets_api_projects__project_id__content_change_sets_get",
         "parameters": [
           {
             "name": "project_id",
@@ -3653,7 +4616,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ChangeSetBody"
                   },
-                  "title": "Response List Change Sets Projects  Project Id  Content Change Sets Get"
+                  "title": "Response List Change Sets Api Projects  Project Id  Content Change Sets Get"
                 }
               }
             }
@@ -3726,13 +4689,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}": {
+    "/api/content/change-sets/{change_set_id}": {
       "get": {
         "tags": [
           "change sets"
         ],
         "summary": "A change set with its triple-level diff and the checks of its head",
-        "operationId": "read_change_set_content_change_sets__change_set_id__get",
+        "operationId": "read_change_set_api_content_change_sets__change_set_id__get",
         "parameters": [
           {
             "name": "change_set_id",
@@ -3823,13 +4786,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/commits": {
+    "/api/content/change-sets/{change_set_id}/commits": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Commit item edits on the head the caller saw; the new head is checked",
-        "operationId": "commit_item_edits_content_change_sets__change_set_id__commits_post",
+        "operationId": "commit_item_edits_api_content_change_sets__change_set_id__commits_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -3953,13 +4916,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/checks": {
+    "/api/content/change-sets/{change_set_id}/checks": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Run the checks on the change set's head again",
-        "operationId": "run_checks_content_change_sets__change_set_id__checks_post",
+        "operationId": "run_checks_api_content_change_sets__change_set_id__checks_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4073,13 +5036,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/resubmit": {
+    "/api/content/change-sets/{change_set_id}/resubmit": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Resubmit a change set that was sent back; it is checked again",
-        "operationId": "resubmit_change_set_content_change_sets__change_set_id__resubmit_post",
+        "operationId": "resubmit_change_set_api_content_change_sets__change_set_id__resubmit_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4203,13 +5166,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/reopen": {
+    "/api/content/change-sets/{change_set_id}/reopen": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Reopen a scrapped change set",
-        "operationId": "reopen_change_set_content_change_sets__change_set_id__reopen_post",
+        "operationId": "reopen_change_set_api_content_change_sets__change_set_id__reopen_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4333,13 +5296,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/review": {
+    "/api/content/change-sets/{change_set_id}/review": {
       "get": {
         "tags": [
           "reviews"
         ],
         "summary": "A change set as its review shows it: diff, checks, conflicts, decisions",
-        "operationId": "read_review_content_change_sets__change_set_id__review_get",
+        "operationId": "read_review_api_content_change_sets__change_set_id__review_get",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4430,13 +5393,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/decisions": {
+    "/api/content/change-sets/{change_set_id}/decisions": {
       "post": {
         "tags": [
           "reviews"
         ],
         "summary": "Approve, request changes on, or scrap exactly the reviewed head",
-        "operationId": "decide_content_change_sets__change_set_id__decisions_post",
+        "operationId": "decide_api_content_change_sets__change_set_id__decisions_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4560,13 +5523,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/merge": {
+    "/api/content/change-sets/{change_set_id}/merge": {
       "post": {
         "tags": [
           "reviews"
         ],
         "summary": "Merge exactly the reviewed head once every touched item is approved",
-        "operationId": "merge_content_change_sets__change_set_id__merge_post",
+        "operationId": "merge_api_content_change_sets__change_set_id__merge_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4690,13 +5653,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/conflict-checks": {
+    "/api/content/change-sets/{change_set_id}/conflict-checks": {
       "post": {
         "tags": [
           "reviews"
         ],
         "summary": "Run the conflict check on the change set's head again",
-        "operationId": "run_conflict_check_content_change_sets__change_set_id__conflict_checks_post",
+        "operationId": "run_conflict_check_api_content_change_sets__change_set_id__conflict_checks_post",
         "parameters": [
           {
             "name": "change_set_id",
@@ -4810,13 +5773,13 @@
         }
       }
     },
-    "/projects/{project_id}/reviews": {
+    "/api/projects/{project_id}/reviews": {
       "get": {
         "tags": [
           "reviews"
         ],
         "summary": "The project's reviews: open, waiting for the caller, or recently merged",
-        "operationId": "list_reviews_projects__project_id__reviews_get",
+        "operationId": "list_reviews_api_projects__project_id__reviews_get",
         "parameters": [
           {
             "name": "project_id",
@@ -4858,7 +5821,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ReviewListEntryBody"
                   },
-                  "title": "Response List Reviews Projects  Project Id  Reviews Get"
+                  "title": "Response List Reviews Api Projects  Project Id  Reviews Get"
                 }
               }
             }
@@ -4931,13 +5894,13 @@
         }
       }
     },
-    "/projects/{project_id}/discussion": {
+    "/api/projects/{project_id}/discussion": {
       "get": {
         "tags": [
           "discussions"
         ],
         "summary": "Comments and issues on one subject, oldest first",
-        "operationId": "read_discussion_projects__project_id__discussion_get",
+        "operationId": "read_discussion_api_projects__project_id__discussion_get",
         "parameters": [
           {
             "name": "project_id",
@@ -5045,13 +6008,13 @@
         }
       }
     },
-    "/content/change-sets/{change_set_id}/discussion": {
+    "/api/content/change-sets/{change_set_id}/discussion": {
       "get": {
         "tags": [
           "discussions"
         ],
         "summary": "A review's discussion: on the change set, its items, terms and origin",
-        "operationId": "read_review_discussion_content_change_sets__change_set_id__discussion_get",
+        "operationId": "read_review_discussion_api_content_change_sets__change_set_id__discussion_get",
         "parameters": [
           {
             "name": "change_set_id",
@@ -5142,13 +6105,13 @@
         }
       }
     },
-    "/projects/{project_id}/comments": {
+    "/api/projects/{project_id}/comments": {
       "post": {
         "tags": [
           "discussions"
         ],
         "summary": "Comment on a subject, or on an issue",
-        "operationId": "add_comment_projects__project_id__comments_post",
+        "operationId": "add_comment_api_projects__project_id__comments_post",
         "parameters": [
           {
             "name": "project_id",
@@ -5272,13 +6235,13 @@
         }
       }
     },
-    "/projects/{project_id}/issues": {
+    "/api/projects/{project_id}/issues": {
       "post": {
         "tags": [
           "discussions"
         ],
         "summary": "Open an issue on a subject",
-        "operationId": "open_issue_projects__project_id__issues_post",
+        "operationId": "open_issue_api_projects__project_id__issues_post",
         "parameters": [
           {
             "name": "project_id",
@@ -5406,7 +6369,7 @@
           "discussions"
         ],
         "summary": "The project's issues, oldest first",
-        "operationId": "list_issues_projects__project_id__issues_get",
+        "operationId": "list_issues_api_projects__project_id__issues_get",
         "parameters": [
           {
             "name": "project_id",
@@ -5444,7 +6407,7 @@
                   "items": {
                     "$ref": "#/components/schemas/IssueBody"
                   },
-                  "title": "Response List Issues Projects  Project Id  Issues Get"
+                  "title": "Response List Issues Api Projects  Project Id  Issues Get"
                 }
               }
             }
@@ -5517,13 +6480,13 @@
         }
       }
     },
-    "/issues/{issue_id}/resolve": {
+    "/api/issues/{issue_id}/resolve": {
       "post": {
         "tags": [
           "discussions"
         ],
         "summary": "Resolve an issue, on the revision the caller read",
-        "operationId": "resolve_issue_issues__issue_id__resolve_post",
+        "operationId": "resolve_issue_api_issues__issue_id__resolve_post",
         "parameters": [
           {
             "name": "issue_id",
@@ -5647,13 +6610,13 @@
         }
       }
     },
-    "/issues/{issue_id}/reopen": {
+    "/api/issues/{issue_id}/reopen": {
       "post": {
         "tags": [
           "discussions"
         ],
         "summary": "Reopen a resolved issue, on the revision the caller read",
-        "operationId": "reopen_issue_issues__issue_id__reopen_post",
+        "operationId": "reopen_issue_api_issues__issue_id__reopen_post",
         "parameters": [
           {
             "name": "issue_id",
@@ -5777,13 +6740,13 @@
         }
       }
     },
-    "/threads/{thread_id}/workflow-saves": {
+    "/api/threads/{thread_id}/workflow-saves": {
       "post": {
         "tags": [
           "change sets"
         ],
         "summary": "Propose a Workflow made from entries of the Thread's path",
-        "operationId": "save_as_workflow_threads__thread_id__workflow_saves_post",
+        "operationId": "save_as_workflow_api_threads__thread_id__workflow_saves_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -5907,13 +6870,13 @@
         }
       }
     },
-    "/corpora/{corpus_id}/search": {
+    "/api/corpora/{corpus_id}/search": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "Segments of a corpus version (the latest if none is named) holding every word",
-        "operationId": "search_corpus_corpora__corpus_id__search_get",
+        "operationId": "search_corpus_api_corpora__corpus_id__search_get",
         "parameters": [
           {
             "name": "corpus_id",
@@ -6063,13 +7026,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/workflows": {
+    "/api/projects/{project_id}/content/workflows": {
       "get": {
         "tags": [
           "project content"
         ],
         "summary": "The Workflows of a model version (the latest if none is named): the library",
-        "operationId": "list_workflows_projects__project_id__content_workflows_get",
+        "operationId": "list_workflows_api_projects__project_id__content_workflows_get",
         "parameters": [
           {
             "name": "project_id",
@@ -6196,13 +7159,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/ontology/terms": {
+    "/api/projects/{project_id}/content/ontology/terms": {
       "get": {
         "tags": [
           "ontology"
         ],
         "summary": "Every term of a model version's ontology modules, with the modules read",
-        "operationId": "list_ontology_terms_projects__project_id__content_ontology_terms_get",
+        "operationId": "list_ontology_terms_api_projects__project_id__content_ontology_terms_get",
         "parameters": [
           {
             "name": "project_id",
@@ -6332,13 +7295,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/ontology/search": {
+    "/api/projects/{project_id}/content/ontology/search": {
       "get": {
         "tags": [
           "ontology"
         ],
         "summary": "Terms whose label or IRI contains the query, best matches first",
-        "operationId": "search_ontology_terms_projects__project_id__content_ontology_search_get",
+        "operationId": "search_ontology_terms_api_projects__project_id__content_ontology_search_get",
         "parameters": [
           {
             "name": "project_id",
@@ -6469,13 +7432,13 @@
         }
       }
     },
-    "/projects/{project_id}/content/ontology/term": {
+    "/api/projects/{project_id}/content/ontology/term": {
       "get": {
         "tags": [
           "ontology"
         ],
         "summary": "One term: labels and definitions as stored, children, restrictions, its Turtle, and the items that use it",
-        "operationId": "read_ontology_term_projects__project_id__content_ontology_term_get",
+        "operationId": "read_ontology_term_api_projects__project_id__content_ontology_term_get",
         "parameters": [
           {
             "name": "project_id",
@@ -6595,13 +7558,13 @@
         }
       }
     },
-    "/connectors/device-authorizations": {
+    "/api/connectors/device-authorizations": {
       "post": {
         "tags": [
           "connectors"
         ],
         "summary": "Start pairing a connector: get a device code to poll with and a user code",
-        "operationId": "start_device_authorization_connectors_device_authorizations_post",
+        "operationId": "start_device_authorization_api_connectors_device_authorizations_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6648,13 +7611,13 @@
         }
       }
     },
-    "/connectors/device-authorizations/poll": {
+    "/api/connectors/device-authorizations/poll": {
       "post": {
         "tags": [
           "connectors"
         ],
         "summary": "Poll a pairing with its device code: pending, slow_down, approved, denied, expired",
-        "operationId": "poll_device_authorization_connectors_device_authorizations_poll_post",
+        "operationId": "poll_device_authorization_api_connectors_device_authorizations_poll_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6711,13 +7674,13 @@
         }
       }
     },
-    "/connectors/device-authorizations/lookup": {
+    "/api/connectors/device-authorizations/lookup": {
       "get": {
         "tags": [
           "connectors"
         ],
         "summary": "The device behind a user code, to show before approving it",
-        "operationId": "look_up_device_authorization_connectors_device_authorizations_lookup_get",
+        "operationId": "look_up_device_authorization_api_connectors_device_authorizations_lookup_get",
         "parameters": [
           {
             "name": "user_code",
@@ -6810,13 +7773,13 @@
         }
       }
     },
-    "/connectors/device-authorizations/{user_code}/approve": {
+    "/api/connectors/device-authorizations/{user_code}/approve": {
       "post": {
         "tags": [
           "connectors"
         ],
         "summary": "Approve a pairing you started: the connector is paired with your account",
-        "operationId": "approve_device_authorization_connectors_device_authorizations__user_code__approve_post",
+        "operationId": "approve_device_authorization_api_connectors_device_authorizations__user_code__approve_post",
         "parameters": [
           {
             "name": "user_code",
@@ -6907,13 +7870,13 @@
         }
       }
     },
-    "/connectors/device-authorizations/{user_code}/deny": {
+    "/api/connectors/device-authorizations/{user_code}/deny": {
       "post": {
         "tags": [
           "connectors"
         ],
         "summary": "Deny a pairing",
-        "operationId": "deny_device_authorization_connectors_device_authorizations__user_code__deny_post",
+        "operationId": "deny_device_authorization_api_connectors_device_authorizations__user_code__deny_post",
         "parameters": [
           {
             "name": "user_code",
@@ -7004,13 +7967,13 @@
         }
       }
     },
-    "/connectors/server-address": {
+    "/api/connectors/server-address": {
       "get": {
         "tags": [
           "connectors"
         ],
         "summary": "The address a connector pairs with: dmw-connector pair <origin>",
-        "operationId": "read_server_address_connectors_server_address_get",
+        "operationId": "read_server_address_api_connectors_server_address_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7058,13 +8021,13 @@
         }
       }
     },
-    "/connectors": {
+    "/api/connectors": {
       "get": {
         "tags": [
           "connectors"
         ],
         "summary": "Your connectors, newest pairing first, with presence and latest report",
-        "operationId": "list_connectors_connectors_get",
+        "operationId": "list_connectors_api_connectors_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7075,7 +8038,7 @@
                     "$ref": "#/components/schemas/ConnectorListItemBody"
                   },
                   "type": "array",
-                  "title": "Response List Connectors Connectors Get"
+                  "title": "Response List Connectors Api Connectors Get"
                 }
               }
             }
@@ -7116,13 +8079,13 @@
         }
       }
     },
-    "/connectors/{connector_id}": {
+    "/api/connectors/{connector_id}": {
       "delete": {
         "tags": [
           "connectors"
         ],
         "summary": "Revoke a connector (yours, or any as an administrator)",
-        "operationId": "revoke_connector_connectors__connector_id__delete",
+        "operationId": "revoke_connector_api_connectors__connector_id__delete",
         "parameters": [
           {
             "name": "connector_id",
@@ -7213,13 +8176,13 @@
         }
       }
     },
-    "/projects/{project_id}/threads": {
+    "/api/projects/{project_id}/threads": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Start a Thread, free or from a Workflow version",
-        "operationId": "start_thread_projects__project_id__threads_post",
+        "operationId": "start_thread_api_projects__project_id__threads_post",
         "parameters": [
           {
             "name": "project_id",
@@ -7336,7 +8299,7 @@
           "threads"
         ],
         "summary": "A project's Threads, most recently active first, with each one's status",
-        "operationId": "list_threads_projects__project_id__threads_get",
+        "operationId": "list_threads_api_projects__project_id__threads_get",
         "parameters": [
           {
             "name": "project_id",
@@ -7369,7 +8332,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ThreadListing"
                   },
-                  "title": "Response List Threads Projects  Project Id  Threads Get"
+                  "title": "Response List Threads Api Projects  Project Id  Threads Get"
                 }
               }
             }
@@ -7431,13 +8394,13 @@
         }
       }
     },
-    "/threads/{thread_id}": {
+    "/api/threads/{thread_id}": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "A Thread: state, host, settings, bindings, Workflow progress, open turn",
-        "operationId": "read_thread_threads__thread_id__get",
+        "operationId": "read_thread_api_threads__thread_id__get",
         "parameters": [
           {
             "name": "thread_id",
@@ -7517,13 +8480,13 @@
         }
       }
     },
-    "/threads/{thread_id}/entries": {
+    "/api/threads/{thread_id}/entries": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "A page of the Thread's path after an entry number",
-        "operationId": "read_entries_threads__thread_id__entries_get",
+        "operationId": "read_entries_api_threads__thread_id__entries_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -7625,13 +8588,13 @@
         }
       }
     },
-    "/threads/{thread_id}/forks": {
+    "/api/threads/{thread_id}/forks": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "The Threads forked from this one",
-        "operationId": "list_forks_threads__thread_id__forks_get",
+        "operationId": "list_forks_api_threads__thread_id__forks_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -7653,7 +8616,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ThreadListing"
                   },
-                  "title": "Response List Forks Threads  Thread Id  Forks Get"
+                  "title": "Response List Forks Api Threads  Thread Id  Forks Get"
                 }
               }
             }
@@ -7715,13 +8678,13 @@
         }
       }
     },
-    "/search/threads": {
+    "/api/search/threads": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "Search Thread entries and titles in the projects you may read",
-        "operationId": "search_threads_search_threads_get",
+        "operationId": "search_threads_api_search_threads_get",
         "parameters": [
           {
             "name": "query",
@@ -7757,7 +8720,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SearchHitBody"
                   },
-                  "title": "Response Search Threads Search Threads Get"
+                  "title": "Response Search Threads Api Search Threads Get"
                 }
               }
             }
@@ -7819,13 +8782,13 @@
         }
       }
     },
-    "/threads/{thread_id}/fork": {
+    "/api/threads/{thread_id}/fork": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Fork the Thread at an entry: a new Thread you host, saved until you attach",
-        "operationId": "fork_thread_threads__thread_id__fork_post",
+        "operationId": "fork_thread_api_threads__thread_id__fork_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -7938,13 +8901,13 @@
         }
       }
     },
-    "/threads/{thread_id}/messages": {
+    "/api/threads/{thread_id}/messages": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Post a message; the agent answers when the policy says so",
-        "operationId": "post_message_threads__thread_id__messages_post",
+        "operationId": "post_message_api_threads__thread_id__messages_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8057,13 +9020,13 @@
         }
       }
     },
-    "/threads/{thread_id}/turns": {
+    "/api/threads/{thread_id}/turns": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc",
-        "operationId": "request_turn_threads__thread_id__turns_post",
+        "operationId": "request_turn_api_threads__thread_id__turns_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8176,13 +9139,13 @@
         }
       }
     },
-    "/threads/{thread_id}/turns/{turn_id}/cancel": {
+    "/api/threads/{thread_id}/turns/{turn_id}/cancel": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Cancel a turn",
-        "operationId": "cancel_turn_threads__thread_id__turns__turn_id__cancel_post",
+        "operationId": "cancel_turn_api_threads__thread_id__turns__turn_id__cancel_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8294,13 +9257,13 @@
         }
       }
     },
-    "/threads/{thread_id}/human-inputs": {
+    "/api/threads/{thread_id}/human-inputs": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Answer a human step",
-        "operationId": "answer_human_step_threads__thread_id__human_inputs_post",
+        "operationId": "answer_human_step_api_threads__thread_id__human_inputs_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8413,13 +9376,13 @@
         }
       }
     },
-    "/threads/{thread_id}/attach": {
+    "/api/threads/{thread_id}/attach": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Make the Thread live on one of your online connectors (host only)",
-        "operationId": "attach_connector_threads__thread_id__attach_post",
+        "operationId": "attach_connector_api_threads__thread_id__attach_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8532,13 +9495,13 @@
         }
       }
     },
-    "/threads/{thread_id}/detach": {
+    "/api/threads/{thread_id}/detach": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Save the Thread: no agent runs until it is live again (host only)",
-        "operationId": "detach_connector_threads__thread_id__detach_post",
+        "operationId": "detach_connector_api_threads__thread_id__detach_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8641,13 +9604,13 @@
         }
       }
     },
-    "/threads/{thread_id}/close": {
+    "/api/threads/{thread_id}/close": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Close the Thread: read-only, forks still work (host or project administrator)",
-        "operationId": "close_thread_threads__thread_id__close_post",
+        "operationId": "close_thread_api_threads__thread_id__close_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8750,13 +9713,13 @@
         }
       }
     },
-    "/threads/{thread_id}/reopen": {
+    "/api/threads/{thread_id}/reopen": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Reopen a closed Thread as saved (host only)",
-        "operationId": "reopen_thread_threads__thread_id__reopen_post",
+        "operationId": "reopen_thread_api_threads__thread_id__reopen_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -8859,13 +9822,13 @@
         }
       }
     },
-    "/threads/{thread_id}/settings": {
+    "/api/threads/{thread_id}/settings": {
       "patch": {
         "tags": [
           "threads"
         ],
         "summary": "Replace settings and bindings, conditional on the last entry seen (host only)",
-        "operationId": "change_settings_threads__thread_id__settings_patch",
+        "operationId": "change_settings_api_threads__thread_id__settings_patch",
         "parameters": [
           {
             "name": "thread_id",
@@ -8978,13 +9941,13 @@
         }
       }
     },
-    "/threads/{thread_id}/workflow-actions": {
+    "/api/threads/{thread_id}/workflow-actions": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Skip a step, leave or resume the Workflow, or attach one (host only)",
-        "operationId": "workflow_action_threads__thread_id__workflow_actions_post",
+        "operationId": "workflow_action_api_threads__thread_id__workflow_actions_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -9097,13 +10060,13 @@
         }
       }
     },
-    "/threads/{thread_id}/host-offers": {
+    "/api/threads/{thread_id}/host-offers": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Offer the host role to a participant (host only)",
-        "operationId": "offer_host_threads__thread_id__host_offers_post",
+        "operationId": "offer_host_api_threads__thread_id__host_offers_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -9220,7 +10183,7 @@
           "threads"
         ],
         "summary": "Your pending host offers in this Thread, to withdraw one",
-        "operationId": "list_thread_host_offers_threads__thread_id__host_offers_get",
+        "operationId": "list_thread_host_offers_api_threads__thread_id__host_offers_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -9242,7 +10205,7 @@
                   "items": {
                     "$ref": "#/components/schemas/HostOfferBody"
                   },
-                  "title": "Response List Thread Host Offers Threads  Thread Id  Host Offers Get"
+                  "title": "Response List Thread Host Offers Api Threads  Thread Id  Host Offers Get"
                 }
               }
             }
@@ -9304,14 +10267,14 @@
         }
       }
     },
-    "/host-offers": {
+    "/api/host-offers": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "Host offers made to you that you can still accept, oldest first",
         "description": "Offers in projects you can no longer read are left out (Q-60).",
-        "operationId": "list_incoming_host_offers_host_offers_get",
+        "operationId": "list_incoming_host_offers_api_host_offers_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -9322,7 +10285,7 @@
                     "$ref": "#/components/schemas/IncomingHostOfferBody"
                   },
                   "type": "array",
-                  "title": "Response List Incoming Host Offers Host Offers Get"
+                  "title": "Response List Incoming Host Offers Api Host Offers Get"
                 }
               }
             }
@@ -9363,14 +10326,14 @@
         }
       }
     },
-    "/threads/{thread_id}/route-options": {
+    "/api/threads/{thread_id}/route-options": {
       "get": {
         "tags": [
           "threads"
         ],
         "summary": "The routes your connector offers, and which turns of this Thread each can run",
         "description": "For choosing the Thread's default route before it goes live (Q-63): capabilities\nfrom the manifest, and per turn what is missing or unknown.",
-        "operationId": "list_route_options_threads__thread_id__route_options_get",
+        "operationId": "list_route_options_api_threads__thread_id__route_options_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -9401,7 +10364,7 @@
                   "items": {
                     "$ref": "#/components/schemas/RouteOptionBody"
                   },
-                  "title": "Response List Route Options Threads  Thread Id  Route Options Get"
+                  "title": "Response List Route Options Api Threads  Thread Id  Route Options Get"
                 }
               }
             }
@@ -9463,13 +10426,13 @@
         }
       }
     },
-    "/host-offers/{offer_id}/accept": {
+    "/api/host-offers/{offer_id}/accept": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Accept the host role with one of your online connectors",
-        "operationId": "accept_host_offer_host_offers__offer_id__accept_post",
+        "operationId": "accept_host_offer_api_host_offers__offer_id__accept_post",
         "parameters": [
           {
             "name": "offer_id",
@@ -9582,13 +10545,13 @@
         }
       }
     },
-    "/host-offers/{offer_id}/decline": {
+    "/api/host-offers/{offer_id}/decline": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Decline the host role",
-        "operationId": "decline_host_offer_host_offers__offer_id__decline_post",
+        "operationId": "decline_host_offer_api_host_offers__offer_id__decline_post",
         "parameters": [
           {
             "name": "offer_id",
@@ -9691,13 +10654,13 @@
         }
       }
     },
-    "/host-offers/{offer_id}/withdraw": {
+    "/api/host-offers/{offer_id}/withdraw": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Withdraw your host offer",
-        "operationId": "withdraw_host_offer_host_offers__offer_id__withdraw_post",
+        "operationId": "withdraw_host_offer_api_host_offers__offer_id__withdraw_post",
         "parameters": [
           {
             "name": "offer_id",
@@ -9800,13 +10763,13 @@
         }
       }
     },
-    "/threads/{thread_id}/fork-offers": {
+    "/api/threads/{thread_id}/fork-offers": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Offer a participant to fork at an entry (host only)",
-        "operationId": "offer_fork_threads__thread_id__fork_offers_post",
+        "operationId": "offer_fork_api_threads__thread_id__fork_offers_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -9919,13 +10882,13 @@
         }
       }
     },
-    "/threads/{thread_id}/fork-offers/{offer_entry}/accept": {
+    "/api/threads/{thread_id}/fork-offers/{offer_entry}/accept": {
       "post": {
         "tags": [
           "threads"
         ],
         "summary": "Fork at an entry offered to you, in one action",
-        "operationId": "accept_fork_offer_threads__thread_id__fork_offers__offer_entry__accept_post",
+        "operationId": "accept_fork_offer_api_threads__thread_id__fork_offers__offer_entry__accept_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -10047,13 +11010,13 @@
         }
       }
     },
-    "/projects/{project_id}/knowledge-data/extractions": {
+    "/api/projects/{project_id}/knowledge-data/extractions": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "The project's extraction results, newest first",
-        "operationId": "list_extractions_projects__project_id__knowledge_data_extractions_get",
+        "operationId": "list_extractions_api_projects__project_id__knowledge_data_extractions_get",
         "parameters": [
           {
             "name": "project_id",
@@ -10162,13 +11125,13 @@
         }
       }
     },
-    "/knowledge-data/extractions/{thread_id}/{entry}": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "One extraction result: its statements, each with its exact source, and every recorded fact of its provenance",
-        "operationId": "read_extraction_knowledge_data_extractions__thread_id___entry__get",
+        "operationId": "read_extraction_api_knowledge_data_extractions__thread_id___entry__get",
         "parameters": [
           {
             "name": "thread_id",
@@ -10268,13 +11231,13 @@
         }
       }
     },
-    "/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
       "post": {
         "tags": [
           "knowledge data"
         ],
         "summary": "Accept the result into the knowledge data, or reject it with a reason",
-        "operationId": "decide_on_extraction_knowledge_data_extractions__thread_id___entry__decisions_post",
+        "operationId": "decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -10399,13 +11362,13 @@
         }
       }
     },
-    "/threads/{thread_id}/entries/{entry}/knowledge-data": {
+    "/api/threads/{thread_id}/entries/{entry}/knowledge-data": {
       "post": {
         "tags": [
           "knowledge data"
         ],
         "summary": "Record a Thread output as knowledge data again, if recording it failed",
-        "operationId": "record_thread_output_threads__thread_id__entries__entry__knowledge_data_post",
+        "operationId": "record_thread_output_api_threads__thread_id__entries__entry__knowledge_data_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -10528,13 +11491,13 @@
         }
       }
     },
-    "/projects/{project_id}/knowledge-data/sparql": {
+    "/api/projects/{project_id}/knowledge-data/sparql": {
       "post": {
         "tags": [
           "knowledge data"
         ],
         "summary": "A read-only SPARQL query over the project's knowledge data and its provenance",
-        "operationId": "query_knowledge_data_projects__project_id__knowledge_data_sparql_post",
+        "operationId": "query_knowledge_data_api_projects__project_id__knowledge_data_sparql_post",
         "parameters": [
           {
             "name": "project_id",
@@ -10658,13 +11621,13 @@
         }
       }
     },
-    "/projects/{project_id}/datasets": {
+    "/api/projects/{project_id}/datasets": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "The project's datasets, most recently changed first",
-        "operationId": "list_datasets_projects__project_id__datasets_get",
+        "operationId": "list_datasets_api_projects__project_id__datasets_get",
         "parameters": [
           {
             "name": "project_id",
@@ -10759,7 +11722,7 @@
           "knowledge data"
         ],
         "summary": "Create a dataset; its metadata goes into its next version",
-        "operationId": "create_dataset_projects__project_id__datasets_post",
+        "operationId": "create_dataset_api_projects__project_id__datasets_post",
         "parameters": [
           {
             "name": "project_id",
@@ -10883,13 +11846,13 @@
         }
       }
     },
-    "/datasets/{dataset_id}": {
+    "/api/datasets/{dataset_id}": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "A dataset with its versions, newest first",
-        "operationId": "read_dataset_datasets__dataset_id__get",
+        "operationId": "read_dataset_api_datasets__dataset_id__get",
         "parameters": [
           {
             "name": "dataset_id",
@@ -10984,7 +11947,7 @@
           "knowledge data"
         ],
         "summary": "New metadata for the dataset's next version; existing versions keep theirs",
-        "operationId": "update_dataset_datasets__dataset_id__patch",
+        "operationId": "update_dataset_api_datasets__dataset_id__patch",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11108,13 +12071,13 @@
         }
       }
     },
-    "/datasets/{dataset_id}/versions": {
+    "/api/datasets/{dataset_id}/versions": {
       "post": {
         "tags": [
           "knowledge data"
         ],
         "summary": "Freeze exactly these accepted results into the next, immutable version",
-        "operationId": "create_dataset_version_datasets__dataset_id__versions_post",
+        "operationId": "create_dataset_version_api_datasets__dataset_id__versions_post",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11238,13 +12201,13 @@
         }
       }
     },
-    "/datasets/{dataset_id}/versions/{number}": {
+    "/api/datasets/{dataset_id}/versions/{number}": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "One dataset version: its exact members, metadata, decisions and mapping",
-        "operationId": "read_dataset_version_datasets__dataset_id__versions__number__get",
+        "operationId": "read_dataset_version_api_datasets__dataset_id__versions__number__get",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11344,13 +12307,13 @@
         }
       }
     },
-    "/datasets/{dataset_id}/versions/{number}/package": {
+    "/api/datasets/{dataset_id}/versions/{number}/package": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "The version's package as canonical N-Quads or TriG: the same bytes every time",
-        "operationId": "download_package_datasets__dataset_id__versions__number__package_get",
+        "operationId": "download_package_api_datasets__dataset_id__versions__number__package_get",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11456,13 +12419,13 @@
         }
       }
     },
-    "/knowledge-data/export-targets": {
+    "/api/knowledge-data/export-targets": {
       "get": {
         "tags": [
           "knowledge data"
         ],
         "summary": "The targets this installation can export dataset versions to",
-        "operationId": "list_export_targets_knowledge_data_export_targets_get",
+        "operationId": "list_export_targets_api_knowledge_data_export_targets_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11510,13 +12473,13 @@
         }
       }
     },
-    "/datasets/{dataset_id}/versions/{number}/exports": {
+    "/api/datasets/{dataset_id}/versions/{number}/exports": {
       "post": {
         "tags": [
           "knowledge data"
         ],
         "summary": "Export the version to a target; the record says whether every graph arrived",
-        "operationId": "export_dataset_version_datasets__dataset_id__versions__number__exports_post",
+        "operationId": "export_dataset_version_api_datasets__dataset_id__versions__number__exports_post",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11653,7 +12616,7 @@
           "knowledge data"
         ],
         "summary": "The exports of a version, newest first",
-        "operationId": "list_exports_datasets__dataset_id__versions__number__exports_get",
+        "operationId": "list_exports_api_datasets__dataset_id__versions__number__exports_get",
         "parameters": [
           {
             "name": "dataset_id",
@@ -11940,8 +12903,11 @@
       "AccountState": {
         "type": "string",
         "enum": [
+          "pending_verification",
+          "pending_approval",
           "active",
-          "disabled"
+          "disabled",
+          "rejected"
         ],
         "title": "AccountState"
       },
@@ -12661,6 +13627,14 @@
             "maxProperties": 20,
             "title": "Inputs"
           },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillUse"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Skills"
+          },
           "tools": {
             "$ref": "#/components/schemas/ToolPermissions"
           },
@@ -12673,8 +13647,13 @@
           "context_compaction": {
             "$ref": "#/components/schemas/CompactionMethod"
           },
-          "required_capabilities": {
-            "$ref": "#/components/schemas/RequiredCapabilities"
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityRequirement"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Requirements"
           },
           "limits": {
             "anyOf": [
@@ -12696,11 +13675,12 @@
           "prompt",
           "placeholders",
           "inputs",
+          "skills",
           "tools",
           "output",
           "session",
           "context_compaction",
-          "required_capabilities",
+          "requirements",
           "limits"
         ],
         "title": "AgentStepDefinition"
@@ -12751,6 +13731,15 @@
         "title": "Annotation",
         "description": "One anchored annotation: half-open code-point offsets into the document text."
       },
+      "AnnotationDestination": {
+        "type": "string",
+        "enum": [
+          "content_change_set",
+          "knowledge_data"
+        ],
+        "title": "AnnotationDestination",
+        "description": "Where an annotation step's result goes (Q-43)."
+      },
       "AnnotationSet": {
         "properties": {
           "output_kind": {
@@ -12800,6 +13789,9 @@
           "required": {
             "type": "boolean",
             "title": "Required"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/AnnotationDestination"
           }
         },
         "additionalProperties": false,
@@ -12807,7 +13799,8 @@
         "required": [
           "kind",
           "label_list_placeholder",
-          "required"
+          "required",
+          "destination"
         ],
         "title": "AnnotationsOutput",
         "description": "Annotations submitted with `submit_annotations`, checked against the label list the\nnamed placeholder resolved to."
@@ -12927,6 +13920,58 @@
         ],
         "title": "ApiRouteStatus"
       },
+      "ArtifactContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "artifact",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/ArtifactMediaType"
+          },
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}(/[1-9][0-9]{0,5})?$",
+            "title": "Schema"
+          },
+          "derived_from": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Derived From"
+          },
+          "content": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "media_type",
+          "schema",
+          "derived_from",
+          "content"
+        ],
+        "title": "ArtifactContent"
+      },
+      "ArtifactMediaType": {
+        "type": "string",
+        "enum": [
+          "text/markdown",
+          "application/json"
+        ],
+        "title": "ArtifactMediaType"
+      },
       "AtLeastOneSolutionExpectedResult": {
         "properties": {
           "kind": {
@@ -12941,6 +13986,27 @@
           "kind"
         ],
         "title": "AtLeastOneSolutionExpectedResult"
+      },
+      "AtLeastRequirement": {
+        "properties": {
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Capability"
+          },
+          "at_least": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "At Least"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capability",
+          "at_least"
+        ],
+        "title": "AtLeastRequirement"
       },
       "AttachBody": {
         "properties": {
@@ -12996,6 +14062,111 @@
           "value"
         ],
         "title": "BooleanExpectedResult"
+      },
+      "BooleanParameter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "boolean",
+            "title": "Type"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "BooleanParameter"
+      },
+      "BuiltinToolRoute": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "built_in",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "BuiltinToolRoute",
+        "description": "Run a built-in tool on the server, inside the module that owns the data (P-3)."
+      },
+      "BundledArtifact": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(scripts|references|assets)(/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}){1,4}$",
+            "title": "Path"
+          },
+          "artifact": {
+            "$ref": "#/components/schemas/ItemSelector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "artifact"
+        ],
+        "title": "BundledArtifact"
+      },
+      "BundledFile": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/BundledTool"
+          },
+          {
+            "$ref": "#/components/schemas/BundledArtifact"
+          }
+        ]
+      },
+      "BundledTool": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(scripts|references|assets)(/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}){1,4}$",
+            "title": "Path"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "tool"
+        ],
+        "title": "BundledTool"
       },
       "CannotRunReason": {
         "type": "string",
@@ -13101,6 +14272,16 @@
           "maximum_concurrent_turns"
         ],
         "title": "CapabilityReport"
+      },
+      "CapabilityRequirement": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/EqualsRequirement"
+          },
+          {
+            "$ref": "#/components/schemas/AtLeastRequirement"
+          }
+        ]
       },
       "ChangeSetBody": {
         "properties": {
@@ -15253,6 +16434,14 @@
             "type": "array",
             "title": "Covered Items"
           },
+          "reviewer_grants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reviewer Grants",
+            "description": "The curator assignments that let the reviewer decide, as they were then; see the project's permission history."
+          },
           "comment": {
             "type": "string",
             "title": "Comment"
@@ -15282,6 +16471,7 @@
           "reviewed_head",
           "outdated",
           "covered_items",
+          "reviewer_grants",
           "comment",
           "acknowledgement",
           "at"
@@ -15639,6 +16829,49 @@
         ],
         "title": "DocumentListingEntryBody"
       },
+      "EmailLinkConfirmationBody": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "password",
+            "title": "Token",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "EmailLinkConfirmationBody"
+      },
+      "EmailRequestBody": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EmailRequestBody"
+      },
+      "EmailVerifiedBody": {
+        "properties": {
+          "account_state": {
+            "$ref": "#/components/schemas/AccountState"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_state"
+        ],
+        "title": "EmailVerifiedBody"
+      },
       "EntriesPageBody": {
         "properties": {
           "thread_id": {
@@ -15710,6 +16943,12 @@
             "$ref": "#/components/schemas/TurnFinishedPayload"
           },
           {
+            "$ref": "#/components/schemas/ToolTurnRequestedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ToolTurnFinishedPayload"
+          },
+          {
             "$ref": "#/components/schemas/HumanStepRequestedPayload"
           },
           {
@@ -15749,11 +16988,95 @@
             "step_output": "#/components/schemas/StepOutputPayload",
             "thread_started": "#/components/schemas/ThreadStartedPayload",
             "tool_call": "#/components/schemas/ToolCallPayload",
+            "tool_turn_finished": "#/components/schemas/ToolTurnFinishedPayload",
+            "tool_turn_requested": "#/components/schemas/ToolTurnRequestedPayload",
             "turn_finished": "#/components/schemas/TurnFinishedPayload",
             "turn_requested": "#/components/schemas/TurnRequestedPayload",
             "workflow_event": "#/components/schemas/WorkflowEventPayload"
           }
         }
+      },
+      "EnumParameter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "enum",
+            "title": "Type"
+          },
+          "values": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Values"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "values"
+        ],
+        "title": "EnumParameter"
+      },
+      "EqualsRequirement": {
+        "properties": {
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Capability"
+          },
+          "equals": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Equals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capability",
+          "equals"
+        ],
+        "title": "EqualsRequirement"
       },
       "ExampleInclusion": {
         "type": "string",
@@ -15805,6 +17128,17 @@
             "type": "array",
             "title": "Allowed Item Kinds",
             "description": "For change sets, and for `reply` turns: item kinds `propose_change_set` may touch."
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationDestination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For annotations: content change set or knowledge data (Q-43). `None` in turns\nrequested before the field existed, which went to knowledge data."
           }
         },
         "additionalProperties": false,
@@ -16600,7 +17934,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"
               },
               {
                 "type": "null"
@@ -16710,6 +18044,58 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeldCurationBody": {
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "title": "Assignment Id"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PersonBody"
+          },
+          "item_kind": {
+            "type": "string",
+            "title": "Item Kind"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assignment_id",
+          "user",
+          "item_kind",
+          "item_id"
+        ],
+        "title": "HeldCurationBody"
+      },
+      "HeldRoleBody": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/PersonBody"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user",
+          "role"
+        ],
+        "title": "HeldRoleBody"
       },
       "HistoryEntryBody": {
         "properties": {
@@ -17196,7 +18582,7 @@
           },
           "step_key": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
             "title": "Step Key"
           },
           "step": {
@@ -17314,7 +18700,9 @@
             "title": "From Step"
           },
           "part": {
-            "$ref": "#/components/schemas/OutputPartName"
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Part"
           }
         },
         "additionalProperties": false,
@@ -17358,7 +18746,7 @@
         "properties": {
           "accepts": {
             "items": {
-              "$ref": "#/components/schemas/PartKind"
+              "$ref": "#/components/schemas/ValueKind"
             },
             "type": "array",
             "minItems": 1,
@@ -17397,6 +18785,68 @@
           "input"
         ],
         "title": "InputSource"
+      },
+      "IntegerParameter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "integer",
+            "title": "Type"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "IntegerParameter"
       },
       "InvitationAcceptanceBody": {
         "properties": {
@@ -17879,18 +19329,30 @@
           },
           {
             "$ref": "#/components/schemas/WorkflowContent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolContent"
+          },
+          {
+            "$ref": "#/components/schemas/SkillContent"
+          },
+          {
+            "$ref": "#/components/schemas/ArtifactContent"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "artifact": "#/components/schemas/ArtifactContent",
             "competency_question": "#/components/schemas/CompetencyQuestionContent",
             "few_shot_example": "#/components/schemas/FewShotExampleContent",
             "label_list": "#/components/schemas/LabelListContent",
             "ontology_module": "#/components/schemas/OntologyModuleContent",
             "prompt": "#/components/schemas/PromptContent",
             "shapes": "#/components/schemas/ShapesContent",
+            "skill": "#/components/schemas/SkillContent",
             "step": "#/components/schemas/StepContent",
+            "tool": "#/components/schemas/ToolContent",
             "workflow": "#/components/schemas/WorkflowContent"
           }
         }
@@ -18040,6 +19502,55 @@
         ],
         "title": "ItemLocationBody"
       },
+      "ItemMadeByBody": {
+        "properties": {
+          "change_set_id": {
+            "type": "string",
+            "title": "Change Set Id"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow",
+            "description": "The Workflow version the Thread followed."
+          },
+          "origin_entries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origin Entries",
+            "description": "`<thread id>#<entry number>` each."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_set_id",
+          "thread",
+          "workflow",
+          "origin_entries"
+        ],
+        "title": "ItemMadeByBody",
+        "description": "Where an artifact version came from: the merged change set that brought it, and\nthe Workflow and Thread its origin names (processes.md P-13)."
+      },
       "ItemName": {
         "type": "string",
         "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,198}[^\\s\\x00-\\x1f\\x7f])?$"
@@ -18053,6 +19564,32 @@
             "$ref": "#/components/schemas/PinnedItemSelector"
           }
         ]
+      },
+      "ItemValueSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "item",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ItemSelector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "item"
+        ],
+        "title": "ItemValueSelector",
+        "description": "One item version, as of the Thread's bindings or pinned. As text: a Markdown\nartifact's Markdown, any other item's canonical file; as a value: `item`."
       },
       "ItemVersionBody": {
         "properties": {
@@ -18109,7 +19646,18 @@
                 "type": "null"
               }
             ],
-            "description": "Set for prompts, label lists, steps and Workflows."
+            "description": "Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
+          },
+          "made_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemMadeByBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           }
         },
         "additionalProperties": false,
@@ -18545,6 +20093,15 @@
         ],
         "title": "MergeRequestBody"
       },
+      "MessageLocale": {
+        "type": "string",
+        "enum": [
+          "en",
+          "de"
+        ],
+        "title": "MessageLocale",
+        "description": "The language of the mails a user gets. English is the fallback."
+      },
       "MessagePayload": {
         "properties": {
           "kind": {
@@ -18631,6 +20188,85 @@
           "provider_list"
         ],
         "title": "ModelListSource"
+      },
+      "ModelUse": {
+        "type": "string",
+        "enum": [
+          "none",
+          "embedding"
+        ],
+        "title": "ModelUse"
+      },
+      "NumberParameter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "number",
+            "title": "Type"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "NumberParameter"
       },
       "OfferedModel": {
         "properties": {
@@ -18795,6 +20431,16 @@
           },
           "render": {
             "$ref": "#/components/schemas/OntologyTermRendering"
+          },
+          "annotation_properties": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Annotation Properties",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -18808,7 +20454,7 @@
           "render"
         ],
         "title": "OntologyTermsSelector",
-        "description": "Terms of the model version; `modules` empty means every ontology module."
+        "description": "Terms of the model version; `modules` empty means every ontology module.\n`annotation_properties` (version 2) names the annotation properties each term card\ncarries as a value (`term_cards`, processes.md P-6)."
       },
       "OpenFindingsBody": {
         "properties": {
@@ -18955,16 +20601,6 @@
         ],
         "title": "OutputKind"
       },
-      "OutputPartName": {
-        "type": "string",
-        "enum": [
-          "answer",
-          "result",
-          "comment",
-          "choice"
-        ],
-        "title": "OutputPartName"
-      },
       "PackageFormat": {
         "type": "string",
         "enum": [
@@ -18973,16 +20609,28 @@
         ],
         "title": "PackageFormat"
       },
-      "PartKind": {
-        "type": "string",
-        "enum": [
-          "text",
-          "choice",
-          "annotations",
-          "change_set"
+      "PasswordResetConfirmationBody": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "password",
+            "title": "Token",
+            "writeOnly": true
+          },
+          "new_password": {
+            "type": "string",
+            "format": "password",
+            "title": "New Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "new_password"
         ],
-        "title": "PartKind",
-        "description": "Kinds of step output parts and of what input slots accept (W-6)."
+        "title": "PasswordResetConfirmationBody"
       },
       "PatchRdfItemBody": {
         "properties": {
@@ -19024,6 +20672,137 @@
         ],
         "title": "PatchRdfItemBody",
         "description": "Triples to add to and remove from an ontology module or shapes graph. The Turtle may\nuse the prefixes the item declares; removed blank-node structures are given whole."
+      },
+      "PermissionChange": {
+        "type": "string",
+        "enum": [
+          "membership_granted",
+          "project_role_changed",
+          "membership_revoked",
+          "curation_granted",
+          "curation_revoked"
+        ],
+        "title": "PermissionChange"
+      },
+      "PermissionEventBody": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "change": {
+            "$ref": "#/components/schemas/PermissionChange"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PersonBody"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignment Id"
+          },
+          "item_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Kind"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "None for a kind-wide curation."
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for an event rebuilt from old records."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "reconstructed": {
+            "type": "boolean",
+            "title": "Reconstructed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "change",
+          "user",
+          "role",
+          "assignment_id",
+          "item_kind",
+          "item_id",
+          "actor",
+          "at",
+          "reconstructed"
+        ],
+        "title": "PermissionEventBody"
+      },
+      "PersonBody": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name",
+            "description": "None if the account no longer exists."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name"
+        ],
+        "title": "PersonBody"
       },
       "PinnedItemSelector": {
         "properties": {
@@ -19255,6 +21034,9 @@
               "csrf_token_invalid",
               "last_project_administrator",
               "first_administrator_setup_closed",
+              "account_pending",
+              "self_registration_closed",
+              "email_link_invalid",
               "content_version_conflict",
               "change_set_merge_conflict",
               "corpus_import_invalid",
@@ -19266,6 +21048,7 @@
               "review_decision_stale",
               "review_approvals_missing",
               "review_acknowledgement_required",
+              "merge_blocked_by_inconsistency",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",
@@ -19298,6 +21081,12 @@
               "provider_authentication_failed",
               "provider_rate_limited",
               "provider_request_failed",
+              "tool_not_reviewed",
+              "tool_runtime_unavailable",
+              "tool_timed_out",
+              "tool_failed",
+              "tool_output_too_large",
+              "item_tools_denied",
               "no_active_turn",
               "tool_not_allowed",
               "tool_call_limit_exceeded",
@@ -19355,7 +21144,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"
               },
               {
                 "type": "null"
@@ -19483,14 +21272,26 @@
           },
           {
             "$ref": "#/components/schemas/WorkflowContent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolContent"
+          },
+          {
+            "$ref": "#/components/schemas/SkillContent"
+          },
+          {
+            "$ref": "#/components/schemas/ArtifactContent"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "artifact": "#/components/schemas/ArtifactContent",
             "label_list": "#/components/schemas/LabelListContent",
             "prompt": "#/components/schemas/PromptContent",
+            "skill": "#/components/schemas/SkillContent",
             "step": "#/components/schemas/StepContent",
+            "tool": "#/components/schemas/ToolContent",
             "workflow": "#/components/schemas/WorkflowContent"
           }
         }
@@ -19647,7 +21448,10 @@
           "prompt",
           "label_list",
           "step",
-          "workflow"
+          "workflow",
+          "tool",
+          "skill",
+          "artifact"
         ],
         "title": "ProjectItemKind"
       },
@@ -19716,6 +21520,53 @@
         ],
         "title": "ProjectOverviewBody"
       },
+      "ProjectPermissionsBody": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/HeldRoleBody"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "curations": {
+            "items": {
+              "$ref": "#/components/schemas/HeldCurationBody"
+            },
+            "type": "array",
+            "title": "Curations"
+          },
+          "item_curators": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PersonBody"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Curators",
+            "description": "With item_kind and item_id: the members who curated that item then."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at",
+          "roles",
+          "curations",
+          "item_curators"
+        ],
+        "title": "ProjectPermissionsBody"
+      },
       "ProjectRole": {
         "type": "string",
         "enum": [
@@ -19771,6 +21622,60 @@
           "text"
         ],
         "title": "PromptContent"
+      },
+      "ProposalTarget": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemSelector"
+              },
+              {
+                "type": "string",
+                "const": "new"
+              }
+            ],
+            "title": "Item"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "item",
+          "name"
+        ],
+        "title": "ProposalTarget"
+      },
+      "ProposeOutput": {
+        "properties": {
+          "output": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Output"
+          },
+          "as": {
+            "$ref": "#/components/schemas/ProposalTarget"
+          },
+          "title": {
+            "$ref": "#/components/schemas/ItemName"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "output",
+          "as",
+          "title"
+        ],
+        "title": "ProposeOutput",
+        "description": "Propose output `output` as an item edit in a change set when the run completes."
       },
       "ProvenanceMapping": {
         "properties": {
@@ -20028,6 +21933,55 @@
         "title": "RecordedRoute",
         "description": "How the host ran the turn: through an agent CLI or an API key on their PC."
       },
+      "RegistrationBody": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/MessageLocale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "display_name",
+          "locale"
+        ],
+        "title": "RegistrationBody"
+      },
+      "RegistrationStatusBody": {
+        "properties": {
+          "self_registration": {
+            "$ref": "#/components/schemas/SelfRegistration"
+          },
+          "email_delivery": {
+            "type": "boolean",
+            "title": "Email Delivery",
+            "description": "False when the server sends no mail: an administrator then approves accounts whose email is not verified, and a forgotten password needs an administrator."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "self_registration",
+          "email_delivery"
+        ],
+        "title": "RegistrationStatusBody"
+      },
       "RemoveItemBody": {
         "properties": {
           "operation": {
@@ -20100,6 +22054,21 @@
         ],
         "title": "ReplaceItemBody"
       },
+      "RequestAcceptedBody": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "accepted",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "RequestAcceptedBody"
+      },
       "RequestTurnBody": {
         "properties": {
           "kind": {
@@ -20149,53 +22118,6 @@
           "client_request_id"
         ],
         "title": "RequestTurnBody"
-      },
-      "RequiredCapabilities": {
-        "properties": {
-          "text": {
-            "type": "boolean",
-            "title": "Text"
-          },
-          "reasoning": {
-            "type": "boolean",
-            "title": "Reasoning"
-          },
-          "tools": {
-            "type": "boolean",
-            "title": "Tools"
-          },
-          "skills": {
-            "type": "boolean",
-            "title": "Skills"
-          },
-          "image_input": {
-            "type": "boolean",
-            "title": "Image Input"
-          },
-          "minimum_context_tokens": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Minimum Context Tokens"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "text",
-          "reasoning",
-          "tools",
-          "skills",
-          "image_input",
-          "minimum_context_tokens"
-        ],
-        "title": "RequiredCapabilities"
       },
       "RestrictionAxiom": {
         "type": "string",
@@ -20781,12 +22703,16 @@
           },
           {
             "$ref": "#/components/schemas/CompetencyQuestionsSelector"
+          },
+          {
+            "$ref": "#/components/schemas/ItemValueSelector"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "item": "#/components/schemas/ItemValueSelector",
             "label_list": "#/components/schemas/LabelListSelector",
             "ontology_terms": "#/components/schemas/OntologyTermsSelector",
             "subject_text": "#/components/schemas/SubjectTextSelector"
@@ -20811,6 +22737,16 @@
           "selector"
         ],
         "title": "SelectorSource"
+      },
+      "SelfRegistration": {
+        "type": "string",
+        "enum": [
+          "off",
+          "with_approval",
+          "open"
+        ],
+        "title": "SelfRegistration",
+        "description": "Whether people may create their own account (Q-36)."
       },
       "SequenceStructure": {
         "properties": {
@@ -20966,6 +22902,77 @@
           "turtle"
         ],
         "title": "ShapesContent"
+      },
+      "SkillContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "skill",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "pattern": "^[^\\n\\r]*$",
+            "title": "Description"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/BundledFile"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Files"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "files",
+          "body"
+        ],
+        "title": "SkillContent"
+      },
+      "SkillUse": {
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "use": {
+            "$ref": "#/components/schemas/SkillUseMode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "skill",
+          "use"
+        ],
+        "title": "SkillUse"
+      },
+      "SkillUseMode": {
+        "type": "string",
+        "enum": [
+          "offered",
+          "requested"
+        ],
+        "title": "SkillUseMode"
       },
       "SolutionTableBody": {
         "properties": {
@@ -21270,7 +23277,7 @@
           "definition"
         ],
         "title": "StepContent",
-        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent` or `human`."
+        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent`, `human` or\n`tool`."
       },
       "StepDefinition": {
         "oneOf": [
@@ -21279,13 +23286,17 @@
           },
           {
             "$ref": "#/components/schemas/HumanStepDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/ToolStepDefinition"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "agent": "#/components/schemas/AgentStepDefinition",
-            "human": "#/components/schemas/HumanStepDefinition"
+            "human": "#/components/schemas/HumanStepDefinition",
+            "tool": "#/components/schemas/ToolStepDefinition"
           }
         }
       },
@@ -21300,13 +23311,19 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Maximum Tool Rounds"
+          },
+          "maximum_tool_runs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Maximum Tool Runs"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "timeout_seconds",
-          "maximum_tool_rounds"
+          "maximum_tool_rounds",
+          "maximum_tool_runs"
         ],
         "title": "StepLimits"
       },
@@ -21323,7 +23340,7 @@
           },
           "part": {
             "type": "string",
-            "const": "result",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
             "title": "Part"
           },
           "output": {
@@ -21339,7 +23356,7 @@
           "output"
         ],
         "title": "StepOutputPayload",
-        "description": "A valid structured submission; a later one in the same turn replaces it."
+        "description": "A valid structured submission; a later one in the same turn replaces it. An agent\nstep's is part `result`; a tool step has one per output, named like the output, and\n`result` for the change set it proposed."
       },
       "StepProgressState": {
         "type": "string",
@@ -21361,6 +23378,45 @@
         ],
         "title": "StepStart"
       },
+      "StepUse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "role": {
+            "$ref": "#/components/schemas/WorkflowRole"
+          },
+          "start": {
+            "$ref": "#/components/schemas/StepStart"
+          },
+          "input_bindings": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputBinding"
+              }
+            },
+            "type": "object",
+            "title": "Input Bindings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "step",
+          "role",
+          "start",
+          "input_bindings"
+        ],
+        "title": "StepUse",
+        "description": "Runs one step version."
+      },
       "StopReason": {
         "type": "string",
         "enum": [
@@ -21372,6 +23428,59 @@
         ],
         "title": "StopReason"
       },
+      "StringParameter": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "string",
+            "title": "Type"
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "StringParameter"
+      },
       "StructuredOutput": {
         "oneOf": [
           {
@@ -21379,15 +23488,44 @@
           },
           {
             "$ref": "#/components/schemas/ChangeSetResult"
+          },
+          {
+            "$ref": "#/components/schemas/ToolValueOutput"
           }
         ],
         "discriminator": {
           "propertyName": "output_kind",
           "mapping": {
             "annotations": "#/components/schemas/AnnotationSet",
-            "change_set": "#/components/schemas/ChangeSetResult"
+            "change_set": "#/components/schemas/ChangeSetResult",
+            "value": "#/components/schemas/ToolValueOutput"
           }
         }
+      },
+      "SubWorkflowUse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key"
+          },
+          "workflow": {
+            "type": "string",
+            "title": "Workflow"
+          },
+          "role": {
+            "$ref": "#/components/schemas/WorkflowRole"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "workflow",
+          "role"
+        ],
+        "title": "SubWorkflowUse",
+        "description": "Runs every step of a pinned Workflow version, in its place. Its steps take their\ninputs from their own selectors and bindings; its exports are its parts here."
       },
       "SubjectKind": {
         "type": "string",
@@ -22237,7 +24375,7 @@
           },
           "step_routes": {
             "patternProperties": {
-              "^[a-z][a-z0-9_]{0,62}$": {
+              "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$": {
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/AgentRoute"
@@ -22452,6 +24590,194 @@
         ],
         "title": "ToolCallStatus"
       },
+      "ToolContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "tool",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[^\\n]*$",
+            "title": "Description"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/ToolRuntime"
+          },
+          "model_use": {
+            "$ref": "#/components/schemas/ModelUse"
+          },
+          "inputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ToolInput"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Inputs"
+          },
+          "parameters": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ToolParameter"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Parameters"
+          },
+          "outputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ToolOutput"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Outputs"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/ToolLimits"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "runtime",
+          "model_use",
+          "outputs",
+          "limits",
+          "code"
+        ],
+        "title": "ToolContent",
+        "description": "A tool item: its declared interface and its code."
+      },
+      "ToolInput": {
+        "properties": {
+          "accepts": {
+            "items": {
+              "$ref": "#/components/schemas/ValueKind"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Accepts"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accepts",
+          "required"
+        ],
+        "title": "ToolInput"
+      },
+      "ToolInputUse": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Input"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "selector",
+              "input"
+            ],
+            "title": "Source"
+          },
+          "selector_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selector Kind"
+          },
+          "selector_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selector Version"
+          },
+          "references_read": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References Read",
+            "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from."
+          },
+          "input_entry": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Entry",
+            "description": "The `step_output` or other entry an input slot was bound to."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input",
+          "source",
+          "selector_kind",
+          "selector_version",
+          "references_read",
+          "input_entry"
+        ],
+        "title": "ToolInputUse",
+        "description": "How one tool input was filled: by which selector or input slot, reading what."
+      },
       "ToolKind": {
         "type": "string",
         "enum": [
@@ -22469,6 +24795,100 @@
         "title": "ToolKind",
         "description": "ACP's tool kinds."
       },
+      "ToolLimits": {
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 1.0,
+            "title": "Timeout Seconds"
+          },
+          "memory_megabytes": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 16.0,
+            "title": "Memory Megabytes"
+          },
+          "output_megabytes": {
+            "type": "integer",
+            "maximum": 4096.0,
+            "minimum": 1.0,
+            "title": "Output Megabytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "timeout_seconds",
+          "memory_megabytes",
+          "output_megabytes"
+        ],
+        "title": "ToolLimits"
+      },
+      "ToolModelUse": {
+        "type": "string",
+        "enum": [
+          "none",
+          "embedding"
+        ],
+        "title": "ToolModelUse"
+      },
+      "ToolOutput": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ValueKind"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ToolOutput"
+      },
+      "ToolParameter": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BooleanParameter"
+          },
+          {
+            "$ref": "#/components/schemas/IntegerParameter"
+          },
+          {
+            "$ref": "#/components/schemas/NumberParameter"
+          },
+          {
+            "$ref": "#/components/schemas/StringParameter"
+          },
+          {
+            "$ref": "#/components/schemas/EnumParameter"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "boolean": "#/components/schemas/BooleanParameter",
+            "enum": "#/components/schemas/EnumParameter",
+            "integer": "#/components/schemas/IntegerParameter",
+            "number": "#/components/schemas/NumberParameter",
+            "string": "#/components/schemas/StringParameter"
+          }
+        }
+      },
       "ToolPermissions": {
         "properties": {
           "dmw": {
@@ -22480,6 +24900,14 @@
             "maxItems": 50,
             "title": "Dmw"
           },
+          "item_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Item Tools"
+          },
           "skill_servers": {
             "items": {
               "type": "string",
@@ -22488,25 +24916,703 @@
             "type": "array",
             "maxItems": 50,
             "title": "Skill Servers"
-          },
-          "agent_skills": {
-            "items": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Agent Skills"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "dmw",
-          "skill_servers",
-          "agent_skills"
+          "item_tools",
+          "skill_servers"
         ],
         "title": "ToolPermissions"
+      },
+      "ToolRunLimits": {
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Timeout Seconds",
+            "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`)."
+          },
+          "memory_megabytes": {
+            "type": "integer",
+            "minimum": 16.0,
+            "title": "Memory Megabytes",
+            "description": "The heap limit (`--max-old-space-size`)."
+          },
+          "output_megabytes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Output Megabytes",
+            "description": "The most `out/` may hold (`tool_output_too_large`)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "timeout_seconds",
+          "memory_megabytes",
+          "output_megabytes"
+        ],
+        "title": "ToolRunLimits"
+      },
+      "ToolRunPlan": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Tool"
+          },
+          "tool_name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Tool Name"
+          },
+          "model_use": {
+            "$ref": "#/components/schemas/ToolModelUse"
+          },
+          "parameters": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/JsonValue"
+              }
+            },
+            "type": "object",
+            "title": "Parameters",
+            "description": "Every declared parameter, defaults filled in."
+          },
+          "inputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ToolValue"
+              }
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "outputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/ValueKind"
+              }
+            },
+            "type": "object",
+            "title": "Outputs"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolRunLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`None` for a built-in tool."
+          },
+          "run_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Run Digest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "tool_name",
+          "model_use",
+          "parameters",
+          "inputs",
+          "outputs",
+          "limits",
+          "run_digest"
+        ],
+        "title": "ToolRunPlan",
+        "description": "The frozen input of a tool run: references and small values (P-6). The tool file\nitself is read from the content repository by its reference when the turn is sent."
+      },
+      "ToolRuntime": {
+        "type": "string",
+        "enum": [
+          "node"
+        ],
+        "title": "ToolRuntime"
+      },
+      "ToolRuntimeKind": {
+        "type": "string",
+        "enum": [
+          "node"
+        ],
+        "title": "ToolRuntimeKind"
+      },
+      "ToolRuntimeRoute": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "tool_runtime",
+            "title": "Kind"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/ToolRuntimeKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "runtime"
+        ],
+        "title": "ToolRuntimeRoute",
+        "description": "Run an item tool in a runtime of the connector, not through an agent."
+      },
+      "ToolRuntimeUsed": {
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "node",
+              "built_in"
+            ],
+            "title": "Runtime"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version",
+            "description": "The runtime's version, or DMW's server version for a built-in tool."
+          },
+          "sdk_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sdk Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "runtime",
+          "version",
+          "sdk_version"
+        ],
+        "title": "ToolRuntimeUsed"
+      },
+      "ToolStepDefinition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "tool",
+            "title": "Kind"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ItemName"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "pattern": "^builtin:([a-z][a-z0-9_]{0,62})@([1-9][0-9]{0,5})$"
+              }
+            ],
+            "title": "Tool"
+          },
+          "inputs": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/PlaceholderSource"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Inputs"
+          },
+          "input_slots": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputSlot"
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Input Slots"
+          },
+          "parameters": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/JsonValue"
+              }
+            },
+            "type": "object",
+            "title": "Parameters"
+          },
+          "propose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposeOutput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityRequirement"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolStepLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "tool",
+          "inputs",
+          "input_slots",
+          "parameters",
+          "propose",
+          "requirements",
+          "limits"
+        ],
+        "title": "ToolStepDefinition"
+      },
+      "ToolStepLimits": {
+        "properties": {
+          "timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout Seconds"
+          },
+          "memory_megabytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Megabytes"
+          },
+          "output_megabytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Megabytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "timeout_seconds",
+          "memory_megabytes",
+          "output_megabytes"
+        ],
+        "title": "ToolStepLimits",
+        "description": "Overrides below the tool's own limits; `None` keeps the tool's."
+      },
+      "ToolTurnFinishedPayload": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "tool_turn_finished",
+            "title": "Kind"
+          },
+          "turn_id": {
+            "type": "string",
+            "title": "Turn Id"
+          },
+          "request_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Request Entry"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/TurnOutcome"
+          },
+          "output_entries": {
+            "items": {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            "type": "array",
+            "title": "Output Entries",
+            "description": "The `step_output` entries of this run, one per output, then the proposal."
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolRuntimeUsed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`None` when nothing ran."
+          },
+          "memoized": {
+            "type": "boolean",
+            "title": "Memoized"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TurnUsage"
+          },
+          "provider_contact": {
+            "$ref": "#/components/schemas/ProviderContact"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordedProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connector_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connector Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "reported_by": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "server"
+            ],
+            "title": "Reported By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "turn_id",
+          "request_entry",
+          "outcome",
+          "output_entries",
+          "runtime",
+          "memoized",
+          "usage",
+          "provider_contact",
+          "problem",
+          "connector_id",
+          "started_at",
+          "finished_at",
+          "reported_by"
+        ],
+        "title": "ToolTurnFinishedPayload",
+        "description": "The result of a tool turn, appended once (key `turn-finished:<turn id>`)."
+      },
+      "ToolTurnRequestedPayload": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "tool_turn_requested",
+            "title": "Kind"
+          },
+          "turn_id": {
+            "type": "string",
+            "title": "Turn Id"
+          },
+          "step_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "based_on_entry": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Based On Entry"
+          },
+          "route": {
+            "$ref": "#/components/schemas/ToolTurnRoute"
+          },
+          "permission_profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission Profile",
+            "description": "The host's profile for item tools; `None` for a built-in tool."
+          },
+          "run": {
+            "$ref": "#/components/schemas/ToolRunPlan"
+          },
+          "versions_used": {
+            "$ref": "#/components/schemas/ToolVersionsUsed"
+          },
+          "proposes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposes",
+            "description": "The output the step proposes as a change set when the run completes."
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "turn_id",
+          "step_key",
+          "step",
+          "based_on_entry",
+          "route",
+          "permission_profile",
+          "run",
+          "versions_used",
+          "proposes",
+          "requested_by"
+        ],
+        "title": "ToolTurnRequestedPayload",
+        "description": "The frozen tool turn."
+      },
+      "ToolTurnRoute": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ToolRuntimeRoute"
+          },
+          {
+            "$ref": "#/components/schemas/BuiltinToolRoute"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "built_in": "#/components/schemas/BuiltinToolRoute",
+            "tool_runtime": "#/components/schemas/ToolRuntimeRoute"
+          }
+        }
+      },
+      "ToolValue": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ValueKind"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest",
+            "description": "`sha256:` of the RFC 8785 (JCS) form of `value`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "digest"
+        ],
+        "title": "ToolValue",
+        "description": "One input or output value of a kind (processes.md P-2)."
+      },
+      "ToolValueOutput": {
+        "properties": {
+          "output_kind": {
+            "type": "string",
+            "const": "value",
+            "title": "Output Kind"
+          },
+          "value_kind": {
+            "$ref": "#/components/schemas/ValueKind"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest",
+            "description": "`sha256:` of the RFC 8785 form of `value`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "output_kind",
+          "value_kind",
+          "value",
+          "digest"
+        ],
+        "title": "ToolValueOutput",
+        "description": "One output of a tool run, inline (processes.md P-7)."
+      },
+      "ToolVersionsUsed": {
+        "properties": {
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "tool": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Tool"
+          },
+          "content_version": {
+            "type": "string",
+            "title": "Content Version"
+          },
+          "corpus_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus Version"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/ToolInputUse"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "server_version": {
+            "type": "string",
+            "title": "Server Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "workflow",
+          "step",
+          "tool",
+          "content_version",
+          "corpus_version",
+          "subject",
+          "inputs",
+          "server_version"
+        ],
+        "title": "ToolVersionsUsed",
+        "description": "Every exact version a tool turn's input was built from (invariant 2, NFR-16)."
       },
       "TransitionBody": {
         "properties": {
@@ -22878,7 +25984,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"
               },
               {
                 "type": "null"
@@ -22972,6 +26078,15 @@
             ],
             "title": "Requested By",
             "description": "The participant who asked for it, or `None` for the runner."
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/TurnSkill"
+            },
+            "type": "array",
+            "title": "Skills",
+            "description": "The step's skills, pinned; empty for replies and turns before skills existed.",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -22997,6 +26112,44 @@
         ],
         "title": "TurnRequestedPayload",
         "description": "The frozen turn (T-4): the connector receives exactly this input."
+      },
+      "TurnSkill": {
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "offered",
+              "requested"
+            ],
+            "title": "Use"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "skill",
+          "name",
+          "description",
+          "use"
+        ],
+        "title": "TurnSkill",
+        "description": "A skill the step offers or requests in this turn (processes.md P-9); the MCP\nendpoint's `list_skills` and `read_skill` serve exactly these."
       },
       "TurnState": {
         "type": "string",
@@ -23419,6 +26572,22 @@
         ],
         "title": "ValidationError"
       },
+      "ValueKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "choice",
+          "annotations",
+          "change_set",
+          "text_units",
+          "item",
+          "item_refs",
+          "term_cards",
+          "check_report",
+          "derived"
+        ],
+        "title": "ValueKind"
+      },
       "VariableName": {
         "type": "string",
         "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
@@ -23658,6 +26827,16 @@
             "minItems": 1,
             "title": "Steps"
           },
+          "exports": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {
+                "$ref": "#/components/schemas/InputBinding"
+              }
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Exports"
+          },
           "derived_from": {
             "anyOf": [
               {
@@ -23678,6 +26857,7 @@
           "description",
           "structure",
           "steps",
+          "exports",
           "derived_from"
         ],
         "title": "WorkflowContent"
@@ -23707,7 +26887,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"
               },
               {
                 "type": "null"
@@ -23825,6 +27005,14 @@
         ],
         "title": "WorkflowPickBody"
       },
+      "WorkflowRole": {
+        "type": "string",
+        "enum": [
+          "main",
+          "input"
+        ],
+        "title": "WorkflowRole"
+      },
       "WorkflowSaveBody": {
         "properties": {
           "name": {
@@ -23865,38 +27053,14 @@
         "title": "WorkflowSaveBody"
       },
       "WorkflowStep": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
-            "title": "Key"
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/StepUse"
           },
-          "step": {
-            "type": "string",
-            "title": "Step"
-          },
-          "start": {
-            "$ref": "#/components/schemas/StepStart"
-          },
-          "input_bindings": {
-            "patternProperties": {
-              "^[a-z][a-z0-9_]{0,62}$": {
-                "$ref": "#/components/schemas/InputBinding"
-              }
-            },
-            "type": "object",
-            "title": "Input Bindings"
+          {
+            "$ref": "#/components/schemas/SubWorkflowUse"
           }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "key",
-          "step",
-          "start",
-          "input_bindings"
-        ],
-        "title": "WorkflowStep"
+        ]
       }
     }
   }

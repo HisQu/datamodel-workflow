@@ -36,6 +36,7 @@ from dmw.threads.connector_hub.protocol.connector_messages import (
 )
 from dmw.threads.connector_hub.protocol.envelope import ErrorMessage
 from dmw.threads.connector_hub.protocol.server_messages import AgentSessionCloseReason
+from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnFinished
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.domain.entries import HostingReason
@@ -58,6 +59,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.service.hosting import Hosting
     from dmw.threads.service.runner import Runner
+    from dmw.threads.service.tool_turn_results import ToolTurnResults
     from dmw.threads.service.turn_results import TurnResults
 
 _logger: Final = logging.getLogger(__name__)
@@ -78,6 +80,7 @@ class HandlerParts:
     sender: TurnSender
     storage: ThreadsStorage
     results: TurnResults
+    tool_results: ToolTurnResults
     runner: Runner
     hosting: Hosting
     identity: ConnectorIdentity
@@ -230,7 +233,7 @@ class MessageHandlers:
         if failed is None:
             return
         error = error_from_problem(rejection.problem)
-        if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE:
+        if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE and turn.session_key is not None:
             await self._forget_session(turn.session_key)
         await parts.results.fail(failed, error, provider_contact=ProviderContact.NONE)
         await parts.runner.advance(turn.thread_id)
@@ -272,7 +275,11 @@ class MessageHandlers:
     ) -> None:
         parts = self._parts
         result = message.payload
-        number = await parts.results.accept(result, connection.connector_id)
+        number = (
+            await parts.tool_results.accept(result, connection.connector_id)
+            if isinstance(result, ToolTurnFinished)
+            else await parts.results.accept(result, connection.connector_id)
+        )
         await connection.send(
             outbound.turn_finished_ack(parts.now(), result.turn_id, number, message.message_id)
         )
@@ -281,11 +288,12 @@ class MessageHandlers:
         turn = await parts.storage.turns.find(TurnId.parse(result.turn_id))
         if turn is None:
             return
-        session = await parts.storage.sessions.find(turn.session_key)
-        if session is not None and session.isolated:
-            await self._forget_session(turn.session_key)
-        if result.problem is not None and result.problem.code == "agent_session_unavailable":
-            await self._forget_session(turn.session_key)
+        if turn.session_key is not None:
+            session = await parts.storage.sessions.find(turn.session_key)
+            if session is not None and session.isolated:
+                await self._forget_session(turn.session_key)
+            if result.problem is not None and result.problem.code == "agent_session_unavailable":
+                await self._forget_session(turn.session_key)
         await parts.runner.advance(turn.thread_id)
 
     async def _cancel_acknowledged(

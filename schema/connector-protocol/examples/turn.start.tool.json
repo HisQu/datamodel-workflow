@@ -1,0 +1,84 @@
+{
+  "protocol": "dmw-connector/1",
+  "message_id": "0192f0d0-0000-7000-8000-000000000031",
+  "type": "turn.start",
+  "sent_at": "2026-10-20T09:00:00.000Z",
+  "in_reply_to": null,
+  "payload": {
+    "turn_id": "0192f0d0-2222-7000-8000-000000000032",
+    "attempt": 1,
+    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
+    "project_id": "0192f0d0-4444-7000-8000-000000000004",
+    "request_entry_number": 12,
+    "based_on_entry_number": 11,
+    "step_key": "prepare_subject.expand",
+    "route": {
+      "kind": "tool_runtime",
+      "runtime": "node"
+    },
+    "permission_profile": "dmw_tools_only",
+    "tool": {
+      "tool": {
+        "ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@d7c3e53bb31c4a4ed9ae5aede3c02e9fa63bb497",
+        "blob_id": "d7c3e53bb31c4a4ed9ae5aede3c02e9fa63bb497",
+        "name": "expand_abbreviations",
+        "file_name": "expand_abbreviations.mjs",
+        "text": "// /// dmw-tool\n// format = \"dmw-tool/1\"\n// item_id = \"0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a\"\n// name = \"expand_abbreviations\"\n// description = \"Expand known abbreviations in text units and keep a map to the original offsets.\"\n// runtime = \"node\"\n// model_use = \"none\"\n//\n// [inputs.table]\n// accepts = [\"item\"]\n// required = true\n//\n// [inputs.units]\n// accepts = [\"text_units\"]\n// required = true\n//\n// [parameters.case_sensitive]\n// default = false\n// type = \"boolean\"\n//\n// [outputs.expanded]\n// kind = \"text_units\"\n//\n// [limits]\n// timeout_seconds = 120\n// memory_megabytes = 256\n// output_megabytes = 64\n// ///\nimport { readRequest, writeResult } from \"./dmw-tool-sdk.mjs\";\n\nconst request = await readRequest();\nwriteResult({ expanded: request.inputs.units });\n"
+      },
+      "runtime": "node",
+      "model_use": "none",
+      "parameters": {
+        "case_sensitive": false
+      },
+      "inputs": {
+        "table": {
+          "kind": "item",
+          "value": {
+            "ref": "0192f0d0-7777-7000-8000-000000000007@2222222222222222222222222222222222222222",
+            "kind": "artifact",
+            "content": {
+              "kind": "artifact",
+              "name": "Fictional abbreviation table",
+              "media_type": "application/json",
+              "schema": "dmw-abbreviation-table/1",
+              "derived_from": [],
+              "content": {
+                "entries": [
+                  {
+                    "abbreviation": "Kl.",
+                    "expansion": "Kloster"
+                  }
+                ]
+              }
+            }
+          },
+          "digest": "sha256:73ff5d17bcd6d4ef31441e6b15ef275f674cc21bdf3ed1df45c0e8386cead8b4"
+        },
+        "units": {
+          "kind": "text_units",
+          "value": [
+            {
+              "unit": "0192f0d0-6666-7000-8000-000000000006@1111111111111111111111111111111111111111#head",
+              "text": "Gerold Erdacht, Mönch in Kl. Sonstwo.",
+              "text_sha256": "sha256:a48a41a048c3fff0e58d260c4d55a27737d8e53b0b32e52695607b7c63e32487",
+              "source_map": []
+            }
+          ],
+          "digest": "sha256:0a60a32ed0c4ad59df0ab3139da3ad3b06ea7db088c6f7bc62853118fbfeefb3"
+        }
+      },
+      "outputs": {
+        "expanded": {
+          "kind": "text_units"
+        }
+      },
+      "limits": {
+        "timeout_seconds": 120,
+        "memory_megabytes": 256,
+        "output_megabytes": 64
+      },
+      "run_digest": "sha256:b3e7325842af63d50339c7b2c6340f373cf9c9837a703c6f719990b7b00462fc"
+    },
+    "input_digest": "sha256:35e0458a652a4ca56443c7815a7153bc56efed14b2c268d6ba8f690a719b98dc"
+  }
+}

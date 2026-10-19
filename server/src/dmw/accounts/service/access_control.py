@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import (
+    Action,
     ItemResource,
     ProjectAccess,
     can,
@@ -15,7 +16,8 @@ from dmw.accounts.domain.permissions import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.permissions import Action, Principal, Resource
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId
+    from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.persistence.curators import CuratorAssignmentRepository
     from dmw.accounts.persistence.projects import MembershipRepository
 
@@ -52,6 +54,23 @@ class AccessControl:
     ) -> frozenset[Action]:
         return permitted_actions(
             principal, resource, await self._project_access(principal, resource)
+        )
+
+    async def covering_assignments(
+        self, principal: Principal, item: ItemResource
+    ) -> tuple[CuratorAssignmentId, ...]:
+        """The principal's curator assignments that let them review `item` now; empty if
+        they may not. A review decision stores these, so it keeps saying what its reviewer
+        held when deciding after an assignment is removed (Q-67)."""
+        if not await self.can(principal, Action.REVIEW_CHANGE, item):
+            return ()
+        assignments = await self._curator_assignments.list_for(
+            item.project_id, user_id=principal.user_id
+        )
+        return tuple(
+            assignment.id
+            for assignment in assignments
+            if assignment.scope.covers(item.item_kind, item.item_id)
         )
 
     async def _project_access(

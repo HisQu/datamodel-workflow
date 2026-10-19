@@ -1,4 +1,5 @@
-"""Account administration: list, disable and enable users (administrators only).
+"""Account administration: list, approve, reject, disable and enable users
+(administrators only).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -19,13 +20,40 @@ users_router = APIRouter(prefix="/accounts/users", tags=["accounts"])
 _STATE_CHANGE_RESPONSES: dict[int | str, dict[str, object]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
     404: problem_response_documentation("`resource_not_found`: no such account."),
-    409: problem_response_documentation("`illegal_state_transition`: already in that state."),
+    409: problem_response_documentation(
+        "`illegal_state_transition`: not in a state that allows it (already decided)."
+    ),
 }
 
 
 @users_router.get("", summary="All accounts", responses=AUTHENTICATED_ROUTE_RESPONSES)
 async def list_users(principal: CurrentPrincipal, accounts: Accounts) -> list[UserBody]:
     return [UserBody.of(user) for user in await accounts.users.list_users(principal)]
+
+
+@users_router.get(
+    "/pending",
+    summary="Registrations waiting for an administrator, oldest first",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def list_pending_users(principal: CurrentPrincipal, accounts: Accounts) -> list[UserBody]:
+    return [UserBody.of(user) for user in await accounts.users.list_pending(principal)]
+
+
+@users_router.post(
+    "/{user_id}/approve",
+    summary="Approve a registration; its owner gets a mail and can sign in",
+    responses=_STATE_CHANGE_RESPONSES,
+)
+async def approve_user(user_id: str, principal: CurrentPrincipal, accounts: Accounts) -> UserBody:
+    return UserBody.of(await accounts.users.approve(principal, UserId.parse(user_id)))
+
+
+@users_router.post(
+    "/{user_id}/reject", summary="Turn a registration down", responses=_STATE_CHANGE_RESPONSES
+)
+async def reject_user(user_id: str, principal: CurrentPrincipal, accounts: Accounts) -> UserBody:
+    return UserBody.of(await accounts.users.reject(principal, UserId.parse(user_id)))
 
 
 @users_router.post(

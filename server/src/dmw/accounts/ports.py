@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.accounts.domain.credentials import Password, PasswordHash, SecretToken
-    from dmw.accounts.domain.invitations import Invitation
+    from dmw.accounts.domain.credentials import Password, PasswordHash
     from dmw.accounts.domain.sessions import Authentication
+    from dmw.accounts.email.messages import RenderedEmail
 
 
 class Clock(Protocol):
@@ -45,16 +45,21 @@ class IdentityProvider[CredentialsT](Protocol):
         ...
 
 
-class InvitationNotifier(Protocol):
-    """Delivers an invitation's acceptance token to the invitee, for example by email.
-
-    Not wired in the MVP: the token goes back to the inviter, who passes it on. An email
-    adapter implements this port later; `InvitationService` then calls it after issuing.
+class EmailSender(Protocol):
+    """Transmits one rendered mail. Adapters: `none` (records it, sends nothing) and
+    `resend` (Resend's HTTP API). Called off the request: `EmailOutbox` sends in the
+    background, so a slow or failing service never fails the request that caused the mail.
+    Invitations still hand their token to the inviter, as before.
     """
 
-    async def send_invitation(
-        self, invitation: Invitation, acceptance_token: SecretToken
-    ) -> None: ...
+    @property
+    def delivers(self) -> bool:
+        """True if mail really leaves the server."""
+        ...
+
+    async def send(self, email: RenderedEmail) -> None:
+        """Send, or raise `DEPENDENCY_UNAVAILABLE`. Never logs the link or the recipient."""
+        ...
 
 
 class SignatureVerifier(Protocol):

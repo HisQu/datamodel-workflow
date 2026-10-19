@@ -63,6 +63,8 @@ class _DecisionDocument(StoredDocument):
     comment: str
     acknowledgement: _AcknowledgementDocument | None
     at: datetime
+    # Added with the permission history (Q-67); older decisions have none.
+    reviewer_grants: tuple[str, ...] = ()
 
 
 @final
@@ -132,6 +134,7 @@ def _document(decision: ReviewDecision) -> _DecisionDocument:
             )
         ),
         at=decision.at,
+        reviewer_grants=decision.reviewer_grants,
     )
 
 
@@ -174,4 +177,5 @@ def _decision(document: Document) -> ReviewDecision:
             )
         ),
         at=stored.at,
+        reviewer_grants=stored.reviewer_grants,
     )

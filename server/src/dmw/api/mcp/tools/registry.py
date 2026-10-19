@@ -13,6 +13,15 @@ from dmw.api.mcp.tools.model import (
     SearchOntologyTerms,
 )
 from dmw.api.mcp.tools.outputs import ProposeChangeSet, RunChecks, SubmitAnnotations
+from dmw.api.mcp.tools.process_items import (
+    ListProcessItems,
+    ListSkills,
+    ReadProcessItem,
+    ReadSkill,
+    ReadSkillFile,
+    ValidateDefinition,
+)
+from dmw.api.mcp.tools.term_reads import FindTermUsage, ReadTermCards
 from dmw.api.mcp.tools.threads import ReadThreadEntries, SearchThreads
 
 if TYPE_CHECKING:
@@ -28,9 +37,17 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             SearchCorpus(),
             SearchOntologyTerms(),
             ReadOntologySlice(),
+            ReadTermCards(),
+            FindTermUsage(),
             ReadCompetencyQuestions(),
             SearchThreads(),
             ReadThreadEntries(),
+            ListSkills(),
+            ReadSkill(),
+            ReadSkillFile(),
+            ListProcessItems(),
+            ReadProcessItem(),
+            ValidateDefinition(),
             ProposeChangeSet(),
             RunChecks(),
             SubmitAnnotations(),

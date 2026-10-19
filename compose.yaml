@@ -1,16 +1,43 @@
-# DMW for local use: the server and MongoDB. `docker compose up --build`.
-# Ports are published on 127.0.0.1 only.
+# DMW for local use: the web app, the server and MongoDB. `docker compose up --build`,
+# then open http://127.0.0.1:8080. Ports are published on 127.0.0.1 only.
+#
+# One public origin (Q-35): `web` serves the app and forwards /api/... (with WebSockets)
+# and /id/... to `server`, which is reachable only inside this network. On a server, a
+# TLS proxy in front publishes https and forwards to `web` (frontend/README.md).
 
 name: dmw-v2
 
 services:
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      server:
+        condition: service_healthy
+
   server:
     build:
       context: ./server
     environment:
       DMW_MONGO__CONNECTION_URL: mongodb://mongo:27017
-    ports:
-      - "127.0.0.1:8000:8000"
+      # The one origin of app and API, as browsers and connectors reach it.
+      DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN: http://127.0.0.1:8080
+      DMW_DATA__IDENTIFIERS__IRI_BASE: http://127.0.0.1:8080/id
+      # Only `web` reaches the server, so the client address it forwards is trusted.
+      DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["*"]'
+      # Plain HTTP on 127.0.0.1 only; behind TLS remove this line.
+      DMW_ACCOUNTS__SESSION_COOKIE__SECURE: "false"
+      # Mail (accounts.md, Email): "none" sends nothing. For Resend set the sender to
+      # "resend", the from address, and the key in the environment, never in this file:
+      # DMW_ACCOUNTS__EMAIL__SENDER: resend
+      # DMW_ACCOUNTS__EMAIL__FROM_ADDRESS: DMW <dmw@example.invalid>
+      # DMW_ACCOUNTS__EMAIL__RESEND_API_KEY: ${DMW_RESEND_API_KEY}
+    expose:
+      - "8000"
+    volumes:
+      - server-data:/app/data
     depends_on:
       mongo:
         condition: service_healthy
@@ -29,3 +56,4 @@ services:
 
 volumes:
   mongo-data:
+  server-data:

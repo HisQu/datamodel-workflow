@@ -1,0 +1,159 @@
+"""`read_term_cards` and `find_term_usage` (processes.md P-11): what the `ontology-lookup`
+skill asks the ontology for, step by step, at the Thread's model version."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
+
+from pydantic import Field, JsonValue
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+
+MAXIMUM_CARD_IRIS: Final = 50
+MAXIMUM_ANNOTATION_PROPERTIES: Final = 20
+
+IriText = Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+def _content_version(context: ToolContext) -> CollectionVersionRef:
+    return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
+
+
+class TermCardsInput(ToolModel):
+    iris: Annotated[list[IriText], Field(min_length=1, max_length=MAXIMUM_CARD_IRIS)]
+    annotation_properties: Annotated[
+        list[IriText], Field(default_factory=list, max_length=MAXIMUM_ANNOTATION_PROPERTIES)
+    ]
+    """Annotation properties each card carries, such as skos:altLabel or an example IRI."""
+
+
+class TermCardsOutput(ToolModel):
+    content_version: str
+    modules: list[str]
+    cards: list[JsonValue]
+    """Per term: iri, kind, labels, definition, parents, domain, range, module and the
+    values of the requested annotation properties."""
+    unknown_iris: list[str]
+    """Requested IRIs the version declares no term for: never invent one."""
+
+
+class ReadTermCards(TypedTool[TermCardsInput]):
+    name: ClassVar[str] = "read_term_cards"
+    description: ClassVar[str] = (
+        "Read the cards of up to 50 ontology terms by IRI at the Thread's model version."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[TermCardsInput]:
+        return TermCardsInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return TermCardsOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: TermCardsInput) -> ToolResult:
+        version = _content_version(context)
+        cards = await context.content.ontology.term_cards(
+            version, arguments.iris, annotation_properties=arguments.annotation_properties
+        )
+        modules = [str(module) for module in cards.modules_read]
+        return ToolResult(
+            output=TermCardsOutput(
+                content_version=str(version),
+                modules=modules,
+                cards=list(cards.cards),
+                unknown_iris=list(cards.unknown_iris),
+            ),
+            recorded_arguments={
+                "iris": list(arguments.iris),
+                "annotation_properties": list(arguments.annotation_properties),
+            },
+            result_summary={"cards": len(cards.cards), "unknown": len(cards.unknown_iris)},
+            references_read=(str(version), *modules),
+        )
+
+
+class TermUsageInput(ToolModel):
+    iri: IriText
+
+
+class UsingItem(ToolModel):
+    kind: str
+    item_id: str
+    name: str
+    reference: str
+    via: dict[str, str]
+    """For steps and Workflows: the pinned version that names the term."""
+
+
+class TermUsageOutput(ToolModel):
+    content_version: str
+    iri: str
+    domain_of: list[str]
+    """Properties whose domain is the term."""
+    range_of: list[str]
+    """Properties whose range is the term."""
+    subclasses: list[str]
+    items: list[UsingItem]
+    """Shapes, competency questions, examples, label lists and process items naming it."""
+
+
+class FindTermUsage(TypedTool[TermUsageInput]):
+    name: ClassVar[str] = "find_term_usage"
+    description: ClassVar[str] = (
+        "Find where an ontology term is used: properties, subclasses, shapes, questions, "
+        "examples and label lists."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[TermUsageInput]:
+        return TermUsageInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return TermUsageOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: TermUsageInput) -> ToolResult:
+        version = _content_version(context)
+        usage = await context.content.ontology.term_usage(version, arguments.iri)
+        items = [
+            UsingItem(
+                kind=item_usage.item.kind.value,
+                item_id=str(item_usage.item.item_id),
+                name=item_usage.item.name,
+                reference=str(item_usage.item.reference),
+                via={term: str(reference) for term, reference in item_usage.via.items()},
+            )
+            for item_usage in usage.usage
+        ]
+        relations = usage.relations
+        return ToolResult(
+            output=TermUsageOutput(
+                content_version=str(version),
+                iri=arguments.iri,
+                domain_of=list(relations.domain_of),
+                range_of=list(relations.range_of),
+                subclasses=list(relations.subclasses),
+                items=items,
+            ),
+            recorded_arguments={"iri": arguments.iri},
+            result_summary={
+                "properties": len(relations.domain_of) + len(relations.range_of),
+                "subclasses": len(relations.subclasses),
+                "items": len(items),
+            },
+            references_read=(str(version), *(item.reference for item in items)),
+        )

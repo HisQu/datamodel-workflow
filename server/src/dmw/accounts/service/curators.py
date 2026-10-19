@@ -21,17 +21,26 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.service.permission_history import PermissionHistoryService
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class CuratorService:
-    __slots__ = ("_access", "_clock", "_storage")
+    __slots__ = ("_access", "_clock", "_history", "_storage")
 
-    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        storage: AccountsStorage,
+        access: AccessControl,
+        clock: Clock,
+        history: PermissionHistoryService,
+    ) -> None:
         self._storage = storage
         self._access = access
         self._clock = clock
+        self._history = history
 
     async def list_assignments(
         self, principal: Principal, project_id: ProjectId
@@ -65,13 +74,19 @@ class CuratorService:
             raise already_exists(
                 ResourceKindName.CURATOR_ASSIGNMENT, "This member curates this scope already."
             )
+        await self._history.curation_granted(assignment, actor=principal.user_id)
         return assignment
 
     async def remove(
         self, principal: Principal, project_id: ProjectId, assignment_id: CuratorAssignmentId
     ) -> None:
         await self._access.require(principal, Action.MANAGE_CURATORS, ProjectResource(project_id))
-        if not await self._storage.curator_assignments.delete(project_id, assignment_id):
+        assignments = await self._storage.curator_assignments.list_for(project_id)
+        assignment = next((item for item in assignments if item.id == assignment_id), None)
+        if assignment is None or not await self._storage.curator_assignments.delete(
+            project_id, assignment_id
+        ):
             raise not_found(
                 ResourceKindName.CURATOR_ASSIGNMENT, "The project has no such curator assignment."
             )
+        await self._history.curation_revoked(assignment, actor=principal.user_id)

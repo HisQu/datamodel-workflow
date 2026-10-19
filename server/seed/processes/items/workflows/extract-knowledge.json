@@ -1,0 +1,49 @@
+{
+  "derived_from": null,
+  "description": "Apply a released version of the data model to one entry: extract every fact it can express, review the extraction, and record it as proposed knowledge data with provenance. Bind the Thread to a released content version. The assistant answers questions about the run on request.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a153bc-62c0-7702-84d4-97cc0e417c72",
+  "name": "Extraction mode: extract knowledge",
+  "steps": [
+    {
+      "key": "prepare_subject",
+      "role": "input",
+      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@f98033ee7d34c769eceacfe3b9c9c9e4c1e72b15"
+    },
+    {
+      "input_bindings": {
+        "expanded": {
+          "from_step": "prepare_subject",
+          "part": "expanded"
+        }
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@f1ab05babd0267cbabb874e4bb4f23b5446f9cf1"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "extract",
+          "part": "result"
+        }
+      },
+      "key": "review_extraction",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@de7155a0ecf730ce5d6d4e24f9af44debca77d14"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

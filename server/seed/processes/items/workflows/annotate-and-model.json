@@ -1,0 +1,77 @@
+{
+  "derived_from": null,
+  "description": "Develop the data model from one entry: annotate what it is about, review the annotations, propose the model change with the entry's ABox as one change set, and run the checks; curators then review the change set. The assistant answers questions about the run on request.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a153ae-35c1-736a-b530-cd9b75a3865e",
+  "name": "Modelling mode: annotate and model",
+  "steps": [
+    {
+      "key": "prepare_subject",
+      "role": "input",
+      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@f98033ee7d34c769eceacfe3b9c9c9e4c1e72b15"
+    },
+    {
+      "input_bindings": {
+        "expanded": {
+          "from_step": "prepare_subject",
+          "part": "expanded"
+        }
+      },
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd909e4d4621@6685aa098e5b5e7cd0a0d975a1423296d468da23"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "annotate",
+          "part": "result"
+        }
+      },
+      "key": "review_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd91ae14f74f@41e2ece8a8c80a73db499678e91c31f5b80b6cb0"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "review_annotations",
+          "part": "result"
+        },
+        "review_comment": {
+          "from_step": "review_annotations",
+          "part": "comment"
+        }
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd938d9a4980@60b2ba5611b1d9a210ee0a8e400fcaf2f9e53c57"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "propose",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

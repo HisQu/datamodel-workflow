@@ -78,6 +78,7 @@ async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) 
         covered_items=covered,
         comment=body.comment,
         actor=caller.principal.user_id,
+        reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
     )
     return ReviewViewBody.of(view)
 
@@ -105,6 +106,7 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
         ),
         reason=body.reason,
         actor=caller.principal.user_id,
+        reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
     )
     return ReviewViewBody.of(view)
 

@@ -1,0 +1,32 @@
+{
+  "derived_from": null,
+  "description": "Check that every trigger phrase the guideline teaches occurs in the corpus, as written or with its abbreviations expanded.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a153bc-62c0-7702-84d4-97cfb8ec27a1",
+  "name": "Check trigger coverage",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "expand_corpus",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153be-1bcd-708a-9d3f-8e6b7e4f9f49@e8ccc278bfa8ae7dd8f83d9220898cbfdafb3d78"
+    },
+    {
+      "input_bindings": {
+        "expanded": {
+          "from_step": "expand_corpus",
+          "part": "expanded"
+        }
+      },
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a153bc-62c0-7702-84d4-97cee8e04e60@d7f68c30b76cc866fd026efdf7c91ec6d3cb2af1"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

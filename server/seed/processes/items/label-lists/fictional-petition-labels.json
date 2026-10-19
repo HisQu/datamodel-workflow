@@ -1,0 +1,183 @@
+{
+  "description": "Labels for annotating the invented register of petitions. Each label stands for one class of the fictional petitions ontology. Offices (canonries, rectorships, notary offices) are not labelled yet.",
+  "format": "dmw-label-list/1",
+  "item_id": "01a153ae-35c1-736a-b530-cd9e258c6670",
+  "labels": [
+    {
+      "description": "The name of a person, as the register writes it.",
+      "examples": [
+        "Ortwin Fabelmann",
+        "Henrici Ungenannt"
+      ],
+      "guidelines": "Tag the given name with its surname or name addition ('de Sonstwo'), as one span. Leave out status words such as 'cler.'.",
+      "key": "person",
+      "name": "Person",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Person"
+      ]
+    },
+    {
+      "description": "A word saying that a person is a cleric or a priest.",
+      "examples": [
+        "cler.",
+        "presb."
+      ],
+      "guidelines": "",
+      "key": "clerical_status",
+      "name": "Clerical status",
+      "ontology_terms": [
+        "http://example.invalid/petitions#ClericalStatus"
+      ]
+    },
+    {
+      "description": "A diocese, named by its adjective and 'dioc.'.",
+      "examples": [
+        "Nirg. dioc.",
+        "Sonst. dioc."
+      ],
+      "guidelines": "Tag the adjective and 'dioc.' together: 'Nirg. dioc.'.",
+      "key": "diocese",
+      "name": "Diocese",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Diocese"
+      ]
+    },
+    {
+      "description": "A town or village.",
+      "examples": [
+        "Sonstwo",
+        "Irgendwo"
+      ],
+      "guidelines": "Tag the name only, without 'in'.",
+      "key": "settlement",
+      "name": "Settlement",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Settlement"
+      ]
+    },
+    {
+      "description": "A church or chapel, with its patron saint if named.",
+      "examples": [
+        "par. eccl. s. Petri",
+        "capel. s. Nikolai"
+      ],
+      "guidelines": "Tag 'par. eccl. s. Petri' as one span when the patron follows directly.",
+      "key": "church",
+      "name": "Church",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Church"
+      ]
+    },
+    {
+      "description": "A monastery or convent.",
+      "examples": [
+        "mon. s. Clare"
+      ],
+      "guidelines": "",
+      "key": "monastery",
+      "name": "Monastery",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Monastery"
+      ]
+    },
+    {
+      "description": "A church post with its income, when the text names it as a benefice.",
+      "examples": [
+        "perp. vic.",
+        "benef."
+      ],
+      "guidelines": "A parish church is a church, not a benefice; tag 'benef.' and 'perp. vic.' as benefices.",
+      "key": "benefice",
+      "name": "Benefice",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Benefice"
+      ]
+    },
+    {
+      "description": "The request to be granted a benefice.",
+      "examples": [
+        "prov."
+      ],
+      "guidelines": "",
+      "key": "provision",
+      "name": "Provision",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Provision"
+      ]
+    },
+    {
+      "description": "The request to be released from a rule.",
+      "examples": [
+        "disp. sup. def. nat."
+      ],
+      "guidelines": "Tag the whole formula: 'disp. sup. def. nat.'.",
+      "key": "dispensation",
+      "name": "Dispensation",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Dispensation"
+      ]
+    },
+    {
+      "description": "The request to confirm something done earlier.",
+      "examples": [
+        "conf. elect."
+      ],
+      "guidelines": "",
+      "key": "confirmation",
+      "name": "Confirmation",
+      "ontology_terms": [
+        "http://example.invalid/petitions#Confirmation"
+      ]
+    },
+    {
+      "description": "The benefice became free because its holder died.",
+      "examples": [
+        "p.o."
+      ],
+      "guidelines": "Tag the formula only, not the name that follows.",
+      "key": "vacancy_by_death",
+      "name": "Vacancy by death",
+      "ontology_terms": [
+        "http://example.invalid/petitions#VacancyByDeath"
+      ]
+    },
+    {
+      "description": "The benefice became free because its holder resigned.",
+      "examples": [
+        "p. res."
+      ],
+      "guidelines": "Tag the formula only, not the name that follows.",
+      "key": "vacancy_by_resignation",
+      "name": "Vacancy by resignation",
+      "ontology_terms": [
+        "http://example.invalid/petitions#VacancyByResignation"
+      ]
+    },
+    {
+      "description": "An amount of money with its currency.",
+      "examples": [
+        "4 fl.",
+        "12 m. arg."
+      ],
+      "guidelines": "Tag the number with the currency, without the brackets.",
+      "key": "monetary_value",
+      "name": "Monetary value",
+      "ontology_terms": [
+        "http://example.invalid/petitions#MonetaryValue"
+      ]
+    },
+    {
+      "description": "Where the register records the petition.",
+      "examples": [
+        "Reg. Pet. 12 45v"
+      ],
+      "guidelines": "Tag 'Reg. Pet.' with volume and folios as one span.",
+      "key": "source_reference",
+      "name": "Source reference",
+      "ontology_terms": [
+        "http://example.invalid/petitions#SourceReference"
+      ]
+    }
+  ],
+  "name": "Fictional petition labels"
+}

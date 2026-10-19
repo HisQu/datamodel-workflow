@@ -34,7 +34,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 def _log_in(client: TestClient) -> dict[str, str]:
     created = client.post(
-        "/accounts/first-administrator",
+        "/api/accounts/first-administrator",
         json={
             "setup_token": SETUP_TOKEN,
             "email": ADMINISTRATOR_EMAIL,
@@ -44,7 +44,7 @@ def _log_in(client: TestClient) -> dict[str, str]:
     )
     assert created.status_code == 201, created.text
     session = client.post(
-        "/accounts/sessions",
+        "/api/accounts/sessions",
         json={
             "email": ADMINISTRATOR_EMAIL,
             "password": ADMINISTRATOR_PASSWORD,
@@ -57,10 +57,10 @@ def _log_in(client: TestClient) -> dict[str, str]:
 
 def test_fictional_corpus_imports_and_opens_by_reference(client: TestClient) -> None:
     headers = _log_in(client)
-    project = client.post("/projects", json={"name": "Fictional project"}, headers=headers)
+    project = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
     assert project.status_code == 201, project.text
     corpus = client.post(
-        f"/projects/{project.json()['id']}/corpora",
+        f"/api/projects/{project.json()['id']}/corpora",
         json={"name": "Fictional register", "segmentation": REGISTER_SEGMENTATION.model_dump()},
         headers=headers,
     )
@@ -68,7 +68,7 @@ def test_fictional_corpus_imports_and_opens_by_reference(client: TestClient) -> 
     corpus_id = corpus.json()["corpus_id"]
 
     imported = client.post(
-        f"/corpora/{corpus_id}/imports",
+        f"/api/corpora/{corpus_id}/imports",
         json={
             "mode": "replace_all",
             "expected_version": corpus.json()["latest_version"].split("@")[1],
@@ -84,24 +84,24 @@ def test_fictional_corpus_imports_and_opens_by_reference(client: TestClient) -> 
     )
     assert imported.status_code == 200, imported.text
     appended = client.post(
-        f"/corpora/{corpus_id}/imports/json-lines",
+        f"/api/corpora/{corpus_id}/imports/json-lines",
         params={"mode": "upsert"},
         content=b'{"key": "2/2", "text": "Gerold Erdacht, monk.\\n1. Asks for leave."}\n',
         headers={**headers, "Content-Type": "application/x-ndjson"},
     )
     assert appended.status_code == 200, appended.text
-    versions = client.get(f"/corpora/{corpus_id}/versions", headers=headers).json()
+    versions = client.get(f"/api/corpora/{corpus_id}/versions", headers=headers).json()
     assert [version["reference"] for version in versions][:2] == [
         appended.json()["version"],
         imported.json()["version"],
     ]
     commit = imported.json()["version"].split("@")[1]
-    listing = client.get(f"/corpora/{corpus_id}/versions/{commit}/documents", headers=headers)
+    listing = client.get(f"/api/corpora/{corpus_id}/versions/{commit}/documents", headers=headers)
     (entry,) = listing.json()["documents"]
 
-    document = client.get(f"/content/documents/{entry['reference']}", headers=headers)
+    document = client.get(f"/api/content/documents/{entry['reference']}", headers=headers)
     segment = client.get(
-        f"/content/documents/{entry['reference']}/segments/subentry.2", headers=headers
+        f"/api/content/documents/{entry['reference']}/segments/subentry.2", headers=headers
     )
 
     assert document.status_code == 200, document.text
@@ -118,9 +118,9 @@ def test_failures_are_problem_details(client: TestClient) -> None:
     headers = _log_in(client)
     unknown = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@3b18e512dba79e4c8300dd08aeb37f8e728b8dad"
 
-    unauthenticated = client.get(f"/content/documents/{unknown}")
-    malformed = client.get("/content/documents/not-a-reference", headers=headers)
-    missing = client.get(f"/content/documents/{unknown}", headers=headers)
+    unauthenticated = client.get(f"/api/content/documents/{unknown}")
+    malformed = client.get("/api/content/documents/not-a-reference", headers=headers)
+    missing = client.get(f"/api/content/documents/{unknown}", headers=headers)
 
     assert unauthenticated.json()["code"] == "authentication_required"
     assert malformed.status_code == 400

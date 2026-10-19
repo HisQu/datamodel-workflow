@@ -18,6 +18,7 @@ from dmw.content.process.definition_values import (
     ItemSelector,
     KeyName,
 )
+from dmw.content.process.label_lists import AbsoluteIri
 
 SelectorVersion = Annotated[int, Field(ge=1)]
 
@@ -27,6 +28,8 @@ class SelectorKind(StrEnum):
     LABEL_LIST = "label_list"
     ONTOLOGY_TERMS = "ontology_terms"
     COMPETENCY_QUESTIONS = "competency_questions"
+    ITEM = "item"
+    """One project item: an artifact, a label list or any other kind (processes.md P-6)."""
 
 
 class SubjectRendering(StrEnum):
@@ -84,7 +87,9 @@ class LabelListSelector(DefinitionModel):
 
 
 class OntologyTermsSelector(DefinitionModel):
-    """Terms of the model version; `modules` empty means every ontology module."""
+    """Terms of the model version; `modules` empty means every ontology module.
+    `annotation_properties` (version 2) names the annotation properties each term card
+    carries as a value (`term_cards`, processes.md P-6)."""
 
     kind: Literal["ontology_terms"]
     version: SelectorVersion
@@ -92,6 +97,7 @@ class OntologyTermsSelector(DefinitionModel):
     modules: tuple[ItemSelector, ...]
     filter: OntologyTermFilter
     render: OntologyTermRendering
+    annotation_properties: tuple[AbsoluteIri, ...] = Field(default=(), max_length=50)
 
 
 class CompetencyQuestionsSelector(DefinitionModel):
@@ -103,8 +109,21 @@ class CompetencyQuestionsSelector(DefinitionModel):
     include_sparql: bool
 
 
+class ItemValueSelector(DefinitionModel):
+    """One item version, as of the Thread's bindings or pinned. As text: a Markdown
+    artifact's Markdown, any other item's canonical file; as a value: `item`."""
+
+    kind: Literal["item"]
+    version: SelectorVersion
+    item: ItemSelector
+
+
 type Selector = Annotated[
-    SubjectTextSelector | LabelListSelector | OntologyTermsSelector | CompetencyQuestionsSelector,
+    SubjectTextSelector
+    | LabelListSelector
+    | OntologyTermsSelector
+    | CompetencyQuestionsSelector
+    | ItemValueSelector,
     Field(discriminator="kind"),
 ]
 
@@ -116,5 +135,7 @@ def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
             return (label_list,)
         case OntologyTermsSelector(modules=modules):
             return modules
+        case ItemValueSelector(item=item):
+            return (item,)
         case _:
             return ()

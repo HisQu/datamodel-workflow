@@ -1,6 +1,7 @@
 # A · Accounts and projects
 
-Status: draft (connectors and scoped tokens: M3) · Owner: Johannes · Container: DMW server · Language: Python
+Status: draft (connectors and scoped tokens: M3; sign-up and permission history: Q-36,
+Q-67) · Owner: Johannes · Container: DMW server · Language: Python
 (`server/src/dmw/accounts/`, routes in `server/src/dmw/api/routes/accounts/`)
 
 ## Responsibility
@@ -18,7 +19,9 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 
 | Record | Collection | Notes |
 |---|---|---|
-| User | `accounts_users` | Normalised email (unique), display name, Argon2id hash, account role, account state, first-administrator flag (unique where true). |
+| User | `accounts_users` | Normalised email (unique), display name, Argon2id hash, account role, account state, mail language, first-administrator flag (unique where true). |
+| Email token | `accounts_email_tokens` | SHA-256 of a verification or reset token (unique), user, purpose, state, expiry. Never the token (Q-36). |
+| Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, optional project and project role, expiry, state. |
 | Project | `accounts_projects` | Name, creator, creation time. |
@@ -81,7 +84,8 @@ asks A `require(principal, action, resource)`, then calls B, C or D.
 ## Provided interface
 
 Python: `dmw.accounts` exports `AccountsModule` (built by `open_accounts_module`) and the
-types in its signatures; nothing else. HTTP: OpenAPI at `/docs`, tag `accounts`.
+types in its signatures; nothing else. HTTP: under `/api` (Q-35), OpenAPI at `/api/docs`,
+tag `accounts`.
 
 | Operation | Input → output | Errors | Idempotent |
 |---|---|---|---|
@@ -98,6 +102,12 @@ types in its signatures; nothing else. HTTP: OpenAPI at `/docs`, tag `accounts`.
 | Add, change, remove member | email or user, role | `resource_already_exists`, `last_project_administrator` | no |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
+| `access.covering_assignments` | principal, item → the curator assignments that let them review it now | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
+| `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
+| `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
+| `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
+| `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
+| `permission_history.history` · `permissions_at` | principal, project (, time) → events · roles and curations then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
 | `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached` | no; decided at most once |
 | `connector_pairing.poll` | device code → `pending`, `slow_down`, `approved` (with connector ID), `denied`, `expired` | `resource_not_found` | yes |
@@ -108,7 +118,8 @@ types in its signatures; nothing else. HTTP: OpenAPI at `/docs`, tag `accounts`.
 
 All errors are `DmwError` with codes from `kernel/errors.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),
-and login failure never says whether the email exists.
+and login failure never says whether the email exists. A correct password on an account
+that waits for verification or approval gets `account_pending` with its state.
 
 ## Required interfaces (ports)
 
@@ -117,7 +128,7 @@ and login failure never says whether the email exists.
 | `DocumentCollection` (app records; new in the kernel with this module) | kernel persistence | MongoDB |
 | `PasswordHasher` | A | Argon2id (argon2-cffi), run off the event loop |
 | `IdentityProvider[Credentials]` → `Authentication(user, method)` | A | password provider; OIDC after the MVP |
-| `InvitationNotifier` (send the token by email) | external | none: the token goes back to the inviter |
+| `EmailSender` (one rendered mail) | external | `none` (default: keeps the last mails in memory, sends nothing) and `resend` (Resend's HTTP API, as v1). `EmailOutbox` sends in the background, so a mail never blocks or fails its request. Invitations still hand their token to the inviter. |
 | `Clock` | A | system clock |
 | `SignatureVerifier` (Ed25519, M3) | A | `cryptography` |
 
@@ -136,8 +147,9 @@ are.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
-URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwd_` (device codes) or
-`dmwm_` (scoped tokens) so secret scanners spot them.
+URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwd_` (device codes),
+`dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_` (password reset) so secret
+scanners spot them.
 
 HTTP for connectors (`dmw.api.routes.connectors`, connector-protocol.md, Pairing):
 `POST /connectors/device-authorizations` and `…/poll` need no session (the device code is
@@ -186,9 +198,21 @@ stateDiagram-v2
     active --> expired: expire (observed)
   }
   state "Account" as U {
-    [*] --> active
+    [*] --> active: setup, invitation
+    [*] --> pending_verification: register
+    pending_verification --> pending_approval: verify_email
+    pending_verification --> active: verify_email (open), approve
+    pending_approval --> active: approve
+    pending_verification --> rejected: reject
+    pending_approval --> rejected: reject
     active --> disabled: disable
     disabled --> active: enable
+  }
+  state "Email token" as E {
+    [*] --> pending
+    pending --> used: use
+    pending --> superseded: a newer one is issued
+    pending --> expired: expire (observed)
   }
 ```
 
@@ -235,6 +259,13 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `password_hashing.time_cost` | 2 | ≥ 1 |
 | `password_hashing.memory_cost_kibibytes` | 19456 (19 MiB) | ≥ 8192 |
 | `password_hashing.parallelism` | 1 | ≥ 1 |
+| `self_registration` | `with_approval` | `off`, `with_approval`, `open` |
+| `email_token_lifetime_minutes` | 30 (v1) | 5 to 1440 |
+| `email.sender` | `none` | `none`, `resend` |
+| `email.from_address` · `email.installation_name` | `""` · `DMW` | `resend` needs a from address on its verified domain |
+| `email.resend_api_key` | `""` | secret; set in the environment only |
+| `email.resend_api_url` · `email.request_timeout_seconds` | `https://api.resend.com` · 10 | |
+| `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
 
 Connector pairing and authentication read `[threads.connector_hub]` (`public_origin`,
 `device_authorization_lifetime_seconds`, `device_authorization_poll_interval_seconds`,
@@ -279,17 +310,43 @@ example's signature as a test vector.
 
 - **Q-29** Curation scope rules: additive scopes; administrators are not implicit curators;
   do scopes need "outputs of Workflow X"?
-- Password change and reset are not built. Without email, a forgotten password needs an
-  administrator, who can only disable the account. Proposal: own-password change and an
-  administrator-issued reset token, as for invitations, before the first real users.
-- Login throttling is not built. Proposal: per-email and per-address back-off before a
-  server install is reachable from outside.
+- Own-password change is not built. Without mail (`sender = none`), a forgotten password
+  needs an administrator, who can only disable the account. Proposal: an
+  administrator-issued reset link, shown once as invitation tokens are.
+- Login is not throttled in the app; the web container's `limit_req` covers it.
+- Registrations that never verify stay `pending_verification`; an administrator rejects
+  them. A clean-up after some days may follow.
+- Account roles have no history yet; only project memberships, roles and curations do.
 - Sessions have an absolute lifetime, no idle timeout and no refresh.
 - Only administrators create projects. Easy to open to every user later.
 - When MongoDB runs as a replica set, acceptance and project creation can use
   transactions instead of an ordered sequence.
 
+## Sign-up and mail (Q-36)
+
+As v1 (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py`; evidence in
+[v1-decisions-for-open-questions.md](../carry-over/v1-decisions-for-open-questions.md#q-36)),
+with v2's rules: tokens stored as SHA-256 (`dmwv_`, `dmwr_`), 30 minutes, single use, only
+the newest per user and purpose; mail sent off the request; no `dev_token`; request
+routes answer alike for every email (a taken email gets an "account exists" mail instead);
+throttled per email and client address; a reset ends every session and verifies the
+email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
+`/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
+`users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
+
+## Permission history (Q-67)
+
+Earlier approvals keep counting after a curator assignment is removed. A records every
+grant and revocation as an immutable event with actor and time, right after the change
+(no transactions: a failed second write fails the request and is logged). The pure fold
+`permissions_at(project, events, T)` answers who held which role and curation at `T`.
+Memberships and assignments older than the history are reconstructed once, marked
+`reconstructed`. A review decision stores `reviewer_grants`, the IDs of the reviewer's
+covering assignments, so it says what they held then. Routes:
+`/api/projects/{id}/permission-history` and `/api/projects/{id}/permissions?at=`.
+
 ## Carry-over
 
-None. v1's `legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py` was read for
-ideas only: hashed refresh tokens with a TTL index, and a CSRF token next to the cookie.
+v1's `legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py` was read for ideas:
+hashed refresh tokens with a TTL index, a CSRF token next to the cookie, and the sign-up
+flow and Resend use above (Q-36).

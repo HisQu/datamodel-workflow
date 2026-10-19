@@ -1,4 +1,5 @@
-"""`threads_turns`: the delivery state of each agent turn (threads.md T-4, T-11).
+"""`threads_turns`: the delivery state of each agent or tool turn (threads.md T-4, T-11;
+processes.md P-1). A tool turn has no agent session; a built-in one runs on the server.
 
 The log says what was requested and what came back; this record says where delivery
 stands. It moves only along the turn state machine, by conditional updates on its current
@@ -43,8 +44,11 @@ class StoredTurn(StoredDocument):
     attempt: int
     connector_id: uuid.UUID | None
     """The connector it was last sent to."""
-    session_key: uuid.UUID
-    session_mode: AgentSessionMode
+    session_key: uuid.UUID | None
+    """`None` for a tool turn."""
+    session_mode: AgentSessionMode | None
+    runs_on_server: bool = False
+    """A built-in tool turn: never sent to a connector (processes.md P-3)."""
     created_at: datetime
     dispatched_at: datetime | None
     accepted_at: datetime | None
@@ -63,8 +67,9 @@ class TurnRecord:
     state: TurnState
     attempt: int
     connector_id: ConnectorId | None
-    session_key: AgentSessionKey
-    session_mode: AgentSessionMode
+    session_key: AgentSessionKey | None
+    session_mode: AgentSessionMode | None
+    runs_on_server: bool
     created_at: datetime
     dispatched_at: datetime | None
     accepted_at: datetime | None
@@ -85,8 +90,11 @@ class TurnRecord:
             connector_id=(
                 ConnectorId(stored.connector_id) if stored.connector_id is not None else None
             ),
-            session_key=AgentSessionKey(stored.session_key),
+            session_key=(
+                AgentSessionKey(stored.session_key) if stored.session_key is not None else None
+            ),
             session_mode=stored.session_mode,
+            runs_on_server=stored.runs_on_server,
             created_at=stored.created_at,
             dispatched_at=stored.dispatched_at,
             accepted_at=stored.accepted_at,

@@ -1,12 +1,16 @@
-"""Steps: one generic step format, `dmw-step/1`, with two kinds (W-3, W-6, W-9 to W-11).
+"""Steps: one generic step format, `dmw-step/2`, with three kinds (W-3, W-6, W-9 to W-11,
+processes.md P-1, P-9).
 
-An agent step pins its prompt, fills each placeholder from a selector or an input, and
-declares its tools, output, session, compaction and required capabilities. A human step
-shows instructions and its inputs and asks for a response. NER-like annotation and
-OPA-like proposal are configurations of the same format, with no step-specific code.
+An agent step pins its prompt and its skills, fills each placeholder from a selector or an
+input, and declares its tools, output, session, compaction and capability requirements. A
+human step shows instructions and its inputs and asks for a response. A tool step
+(`tool_steps.py`) runs one pinned tool on frozen inputs. NER-like annotation and OPA-like
+proposal are configurations of the same format, with no step-specific code.
 
-Rules within one step are checked here; rules across items (the prompt's placeholders,
-pinned versions, the catalogue) in `definition_checks.py`.
+`dmw-step/1` files are read as `/2` (`definition_files.py`): no skills, no item tools, the
+capability object as requirements. Rules within one step are checked here; rules across
+items (the prompt's placeholders, pinned versions, the catalogue) in
+`definition_checks.py`.
 """
 
 from __future__ import annotations
@@ -25,7 +29,22 @@ from dmw.content.process.definition_values import (
     LocalName,
     VersionRefText,
 )
-from dmw.content.process.selectors import LabelListSelector, Selector
+from dmw.content.process.requirements import (
+    CapabilityKey,
+    CapabilityRequirement,
+    RequiredCapabilities,
+    required_capabilities,
+    requires,
+)
+from dmw.content.process.selectors import LabelListSelector
+from dmw.content.process.step_inputs import (
+    InputSlot,
+    InputSource,
+    PlaceholderSource,
+    SelectorSource,
+)
+from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.values import ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -34,52 +53,54 @@ if TYPE_CHECKING:
 MAXIMUM_PLACEHOLDERS: Final = 50
 MAXIMUM_INPUT_SLOTS: Final = 20
 MAXIMUM_TOOLS: Final = 50
-
-
-class PartKind(StrEnum):
-    """Kinds of step output parts and of what input slots accept (W-6)."""
-
-    TEXT = "text"
-    CHOICE = "choice"
-    ANNOTATIONS = "annotations"
-    CHANGE_SET = "change_set"
+MAXIMUM_SKILLS: Final = 20
 
 
 class OutputPartName(StrEnum):
+    """The parts agent and human steps produce (W-6). A tool step's parts are its tool's
+    output names (`tool_steps.py`)."""
+
     ANSWER = "answer"
     RESULT = "result"
     COMMENT = "comment"
     CHOICE = "choice"
 
 
-class InputSlot(DefinitionModel):
-    accepts: tuple[PartKind, ...] = Field(min_length=1)
-    required: bool
-
-
-class SelectorSource(DefinitionModel):
-    source: Literal["selector"]
-    selector: Selector
-
-
-class InputSource(DefinitionModel):
-    source: Literal["input"]
-    input: KeyName
-    """The input slot whose bound part fills the placeholder."""
-
-
-type PlaceholderSource = Annotated[SelectorSource | InputSource, Field(discriminator="source")]
-
-
 class ToolPermissions(DefinitionModel):
     dmw: tuple[KeyName, ...] = Field(max_length=MAXIMUM_TOOLS)
     """DMW tools (MCP endpoint) the step may call."""
+    item_tools: tuple[VersionRefText, ...] = Field(max_length=MAXIMUM_TOOLS)
+    """Tool versions the agent may run itself through `run_tool` (pinned; wave 2)."""
     skill_servers: tuple[LocalName, ...] = Field(max_length=MAXIMUM_TOOLS)
-    agent_skills: tuple[LocalName, ...] = Field(max_length=MAXIMUM_TOOLS)
+    """MCP servers configured on the connector."""
+
+
+class SkillUseMode(StrEnum):
+    OFFERED = "offered"
+    """The agent sees the description and decides."""
+    REQUESTED = "requested"
+    """The turn note asks the agent to use it; whether it read the skill is recorded."""
+
+
+class SkillUse(DefinitionModel):
+    skill: VersionRefText
+    """The skill version, pinned (W-5)."""
+    use: SkillUseMode
 
 
 class TextOutput(DefinitionModel):
     kind: Literal["text"]
+
+
+class AnnotationDestination(StrEnum):
+    """Where an annotation step's result goes (Q-43)."""
+
+    CONTENT_CHANGE_SET = "content_change_set"
+    """Content annotations: what a document contains. Proposed as an artifact in a change
+    set of project content, reviewed by curators, bound to the versions it was made from."""
+    KNOWLEDGE_DATA = "knowledge_data"
+    """Extraction annotations: handed to knowledge data (module D, knowledge-data.md K-1),
+    accepted there by a curator of the label list."""
 
 
 class AnnotationsOutput(DefinitionModel):
@@ -89,6 +110,8 @@ class AnnotationsOutput(DefinitionModel):
     kind: Literal["annotations"]
     label_list_placeholder: KeyName
     required: bool
+    destination: AnnotationDestination
+    """Required, no default: content and extraction annotations go to different places."""
 
 
 class ChangeSetOutput(DefinitionModel):
@@ -122,18 +145,11 @@ class CompactionMethod(DefinitionModel):
     parameters: dict[str, JsonValue]
 
 
-class RequiredCapabilities(DefinitionModel):
-    text: bool
-    reasoning: bool
-    tools: bool
-    skills: bool
-    image_input: bool
-    minimum_context_tokens: Annotated[int, Field(ge=1)] | None
-
-
 class StepLimits(DefinitionModel):
     timeout_seconds: Annotated[int, Field(ge=1)]
     maximum_tool_rounds: Annotated[int, Field(ge=1)]
+    maximum_tool_runs: Annotated[int, Field(ge=0)]
+    """How many item tools the agent may run in one turn (`run_tool`, wave 2)."""
 
 
 class AgentStepDefinition(DefinitionModel):
@@ -144,11 +160,13 @@ class AgentStepDefinition(DefinitionModel):
     """The prompt version, pinned (W-5)."""
     placeholders: dict[KeyName, PlaceholderSource] = Field(max_length=MAXIMUM_PLACEHOLDERS)
     inputs: dict[KeyName, InputSlot] = Field(max_length=MAXIMUM_INPUT_SLOTS)
+    skills: tuple[SkillUse, ...] = Field(max_length=MAXIMUM_SKILLS)
     tools: ToolPermissions
     output: OutputContract
     session: SessionPolicy
     context_compaction: CompactionMethod
-    required_capabilities: RequiredCapabilities
+    requirements: tuple[CapabilityRequirement, ...] = Field(max_length=MAXIMUM_TOOLS)
+    """What the route's model must offer (capabilities.md CAP-5)."""
     limits: StepLimits | None
     """`None` takes the `[threads]` defaults."""
 
@@ -170,22 +188,36 @@ class AgentStepDefinition(DefinitionModel):
                     "label_list_placeholder must name a placeholder filled by a label_list selector"
                 )
                 raise ValueError(message)  # noqa: TRY004 - pydantic reports ValueErrors
-        capabilities = self.required_capabilities
         structured_output = not isinstance(self.output, TextOutput)
-        if (self.tools.dmw or structured_output) and not capabilities.tools:
-            message = "a step with DMW tools or a structured output requires tools: true"
+        needs_tools = bool(self.tools.dmw or self.tools.item_tools or self.skills)
+        if (needs_tools or structured_output) and not requires(
+            self.requirements, CapabilityKey.TOOLS
+        ):
+            message = (
+                "a step with DMW tools, item tools, skills or a structured output requires "
+                "the capability 'tools' (skills reach the agent through DMW's MCP)"
+            )
             raise ValueError(message)
-        if self.tools.agent_skills and not capabilities.skills:
-            message = "a step with agent skills requires skills: true"
+        skills = [use.skill for use in self.skills]
+        if len(set(skills)) != len(skills):
+            message = "a skill version is listed twice"
             raise ValueError(message)
         return self
 
-    def output_part_kinds(self) -> Mapping[OutputPartName, frozenset[PartKind]]:
-        parts = {OutputPartName.ANSWER: frozenset({PartKind.TEXT})}
+    @property
+    def required_capabilities(self) -> RequiredCapabilities:
+        """The matching input of today's route check (capabilities.md CAP-5)."""
+        return required_capabilities(self.requirements)
+
+    def slots(self) -> Mapping[str, InputSlot]:
+        return MappingProxyType(self.inputs)
+
+    def output_part_kinds(self) -> Mapping[str, frozenset[ValueKind]]:
+        parts = {OutputPartName.ANSWER.value: frozenset({ValueKind.TEXT})}
         if isinstance(self.output, AnnotationsOutput):
-            parts[OutputPartName.RESULT] = frozenset({PartKind.ANNOTATIONS})
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.ANNOTATIONS})
         elif isinstance(self.output, ChangeSetOutput):
-            parts[OutputPartName.RESULT] = frozenset({PartKind.CHANGE_SET})
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         return MappingProxyType(parts)
 
 
@@ -248,23 +280,27 @@ class HumanStepDefinition(DefinitionModel):
             raise ValueError(message)
         return self
 
-    def output_part_kinds(self) -> Mapping[OutputPartName, frozenset[PartKind]]:
-        parts = {OutputPartName.COMMENT: frozenset({PartKind.TEXT})}
+    def slots(self) -> Mapping[str, InputSlot]:
+        return MappingProxyType(self.inputs)
+
+    def output_part_kinds(self) -> Mapping[str, frozenset[ValueKind]]:
+        parts = {OutputPartName.COMMENT.value: frozenset({ValueKind.TEXT})}
         if isinstance(self.response, ChoiceResponse):
-            parts[OutputPartName.CHOICE] = frozenset({PartKind.CHOICE})
+            parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         elif isinstance(self.response, ReviewOutputResponse):
-            parts[OutputPartName.RESULT] = frozenset(self.inputs[self.response.input].accepts)
+            parts[OutputPartName.RESULT.value] = frozenset(self.inputs[self.response.input].accepts)
         return MappingProxyType(parts)
 
 
 type StepDefinition = Annotated[
-    AgentStepDefinition | HumanStepDefinition, Field(discriminator="kind")
+    AgentStepDefinition | HumanStepDefinition | ToolStepDefinition, Field(discriminator="kind")
 ]
 
 
 class StepContent(DefinitionModel):
     """A step item: its definition, told apart from other item kinds by `kind: "step"`.
-    The file holds the definition's fields, whose own `kind` is `agent` or `human`."""
+    The file holds the definition's fields, whose own `kind` is `agent`, `human` or
+    `tool`."""
 
     kind: Literal["step"]
     definition: StepDefinition

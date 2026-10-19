@@ -70,6 +70,9 @@ class SettingsSection(BaseModel):
 class ServerSettings(SettingsSection):
     host: str = Field(min_length=1)
     port: int = Field(ge=1, le=65535)
+    trusted_proxy_addresses: tuple[str, ...]
+    """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
+    `forwarded_allow_ips`); `*` trusts every peer."""
 
 
 class MongoSettings(SettingsSection):
@@ -120,6 +123,54 @@ class PasswordHashingSettings(SettingsSection):
 _FIRST_ADMINISTRATOR_SETUP_TOKEN_MINIMUM_LENGTH: Final = 32
 
 
+class SelfRegistration(StrEnum):
+    """Whether people may create their own account (Q-36)."""
+
+    OFF = "off"
+    """Only invitations and first-administrator setup create accounts."""
+    WITH_APPROVAL = "with_approval"
+    """A verified email waits for an administrator's approval."""
+    OPEN = "open"
+    """A verified email makes the account active."""
+
+
+class EmailSenderKind(StrEnum):
+    NONE = "none"
+    """No mail leaves the server; what would be sent is kept in memory only."""
+    RESEND = "resend"
+    """Resend's HTTP API, as in v1."""
+
+
+class EmailSettings(SettingsSection):
+    """Outgoing mail of accounts (verification, password reset). See accounts.md, Email."""
+
+    sender: EmailSenderKind
+    from_address: str = Field(
+        max_length=320, pattern=r"^$|^[^<>]*<[^<>\s]+@[^<>\s]+>$|^[^<>\s]+@[^<>\s]+$"
+    )
+    installation_name: str = Field(min_length=1, max_length=100)
+    resend_api_key: SecretStr
+    resend_api_url: str = Field(pattern=r"^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._/-]*)?$")
+    request_timeout_seconds: int = Field(ge=1, le=120)
+
+    @model_validator(mode="after")
+    def _resend_needs_sender_and_key(self) -> Self:
+        if self.sender is EmailSenderKind.RESEND and (
+            not self.from_address or not self.resend_api_key.get_secret_value()
+        ):
+            message = "sender 'resend' needs from_address and resend_api_key"
+            raise ValueError(message)
+        return self
+
+
+class RequestThrottlingSettings(SettingsSection):
+    """Limits on the requests that send mail: registration, verification, reset."""
+
+    window_minutes: PositiveInt
+    requests_per_email: PositiveInt
+    requests_per_client_address: PositiveInt
+
+
 class AccountsSettings(SettingsSection):
     """Accounts and projects (module A)."""
 
@@ -128,8 +179,12 @@ class AccountsSettings(SettingsSection):
     invitation_lifetime_hours: PositiveInt
     password_minimum_length: int = Field(ge=8)
     password_maximum_length: int = Field(le=4096)
+    self_registration: SelfRegistration
+    email_token_lifetime_minutes: int = Field(ge=5, le=1440)
     session_cookie: SessionCookieSettings
     password_hashing: PasswordHashingSettings
+    email: EmailSettings
+    request_throttling: RequestThrottlingSettings
 
     @field_validator("first_administrator_setup_token", mode="after")
     @classmethod
@@ -193,6 +248,9 @@ class ContentSettings(SettingsSection):
     maximum_prompt_characters: PositiveInt
     maximum_labels_per_list: PositiveInt
     maximum_workflow_steps: PositiveInt
+    maximum_workflow_depth: int = Field(ge=1, le=8)
+    maximum_tool_file_bytes: PositiveInt
+    maximum_skill_description_characters: int = Field(ge=1, le=1024)
     search_index_directory: pathlib.Path
     maximum_search_query_characters: PositiveInt
     maximum_listed_conflict_findings: PositiveInt
@@ -222,7 +280,8 @@ class McpEndpointSettings(SettingsSection):
     """The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md,
     Configuration."""
 
-    path: str = Field(pattern=r"^/[A-Za-z0-9/_-]*$")
+    path: str = Field(pattern=r"^/api/[A-Za-z0-9/_-]+$")
+    """Under `/api`, which the web server forwards to this server (Q-35)."""
     supported_protocol_versions: tuple[str, ...] = Field(min_length=1)
     allowed_origins: tuple[str, ...]
     server_instructions: str = Field(max_length=2000)
@@ -250,6 +309,14 @@ class PreparationSettings(SettingsSection):
     """Turn preparation (threads.md T-4, workflows.md W-9)."""
 
     estimated_characters_per_token: PositiveInt
+
+
+class ToolRunSettings(SettingsSection):
+    """Tool turns (processes.md P-6)."""
+
+    maximum_inline_input_bytes: PositiveInt
+    maximum_inline_output_bytes: PositiveInt
+    default_tool_timeout_seconds: PositiveInt
 
 
 class SecretPatternSetting(SettingsSection):
@@ -285,6 +352,7 @@ class ThreadsSettings(SettingsSection):
     model_capability_manifest_file: str
     """A TOML file; empty means the manifest shipped next to the defaults."""
     preparation: PreparationSettings
+    tools: ToolRunSettings
     connector_hub: ConnectorHubSettings
     mcp_endpoint: McpEndpointSettings
     live_updates: LiveUpdatesSettings
@@ -297,6 +365,16 @@ class ThreadsSettings(SettingsSection):
             message = (
                 "connector_hub.maximum_frame_bytes must be at least maximum_turn_input_bytes "
                 f"+ {FRAME_HEADROOM_BYTES} bytes"
+            )
+            raise ValueError(message)
+        largest_tool_value = max(
+            self.tools.maximum_inline_input_bytes, self.tools.maximum_inline_output_bytes
+        )
+        if self.connector_hub.maximum_frame_bytes < largest_tool_value + FRAME_HEADROOM_BYTES:
+            message = (
+                "connector_hub.maximum_frame_bytes must be at least the larger of "
+                f"tools.maximum_inline_input_bytes and maximum_inline_output_bytes + "
+                f"{FRAME_HEADROOM_BYTES} bytes"
             )
             raise ValueError(message)
         return self

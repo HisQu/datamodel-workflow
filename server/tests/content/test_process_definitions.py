@@ -19,6 +19,7 @@ from dmw.content import (
     PromptTemplate,
     ReplaceItem,
     StepContent,
+    StepUse,
     WorkflowContent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -107,11 +108,12 @@ async def test_w8_configurations_round_trip_and_open_as_typed_items(
     )
 
     opened = await items.open_workflow(workflow_reference)
-    annotate = await items.open_step(VersionRef.parse(opened.steps[0].step))
+    uses = [step for step in opened.steps if isinstance(step, StepUse)]
+    annotate = await items.open_step(VersionRef.parse(uses[0].step))
     assert isinstance(annotate.definition, AgentStepDefinition)
     prompt = await items.open_prompt(VersionRef.parse(annotate.definition.prompt))
 
-    assert opened == workflow(*(step.step for step in opened.steps))
+    assert opened == workflow(*(step.step for step in uses))
     assert prompt == ANNOTATION_PROMPT
     assert [item.kind for item in view.diff.items].count(ProjectItemKind.STEP) == 3
     with pytest.raises(DmwError) as wrong_kind:
@@ -236,9 +238,9 @@ def test_rules_within_one_definition_are_checked_on_validation() -> None:
         "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
         "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b",
     ).model_dump(mode="json")
-    annotate["definition"]["required_capabilities"]["tools"] = False
+    annotate["definition"]["requirements"] = [{"capability": "text", "equals": True}]
 
-    with pytest.raises(ValidationError, match="requires tools: true"):
+    with pytest.raises(ValidationError, match="requires the capability 'tools'"):
         StepContent.model_validate(annotate)
     with pytest.raises(ValidationError, match="not an earlier step"):
         WorkflowContent.model_validate(
@@ -247,11 +249,13 @@ def test_rules_within_one_definition_are_checked_on_validation() -> None:
                 "name": "Backwards",
                 "description": "",
                 "structure": {"kind": "sequence"},
+                "exports": {},
                 "steps": [
                     {
                         "key": "first",
                         "step": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@"
                         "3b18e512dba79e4c8300dd08aeb37f8e728b8dad",
+                        "role": "main",
                         "start": "automatic",
                         "input_bindings": {"x": {"from_step": "first", "part": "answer"}},
                     }

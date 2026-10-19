@@ -18,6 +18,7 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.websockets import WebSocketState
 
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
+from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
 from dmw.kernel.errors import DmwError, ErrorCode, problem_details_for
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
@@ -33,7 +34,7 @@ from dmw.threads import (
 
 CLOSE_SESSION_ENDED: Final = 4401
 CLOSE_ORIGIN_REFUSED: Final = 4403
-_INSTANCE: Final = "/threads/live"
+_INSTANCE: Final = api_path("/threads/live")
 _MESSAGES: Final = TypeAdapter[BrowserToServerMessage](BrowserToServerMessage)
 _logger: Final = logging.getLogger(__name__)
 

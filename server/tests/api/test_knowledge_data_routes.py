@@ -83,7 +83,7 @@ def _ok(response: Response, status: int = 200) -> dict[str, JsonValue]:
 def _member(world: ApiWorld, email: str, membership: JsonValue) -> tuple[dict[str, str], str]:
     invitation = _ok(
         world.client.post(
-            "/accounts/invitations",
+            "/api/accounts/invitations",
             headers=world.headers,
             json={"email": email, "account_role": "member", "membership": membership},
         ),
@@ -91,7 +91,7 @@ def _member(world: ApiWorld, email: str, membership: JsonValue) -> tuple[dict[st
     )
     _ok(
         world.client.post(
-            "/accounts/invitations/acceptance",
+            "/api/accounts/invitations/acceptance",
             json={
                 "acceptance_token": invitation["acceptance_token"],
                 "password": PASSWORD,
@@ -102,7 +102,8 @@ def _member(world: ApiWorld, email: str, membership: JsonValue) -> tuple[dict[st
     )
     session = _ok(
         world.client.post(
-            "/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "bearer"}
+            "/api/accounts/sessions",
+            json={"email": email, "password": PASSWORD, "transport": "bearer"},
         ),
         201,
     )
@@ -144,14 +145,14 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
 
     listed = _ok(
         client.get(
-            f"/projects/{world.project_id}/knowledge-data/extractions", headers=world.headers
+            f"/api/projects/{world.project_id}/knowledge-data/extractions", headers=world.headers
         )
     )
     (summary,) = each(listed, "items")
     assert at(summary, "state") == "proposed"
     assert at(summary, "statements") == 2
     thread_id, entry = str(at(summary, "source")).split("#")
-    path = f"/knowledge-data/extractions/{thread_id}/{entry}"
+    path = f"/api/knowledge-data/extractions/{thread_id}/{entry}"
     extraction = _ok(client.get(path, headers=world.headers))
     document = str(at(extraction, "facts", "document"))
     for statement in each(extraction, "statements"):
@@ -168,11 +169,11 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     assert denied.status_code == 403, denied.text
     assert denied.json()["code"] == "permission_denied"
     administrator = str(
-        at(_ok(client.get("/accounts/sessions/current", headers=world.headers)), "user", "id")
+        at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
     )
     _ok(
         client.post(
-            f"/projects/{world.project_id}/curators",
+            f"/api/projects/{world.project_id}/curators",
             headers=world.headers,
             json={"user_id": administrator, "item_kind": "label_list", "item_id": None},
         ),
@@ -195,7 +196,9 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
         "licence": "CC-BY-4.0",
         "keywords": ["fictional"],
     }
-    refused = client.post(f"/projects/{world.project_id}/datasets", headers=reader, json=metadata)
+    refused = client.post(
+        f"/api/projects/{world.project_id}/datasets", headers=reader, json=metadata
+    )
     assert refused.status_code == 403, refused.text
 
 
@@ -205,18 +208,18 @@ def _curated(world: ApiWorld) -> tuple[str, str, dict[str, str]]:
     _annotated(world)
     listed = _ok(
         client.get(
-            f"/projects/{world.project_id}/knowledge-data/extractions", headers=world.headers
+            f"/api/projects/{world.project_id}/knowledge-data/extractions", headers=world.headers
         )
     )
     source = str(at(listed, "items", 0, "source"))
     thread_id, entry = source.split("#")
-    path = f"/knowledge-data/extractions/{thread_id}/{entry}"
+    path = f"/api/knowledge-data/extractions/{thread_id}/{entry}"
     administrator = str(
-        at(_ok(client.get("/accounts/sessions/current", headers=world.headers)), "user", "id")
+        at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
     )
     _ok(
         client.post(
-            f"/projects/{world.project_id}/curators",
+            f"/api/projects/{world.project_id}/curators",
             headers=world.headers,
             json={"user_id": administrator, "item_kind": "label_list", "item_id": None},
         ),
@@ -243,10 +246,12 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         "keywords": ["fictional"],
     }
     dataset = _ok(
-        client.post(f"/projects/{world.project_id}/datasets", headers=world.headers, json=metadata),
+        client.post(
+            f"/api/projects/{world.project_id}/datasets", headers=world.headers, json=metadata
+        ),
         201,
     )
-    versions = f"/datasets/{dataset['dataset_id']}/versions"
+    versions = f"/api/datasets/{dataset['dataset_id']}/versions"
     version = _ok(
         client.post(
             versions,
@@ -282,7 +287,7 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
     )
     assert (described["kind"], described["api_path"]) == ("extraction_graph", path)
 
-    targets = _ok(client.get("/knowledge-data/export-targets", headers=world.headers))
+    targets = _ok(client.get("/api/knowledge-data/export-targets", headers=world.headers))
     assert [at(item, "target_id") for item in each(targets, "items")] == ["nrese-stand-in"]
     exported = _ok(
         client.post(
@@ -295,7 +300,7 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
 
     answer = _ok(
         client.post(
-            f"/projects/{world.project_id}/knowledge-data/sparql",
+            f"/api/projects/{world.project_id}/knowledge-data/sparql",
             headers=reader,
             json={
                 "query": "PREFIX prov: <http://www.w3.org/ns/prov#> "

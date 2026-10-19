@@ -69,8 +69,11 @@ LocalName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-
 """A name the user chose in the connector's configuration: an agent, an API route, a
 permission profile or a skill server. Names only, never paths."""
 
-FeatureName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
-"""A protocol feature agreed in the handshake, such as `keychain` (M4)."""
+FeatureName = Annotated[
+    str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$")
+]
+"""A protocol feature agreed in the handshake, such as `keychain` (M4) or `tool_runs/1`
+(processes.md); a `/<n>` suffix versions a feature."""
 
 ProtocolVersion = Annotated[int, Field(ge=1)]
 

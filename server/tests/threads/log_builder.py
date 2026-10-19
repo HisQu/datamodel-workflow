@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import OutputPartName, RequiredCapabilities, StepStart
+from dmw.content import OutputPartName, RequiredCapabilities, StepStart, WorkflowRole
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
@@ -79,6 +79,8 @@ def _step(key: str, start: StepStart, kind: str) -> OutlineStep:
         step=VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB)),
         start=start,
         kind="agent" if kind == "agent" else "human",
+        role=WorkflowRole.MAIN,
+        runs_on_server=False,
         input_bindings=MappingProxyType(
             {"annotations": ("annotate", OutputPartName.RESULT)} if key == "review" else {}
         ),

@@ -26,17 +26,26 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.service.permission_history import PermissionHistoryService
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class MemberService:
-    __slots__ = ("_access", "_clock", "_storage")
+    __slots__ = ("_access", "_clock", "_history", "_storage")
 
-    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        storage: AccountsStorage,
+        access: AccessControl,
+        clock: Clock,
+        history: PermissionHistoryService,
+    ) -> None:
         self._storage = storage
         self._access = access
         self._clock = clock
+        self._history = history
 
     async def list_members(
         self, principal: Principal, project_id: ProjectId
@@ -81,6 +90,7 @@ class MemberService:
             raise already_exists(
                 ResourceKindName.MEMBERSHIP, "This account is a member of the project already."
             )
+        await self._history.membership_granted(project_id, user.id, role, actor=principal.user_id)
         return ProjectMember(user=user, role=role)
 
     async def change_role(
@@ -94,6 +104,10 @@ class MemberService:
         user = await self._storage.users.find_by_id(user_id)
         if changed is None or user is None:
             raise self._membership_not_found()
+        if membership.role is not role:
+            await self._history.project_role_changed(
+                project_id, user_id, role, actor=principal.user_id
+            )
         return ProjectMember(user=user, role=changed.role)
 
     async def remove(self, principal: Principal, project_id: ProjectId, user_id: UserId) -> None:
@@ -105,7 +119,11 @@ class MemberService:
             raise self._membership_not_found()
         # A stale assignment would grant nothing (reviewing needs a membership), but it
         # must not come back to life if the user rejoins.
+        assignments = await self._storage.curator_assignments.list_for(project_id, user_id=user_id)
         await self._storage.curator_assignments.delete_all_of(project_id, user_id)
+        for assignment in assignments:
+            await self._history.curation_revoked(assignment, actor=principal.user_id)
+        await self._history.membership_revoked(project_id, user_id, actor=principal.user_id)
 
     async def _keep_a_project_administrator(self, leaving: Membership) -> None:
         """Raise if `leaving` is the project's only project administrator."""
