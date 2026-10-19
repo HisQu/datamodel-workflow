@@ -133,6 +133,7 @@ export type Code =
   | "permission_answer_impossible"
   | "provider_authentication_failed"
   | "provider_rate_limited"
+  | "provider_insufficient_credits"
   | "provider_request_failed"
   | "tool_not_reviewed"
   | "tool_runtime_unavailable"
@@ -140,6 +141,10 @@ export type Code =
   | "tool_failed"
   | "tool_output_too_large"
   | "item_tools_denied"
+  | "workspace_access_denied"
+  | "tool_input_unavailable"
+  | "tool_environment_failed"
+  | "tool_output_upload_failed"
   | "no_active_turn"
   | "tool_not_allowed"
   | "tool_call_limit_exceeded"
@@ -174,6 +179,10 @@ export type ModelsObservedAt = string | null;
  * Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
  */
 export type AgentProfileKind = "dedicated" | "user";
+/**
+ * How the connector runs the agent (ADR-0019's agent-runtime port).
+ */
+export type AgentRuntime = "acp";
 export type Agents = AgentReport[];
 export type RouteId = string;
 export type ApiRouteStatus = "ready" | "failed";
@@ -182,6 +191,20 @@ export type KeyPresent = boolean;
 export type Models1 = OfferedModel[];
 export type ModelListSource = "configured" | "provider_list";
 export type ModelsObservedAt1 = string | null;
+/**
+ * The provider of an API-key route; GTA calls its newest native API (ADR-0020).
+ */
+export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
+/**
+ * What GTA last saw of a route's key and account (`routes.status`, ADR-0020).
+ */
+export type ProviderRouteState =
+  "ok" | "invalid_key" | "insufficient_credits" | "rate_limited" | "unavailable";
+export type ObservedAt = string;
+/**
+ * The provider's wait, for `rate_limited` and some `insufficient_credits`.
+ */
+export type RetryAfterSeconds = number | null;
 export type ApiRoutes = ApiRouteReport[];
 export type Name1 = string;
 export type HasWorkspace = boolean;
@@ -190,6 +213,41 @@ export type SkillServers = string[];
 export type PermissionProfiles = ProfileReport[];
 export type SkillServers1 = string[];
 export type MaximumConcurrentTurns = number;
+export type RouteKind = "agent" | "api_key";
+export type RouteId1 = string;
+/**
+ * `null`: the route as a whole, so every model of it and the agent's default model.
+ */
+export type ModelId1 = string | null;
+export type Key = string;
+export type FactValue = boolean | number | string;
+/**
+ * Where a fact the connector reports comes from (capabilities.md CAP-1). The server
+ * adds the project's and the installation's overrides.
+ */
+export type FactSource = "reported" | "probed" | "observed" | "override_host";
+export type ObservedAt1 = string;
+/**
+ * Which response field, probe or turn said so, such as
+ * `anthropic_models: capabilities.image_input.supported`. Never a key or a path.
+ */
+export type Evidence = string;
+/**
+ * Empty from connectors that predate capability facts.
+ *
+ * @maxItems 20000
+ */
+export type Facts = CapabilityFact[];
+export type Version2 = string | null;
+/**
+ * The Git commit GTA was installed from; `null` when its metadata names none.
+ */
+export type Revision = string | null;
+export type ContractVersion = string;
+/**
+ * `sha256:` of the lock file: every package, its version and its hashes.
+ */
+export type EnvironmentDigest = string;
 export type TurnId = string;
 /**
  * A turn the connector holds and has not delivered (connector.md, States).
@@ -338,11 +396,10 @@ export type ToolCallId1 = string;
 export type Title3 = string;
 export type Locations = string[];
 export type LocalToolCalls = LocalToolCall[];
-export type RouteKind = "agent" | "api_key";
 export type AgentName = string | null;
 export type AgentVersion = string | null;
 export type Provider = string | null;
-export type ModelId1 = string | null;
+export type ModelId2 = string | null;
 export type InputTokens = number | null;
 export type OutputTokens = number | null;
 export type CachedInputTokens = number | null;
@@ -350,14 +407,20 @@ export type ReasoningTokens = number | null;
 export type Amount = number;
 export type Currency = string;
 export type UsageSource = "provider_reported" | "agent_reported";
+/**
+ * Input tokens written to the provider's prompt cache; optional, added after the first
+ * connectors.
+ */
+export type CacheWriteInputTokens = number | null;
 export type Records = UsageRecord[];
 export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
 export type CachedInputTokens1 = number | null;
 export type ReasoningTokens1 = number | null;
+export type CacheWriteInputTokens1 = number | null;
 export type Name2 = string;
-export type Version2 = string | null;
-export type ModelId2 = string | null;
+export type Version3 = string | null;
+export type ModelId3 = string | null;
 export type SessionUse = "continued" | "fresh" | "isolated";
 export type AgentCompactedContext = boolean;
 /**
@@ -368,15 +431,21 @@ export type StartedAt = string;
 export type FinishedAt = string;
 export type TurnId6 = string;
 export type Attempt3 = number;
-export type ToolRuntimeKind = "node";
+export type ToolRuntimeKind = "node" | "python";
 /**
- * For Node, `process.version` without the `v`: `24.3.0`.
+ * For Node, `process.version` without the `v`: `24.3.0`; for Python, the
+ * interpreter's version: `3.13.5`.
  */
 export type RuntimeVersion = string;
 /**
- * The version of `dmw-tool-sdk.mjs` the run folder held.
+ * The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).
  */
 export type SdkVersion = string;
+/**
+ * A Python tool's installed environment: `sha256:` of its lock file (every package
+ * with its version and hashes). `None` for Node, which installs nothing.
+ */
+export type EnvironmentDigest1 = string | null;
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */
@@ -395,11 +464,19 @@ export type ValueKind =
   | "item_refs"
   | "term_cards"
   | "check_report"
-  | "derived";
+  | "derived"
+  | "workspace_file"
+  | "corpus_import";
 /**
  * `sha256:` of the RFC 8785 (JCS) form of `value`.
  */
 export type Digest = string;
+/**
+ * Relative to the profile's workspace, with `/`.
+ */
+export type Path = string;
+export type Sha256 = string;
+export type SizeBytes = number;
 /**
  * `none` for a tool that calls no model.
  */
@@ -509,6 +586,11 @@ export interface CapabilityReport {
   permission_profiles: PermissionProfiles;
   skill_servers: SkillServers1;
   maximum_concurrent_turns: MaximumConcurrentTurns;
+  facts?: Facts;
+  /**
+   * The GTA sidecar of the API-key routes; `null` before it first started.
+   */
+  gta?: GtaComponent | null;
 }
 /**
  * Operating system and architecture, as Node names them (`win32`, `x64`).
@@ -532,6 +614,7 @@ export interface AgentReport {
   models: Models;
   models_observed_at: ModelsObservedAt;
   profile_kind: AgentProfileKind;
+  runtime?: AgentRuntime;
 }
 /**
  * The kernel's problem details (RFC 9457) on this socket: `request_id` is the
@@ -592,6 +675,19 @@ export interface ApiRouteReport {
   models: Models1;
   models_source: ModelListSource;
   models_observed_at: ModelsObservedAt1;
+  /**
+   * `null` from connectors that predate it.
+   */
+  api?: ApiKind | null;
+  /**
+   * `null` until a call, discovery or probe has shown the route's state.
+   */
+  provider_status?: ProviderRouteStatus | null;
+}
+export interface ProviderRouteStatus {
+  state: ProviderRouteState;
+  observed_at: ObservedAt;
+  retry_after_seconds: RetryAfterSeconds;
 }
 /**
  * A permission profile by name and access levels (connector.md CN-8).
@@ -604,6 +700,32 @@ export interface ProfileReport {
   execute: AccessSetting;
   fetch: AccessSetting;
   skill_servers: SkillServers;
+}
+export interface CapabilityFact {
+  subject: FactSubject;
+  key: Key;
+  value: FactValue;
+  source: FactSource;
+  observed_at: ObservedAt1;
+  evidence: Evidence;
+}
+/**
+ * What a fact is about: one configured route and, optionally, one model of it.
+ */
+export interface FactSubject {
+  route_kind: RouteKind;
+  route_id: RouteId1;
+  model_id: ModelId1;
+}
+/**
+ * The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
+ * Git commit and the digest of its locked environment, so a turn names what ran it.
+ */
+export interface GtaComponent {
+  version: Version2;
+  revision: Revision;
+  contract_version: ContractVersion;
+  environment_digest: EnvironmentDigest;
 }
 export interface RunningTurn {
   turn_id: TurnId;
@@ -752,13 +874,14 @@ export interface UsageRecord {
   agent_name: AgentName;
   agent_version: AgentVersion;
   provider: Provider;
-  model_id: ModelId1;
+  model_id: ModelId2;
   input_tokens: InputTokens;
   output_tokens: OutputTokens;
   cached_input_tokens: CachedInputTokens;
   reasoning_tokens: ReasoningTokens;
   cost: UsageCost | null;
   source: UsageSource;
+  cache_write_input_tokens?: CacheWriteInputTokens;
 }
 export interface UsageCost {
   amount: Amount;
@@ -770,14 +893,19 @@ export interface UsageTotals {
   cached_input_tokens: CachedInputTokens1;
   reasoning_tokens: ReasoningTokens1;
   cost: UsageCost | null;
+  cache_write_input_tokens?: CacheWriteInputTokens1;
 }
 /**
  * What actually ran.
  */
 export interface AgentRan {
   name: Name2;
-  version: Version2;
-  model_id: ModelId2;
+  version: Version3;
+  model_id: ModelId3;
+  /**
+   * API-key turns: the GTA that called the provider (ADR-0020).
+   */
+  gta?: GtaComponent | null;
 }
 /**
  * The `turn.finished` payload of a tool turn. A failure names its problem:
@@ -800,11 +928,13 @@ export interface ToolRunReport {
   memoized: Memoized;
   outputs: Outputs;
   usage: TurnUsage1;
+  input_files?: InputFiles;
 }
 export interface ToolRuntimeIdentity {
   runtime: ToolRuntimeKind;
   runtime_version: RuntimeVersion;
   sdk_version: SdkVersion;
+  environment_digest?: EnvironmentDigest1;
 }
 /**
  * Every declared output when `completed`; empty otherwise.
@@ -829,6 +959,23 @@ export interface ToolValue {
 export interface TurnUsage1 {
   records: Records;
   total: UsageTotals;
+}
+/**
+ * Per `workspace_file` input, the file the connector read for it.
+ */
+export interface InputFiles {
+  [k: string]: ToolInputFileReport | undefined;
+}
+/**
+ * A workspace file a run read: what the run's result rests on.
+ *
+ * This interface was referenced by `InputFiles`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolInputFileReport {
+  path: Path;
+  sha256: Sha256;
+  size_bytes: SizeBytes;
 }
 export interface TurnCancelAckMessage {
   protocol: Protocol8;

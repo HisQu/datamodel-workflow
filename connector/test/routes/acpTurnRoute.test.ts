@@ -44,7 +44,7 @@ fetch = "deny"
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
   const observations: AgentObservations & { statuses: string[] } = {
     statuses: [],
-    observeModels: () => undefined,
+    observeSession: () => undefined,
     observeStatus(_agentId, status) {
       this.statuses.push(status);
     },

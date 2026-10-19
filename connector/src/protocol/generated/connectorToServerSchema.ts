@@ -131,6 +131,18 @@ export const connectorToServerSchema: object = {
             }
           ],
           "title": "Model Id"
+        },
+        "gta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GtaComponent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "API-key turns: the GTA that called the provider (ADR-0020)."
         }
       },
       "required": [
@@ -239,6 +251,10 @@ export const connectorToServerSchema: object = {
         },
         "profile_kind": {
           "$ref": "#/$defs/AgentProfileKind"
+        },
+        "runtime": {
+          "$ref": "#/$defs/AgentRuntime",
+          "default": "acp"
         }
       },
       "required": [
@@ -256,6 +272,14 @@ export const connectorToServerSchema: object = {
       ],
       "title": "AgentReport",
       "type": "object"
+    },
+    "AgentRuntime": {
+      "description": "How the connector runs the agent (ADR-0019's agent-runtime port).",
+      "enum": [
+        "acp"
+      ],
+      "title": "AgentRuntime",
+      "type": "string"
     },
     "AgentSessionClosed": {
       "properties": {
@@ -349,6 +373,17 @@ export const connectorToServerSchema: object = {
       "title": "AgentStatus",
       "type": "string"
     },
+    "ApiKind": {
+      "description": "The provider of an API-key route; GTA calls its newest native API (ADR-0020).",
+      "enum": [
+        "openai",
+        "anthropic",
+        "gemini",
+        "openai_compatible"
+      ],
+      "title": "ApiKind",
+      "type": "string"
+    },
     "ApiRouteReport": {
       "description": "One configured API-key route. Whether the key is present, never the key.",
       "properties": {
@@ -404,6 +439,30 @@ export const connectorToServerSchema: object = {
             }
           ],
           "title": "Models Observed At"
+        },
+        "api": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`null` from connectors that predate it."
+        },
+        "provider_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProviderRouteStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`null` until a call, discovery or probe has shown the route's state."
         }
       },
       "required": [
@@ -605,6 +664,49 @@ export const connectorToServerSchema: object = {
       "title": "CapabilitiesChangedMessage",
       "type": "object"
     },
+    "CapabilityFact": {
+      "properties": {
+        "subject": {
+          "$ref": "#/$defs/FactSubject"
+        },
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/FactValue"
+        },
+        "source": {
+          "$ref": "#/$defs/FactSource"
+        },
+        "observed_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Which response field, probe or turn said so, such as\n`anthropic_models: capabilities.image_input.supported`. Never a key or a path.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "key",
+        "value",
+        "source",
+        "observed_at",
+        "evidence"
+      ],
+      "title": "CapabilityFact",
+      "type": "object"
+    },
     "CapabilityReport": {
       "properties": {
         "connector_version": {
@@ -649,6 +751,27 @@ export const connectorToServerSchema: object = {
           "minimum": 1,
           "title": "Maximum Concurrent Turns",
           "type": "integer"
+        },
+        "facts": {
+          "description": "Empty from connectors that predate capability facts.",
+          "items": {
+            "$ref": "#/$defs/CapabilityFact"
+          },
+          "maxItems": 20000,
+          "title": "Facts",
+          "type": "array"
+        },
+        "gta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GtaComponent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The GTA sidecar of the API-key routes; `null` before it first started."
         }
       },
       "required": [
@@ -811,6 +934,116 @@ export const connectorToServerSchema: object = {
         "payload"
       ],
       "title": "ErrorMessage",
+      "type": "object"
+    },
+    "FactSource": {
+      "description": "Where a fact the connector reports comes from (capabilities.md CAP-1). The server\nadds the project's and the installation's overrides.",
+      "enum": [
+        "reported",
+        "probed",
+        "observed",
+        "override_host"
+      ],
+      "title": "FactSource",
+      "type": "string"
+    },
+    "FactSubject": {
+      "description": "What a fact is about: one configured route and, optionally, one model of it.",
+      "properties": {
+        "route_kind": {
+          "$ref": "#/$defs/RouteKind"
+        },
+        "route_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Route Id",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null`: the route as a whole, so every model of it and the agent's default model.",
+          "title": "Model Id"
+        }
+      },
+      "required": [
+        "route_kind",
+        "route_id",
+        "model_id"
+      ],
+      "title": "FactSubject",
+      "type": "object"
+    },
+    "FactValue": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      ]
+    },
+    "GtaComponent": {
+      "description": "The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,\nGit commit and the digest of its locked environment, so a turn names what ran it.",
+      "properties": {
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The Git commit GTA was installed from; `null` when its metadata names none.",
+          "title": "Revision"
+        },
+        "contract_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "environment_digest": {
+          "description": "`sha256:` of the lock file: every package, its version and its hashes.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Environment Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "revision",
+        "contract_version",
+        "environment_digest"
+      ],
+      "title": "GtaComponent",
       "type": "object"
     },
     "Heartbeat": {
@@ -1187,6 +1420,7 @@ export const connectorToServerSchema: object = {
             "permission_answer_impossible",
             "provider_authentication_failed",
             "provider_rate_limited",
+            "provider_insufficient_credits",
             "provider_request_failed",
             "tool_not_reviewed",
             "tool_runtime_unavailable",
@@ -1194,6 +1428,10 @@ export const connectorToServerSchema: object = {
             "tool_failed",
             "tool_output_too_large",
             "item_tools_denied",
+            "workspace_access_denied",
+            "tool_input_unavailable",
+            "tool_environment_failed",
+            "tool_output_upload_failed",
             "no_active_turn",
             "tool_not_allowed",
             "tool_call_limit_exceeded",
@@ -1323,6 +1561,53 @@ export const connectorToServerSchema: object = {
       "title": "ProviderContact",
       "type": "string"
     },
+    "ProviderRouteState": {
+      "description": "What GTA last saw of a route's key and account (`routes.status`, ADR-0020).",
+      "enum": [
+        "ok",
+        "invalid_key",
+        "insufficient_credits",
+        "rate_limited",
+        "unavailable"
+      ],
+      "title": "ProviderRouteState",
+      "type": "string"
+    },
+    "ProviderRouteStatus": {
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/ProviderRouteState"
+        },
+        "observed_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The provider's wait, for `rate_limited` and some `insufficient_credits`.",
+          "title": "Retry After Seconds"
+        }
+      },
+      "required": [
+        "state",
+        "observed_at",
+        "retry_after_seconds"
+      ],
+      "title": "ProviderRouteStatus",
+      "type": "object"
+    },
     "ReportedTurnState": {
       "description": "The connector's answer to a repeated `turn.start`.",
       "enum": [
@@ -1437,6 +1722,35 @@ export const connectorToServerSchema: object = {
       "title": "ToolCallStatus",
       "type": "string"
     },
+    "ToolInputFileReport": {
+      "description": "A workspace file a run read: what the run's result rests on.",
+      "properties": {
+        "path": {
+          "description": "Relative to the profile's workspace, with `/`.",
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ToolInputFileReport",
+      "type": "object"
+    },
     "ToolKind": {
       "description": "ACP's tool kinds.",
       "enum": [
@@ -1483,6 +1797,16 @@ export const connectorToServerSchema: object = {
         "usage": {
           "$ref": "#/$defs/TurnUsage",
           "description": "Model calls through the loopback endpoint; no records for `model_use = \"none\"`."
+        },
+        "input_files": {
+          "description": "Per `workspace_file` input, the file the connector read for it.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolInputFileReport"
+            }
+          },
+          "title": "Input Files",
+          "type": "object"
         }
       },
       "required": [
@@ -1501,18 +1825,32 @@ export const connectorToServerSchema: object = {
           "$ref": "#/$defs/ToolRuntimeKind"
         },
         "runtime_version": {
-          "description": "For Node, `process.version` without the `v`: `24.3.0`.",
+          "description": "For Node, `process.version` without the `v`: `24.3.0`; for Python, the\ninterpreter's version: `3.13.5`.",
           "maxLength": 200,
           "minLength": 1,
           "title": "Runtime Version",
           "type": "string"
         },
         "sdk_version": {
-          "description": "The version of `dmw-tool-sdk.mjs` the run folder held.",
+          "description": "The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).",
           "maxLength": 200,
           "minLength": 1,
           "title": "Sdk Version",
           "type": "string"
+        },
+        "environment_digest": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A Python tool's installed environment: `sha256:` of its lock file (every package\nwith its version and hashes). `None` for Node, which installs nothing.",
+          "title": "Environment Digest"
         }
       },
       "required": [
@@ -1525,7 +1863,8 @@ export const connectorToServerSchema: object = {
     },
     "ToolRuntimeKind": {
       "enum": [
-        "node"
+        "node",
+        "python"
       ],
       "title": "ToolRuntimeKind",
       "type": "string"
@@ -2386,6 +2725,20 @@ export const connectorToServerSchema: object = {
         },
         "source": {
           "$ref": "#/$defs/UsageSource"
+        },
+        "cache_write_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
+          "title": "Cache Write Input Tokens"
         }
       },
       "required": [
@@ -2471,6 +2824,19 @@ export const connectorToServerSchema: object = {
               "type": "null"
             }
           ]
+        },
+        "cache_write_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cache Write Input Tokens"
         }
       },
       "required": [
@@ -2494,7 +2860,9 @@ export const connectorToServerSchema: object = {
         "item_refs",
         "term_cards",
         "check_report",
-        "derived"
+        "derived",
+        "workspace_file",
+        "corpus_import"
       ],
       "title": "ValueKind",
       "type": "string"

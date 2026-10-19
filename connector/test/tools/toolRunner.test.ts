@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { silentLogger } from "../../src/logging/logger.js";
 import { spawnProcessTree, waitForExit } from "../../src/process/processTree.js";
 import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
-import { prepareRunFolder, runFoldersDirectory } from "../../src/tools/runFolder.js";
+import { prepareRunFolder, runFoldersDirectory, writeRunRequest } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { buildToolRequest } from "../../src/tools/toolIoFormat.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
@@ -29,15 +29,19 @@ function specification(
     tool: { name: "fake_tool", reference: fakeToolReference, fileName: "fake_tool.mjs", source: fakeToolSource() },
     parameters: { behaviour, ...parameters },
     inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    workspaceFiles: {},
+    workspaceRoot: null,
+    maximumWorkspaceFileBytes: 1024 * 1024,
     limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, ...overrides },
     workspace,
+    uploads: {},
   };
 }
 
 function setUp() {
   const dataDirectory = temporaryDirectory("tools");
   const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger, outputCheckMilliseconds: 50 });
-  const run = (spec: ToolRunSpecification, stopSignal = new AbortController().signal): Promise<ToolRunOutcome> => runner.run(spec, stopSignal);
+  const run = async (spec: ToolRunSpecification, stopSignal = new AbortController().signal): Promise<ToolRunOutcome> => (await runner.run(spec, stopSignal)).outcome;
   return { dataDirectory, runner, run };
 }
 
@@ -137,7 +141,11 @@ describe("the tool runner with the Node runtime", () => {
   it("refuses a runtime this PC does not offer, and a file name that does not fit the runtime", async () => {
     const test = setUp();
     const runner = new ToolRunner({ dataDirectory: test.dataDirectory, runtimes: [], stderrLogBytes: 0, logger: silentLogger });
-    expect(await runner.run(specification("echo"), new AbortController().signal)).toEqual({ kind: "failed", reason: "runtime_unavailable", exitCode: null });
+    expect(await runner.run(specification("echo"), new AbortController().signal)).toEqual({
+      outcome: { kind: "failed", reason: "runtime_unavailable", exitCode: null },
+      runtime: null,
+      inputFiles: {},
+    });
     const spec = specification("echo");
     await expect(test.run({ ...spec, tool: { ...spec.tool, fileName: "dmw-tool-sdk.mjs" } })).rejects.toThrow(/tool's name/);
   });
@@ -154,12 +162,13 @@ describe("the tool runner with the Node runtime", () => {
     const dataDirectory = temporaryDirectory("tools");
     const runtime = new NodeToolRuntime();
     const spec = specification("wait_for_connector");
-    const folder = prepareRunFolder(dataDirectory, spec.runId, buildToolRequest(spec), {
+    const folder = prepareRunFolder(dataDirectory, spec.runId, {
       toolFileName: spec.tool.fileName,
       toolFileSuffix: runtime.toolFileSuffix,
       toolSource: spec.tool.source,
       supportFiles: runtime.supportFiles,
     });
+    writeRunRequest(folder, buildToolRequest(spec));
     const child = spawnProcessTree(runtime.launch(folder, spec.limits, { readPaths: [folder.path], writePaths: [folder.outputDirectory] }));
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(child.exitCode).toBeNull();

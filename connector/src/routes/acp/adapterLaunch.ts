@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
+import { resolveCommand } from "../../process/commandResolution.js";
 import type { ProcessLaunch } from "../../process/processTree.js";
 
 /** The configuration folder variable of the pinned adapters (CN-3, Q-46). */
@@ -39,6 +40,8 @@ export function resolveAdapterPackage(packageName: string): AdapterPackage | nul
 
 export function resolveAdapter(agent: AgentConfiguration): AdapterResolution {
   if (agent.command !== undefined) {
+    const found = resolveCommand(agent.command);
+    if (found.kind === "not_found") return { kind: "not_installed", reason: found.reason };
     return { kind: "resolved", launchCommand: agent.command, adapter: { package: agent.command[0], version: null } };
   }
   const packageName = agent.adapter ?? "";
@@ -80,8 +83,9 @@ export function adapterEnvironment(
   return environment;
 }
 
+/** The launch of an adapter command, found on `PATH` (a `.cmd` script through `cmd.exe` on Windows). */
 export function adapterLaunch(launchCommand: readonly string[], cwd: string, environment: NodeJS.ProcessEnv): ProcessLaunch {
-  const [command, ...args] = launchCommand;
-  if (command === undefined) throw new Error("An adapter command needs at least one element.");
-  return { command, args, cwd, environment };
+  const found = resolveCommand(launchCommand, environment);
+  if (found.kind === "not_found") throw Object.assign(new Error(found.reason), { code: "ENOENT" });
+  return { command: found.command, args: found.args, cwd, environment, windowsVerbatimArguments: found.windowsVerbatimArguments };
 }

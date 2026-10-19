@@ -2,6 +2,7 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
+import { workspaceFilesOf } from "./toolTurnSpecification.js";
 import type { TurnAdmission } from "./turnAdmission.js";
 
 export interface ToolAdmissionContext {
@@ -21,7 +22,8 @@ function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail
  * The checks before a tool turn is accepted (processes.md P-5, P-6). A rejected turn ran
  * nothing. The frozen input must be exactly what the server pinned: its digest, the tool
  * file's Git blob ID and every input value's digest. The PC owner's profile decides
- * whether reviewed tools run at all (`item_tools`, Q-81).
+ * whether reviewed tools run at all (`item_tools`, Q-81), and whether a tool may be given a
+ * file from the profile's workspace (`item_tools_workspace`).
  */
 export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext): TurnAdmission {
   const { configuration } = context;
@@ -39,11 +41,11 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   const profile = configuration.permission_profiles[turn.permission_profile];
   if (profile === undefined) return reject("permission_profile_unknown", "No permission profile of that name on this PC.");
   if (profile.item_tools !== "allow") return reject("item_tools_denied", "The PC owner's profile does not let item tools run.");
+  if (Object.keys(workspaceFilesOf(turn)).length > 0 && (profile.item_tools_workspace === "none" || profile.workspace === "")) {
+    return reject("workspace_access_denied", "The tool reads a file from the workspace, and the PC owner's profile gives tools no workspace.");
+  }
 
-  // A string, not the enum: today the enum has one runtime, so the types call this check
-  // pointless; it matters as soon as a second runtime exists.
-  const requestedRuntime: string = request.runtime;
-  if (turn.route.runtime !== requestedRuntime || !context.runtimeAvailable(request.runtime)) {
+  if (turn.route.runtime !== request.runtime || !context.runtimeAvailable(request.runtime)) {
     return reject("tool_runtime_unavailable", "This PC does not offer the tool's runtime.");
   }
   // Model calls go only through the connector's loopback endpoint, which comes with W2-1.

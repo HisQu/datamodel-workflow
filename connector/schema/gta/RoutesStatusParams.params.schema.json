@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/RoutesStatusParams.params.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "route_ids": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Route Ids"
+    }
+  },
+  "title": "RoutesStatusParams.params",
+  "type": "object"
+}

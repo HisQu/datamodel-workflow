@@ -89,6 +89,14 @@ describe("tool turns on the connector", () => {
     expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
   });
 
+  it("is refused when the tool needs a workspace file and the PC owner's profile gives tools no workspace", () => {
+    const test = setUp();
+    const start = toolTurnStartMessage({ workspaceFile: "reports/fabelwerk.pdf" });
+    test.runner.handleTurnStart(start);
+    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "workspace_access_denied" } });
+    expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
+  });
+
   it.each([
     ["a tool file that is not its blob", { tamper: (request) => ({ ...request, tool: { ...request.tool, text: `${request.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
     ["a tool that calls a model", { modelUse: "embedding" }, "tool_runtime_unavailable"],

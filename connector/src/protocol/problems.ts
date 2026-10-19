@@ -19,13 +19,18 @@ export type ConnectorProblemCode = Extract<
   | "permission_answer_impossible"
   | "provider_authentication_failed"
   | "provider_rate_limited"
+  | "provider_insufficient_credits"
   | "provider_request_failed"
   | "context_limit_exceeded"
   | "item_tools_denied"
+  | "workspace_access_denied"
   | "tool_runtime_unavailable"
+  | "tool_environment_failed"
+  | "tool_input_unavailable"
   | "tool_timed_out"
   | "tool_failed"
   | "tool_output_too_large"
+  | "tool_output_upload_failed"
 >;
 
 interface ProblemCodeSpecification {
@@ -55,9 +60,14 @@ const problemCodeSpecifications: Readonly<Record<ConnectorProblemCode, ProblemCo
   permission_answer_impossible: { status: 502, title: "Permission answer impossible" },
   provider_authentication_failed: { status: 502, title: "Provider authentication failed" },
   provider_rate_limited: { status: 429, title: "Provider rate limited" },
+  provider_insufficient_credits: { status: 402, title: "Provider credit exhausted" },
   provider_request_failed: { status: 502, title: "Provider request failed" },
   context_limit_exceeded: { status: 422, title: "Context limit exceeded" },
   item_tools_denied: { status: 403, title: "Item tools denied" },
+  workspace_access_denied: { status: 403, title: "Workspace access denied" },
+  tool_environment_failed: { status: 502, title: "Tool environment failed" },
+  tool_input_unavailable: { status: 422, title: "Tool input unavailable" },
+  tool_output_upload_failed: { status: 502, title: "Tool output upload failed" },
   tool_runtime_unavailable: { status: 422, title: "Tool runtime unavailable" },
   tool_timed_out: { status: 504, title: "Tool timed out" },
   tool_failed: { status: 502, title: "Tool failed" },

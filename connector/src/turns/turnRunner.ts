@@ -20,7 +20,8 @@ import { createProblem } from "../protocol/problems.js";
 import type { SessionDirectory } from "../routes/sessionDirectory.js";
 import type { TurnRoute, TurnStopReason } from "../routes/turnRoute.js";
 import type { ToolRunner } from "../tools/toolRunner.js";
-import type { ToolRunOutcome } from "../tools/toolRunTypes.js";
+import type { ToolRunResult } from "../tools/toolRunTypes.js";
+import { httpOutputUploader } from "./toolOutputUpload.js";
 import { ProgressBatcher } from "./progressBatcher.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, toolTurnFinished } from "./toolTurnResult.js";
@@ -202,15 +203,17 @@ export class TurnRunner {
     this.running.set(turn.turn_id, running);
     const startedAt = new Date();
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, runtime: turn.route.runtime });
-    let outcome: ToolRunOutcome | null = null;
+    let result: ToolRunResult | null = null;
     try {
       journal.markRunning(turn.turn_id);
       if (running.state === "accepted") running.state = "running";
-      outcome = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal);
+      const upload = turn.output_upload;
+      const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
+      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader);
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
     }
-    this.deliver(toolTurnFinished({ turn, outcome, runtime: this.runtimeIdentityOf(turn), startMessageId, startedAt }));
+    this.deliver(toolTurnFinished({ turn, result, runtime: this.runtimeIdentityOf(turn), startMessageId, startedAt }));
   }
 
   /** Journals a finished turn's result until it is acknowledged, then sends it. */

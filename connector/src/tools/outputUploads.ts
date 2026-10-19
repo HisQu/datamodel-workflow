@@ -1,0 +1,65 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+import type { RunFolder } from "./runFolder.js";
+import type { JsonValue, ToolOutputUploadPlan, ToolOutputUploader } from "./toolRunTypes.js";
+
+export type UploadedOutputs =
+  | { readonly kind: "uploaded"; readonly outputs: Readonly<Record<string, JsonValue>> }
+  | { readonly kind: "failed"; readonly output: string; readonly detail: string };
+
+/**
+ * Uploads the files of outputs declared with an upload (processes.md P-7), while the run
+ * folder still exists. The tool names each file as `{"file": <path under out/>}` in the
+ * declared field; once the server has stored it, and its SHA-256 matches the bytes here,
+ * the field holds `{sha256, size_bytes}` instead. Nothing else of the result changes.
+ */
+export async function uploadOutputFiles(
+  folder: RunFolder,
+  outputs: Readonly<Record<string, JsonValue>>,
+  uploads: Readonly<Record<string, ToolOutputUploadPlan>>,
+  uploader: ToolOutputUploader | null,
+  signal: AbortSignal,
+): Promise<UploadedOutputs> {
+  const replaced: Record<string, JsonValue> = { ...outputs };
+  for (const [output, plan] of Object.entries(uploads)) {
+    const failed = (detail: string): UploadedOutputs => ({ kind: "failed", output, detail });
+    const value = outputs[output];
+    if (!isObject(value)) return failed("The output is not an object.");
+    const reference = value[plan.field];
+    const relative = isObject(reference) ? reference["file"] : undefined;
+    if (typeof relative !== "string") return failed(`The output's ${plan.field} names no file.`);
+    const file = path.resolve(folder.outputDirectory, ...relative.split("/"));
+    const inside = path.relative(folder.outputDirectory, file);
+    if (inside === "" || inside.startsWith("..") || path.isAbsolute(inside)) return failed("The file is not under out/.");
+    let size: number;
+    try {
+      size = (await fs.promises.stat(file)).size;
+    } catch {
+      return failed("The named file does not exist.");
+    }
+    if (size > plan.maximumBytes) return failed(`The file is larger than the server takes (${String(plan.maximumBytes)} bytes).`);
+    if (uploader === null) return failed("The server gave this turn no upload address.");
+    const local = await sha256Of(file);
+    let stored: { readonly sha256: string; readonly size_bytes: number };
+    try {
+      stored = await uploader(output, file, signal);
+    } catch (error) {
+      return failed(`The upload failed: ${(error as Error).message}`);
+    }
+    if (stored.sha256 !== local || stored.size_bytes !== size) return failed("The server stored other bytes than the tool wrote.");
+    replaced[output] = { ...value, [plan.field]: { sha256: stored.sha256, size_bytes: stored.size_bytes } };
+  }
+  return { kind: "uploaded", outputs: replaced };
+}
+
+async function sha256Of(file: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk as Buffer);
+  return `sha256:${hash.digest("hex")}`;
+}
+
+function isObject(value: JsonValue | undefined): value is { readonly [key: string]: JsonValue } {
+  return value !== null && value !== undefined && typeof value === "object" && !Array.isArray(value);
+}

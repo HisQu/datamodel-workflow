@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/InitializeResult.result.schema.json",
+  "$defs": {
+    "ProviderInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "adapter_version": {
+          "title": "Adapter Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "adapter_version"
+      ],
+      "title": "ProviderInfo",
+      "type": "object"
+    },
+    "ReservedNamespace": {
+      "additionalProperties": false,
+      "description": "Methods planned under a namespace; calling one now returns method-not-found.",
+      "properties": {
+        "namespace": {
+          "title": "Namespace",
+          "type": "string"
+        },
+        "planned_methods": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Planned Methods",
+          "type": "array"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "planned_methods",
+        "purpose"
+      ],
+      "title": "ReservedNamespace",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "gta_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Gta Version"
+    },
+    "gta_revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gta Revision"
+    },
+    "contract_version": {
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "providers": {
+      "items": {
+        "$ref": "#/$defs/ProviderInfo"
+      },
+      "title": "Providers",
+      "type": "array"
+    },
+    "routes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Routes",
+      "type": "array"
+    },
+    "reserved": {
+      "items": {
+        "$ref": "#/$defs/ReservedNamespace"
+      },
+      "title": "Reserved",
+      "type": "array"
+    }
+  },
+  "required": [
+    "gta_version",
+    "contract_version",
+    "providers",
+    "routes",
+    "reserved"
+  ],
+  "title": "InitializeResult.result",
+  "type": "object"
+}

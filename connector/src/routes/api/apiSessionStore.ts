@@ -1,6 +1,6 @@
 import type { McpAccess } from "../../protocol/messages.js";
 import type { LiveSessionSummary, SessionDirectory } from "../sessionDirectory.js";
-import type { ChatMessage } from "./chatCompletionsClient.js";
+import type { GtaMessage } from "../../gta/gtaContract.js";
 
 /** One API-key session: its history lives in memory only, never on disk (CN-6). */
 export interface ApiLiveSession {
@@ -9,7 +9,8 @@ export interface ApiLiveSession {
   readonly profileName: string;
   readonly skillServers: readonly string[];
   readonly mcp: McpAccess;
-  history: ChatMessage[];
+  /** GTA messages, provider state included, so a provider gets its own replay data back. */
+  history: GtaMessage[];
   busy: boolean;
 }
 

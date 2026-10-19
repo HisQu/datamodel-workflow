@@ -9,6 +9,8 @@ export interface RunFolder {
   readonly path: string;
   readonly requestFile: string;
   readonly toolFile: string;
+  /** Copies of `workspace_file` inputs, one folder per input. */
+  readonly inputDirectory: string;
   /** Where the tool writes; besides it, only an opted-in workspace (Q-81). */
   readonly outputDirectory: string;
   readonly resultFile: string;
@@ -31,11 +33,12 @@ export interface RunFolderContents {
 }
 
 /**
- * A new, empty folder holding `request.json`, the tool file and the runtime's support
- * files (its SDK), with an empty `out/`. Its name is the run ID, so one run never shares a
- * folder with another. The same layout for every runtime.
+ * A new, empty folder holding the tool file and the runtime's support files (its SDK),
+ * with an empty `out/` and `inputs/`; `request.json` follows once the inputs are in place
+ * (`writeRunRequest`). Its name is the run ID, so one run never shares a folder with
+ * another. The same layout for every runtime.
  */
-export function prepareRunFolder(dataDirectory: string, runId: string, request: ToolRequestDocument, contents: RunFolderContents): RunFolder {
+export function prepareRunFolder(dataDirectory: string, runId: string, contents: RunFolderContents): RunFolder {
   if (!runIdPattern.test(runId)) throw new Error("A run ID names a folder and must be a UUID.");
   const { toolFileName, toolFileSuffix } = contents;
   const toolName = toolFileName.endsWith(toolFileSuffix) ? toolFileName.slice(0, -toolFileSuffix.length) : "";
@@ -49,14 +52,19 @@ export function prepareRunFolder(dataDirectory: string, runId: string, request: 
     path: folderPath,
     requestFile: path.join(folderPath, "request.json"),
     toolFile: path.join(folderPath, toolFileName),
+    inputDirectory: path.join(folderPath, "inputs"),
     outputDirectory: path.join(folderPath, "out"),
     resultFile: path.join(folderPath, "out", "result.json"),
   };
   fs.mkdirSync(folder.outputDirectory);
-  fs.writeFileSync(folder.requestFile, JSON.stringify(request), "utf8");
+  fs.mkdirSync(folder.inputDirectory);
   fs.writeFileSync(folder.toolFile, contents.toolSource, "utf8");
   for (const file of contents.supportFiles) fs.copyFileSync(file.sourcePath, path.join(folderPath, file.name));
   return folder;
+}
+
+export function writeRunRequest(folder: RunFolder, request: ToolRequestDocument): void {
+  fs.writeFileSync(folder.requestFile, JSON.stringify(request), "utf8");
 }
 
 /** Deleted once the outputs are taken (P-6); a failed delete is retried at the next start. */

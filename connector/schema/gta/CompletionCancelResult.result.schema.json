@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/CompletionCancelResult.result.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "cancelled": {
+      "title": "Cancelled",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "cancelled"
+  ],
+  "title": "CompletionCancelResult.result",
+  "type": "object"
+}

@@ -1,0 +1,76 @@
+{
+  "contract_version": "1.0.0",
+  "protocol": {
+    "jsonrpc": "2.0",
+    "framing": "newline-delimited JSON over stdio"
+  },
+  "methods": {
+    "initialize": {
+      "params": "InitializeParams.params.schema.json",
+      "result": "InitializeResult.result.schema.json"
+    },
+    "routes.status": {
+      "params": "RoutesStatusParams.params.schema.json",
+      "result": "RoutesStatusResult.result.schema.json"
+    },
+    "capabilities.discover": {
+      "params": "DiscoverParams.params.schema.json",
+      "result": "RouteCapabilities.result.schema.json"
+    },
+    "capabilities.probe": {
+      "params": "ProbeParams.params.schema.json",
+      "result": "ModelFacts.result.schema.json"
+    },
+    "completion.stream": {
+      "params": "CompletionStreamParams.params.schema.json",
+      "result": "CompletionStreamResult.result.schema.json"
+    },
+    "completion.cancel": {
+      "params": "CompletionCancelParams.params.schema.json",
+      "result": "CompletionCancelResult.result.schema.json"
+    },
+    "shutdown": {
+      "params": "EmptyParams.params.schema.json",
+      "result": null
+    }
+  },
+  "notifications": {
+    "completion.event": "CompletionEventParams.result.schema.json"
+  },
+  "events": "CompletionEvent.schema.json",
+  "error_data": "ErrorData.schema.json",
+  "error_codes": {
+    "parse_error": -32700,
+    "invalid_request": -32600,
+    "method_not_found": -32601,
+    "invalid_params": -32602,
+    "internal_error": -32603,
+    "provider_error": -32001,
+    "not_initialized": -32002,
+    "request_cancelled": -32800
+  },
+  "reserved": [
+    {
+      "namespace": "session",
+      "planned_methods": [
+        "session.new",
+        "session.prompt",
+        "session.update",
+        "session.request_permission",
+        "session.cancel",
+        "session.close"
+      ],
+      "purpose": "Local agent sessions through ACP (the official agent-client-protocol Python SDK): prompts with streamed updates, permission requests answered by a caller-supplied policy, cancel and close. Planned after DMW MVP 2."
+    },
+    {
+      "namespace": "batch",
+      "planned_methods": [
+        "batch.submit",
+        "batch.status",
+        "batch.results",
+        "batch.cancel"
+      ],
+      "purpose": "Bulk completions, for example a Workflow that issues many model steps."
+    }
+  ]
+}

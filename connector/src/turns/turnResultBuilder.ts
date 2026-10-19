@@ -146,6 +146,7 @@ export function totalUsage(records: readonly UsageRecord[]): UsageTotals {
     input_tokens: sumKnown(records.map((record) => record.input_tokens)),
     output_tokens: sumKnown(records.map((record) => record.output_tokens)),
     cached_input_tokens: sumKnown(records.map((record) => record.cached_input_tokens)),
+    cache_write_input_tokens: sumKnown(records.map((record) => record.cache_write_input_tokens ?? null)),
     reasoning_tokens: sumKnown(records.map((record) => record.reasoning_tokens)),
     cost: sumCosts(records.map((record) => record.cost)),
   };

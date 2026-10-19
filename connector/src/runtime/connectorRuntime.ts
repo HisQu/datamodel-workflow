@@ -2,11 +2,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
+import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
 import type { HubStopReason } from "../hub/connectionStates.js";
 import { HubClient } from "../hub/hubClient.js";
 import { openWebSocket } from "../hub/hubSocket.js";
+import { createConnectorGta } from "../gta/connectorGta.js";
 import { DeviceIdentity } from "../identity/deviceIdentity.js";
 import type { PairingRecord } from "../identity/pairingRecord.js";
 import { TurnJournal } from "../journal/turnJournal.js";
@@ -18,11 +20,10 @@ import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/api/apiSessionStore.js";
 import { ApiTurnRoute } from "../routes/api/apiTurnRoute.js";
-import { createOpenAiCompatibleClient } from "../routes/api/chatCompletionsClient.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
-import { NodeToolRuntime } from "../tools/node/nodeToolRuntime.js";
+import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
@@ -40,6 +41,9 @@ export interface ConnectorRuntimeInput {
   readonly deviceKeyStore: SecretStore;
   readonly logger: Logger;
 }
+
+/** How often the running connector looks for facts another process recorded. */
+const factStoreCheckMilliseconds = 2000;
 
 /** The stdio MCP bridge is this program, started again with `mcp-bridge` (CN-7). */
 function mcpBridgeCommand(): { command: string; args: string[] } {
@@ -64,6 +68,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
+    // Started on first use of an API-key route, and stopped with the connector (ADR-0020).
+    const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger);
+    gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
+    const factStore = new FactStore(input.dataDirectory);
     const reporter = new CapabilityReporter({
       configuration,
       connectorVersion,
@@ -73,10 +81,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
         initializeTimeoutMilliseconds: configuration.limits.agent_initialize_timeout_seconds * 1000,
       },
       apiKeys,
-      createChatClient: createOpenAiCompatibleClient,
-      providerRequestTimeoutMilliseconds: configuration.limits.http_request_timeout_seconds * 1000,
+      factStore,
+      gta,
     });
-    await reporter.discover();
+    // API routes are checked in the background: the first start installs GTA (ADR-0020).
+    await reporter.discoverAgents();
+    void reporter.refreshApiRoutes();
 
     const hub = new HubClient({
       origin: input.origin,
@@ -104,7 +114,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
-        runtimes: [new NodeToolRuntime()],
+        runtimes: await offeredToolRuntimes(configuration, input.dataDirectory, logger),
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         logger: logger.child({ component: "tools" }),
       }),
@@ -123,8 +133,9 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           configuration,
           sessions: apiSessions,
           apiKeys,
-          createChatClient: createOpenAiCompatibleClient,
+          gta,
           connectTools: connectDmwTools,
+          routeStatusMayHaveChanged: (routeId) => { void reporter.refreshApiRoute(routeId); },
         }),
       },
     });
@@ -133,6 +144,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       const messageId = newMessageId();
       hub.send(buildConnectorMessage("capabilities.changed", { report: reporter.buildReport(messageId) }, null, messageId));
     });
+    // A `capabilities probe` in another terminal, or a turn's observation, reaches the server.
+    const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
     hub.onStateChange((state) => { logger.log("info", "hub_state", { state }); });
     hub.start({
       hello: (reportMessageId) => ({
@@ -171,9 +184,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
 
     stopSignal.addEventListener("abort", () => { hub.stop("shutdown"); }, { once: true });
     const reason = await hub.stopped();
+    stopWatchingFacts();
     logger.log("info", "connector_stopping", { reason });
     await turnRunner.stopAll();
     await sessions.closeAll();
+    await gta.stop();
     return reason;
   } finally {
     lock.release();

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,6 +23,16 @@ export function fakeToolSource(): string {
 
 const createdDirectories: string[] = [];
 
+/** Whether uv runs on this PC: the Python runtime's and GTA's tests need it. */
+export function uvIsInstalled(): boolean {
+  try {
+    execFileSync("uv", ["--version"], { stdio: "ignore", windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function temporaryDirectory(prefix: string): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), `dmw-connector-${prefix}-`));
   createdDirectories.push(directory);
@@ -44,6 +55,7 @@ command = ["${nodePath}", "${scriptPath}"]
 profile = "user"
 
 [api_routes.local]
+api = "openai_compatible"
 base_url = "http://127.0.0.1:9/v1"
 key = "fictional-key"
 models = ["fake-model"]

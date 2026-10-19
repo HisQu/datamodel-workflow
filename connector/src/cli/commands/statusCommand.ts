@@ -1,16 +1,27 @@
 import path from "node:path";
 
 import { probeAgent } from "../../capabilities/agentProbe.js";
+import { ApiRouteReports } from "../../capabilities/apiRouteReports.js";
+import type { AgentConfiguration, ApiRouteConfiguration } from "../../config/generated/connectorConfiguration.js";
+import { apiKinds } from "../../gta/gtaRoutes.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { readPairingRecord } from "../../identity/pairingRecord.js";
 import { TurnJournal } from "../../journal/turnJournal.js";
+import type { ApiRouteReport } from "../../protocol/messages.js";
+import { newMessageId } from "../../protocol/identifiers.js";
 import { connectorVersion } from "../../runtime/connectorVersion.js";
 import { ProcessLock } from "../../runtime/processLock.js";
-import { createCommandContext, type CommonFlags } from "../commandContext.js";
+import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
+import { createCommandContext, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
-/** `dmw-connector status`: pairings, agents, API routes and the journal; no secrets, no paths of workspaces. */
+/**
+ * `dmw-connector status`: pairings, then every agent and API route as ready, not installed,
+ * not logged in, missing a key or refused, each with the next step; no secrets, no
+ * workspace paths. Agents get ACP `initialize` only; API routes get GTA's model listing and
+ * route status (ADR-0020).
+ */
 export async function statusCommand(flags: CommonFlags): Promise<number> {
   const context = createCommandContext(flags);
   const { configuration, paths } = context;
@@ -30,29 +41,32 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
       `; ${journal.pendingResults().length} undelivered result(s), ${journal.unfinishedTurns().length} unfinished turn(s)`);
   }
 
+  // Agents and API routes are checked at the same time; GTA may take a while to start.
+  const apiKeys = new LocalFirstApiKeyResolver(context.apiKeys);
+  const [agentLines, apiLines] = await Promise.all([
+    Promise.all(
+      Object.entries(configuration.agents).map(([agentId, agent]) => (agent === undefined ? Promise.resolve(null) : agentLine(context, agentId, agent))),
+    ),
+    withCommandGta(context, async (gta) => {
+      const routes = new ApiRouteReports({ configuration, apiKeys, gta });
+      await routes.discoverAll();
+      const lines = routes.reports(newMessageId()).flatMap((report) => {
+        const route = configuration.api_routes[report.route_id];
+        return route === undefined ? [] : [apiRouteLine(report, route)];
+      });
+      const identity = gta.identity;
+      if (identity !== null) lines.push(`  GTA ${identity.version ?? "?"} at ${identity.revision?.slice(0, 12) ?? "an unknown commit"}, environment ${identity.environment_digest.slice(0, 19)}`);
+      return lines;
+    }),
+  ]);
+
   printLine("\nAgents (ACP initialize only; no session is opened)");
   if (Object.keys(configuration.agents).length === 0) printLine("  none configured");
-  for (const [agentId, agent] of Object.entries(configuration.agents)) {
-    if (agent === undefined) continue;
-    const probe = await probeAgent(agentId, agent, {
-      dataDirectory: paths.dataDirectory,
-      connectorVersion,
-      initializeTimeoutMilliseconds: configuration.limits.agent_initialize_timeout_seconds * 1000,
-    });
-    const description =
-      probe.kind === "initialized"
-        ? `ready: ${probe.agentInfo?.name ?? "unnamed agent"} ${probe.agentInfo?.version ?? ""}, MCP over ${probe.mcpTransports.http ? "HTTP" : "stdio"}`
-        : `${probe.kind.replace("_", " ")}: ${probe.detail}`;
-    printLine(`  ${agentId} (${agent.profile} profile): ${description}`);
-  }
+  for (const line of agentLines) if (line !== null) printLine(line);
 
-  printLine("\nAPI routes");
+  printLine("\nAPI routes through GTA (the provider's model listing; no model is asked anything)");
   if (Object.keys(configuration.api_routes).length === 0) printLine("  none configured");
-  const keyNames = new Set(context.apiKeys.listAccounts());
-  for (const [routeId, route] of Object.entries(configuration.api_routes)) {
-    if (route === undefined) continue;
-    printLine(`  ${routeId}: ${new URL(route.base_url).host}, key ${route.key} ${keyNames.has(route.key) ? "present" : "missing"}`);
-  }
+  for (const line of apiLines) printLine(line);
 
   printLine("\nPermission profiles");
   for (const [name, profile] of Object.entries(configuration.permission_profiles)) {
@@ -60,5 +74,37 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     printLine(`  ${name}: workspace ${profile.workspace === "" ? "(empty folder per session)" : profile.workspace}, ` +
       `read ${profile.read}, write ${profile.write}, execute ${profile.execute}, fetch ${profile.fetch}`);
   }
+  printLine("\nWhat each model can do: dmw-connector capabilities list");
   return 0;
+}
+
+async function agentLine(context: CommandContext, agentId: string, agent: AgentConfiguration): Promise<string> {
+  const probe = await probeAgent(agentId, agent, {
+    dataDirectory: context.paths.dataDirectory,
+    connectorVersion,
+    initializeTimeoutMilliseconds: context.configuration.limits.agent_initialize_timeout_seconds * 1000,
+  });
+  const name = `  ${agentId} (${agent.profile} profile)`;
+  switch (probe.kind) {
+    case "initialized": {
+      const login = agent.login_hint === undefined ? "" : ` It uses your login; if a turn asks for one: ${agent.login_hint}`;
+      return `${name}: ready: ${probe.agentInfo?.name ?? "unnamed agent"} ${probe.agentInfo?.version ?? ""}, MCP over ${probe.mcpTransports.http ? "HTTP" : "stdio"}.${login}`;
+    }
+    case "not_installed":
+      return `${name}: not installed: ${probe.detail}.${agent.install_hint === undefined ? "" : ` Next: ${agent.install_hint}`}`;
+    case "failed":
+      return `${name}: not working: ${probe.detail}.${agent.login_hint === undefined ? "" : ` If it needs a login: ${agent.login_hint}`}`;
+  }
+}
+
+function apiRouteLine(report: ApiRouteReport, route: ApiRouteConfiguration): string {
+  const name = `  ${report.route_id} (${report.base_url_host}, ${apiKinds[route.api].api})`;
+  if (!report.key_present) return `${name}: missing key. Next: dmw-connector keys set ${route.key}`;
+  if (report.problem?.code === "provider_authentication_failed") {
+    return `${name}: key refused: ${report.problem.detail} Next: check the key, then dmw-connector keys set ${route.key}`;
+  }
+  if (report.status !== "ready") return `${name}: not working: ${report.problem?.detail ?? "unknown problem"}`;
+  const listed = report.models_source === "provider_list" ? "listed by the provider" : "configured";
+  const state = report.provider_status == null ? "" : `, status ${report.provider_status.state}`;
+  return `${name}: ready, ${report.models.length} model(s) ${listed}${state}.`;
 }

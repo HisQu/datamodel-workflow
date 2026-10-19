@@ -1,9 +1,12 @@
 import path from "node:path";
 
 import { loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
+import { createConnectorGta } from "../gta/connectorGta.js";
+import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from "../config/paths.js";
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
+import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
 import { secretServices, type SecretStore } from "../secrets/secretStore.js";
 
@@ -58,4 +61,24 @@ export function selectServer(context: CommandContext, flags: CommonFlags): { ori
   }
   const origin = parseServerOrigin(candidates[0]);
   return { origin, directory: serverDataDirectory(context.paths.dataDirectory, origin) };
+}
+
+/**
+ * A GTA sidecar for one command, stopped when it is done (ADR-0020). `keys set` passes the
+ * routes of the key it checks and that key, before it is stored.
+ */
+export async function withCommandGta<T>(
+  context: CommandContext,
+  use: (gta: GtaSidecar) => Promise<T>,
+  routes: { readonly configuration: ConnectorConfiguration; readonly apiKeys: ApiKeyResolver } = {
+    configuration: context.configuration,
+    apiKeys: new LocalFirstApiKeyResolver(context.apiKeys),
+  },
+): Promise<T> {
+  const gta = createConnectorGta(routes.configuration, context.paths.dataDirectory, routes.apiKeys, context.logger);
+  try {
+    return await use(gta);
+  } finally {
+    await gta.stop();
+  }
 }

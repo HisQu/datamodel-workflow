@@ -1,18 +1,21 @@
 import os from "node:os";
 
+import type { SessionConfigOption } from "@agentclientprotocol/sdk";
+
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, ApiRouteReport, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
-import { createProblem, type ConnectorProblemCode } from "../protocol/problems.js";
+import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
+import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
-import type { ChatClientFactory } from "../routes/api/apiTurnRoute.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult } from "./agentProbe.js";
-
-interface ReportedProblem {
-  readonly code: ConnectorProblemCode;
-  readonly detail: string;
-}
+import type { GtaSidecar } from "../gta/gtaSidecar.js";
+import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
+import { sessionConfigFacts } from "./facts/acpFacts.js";
+import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
+import type { FactStore } from "./facts/factStore.js";
+import { hostOverrideFacts } from "./facts/hostOverrides.js";
+import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 
 interface AgentState {
   probe: AgentProbeResult | null;
@@ -20,14 +23,7 @@ interface AgentState {
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
-}
-
-interface ApiRouteState {
-  keyPresent: boolean;
-  models: readonly OfferedModel[];
-  modelsSource: ApiRouteReport["models_source"];
-  modelsObservedAt: string | null;
-  problem: ReportedProblem | null;
+  sessionFacts: readonly CapabilityFact[];
 }
 
 export interface CapabilityReporterDependencies {
@@ -35,20 +31,24 @@ export interface CapabilityReporterDependencies {
   readonly connectorVersion: string;
   readonly probeOptions: AgentProbeOptions;
   readonly apiKeys: ApiKeyResolver;
-  readonly createChatClient: ChatClientFactory;
-  readonly providerRequestTimeoutMilliseconds: number;
+  readonly factStore: FactStore;
+  /** GTA's discovery and route status for the API-key routes (ADR-0020). */
+  readonly gta: ApiCapabilitySource & Pick<GtaSidecar, "identity">;
 }
 
 /**
  * Discovers the configured agents and API routes and builds the capability report
- * (connector.md CN-4). Matching against step needs happens on the server.
+ * (connector.md CN-4, capabilities.md CAP-1, CAP-2): statuses, models and every fact with
+ * its source. Resolution and matching against step requirements happen on the server.
  */
 export class CapabilityReporter implements AgentObservations {
   private readonly agents = new Map<string, AgentState>();
-  private readonly apiRoutes = new Map<string, ApiRouteState>();
+  private readonly apiRoutes: ApiRouteReports;
   private readonly changeListeners: (() => void)[] = [];
 
-  constructor(private readonly dependencies: CapabilityReporterDependencies) {}
+  constructor(private readonly dependencies: CapabilityReporterDependencies) {
+    this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta });
+  }
 
   onChange(listener: () => void): void {
     this.changeListeners.push(listener);
@@ -59,10 +59,19 @@ export class CapabilityReporter implements AgentObservations {
     return state?.probe?.kind === "initialized" && state.observedStatus === null;
   }
 
+  /** Agents and API routes, both before returning (the commands). */
   async discover(): Promise<void> {
+    await Promise.all([this.discoverAgents(), this.apiRoutes.discoverAll()]);
+  }
+
+  /**
+   * The agents only; the API routes report "not checked yet" until `refreshApiRoutes`, so
+   * the connector does not wait for GTA's install and start before it connects.
+   */
+  async discoverAgents(): Promise<void> {
     const { configuration } = this.dependencies;
-    await Promise.all([
-      ...Object.entries(configuration.agents).map(async ([agentId, agent]) => {
+    await Promise.all(
+      Object.entries(configuration.agents).map(async ([agentId, agent]) => {
         if (agent === undefined) return;
         const previous = this.agents.get(agentId);
         this.agents.set(agentId, {
@@ -70,13 +79,13 @@ export class CapabilityReporter implements AgentObservations {
           observedStatus: null,
           models: previous?.models ?? [],
           modelsObservedAt: previous?.modelsObservedAt ?? null,
+          sessionFacts: previous?.sessionFacts ?? [],
         });
       }),
-      ...Object.keys(configuration.api_routes).map((routeId) => this.discoverApiRoute(routeId)),
-    ]);
+    );
   }
 
-  /** `capabilities.refresh`: one probe session per agent to observe its models. */
+  /** `capabilities.refresh`: one probe session per agent to observe its models, and the API listings again (forced). */
   async refreshModels(agentId: string | null): Promise<void> {
     const agentIds = agentId === null ? Object.keys(this.dependencies.configuration.agents) : [agentId];
     for (const id of agentIds) {
@@ -87,21 +96,47 @@ export class CapabilityReporter implements AgentObservations {
         // A session opened, so an earlier login request or failure no longer holds.
         const state = this.agents.get(id);
         if (state !== undefined) state.observedStatus = null;
-        this.observeModels(id, refreshed.models);
-      }
-      else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
+        this.observeSession(id, refreshed.configOptions);
+      } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
       else this.observeStatus(id, "failed", refreshed.detail);
     }
-    await Promise.all(Object.keys(this.dependencies.configuration.api_routes).map((routeId) => this.discoverApiRoute(routeId)));
+    await this.apiRoutes.discoverAll(true);
     this.notifyChange();
   }
 
-  observeModels(agentId: string, models: readonly OfferedModel[]): void {
+  /** Every API route from GTA, reported when done (at start, in the background). */
+  async refreshApiRoutes(): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.discoverAll());
+  }
+
+  /**
+   * After an API-key turn: GTA's cache may hold the model's new probe, and the route's
+   * status may have changed (credit used up, key refused). Reported when it did (Q-93).
+   */
+  async refreshApiRoute(routeId: string): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.refresh(routeId));
+  }
+
+  private async reportIfChanged(refresh: () => Promise<void>): Promise<void> {
+    const before = this.apiRoutes.summary();
+    await refresh();
+    if (this.apiRoutes.summary() !== before) this.notifyChange();
+  }
+
+  observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
     const state = this.agents.get(agentId);
-    if (state === undefined || models.length === 0) return;
-    const changed = JSON.stringify(state.models) !== JSON.stringify(models);
-    state.models = models;
-    state.modelsObservedAt = protocolTimestamp();
+    if (state === undefined) return;
+    const models = offeredModelsOf(configOptions);
+    const sessionFacts = factsOf("agent", agentId, sessionConfigFacts(configOptions), "reported");
+    const changed =
+      JSON.stringify(state.models) !== JSON.stringify(models) ||
+      JSON.stringify(state.sessionFacts.map((fact) => [fact.subject, fact.key, fact.value])) !==
+        JSON.stringify(sessionFacts.map((fact) => [fact.subject, fact.key, fact.value]));
+    if (models.length > 0) {
+      state.models = models;
+      state.modelsObservedAt = protocolTimestamp();
+    }
+    state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
     if (changed) this.notifyChange();
   }
 
@@ -110,6 +145,11 @@ export class CapabilityReporter implements AgentObservations {
     if (state === undefined) return;
     state.observedStatus = { status, detail };
     this.notifyChange();
+  }
+
+  /** Calls the change listeners when another process (a probe) recorded facts. */
+  watchFactStore(intervalMilliseconds: number): () => void {
+    return this.dependencies.factStore.watch(() => { this.notifyChange(); }, intervalMilliseconds);
   }
 
   /** The report, with problems naming the message that will carry it. */
@@ -121,9 +161,7 @@ export class CapabilityReporter implements AgentObservations {
       agents: Object.entries(configuration.agents).flatMap(([agentId, agent]) =>
         agent === undefined ? [] : [this.agentReport(agentId, agent.profile, reportMessageId)],
       ),
-      api_routes: Object.entries(configuration.api_routes).flatMap(([routeId, route]) =>
-        route === undefined ? [] : [this.apiRouteReport(routeId, route.base_url, reportMessageId)],
-      ),
+      api_routes: this.apiRoutes.reports(reportMessageId),
       permission_profiles: Object.entries(configuration.permission_profiles).flatMap(([name, profile]): ProfileReport[] =>
         profile === undefined
           ? []
@@ -139,7 +177,38 @@ export class CapabilityReporter implements AgentObservations {
       ),
       skill_servers: Object.keys(configuration.skill_servers),
       maximum_concurrent_turns: configuration.limits.maximum_concurrent_turns,
+      facts: this.facts(),
+      gta: this.dependencies.gta.identity,
     };
+  }
+
+  /** Every fact of the configured routes: reported, probed, observed and the host's overrides. */
+  facts(): CapabilityFact[] {
+    const { configuration } = this.dependencies;
+    const agentFacts = Object.entries(configuration.agents).flatMap(([agentId, agent]) => {
+      const state = this.agents.get(agentId);
+      if (agent === undefined || state === undefined) return [];
+      const probe = state.probe?.kind === "initialized" ? state.probe : null;
+      const modelIds = state.models.map((model) => model.model_id);
+      return [
+        ...(probe === null ? [] : factsOf("agent", agentId, probe.facts, "reported", probe.probedAt)),
+        ...state.sessionFacts,
+        ...factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, modelIds), "override_host"),
+      ];
+    });
+    const apiFacts = Object.entries(configuration.api_routes).flatMap(([routeId, route]) =>
+      route === undefined
+        ? []
+        : [
+            ...this.apiRoutes.reportedFacts(routeId),
+            ...factsOf("api_key", routeId, hostOverrideFacts(route.capability_overrides, this.apiRoutes.modelIds(routeId)), "override_host"),
+          ],
+    );
+    const configured = (fact: CapabilityFact): boolean =>
+      fact.subject.route_kind === "agent"
+        ? configuration.agents[fact.subject.route_id] !== undefined
+        : configuration.api_routes[fact.subject.route_id] !== undefined;
+    return [...agentFacts, ...apiFacts, ...this.dependencies.factStore.facts().filter(configured)];
   }
 
   private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string): AgentReport {
@@ -161,7 +230,7 @@ export class CapabilityReporter implements AgentObservations {
     return {
       agent_id: agentId,
       status,
-      problem: problem === null ? null : createProblem(problem.code, problem.detail, reportMessageId, { agent_id: agentId }),
+      problem: reportedProblem(problem, reportMessageId, { agent_id: agentId }),
       agent_info: initialized?.agentInfo ?? null,
       adapter: probe?.adapter ?? null,
       acp_protocol_version: initialized?.acpProtocolVersion ?? null,
@@ -170,55 +239,8 @@ export class CapabilityReporter implements AgentObservations {
       models: [...(state?.models ?? [])],
       models_observed_at: state?.modelsObservedAt ?? null,
       profile_kind: profileKind,
+      runtime: "acp",
     };
-  }
-
-  private apiRouteReport(routeId: string, baseUrl: string, reportMessageId: string): ApiRouteReport {
-    const state = this.apiRoutes.get(routeId);
-    return {
-      route_id: routeId,
-      status: state !== undefined && state.problem === null ? "ready" : "failed",
-      problem:
-        state === undefined
-          ? createProblem("agent_unavailable", "The route has not been checked yet.", reportMessageId, { route_id: routeId })
-          : state.problem === null
-            ? null
-            : createProblem(state.problem.code, state.problem.detail, reportMessageId, { route_id: routeId }),
-      base_url_host: new URL(baseUrl).host,
-      key_present: state?.keyPresent ?? false,
-      models: [...(state?.models ?? [])],
-      models_source: state?.modelsSource ?? "configured",
-      models_observed_at: state?.modelsObservedAt ?? null,
-    };
-  }
-
-  private async discoverApiRoute(routeId: string): Promise<void> {
-    const route = this.dependencies.configuration.api_routes[routeId];
-    if (route === undefined) return;
-    const configured = route.models.map((modelId) => ({ model_id: modelId, display_name: modelId }));
-    const state: ApiRouteState = {
-      keyPresent: await this.dependencies.apiKeys.isApiKeyPresent(route.key),
-      models: configured,
-      modelsSource: "configured",
-      modelsObservedAt: configured.length > 0 ? protocolTimestamp() : null,
-      problem: null,
-    };
-    if (!state.keyPresent) {
-      state.problem = { code: "agent_unavailable", detail: `The key ${route.key} is not in the keychain.` };
-    } else if (configured.length === 0) {
-      try {
-        const apiKey = await this.dependencies.apiKeys.resolveApiKey(route.key);
-        const modelIds = await this.dependencies
-          .createChatClient(route.base_url, apiKey ?? "")
-          .listModels(AbortSignal.timeout(this.dependencies.providerRequestTimeoutMilliseconds));
-        state.models = modelIds.map((modelId) => ({ model_id: modelId, display_name: modelId }));
-        state.modelsSource = "provider_list";
-        state.modelsObservedAt = protocolTimestamp();
-      } catch {
-        state.problem = { code: "provider_request_failed", detail: "The provider's model list could not be read." };
-      }
-    }
-    this.apiRoutes.set(routeId, state);
   }
 
   private notifyChange(): void {

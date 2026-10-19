@@ -1,4 +1,4 @@
-import type { PermissionOption, RequestPermissionOutcome, ToolCallUpdate } from "@agentclientprotocol/sdk";
+import type { PermissionOption, RequestPermissionOutcome, RequestPermissionRequest, ToolCallUpdate } from "@agentclientprotocol/sdk";
 
 import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
@@ -14,10 +14,25 @@ export interface PermissionContext {
 }
 
 /**
- * The profile's answer to one `session/request_permission` (connector.md CN-8). Locations
- * must all lie inside the workspace for read and write kinds.
+ * Whether the adapter itself marks the request as approving an MCP tool call. Codex
+ * (`@agentclientprotocol/codex-acp` 2.2) asks this way, with kind `execute`, instead of
+ * through ACP elicitation (Q-54). The mark is the adapter's, not the model's text.
  */
-export function decidePermission(toolCall: ToolCallUpdate, context: PermissionContext): PermissionDecision {
+export function isMcpToolApproval(request: Pick<RequestPermissionRequest, "_meta">): boolean {
+  return request._meta?.["is_mcp_tool_approval"] === true;
+}
+
+/**
+ * The profile's answer to one `session/request_permission` (connector.md CN-8). Locations
+ * must all lie inside the workspace for read and write kinds. An MCP tool approval is
+ * answered by the server the tool belongs to: allowed for `dmw` and the turn's skill
+ * servers, denied otherwise, whatever kind the agent gives it.
+ */
+export function decidePermission(toolCall: ToolCallUpdate, context: PermissionContext, mcpToolApproval = false): PermissionDecision {
+  if (mcpToolApproval) {
+    const server = mcpServerOfToolCall(toolCall);
+    return server !== null && context.allowedMcpServers.has(server) ? "allow" : "deny";
+  }
   const locations = (toolCall.locations ?? []).map((location) => location.path);
   const insideWorkspace = locations.every((location) => context.workspace.contains(location));
   const kind = toolCall.kind ?? "other";
@@ -60,21 +75,28 @@ function property(value: unknown, key: string): unknown {
 
 const mcpToolNamePattern = /^mcp__([^_].*?)__/;
 const codexMcpTitlePattern = /^MCP \S+ on (\S+)$/;
+const codexMcpItemTitlePattern = /^mcp\.([^.\s]+)\.\S+$/;
 
 /**
  * The MCP server a tool call belongs to, as the adapters report it: Claude's
- * `_meta.claudeCode.mcpServer.name` or an `mcp__<server>__<tool>` name, Codex's
- * "MCP <tool> on <server>" title. Agent-supplied text; it only ever narrows a decision
- * to servers the profile allows anyway.
+ * `_meta.claudeCode.mcpServer.name` or an `mcp__<server>__<tool>` name; Codex's
+ * `mcp.<server>.<tool>` title, "MCP <tool> on <server>" description or `rawInput.server`
+ * (`serverName` for a standalone approval). Agent-supplied text; it only ever narrows a
+ * decision to servers the profile allows anyway.
  */
 export function mcpServerOfToolCall(toolCall: ToolCallUpdate): string | null {
   const claudeMeta = toolCall._meta?.["claudeCode"];
   const claudeServerName = property(property(claudeMeta, "mcpServer"), "name");
   if (typeof claudeServerName === "string") return claudeServerName;
+  for (const field of ["server", "serverName"]) {
+    const rawServer = property(toolCall.rawInput, field);
+    if (typeof rawServer === "string" && rawServer !== "") return rawServer;
+  }
   const candidates = [property(claudeMeta, "toolName"), toolCall.name, toolCall.title];
   for (const candidate of candidates) {
     if (typeof candidate !== "string") continue;
-    const server = mcpToolNamePattern.exec(candidate)?.[1] ?? codexMcpTitlePattern.exec(candidate)?.[1];
+    const server =
+      mcpToolNamePattern.exec(candidate)?.[1] ?? codexMcpTitlePattern.exec(candidate)?.[1] ?? codexMcpItemTitlePattern.exec(candidate)?.[1];
     if (server !== undefined) return server;
   }
   return null;

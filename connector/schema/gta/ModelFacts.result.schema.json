@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/ModelFacts.result.schema.json",
+  "$defs": {
+    "FlagFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "source": {
+          "default": "unknown",
+          "enum": [
+            "reported",
+            "probed",
+            "observed",
+            "unknown"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "learned_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Learned At"
+        }
+      },
+      "title": "FlagFact",
+      "type": "object"
+    },
+    "TokenFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "source": {
+          "default": "unknown",
+          "enum": [
+            "reported",
+            "probed",
+            "observed",
+            "unknown"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "learned_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Learned At"
+        }
+      },
+      "title": "TokenFact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "display_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Display Name"
+    },
+    "context_window_tokens": {
+      "$ref": "#/$defs/TokenFact"
+    },
+    "max_output_tokens": {
+      "$ref": "#/$defs/TokenFact"
+    },
+    "native_tool_calls": {
+      "$ref": "#/$defs/FlagFact"
+    },
+    "thinking": {
+      "$ref": "#/$defs/FlagFact"
+    }
+  },
+  "required": [
+    "model"
+  ],
+  "title": "ModelFacts.result",
+  "type": "object"
+}

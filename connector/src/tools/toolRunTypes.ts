@@ -1,7 +1,10 @@
-import type { ToolRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
+import type { ToolRunReport, ToolRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
 
 /** The runtime names and the identity recorded with every run are the protocol's (invariant 2). */
 export type { ToolRuntimeIdentity, ToolRuntimeKind };
+
+/** A workspace file a run read, as `turn.finished` reports it. */
+export type ToolInputFileReport = NonNullable<ToolRunReport["input_files"]>[string];
 
 /** Any JSON value, as a tool reads and writes it. */
 export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
@@ -33,6 +36,16 @@ export interface ToolWorkspaceGrant {
  * One run of a reviewed tool version on frozen inputs, in the form the runner needs. The
  * turn code builds it from `turn.start`; the runner knows nothing about turns.
  */
+/** An output whose bulk is a file under `out/` the connector uploads (processes.md P-7). */
+export interface ToolOutputUploadPlan {
+  /** The value's field that names the file: `{"file": <path under out/>}`. */
+  readonly field: string;
+  readonly maximumBytes: number;
+}
+
+/** Puts one output's file on the server; resolves to what the server stored. */
+export type ToolOutputUploader = (output: string, file: string, signal: AbortSignal) => Promise<{ readonly sha256: string; readonly size_bytes: number }>;
+
 export interface ToolRunSpecification {
   /** Names the run folder; the turn ID. */
   readonly runId: string;
@@ -48,13 +61,26 @@ export interface ToolRunSpecification {
   };
   readonly parameters: Readonly<Record<string, JsonValue>>;
   readonly inputs: Readonly<Record<string, JsonValue>>;
+  /**
+   * Inputs of kind `workspace_file`: input name to the file's path in the profile's
+   * workspace. Each is copied into the run folder and hashed before the tool starts.
+   */
+  readonly workspaceFiles: Readonly<Record<string, string>>;
+  /** The profile's workspace, for `workspaceFiles`; `null` when the PC owner opted out. */
+  readonly workspaceRoot: string | null;
+  readonly maximumWorkspaceFileBytes: number;
   readonly limits: ToolRunLimits;
   readonly workspace: ToolWorkspaceGrant | null;
+  /** Outputs declared with an upload, by name. */
+  readonly uploads: Readonly<Record<string, ToolOutputUploadPlan>>;
 }
 
 /** Why a tool run failed, as far as the connector can tell from outside the process. */
 export type ToolFailureReason =
   | "runtime_unavailable"
+  | "environment_failed"
+  | "input_unavailable"
+  | "upload_failed"
   | "start_failed"
   | "exited_with_error"
   | "memory_exhausted"
@@ -68,7 +94,17 @@ export type ToolFailureReason =
  */
 export type ToolRunOutcome =
   | { readonly kind: "completed"; readonly outputs: Readonly<Record<string, JsonValue>> }
-  | { readonly kind: "failed"; readonly reason: ToolFailureReason; readonly exitCode: number | null }
+  | { readonly kind: "failed"; readonly reason: ToolFailureReason; readonly exitCode: number | null; readonly detail?: string }
   | { readonly kind: "timed_out" }
   | { readonly kind: "output_too_large"; readonly limit: "output_folder" | "result_file"; readonly maximumBytes: number }
   | { readonly kind: "stopped" };
+
+/**
+ * What a run gives its turn: the outcome, the runtime that ran it (with a Python tool's
+ * environment; `null` if none was ready) and the workspace files it read.
+ */
+export interface ToolRunResult {
+  readonly outcome: ToolRunOutcome;
+  readonly runtime: ToolRuntimeIdentity | null;
+  readonly inputFiles: Readonly<Record<string, ToolInputFileReport>>;
+}

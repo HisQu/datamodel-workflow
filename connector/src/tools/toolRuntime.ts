@@ -28,25 +28,38 @@ export interface FailureMarkers {
   readonly accessDenied: readonly string[];
 }
 
-/**
- * One way of running a tool process (processes.md P-2 `runtime`). Everything around the
- * process is the `ToolRunner`'s and the same for every runtime: the run folder, the
- * `dmw-tool-io/1` request and result files, the empty environment, the wall-time and
- * output limits, the process-tree kill, the journal. A runtime contributes only what
- * differs: how the process is started and confined, its SDK, its identity and how it
- * reports running out of memory or being denied a file.
- */
-export interface ToolRuntime {
-  readonly kind: ToolRuntimeKind;
-  /** Recorded with every run (invariant 2). */
+/** A runtime made ready for one tool version: its identity and how to start the process. */
+export interface PreparedRuntime {
+  /** Recorded with the run (invariant 2); a Python tool's names its environment. */
   readonly identity: ToolRuntimeIdentity;
-  /** The tool file's suffix for this runtime (P-2: the runtime must match it). */
-  readonly toolFileSuffix: string;
-  readonly supportFiles: readonly RunFolderSupportFile[];
-  readonly failureMarkers: FailureMarkers;
   /**
    * The process for one run: the program, its confinement to `access` and the memory
    * limit. Its environment must come from `toolEnvironment` (empty, invariant 3).
    */
   launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch;
+}
+
+export type RuntimePreparation =
+  | { readonly kind: "ready"; readonly prepared: PreparedRuntime }
+  | { readonly kind: "failed"; readonly detail: string };
+
+/**
+ * One way of running a tool process (processes.md P-2 `runtime`). Everything around the
+ * process is the `ToolRunner`'s and the same for every runtime: the run folder, the
+ * `dmw-tool-io/1` request and result files, the empty environment, the wall-time and
+ * output limits, the process-tree kill, the journal. A runtime contributes only what
+ * differs: what a tool version needs before it runs (Python: its locked environment), how
+ * the process is started and confined, its SDK, its identity and how it reports running
+ * out of memory or being denied a file.
+ */
+export interface ToolRuntime {
+  readonly kind: ToolRuntimeKind;
+  /** The runtime without a tool: what the journal records when a turn is accepted. */
+  readonly identity: ToolRuntimeIdentity;
+  /** The tool file's suffix for this runtime (P-2: the runtime must match it). */
+  readonly toolFileSuffix: string;
+  readonly supportFiles: readonly RunFolderSupportFile[];
+  readonly failureMarkers: FailureMarkers;
+  /** Readies the runtime for this tool file, before the tool's own time starts. */
+  prepare(toolSource: string, stopSignal: AbortSignal): Promise<RuntimePreparation>;
 }

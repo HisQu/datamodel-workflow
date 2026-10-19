@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/RouteCapabilities.result.schema.json",
+  "$defs": {
+    "FlagFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "source": {
+          "default": "unknown",
+          "enum": [
+            "reported",
+            "probed",
+            "observed",
+            "unknown"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "learned_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Learned At"
+        }
+      },
+      "title": "FlagFact",
+      "type": "object"
+    },
+    "ModelFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Name"
+        },
+        "context_window_tokens": {
+          "$ref": "#/$defs/TokenFact"
+        },
+        "max_output_tokens": {
+          "$ref": "#/$defs/TokenFact"
+        },
+        "native_tool_calls": {
+          "$ref": "#/$defs/FlagFact"
+        },
+        "thinking": {
+          "$ref": "#/$defs/FlagFact"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "ModelFacts",
+      "type": "object"
+    },
+    "Route": {
+      "additionalProperties": false,
+      "description": "A caller-named connection: one provider, one endpoint, one credential.",
+      "properties": {
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Url"
+        }
+      },
+      "required": [
+        "id",
+        "provider"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
+    "TokenFact": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "source": {
+          "default": "unknown",
+          "enum": [
+            "reported",
+            "probed",
+            "observed",
+            "unknown"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "learned_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Learned At"
+        }
+      },
+      "title": "TokenFact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What one route offers, as of its last discovery.",
+  "properties": {
+    "route": {
+      "$ref": "#/$defs/Route"
+    },
+    "listing_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Listing Digest",
+      "type": "string"
+    },
+    "discovered_at": {
+      "title": "Discovered At",
+      "type": "string"
+    },
+    "listed_at": {
+      "title": "Listed At",
+      "type": "string"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelFacts"
+      },
+      "title": "Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "route",
+    "listing_digest",
+    "discovered_at",
+    "listed_at",
+    "models"
+  ],
+  "title": "RouteCapabilities.result",
+  "type": "object"
+}

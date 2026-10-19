@@ -4,6 +4,7 @@
 // paths (connector-protocol.md "Schema and generated types"; ADR-0011).
 //   node scripts/generate-types.mjs protocol   from ../schema/connector-protocol/
 //   node scripts/generate-types.mjs config     from schema/connector-config.schema.json
+//   node scripts/generate-types.mjs gta        from schema/gta/ (GTA's stdio contract, ADR-0020)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,14 +25,33 @@ const targets = {
     sources: [["schema/connector-config.schema.json", "connectorConfiguration"]],
     outputDirectory: "src/config/generated",
   },
+  gta: {
+    // One module per exported schema; GTA's replies are not validated again at runtime.
+    sources: () =>
+      fs
+        .readdirSync(path.join(projectDirectory, "schema/gta"))
+        .filter((name) => name.endsWith(".schema.json"))
+        .sort()
+        .map((name) => [`schema/gta/${name}`, moduleNameOf(name)]),
+    outputDirectory: "src/gta/generated",
+    schemaModules: false,
+  },
 };
+
+/** `CompletionStreamParams.params.schema.json` is the module `completionStreamParams`. */
+function moduleNameOf(fileName) {
+  const stem = fileName.split(".")[0];
+  return stem.charAt(0).toLowerCase() + stem.slice(1);
+}
 
 async function generate(targetName) {
   const target = targets[targetName];
   if (!target) throw new Error(`Unknown target ${targetName}; use one of ${Object.keys(targets).join(", ")}.`);
   const outputDirectory = path.join(projectDirectory, target.outputDirectory);
+  if (target.schemaModules === false) fs.rmSync(outputDirectory, { recursive: true, force: true });
   fs.mkdirSync(outputDirectory, { recursive: true });
-  for (const [relativeSource, moduleName] of target.sources) {
+  const sources = typeof target.sources === "function" ? target.sources() : target.sources;
+  for (const [relativeSource, moduleName] of sources) {
     const sourcePath = path.join(projectDirectory, relativeSource);
     if (!fs.existsSync(sourcePath)) throw new Error(`Missing schema ${relativeSource}.`);
     const schema = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
@@ -46,6 +66,10 @@ async function generate(targetName) {
       style: { singleQuote: false, printWidth: 100 },
     });
     fs.writeFileSync(path.join(outputDirectory, `${moduleName}.ts`), types, "utf8");
+    if (target.schemaModules === false) {
+      console.log(`wrote ${target.outputDirectory}/${moduleName}.ts`);
+      continue;
+    }
     const schemaModule = `${header}\n\nexport const ${moduleName}Schema: object = ${JSON.stringify(schema, null, 2)};\n`;
     fs.writeFileSync(path.join(outputDirectory, `${moduleName}Schema.ts`), schemaModule, "utf8");
     console.log(`wrote ${target.outputDirectory}/${moduleName}.ts and ${moduleName}Schema.ts`);

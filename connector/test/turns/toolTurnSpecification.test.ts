@@ -44,6 +44,21 @@ describe("the tool run of a tool turn (Q-81)", () => {
     expect(toolRunSpecificationOf(toolTurnStartMessage({ permissionProfile: "notes-tools" }).payload, optedOut).workspace).toBeNull();
   });
 
+  it("reads a workspace file input from the opted-in workspace, not as an inline value", () => {
+    const configuration = testConfiguration(profileToml("read"));
+    const specification = toolRunSpecificationOf(toolTurnStartMessage({ permissionProfile: "notes-tools", workspaceFile: "reports/fabelwerk.pdf" }).payload, configuration);
+    expect(specification.workspaceFiles).toEqual({ report: "reports/fabelwerk.pdf" });
+    expect(specification.workspaceRoot).toBe(path.resolve(fictionalWorkspace));
+    expect(Object.keys(specification.inputs)).toEqual(["units"]);
+    expect(specification.maximumWorkspaceFileBytes).toBe(configuration.limits.maximum_workspace_input_megabytes * 1024 * 1024);
+  });
+
+  it("plans the upload of an output declared with one", () => {
+    const specification = toolRunSpecificationOf(toolTurnStartMessage({ uploadedOutput: true }).payload, testConfiguration());
+    expect(specification.uploads).toEqual({ expanded: { field: "documents", maximumBytes: 2048 } });
+    expect(toolRunSpecificationOf(toolTurnStartMessage().payload, testConfiguration()).uploads).toEqual({});
+  });
+
   it("refuses workspace access for a profile without a workspace", () => {
     expect(() => testConfiguration(profileToml("read", ""))).toThrow(ConfigurationError);
   });

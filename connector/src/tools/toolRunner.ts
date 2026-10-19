@@ -1,11 +1,23 @@
 import fs from "node:fs";
 
 import type { Logger } from "../logging/logger.js";
-import { directoryBytes, prepareRunFolder, removeRunFolder, type RunFolder } from "./runFolder.js";
+import { uploadOutputFiles } from "./outputUploads.js";
+import { directoryBytes, prepareRunFolder, removeRunFolder, writeRunRequest, type RunFolder } from "./runFolder.js";
 import { buildToolRequest, readToolResult } from "./toolIoFormat.js";
 import { runToolProcess, type ToolProcessExit } from "./toolProcess.js";
-import type { RunAccess, ToolRuntime } from "./toolRuntime.js";
-import type { ToolRunLimits, ToolRunOutcome, ToolRunSpecification, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
+import type { PreparedRuntime, RunAccess, ToolRuntime } from "./toolRuntime.js";
+import type {
+  JsonValue,
+  ToolInputFileReport,
+  ToolOutputUploader,
+  ToolRunLimits,
+  ToolRunOutcome,
+  ToolRunResult,
+  ToolRunSpecification,
+  ToolRuntimeIdentity,
+  ToolRuntimeKind,
+} from "./toolRunTypes.js";
+import { stageWorkspaceFiles } from "./workspaceInputs.js";
 
 export interface ToolRunnerOptions {
   readonly dataDirectory: string;
@@ -19,12 +31,14 @@ export interface ToolRunnerOptions {
 }
 
 const defaultOutputCheckMilliseconds = 250;
+const noInputFiles: Readonly<Record<string, ToolInputFileReport>> = {};
 
 /**
- * Runs reviewed tools on this PC (processes.md P-6, ADR-0015), whatever their runtime: a
- * new run folder with `request.json`, the runtime's confined process under the run's
- * limits, the result read from `out/result.json`, the folder deleted. It never throws for
- * a tool's failure.
+ * Runs reviewed tools on this PC (processes.md P-6, ADR-0015), whatever their runtime: the
+ * runtime readied for the tool version (a Python tool's locked environment), a new run
+ * folder with the workspace files copied in and `request.json`, the runtime's confined
+ * process under the run's limits, the result read from `out/result.json`, large outputs
+ * uploaded, the folder deleted. It never throws for a tool's failure.
  */
 export class ToolRunner {
   private readonly runtimes: ReadonlyMap<ToolRuntimeKind, ToolRuntime>;
@@ -33,53 +47,95 @@ export class ToolRunner {
     this.runtimes = new Map(options.runtimes.map((runtime) => [runtime.kind, runtime]));
   }
 
-  /** The runtime's identity, or `undefined` when this PC does not offer it. */
+  /** The runtime's identity without a tool, or `undefined` when this PC does not offer it. */
   identityOf(kind: ToolRuntimeKind): ToolRuntimeIdentity | undefined {
     return this.runtimes.get(kind)?.identity;
   }
 
-  async run(specification: ToolRunSpecification, stopSignal: AbortSignal): Promise<ToolRunOutcome> {
+  async run(specification: ToolRunSpecification, stopSignal: AbortSignal, uploader: ToolOutputUploader | null = null): Promise<ToolRunResult> {
     const runtime = this.runtimes.get(specification.runtime);
-    if (runtime === undefined) return { kind: "failed", reason: "runtime_unavailable", exitCode: null };
-    const { logger } = this.options;
-    const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, buildToolRequest(specification), {
+    if (runtime === undefined) return { outcome: failed("runtime_unavailable"), runtime: null, inputFiles: noInputFiles };
+    const preparation = await runtime.prepare(specification.tool.source, stopSignal);
+    if (preparation.kind === "failed") {
+      this.options.logger.log("warn", "tool_runtime_not_ready", { turn_id: specification.runId, runtime: runtime.kind, detail: preparation.detail });
+      if (stopSignal.aborted) return { outcome: { kind: "stopped" }, runtime: runtime.identity, inputFiles: noInputFiles };
+      return { outcome: failed("environment_failed", null, preparation.detail), runtime: runtime.identity, inputFiles: noInputFiles };
+    }
+    const prepared = preparation.prepared;
+    const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, {
       toolFileName: specification.tool.fileName,
       toolFileSuffix: runtime.toolFileSuffix,
       toolSource: specification.tool.source,
       supportFiles: runtime.supportFiles,
     });
-    const startedAt = Date.now();
     try {
-      const exit = await runToolProcess(runtime.launch(folder, specification.limits, runAccess(folder, specification)), {
-        timeoutMilliseconds: specification.limits.timeoutMilliseconds,
-        outputDirectory: folder.outputDirectory,
-        maximumOutputBytes: specification.limits.maximumOutputBytes,
-        outputCheckMilliseconds: this.options.outputCheckMilliseconds ?? defaultOutputCheckMilliseconds,
-        stderrTailBytes: this.options.stderrLogBytes,
-        failureMarkers: runtime.failureMarkers,
-        stopSignal,
-      });
-      const outcome = await outcomeOf(exit, folder, specification.limits);
-      logger.log("info", "tool_run_finished", {
-        turn_id: specification.runId,
-        tool_name: specification.tool.name,
-        runtime: runtime.kind,
-        workspace_access: specification.workspace?.access ?? "none",
-        outcome: outcome.kind,
-        reason: outcome.kind === "failed" ? outcome.reason : null,
-        exit_code: exit.exitCode,
-        duration_milliseconds: Date.now() - startedAt,
-        stdout_bytes: exit.stdoutBytes,
-      });
-      if (exit.stderrTail !== "") logger.log("debug", "tool_stderr", { turn_id: specification.runId, stderr_tail: exit.stderrTail });
-      return outcome;
+      const staged = await stageWorkspaceFiles(folder, specification.workspaceFiles, specification.workspaceRoot, specification.maximumWorkspaceFileBytes);
+      if (staged.kind === "unavailable") {
+        return { outcome: failed("input_unavailable", null, `Input '${staged.input}': ${staged.detail}`), runtime: prepared.identity, inputFiles: noInputFiles };
+      }
+      writeRunRequest(folder, buildToolRequest(specification, staged.values));
+      const outcome = await this.runProcess(specification, runtime, prepared, folder, stopSignal);
+      const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, stopSignal) : outcome;
+      return { outcome: uploaded, runtime: prepared.identity, inputFiles: staged.reports };
     } finally {
       removeRunFolder(folder);
     }
   }
+
+  private async runProcess(specification: ToolRunSpecification, runtime: ToolRuntime, prepared: PreparedRuntime, folder: RunFolder, stopSignal: AbortSignal): Promise<ToolRunOutcome> {
+    const { logger } = this.options;
+    const startedAt = Date.now();
+    const exit = await runToolProcess(prepared.launch(folder, specification.limits, runAccess(folder, specification)), {
+      timeoutMilliseconds: specification.limits.timeoutMilliseconds,
+      outputDirectory: folder.outputDirectory,
+      maximumOutputBytes: specification.limits.maximumOutputBytes,
+      outputCheckMilliseconds: this.options.outputCheckMilliseconds ?? defaultOutputCheckMilliseconds,
+      stderrTailBytes: this.options.stderrLogBytes,
+      failureMarkers: runtime.failureMarkers,
+      stopSignal,
+    });
+    const outcome = await outcomeOf(exit, folder, specification.limits);
+    logger.log("info", "tool_run_finished", {
+      turn_id: specification.runId,
+      tool_name: specification.tool.name,
+      runtime: runtime.kind,
+      workspace_access: specification.workspace?.access ?? "none",
+      workspace_files: Object.keys(specification.workspaceFiles).length,
+      outcome: outcome.kind,
+      reason: outcome.kind === "failed" ? outcome.reason : null,
+      exit_code: exit.exitCode,
+      duration_milliseconds: Date.now() - startedAt,
+      stdout_bytes: exit.stdoutBytes,
+    });
+    if (exit.stderrTail !== "") logger.log("debug", "tool_stderr", { turn_id: specification.runId, stderr_tail: exit.stderrTail });
+    return outcome;
+  }
+
+  private async upload(
+    specification: ToolRunSpecification,
+    folder: RunFolder,
+    outputs: Readonly<Record<string, JsonValue>>,
+    uploader: ToolOutputUploader | null,
+    stopSignal: AbortSignal,
+  ): Promise<ToolRunOutcome> {
+    if (Object.keys(specification.uploads).length === 0) return { kind: "completed", outputs };
+    const uploaded = await uploadOutputFiles(folder, outputs, specification.uploads, uploader, stopSignal);
+    if (uploaded.kind === "failed") {
+      this.options.logger.log("warn", "tool_output_upload_failed", { turn_id: specification.runId, output: uploaded.output, detail: uploaded.detail });
+      return failed("upload_failed", 0, `Output '${uploaded.output}': ${uploaded.detail}`);
+    }
+    return { kind: "completed", outputs: uploaded.outputs };
+  }
 }
 
-/** The run folder to read, `out/` to write, and the workspace only as far as granted (Q-81). */
+function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], exitCode: number | null = null, detail?: string): ToolRunOutcome {
+  return detail === undefined ? { kind: "failed", reason, exitCode } : { kind: "failed", reason, exitCode, detail };
+}
+
+/**
+ * The run folder to read, `out/` to write, and the workspace only as far as granted (Q-81).
+ * Workspace files given as inputs are copies inside the run folder, so they need no grant.
+ */
 function runAccess(folder: RunFolder, specification: ToolRunSpecification): RunAccess {
   const workspace = specification.workspace;
   return {
@@ -94,18 +150,18 @@ async function outcomeOf(exit: ToolProcessExit, folder: RunFolder, limits: ToolR
   if (exit.stoppedBy === "stop_signal") return { kind: "stopped" };
   if (exit.stoppedBy === "timeout") return { kind: "timed_out" };
   if (exit.stoppedBy === "output_limit") return folderTooLarge;
-  if (!exit.started) return { kind: "failed", reason: "start_failed", exitCode: null };
+  if (!exit.started) return failed("start_failed");
   if (exit.exitCode !== 0) {
     const reason = exit.stderr.memoryExhausted ? "memory_exhausted" : exit.stderr.accessDenied ? "access_denied" : "exited_with_error";
-    return { kind: "failed", reason, exitCode: exit.exitCode };
+    return failed(reason, exit.exitCode);
   }
   // Checked again at exit: the tool may have written the excess after the last check.
   if ((await directoryBytes(folder.outputDirectory)) > limits.maximumOutputBytes) return folderTooLarge;
-  if (!fs.existsSync(folder.resultFile)) return { kind: "failed", reason: "result_missing", exitCode: 0 };
+  if (!fs.existsSync(folder.resultFile)) return failed("result_missing", 0);
   if (fs.statSync(folder.resultFile).size > limits.maximumResultBytes) {
     return { kind: "output_too_large", limit: "result_file", maximumBytes: limits.maximumResultBytes };
   }
   const reading = readToolResult(fs.readFileSync(folder.resultFile, "utf8"));
-  if (reading.kind === "invalid") return { kind: "failed", reason: "result_invalid", exitCode: 0 };
+  if (reading.kind === "invalid") return failed("result_invalid", 0);
   return { kind: "completed", outputs: reading.outputs };
 }

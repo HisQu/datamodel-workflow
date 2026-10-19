@@ -22,6 +22,10 @@ export interface ToolTurnOptions {
   readonly limits?: Partial<ToolRunRequest["limits"]>;
   readonly modelUse?: ToolRunRequest["model_use"];
   readonly permissionProfile?: string;
+  /** Adds a `workspace_file` input `report` naming this path. */
+  readonly workspaceFile?: string;
+  /** Declares the output with an upload of its `documents` field. */
+  readonly uploadedOutput?: boolean;
   /** Changes the request after its digests are computed, as a tampered message would. */
   readonly tamper?: (request: ToolRunRequest) => ToolRunRequest;
 }
@@ -43,8 +47,17 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
     runtime: "node",
     model_use: options.modelUse ?? "none",
     parameters: { behaviour: options.behaviour ?? "expand", ...options.parameters },
-    inputs: { units: { kind: "text_units", value: fictionalUnits, digest: turnInputDigest(fictionalUnits) } },
-    outputs: { expanded: { kind: "text_units" } },
+    inputs: {
+      units: { kind: "text_units", value: fictionalUnits, digest: turnInputDigest(fictionalUnits) },
+      ...(options.workspaceFile === undefined
+        ? {}
+        : { report: { kind: "workspace_file", value: { path: options.workspaceFile }, digest: turnInputDigest({ path: options.workspaceFile }) } }),
+    },
+    outputs: {
+      expanded: options.uploadedOutput === true
+        ? { kind: "text_units", upload: { field: "documents", media_type: "application/x-ndjson", maximum_bytes: 2048 } }
+        : { kind: "text_units" },
+    },
     limits: { timeout_seconds: 30, memory_megabytes: 64, output_megabytes: 1, ...options.limits },
     run_digest: `sha256:${"ab".repeat(32)}`,
   };

@@ -30,12 +30,17 @@ export interface ToolRequestDocument {
   readonly model_endpoint: null;
 }
 
-export function buildToolRequest(specification: ToolRunSpecification): ToolRequestDocument {
+/**
+ * The request for one run. A `workspace_file` input's value is replaced by what the tool
+ * reads: `{path, sha256, size_bytes, file}`, `file` being its copy in the run folder.
+ */
+export function buildToolRequest(specification: ToolRunSpecification, stagedInputs: Readonly<Record<string, JsonValue>> = {}): ToolRequestDocument {
+  const inputs = { ...specification.inputs, ...stagedInputs };
   return {
     format: toolIoFormat,
     tool: { name: specification.tool.name, ref: specification.tool.reference },
     parameters: specification.parameters,
-    inputs: Object.fromEntries(Object.entries(specification.inputs).map(([name, value]) => [name, { value }])),
+    inputs: Object.fromEntries(Object.entries(inputs).map(([name, value]) => [name, { value }])),
     workspace: specification.workspace,
     model_endpoint: null,
   };

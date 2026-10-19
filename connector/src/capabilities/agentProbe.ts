@@ -1,11 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { SessionConfigOption } from "@agentclientprotocol/sdk";
+
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
-import type { OfferedModel } from "../protocol/messages.js";
 import { AcpAgentConnection } from "../routes/acp/acpAgentConnection.js";
-import { isAuthenticationRequired, offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
+import { isAuthenticationRequired } from "../routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, adapterLaunch, resolveAdapter } from "../routes/acp/adapterLaunch.js";
+import { initializeFacts } from "./facts/acpFacts.js";
+import type { FoundFact } from "./facts/capabilityFacts.js";
 
 /** What `initialize` told about an agent; never more (CN-4: health checks open no session). */
 export type AgentProbeResult =
@@ -18,6 +21,8 @@ export type AgentProbeResult =
       readonly acpProtocolVersion: number;
       readonly promptCapabilities: { readonly image: boolean; readonly audio: boolean; readonly embedded_context: boolean };
       readonly mcpTransports: { readonly http: boolean; readonly sse: boolean; readonly stdio: boolean };
+      readonly facts: readonly FoundFact[];
+      readonly probedAt: string;
     };
 
 export interface AdapterFacts {
@@ -63,6 +68,8 @@ export async function probeAgent(agentId: string, agent: AgentConfiguration, opt
         // Every ACP agent supports stdio MCP servers.
         stdio: true,
       },
+      facts: initializeFacts(response),
+      probedAt: new Date().toISOString(),
     };
   } catch (error) {
     const isSpawnFailure = (error as NodeJS.ErrnoException).code === "ENOENT";
@@ -76,7 +83,7 @@ export async function probeAgent(agentId: string, agent: AgentConfiguration, opt
 }
 
 export type ModelRefreshResult =
-  | { readonly kind: "observed"; readonly models: readonly OfferedModel[] }
+  | { readonly kind: "observed"; readonly configOptions: readonly SessionConfigOption[] }
   | { readonly kind: "not_logged_in" }
   | { readonly kind: "failed"; readonly detail: string };
 
@@ -97,7 +104,7 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
     );
     const session = await connection.newSession({ cwd: folder, mcpServers: [] });
     await connection.closeSession(session.sessionId).catch(() => undefined);
-    return { kind: "observed", models: offeredModelsOf(session.configOptions ?? []) };
+    return { kind: "observed", configOptions: session.configOptions ?? [] };
   } catch (error) {
     if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };
     return { kind: "failed", detail: "the probe session could not be opened" };

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { ProcessLaunch } from "../../process/processTree.js";
 import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
-import type { FailureMarkers, RunAccess, RunFolderSupportFile, ToolRuntime } from "../toolRuntime.js";
+import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
 import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
 
 /** The version `tool-sdk/node/dmw-tool-sdk.mjs` declares as `sdkVersion`. */
@@ -27,12 +27,17 @@ const nodeFailureMarkers: FailureMarkers = {
  * granted. The heap is capped by the run's memory limit. Node 24's permission model does
  * not govern sockets; review is that boundary (ADR-0015).
  */
-export class NodeToolRuntime implements ToolRuntime {
+export class NodeToolRuntime implements ToolRuntime, PreparedRuntime {
   readonly kind: ToolRuntimeKind = "node";
   readonly identity: ToolRuntimeIdentity = { runtime: "node", runtime_version: process.versions.node, sdk_version: nodeToolSdkVersion };
   readonly toolFileSuffix = ".mjs";
   readonly supportFiles: readonly RunFolderSupportFile[] = [nodeToolSdk];
   readonly failureMarkers = nodeFailureMarkers;
+
+  /** Node tools import only Node's built-ins and the SDK: nothing to install. */
+  prepare(): Promise<RuntimePreparation> {
+    return Promise.resolve({ kind: "ready", prepared: this });
+  }
 
   launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch {
     return {

@@ -65,6 +65,20 @@ describe("permission answers (connector.md CN-8)", () => {
     expect(mcpServerOfToolCall(call("other", [], { title: "Run shell" }))).toBeNull();
   });
 
+  it("answers Codex's MCP tool approvals by server, though Codex names them execute (Q-54)", () => {
+    // codex-acp 2.2: the call itself is titled `mcp.<server>.<tool>`; the approval carries
+    // only its ID, kind `execute` and `_meta.is_mcp_tool_approval`.
+    const correlated = call("execute", [], { title: "mcp.dmw.read_source_text" });
+    const standalone = call("execute", [], { title: "MCP tool call approval", rawInput: { serverName: "zotero", description: "Run lookup?" } });
+    expect(decidePermission(correlated, context(), true)).toBe("allow");
+    expect(decidePermission(correlated, context({}, ["zotero"]), true)).toBe("deny");
+    expect(decidePermission(standalone, context(), true)).toBe("deny");
+    expect(decidePermission(standalone, context({}, ["dmw", "zotero"]), true)).toBe("allow");
+    expect(decidePermission(call("execute", [], { title: "MCP tool call approval" }), context(), true)).toBe("deny");
+    // Without the adapter's mark, an execute titled like an MCP call stays a shell command.
+    expect(decidePermission(correlated, context())).toBe("deny");
+  });
+
   it("answers with the agent's own once options, never an always option", () => {
     expect(answerFor("allow", options)).toEqual({ outcome: "selected", optionId: "once" });
     expect(answerFor("deny", options)).toEqual({ outcome: "selected", optionId: "no" });

@@ -66,6 +66,13 @@ function crossReferenceProblems(configuration: ConnectorConfiguration): string[]
       problems.push(`agents.${agentId}: set exactly one of adapter and command`);
     }
   }
+  for (const [routeId, route] of Object.entries(configuration.api_routes)) {
+    if (route === undefined) continue;
+    // GTA calls the native providers at their own address; only a compatible server needs one.
+    if ((route.api === "openai_compatible") !== (route.base_url !== undefined)) {
+      problems.push(`api_routes.${routeId}: base_url is required for openai_compatible and not allowed otherwise`);
+    }
+  }
   for (const [name, skillServer] of Object.entries(configuration.skill_servers)) {
     if (skillServer === undefined) continue;
     if ((skillServer.command === undefined) === (skillServer.url === undefined)) {

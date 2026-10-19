@@ -45,7 +45,6 @@ export function promptHidden(question: string): Promise<string> {
     input.on("data", onData);
   });
 }
-
 export function confirm(question: string): Promise<boolean> {
   const lines = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {

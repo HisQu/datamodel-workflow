@@ -33,12 +33,13 @@ export async function agentsCommand(action: string | undefined, agentId: string 
     printLine(`${agentId} announces no terminal login. Its login methods: ${methods.map((method) => method.name).join(", ") || "none"}.`);
     return 1;
   }
-  const [command, ...baseArgs] = adapter.launchCommand;
-  if (command === undefined) throw new UsageError("The adapter command is empty.");
+  const loginEnvironment = { ...environment, ...(terminalLogin.env ?? {}) };
+  const launch = adapterLaunch([...adapter.launchCommand, ...(terminalLogin.args ?? [])], os.homedir(), loginEnvironment);
   printLine(`Starting the login of ${agentId} (${agent.profile} profile).`);
-  const login = spawn(command, [...baseArgs, ...(terminalLogin.args ?? [])], {
+  const login = spawn(launch.command, [...launch.args], {
     stdio: "inherit",
-    env: { ...environment, ...(terminalLogin.env ?? {}) },
+    env: loginEnvironment,
+    windowsVerbatimArguments: launch.windowsVerbatimArguments === true,
   });
   return await new Promise<number>((resolve) => {
     login.once("exit", (code) => { resolve(code ?? 1); });

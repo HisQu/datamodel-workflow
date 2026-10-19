@@ -18,6 +18,7 @@ import {
 } from "@agentclientprotocol/sdk";
 
 import { hasExited, killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess, type ProcessLaunch } from "../../process/processTree.js";
+import { withTimeout } from "../../runtime/timeouts.js";
 
 export interface SessionHandlers {
   onUpdate(notification: SessionNotification): void;
@@ -70,15 +71,18 @@ export class AcpAgentConnection {
       })
       .connect(stream);
     try {
-      const initializeResponse = await Promise.race([
-        connection.agent.request(methods.agent.initialize, {
-          protocolVersion: PROTOCOL_VERSION,
-          clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-          clientInfo: { ...clientInformation, version: connectorVersion },
-        }),
-        spawnFailure,
-        timeoutAfter(initializeTimeoutMilliseconds, "The agent did not answer initialize in time."),
-      ]);
+      const initializeResponse = await withTimeout(
+        Promise.race([
+          connection.agent.request(methods.agent.initialize, {
+            protocolVersion: PROTOCOL_VERSION,
+            clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+            clientInfo: { ...clientInformation, version: connectorVersion },
+          }),
+          spawnFailure,
+        ]),
+        initializeTimeoutMilliseconds,
+        () => new Error("The agent did not answer initialize in time."),
+      );
       return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession);
     } catch (error) {
       connection.close(error);
@@ -145,10 +149,4 @@ export class AcpAgentConnection {
   exited(): Promise<void> {
     return waitForExit(this.child);
   }
-}
-
-function timeoutAfter(milliseconds: number, message: string): Promise<never> {
-  return new Promise((_resolve, reject) => {
-    setTimeout(() => { reject(new Error(message)); }, milliseconds).unref();
-  });
 }

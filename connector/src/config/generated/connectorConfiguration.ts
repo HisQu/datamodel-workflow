@@ -10,6 +10,13 @@ export type Access = "allow" | "deny";
  * via the `definition` "Name".
  */
 export type Name = string;
+/**
+ * OpenAI (Responses API), Anthropic (Messages API), Gemini (generateContent) or an OpenAI-compatible server such as KISSKI (chat completions).
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ApiKind".
+ */
+export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
 
 /**
  * connector.toml (connector.md CN-3). Nothing in it is secret: keys are named, never written. Every default lives here (NFR-13).
@@ -33,6 +40,8 @@ export interface ConnectorConfiguration {
   };
   limits: LimitsConfiguration;
   logging: LoggingConfiguration;
+  tool_runtimes: ToolRuntimesConfiguration;
+  gta: GtaConfiguration;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -70,21 +79,66 @@ export interface AgentConfiguration {
    * The agent's mode option to select, if offered.
    */
   restrictive_mode?: string;
+  /**
+   * Shown by `status` when the agent is not installed, such as the command that installs it.
+   */
+  install_hint?: string;
+  /**
+   * Shown by `status` when the agent asks for a login.
+   */
+  login_hint?: string;
+  /**
+   * The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1).
+   */
+  capability_overrides: HostCapabilityOverride[];
 }
 /**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "HostCapabilityOverride".
+ */
+export interface HostCapabilityOverride {
+  /**
+   * Glob over model IDs; * also covers the agent's default model.
+   */
+  model: string;
+  /**
+   * A capability key of the server's vocabulary.
+   */
+  key: string;
+  value: boolean | number | string;
+  note: string;
+}
+/**
+ * One API-key route: a provider and a key name in the OS keychain. GTA calls the provider (ADR-0020).
+ *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "ApiRouteConfiguration".
  */
 export interface ApiRouteConfiguration {
-  base_url: string;
+  /**
+   * The provider; GTA uses its newest native API (connector.md CN-6, ADR-0020).
+   */
+  api: "openai" | "anthropic" | "gemini" | "openai_compatible";
+  /**
+   * openai_compatible only, and required there: the server's OpenAI-compatible base URL, such as KISSKI's.
+   */
+  base_url?: string;
   /**
    * Name of a key in the secret store.
    */
   key: string;
   /**
-   * Empty: ask the provider's /models.
+   * The models to offer. Empty: every model the provider lists.
    */
   models: string[];
+  /**
+   * The output cap of every request. Absent: GTA's default for the provider.
+   */
+  max_output_tokens?: number;
+  /**
+   * The PC owner's assertions about this route's models, reported with the source override_host (capabilities.md CAP-1).
+   */
+  capability_overrides: HostCapabilityOverride[];
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -134,7 +188,6 @@ export interface LimitsConfiguration {
   maximum_concurrent_turns: number;
   maximum_agent_processes: number;
   cancel_grace_seconds: number;
-  maximum_rate_limit_retries: number;
   /**
    * The connector uses the smaller of this and the server's limit.
    */
@@ -153,13 +206,9 @@ export interface LimitsConfiguration {
   journal_retention_days: number;
   agent_initialize_timeout_seconds: number;
   /**
-   * Pairing requests and provider model lists give up after this long.
+   * Pairing requests give up after this long.
    */
   http_request_timeout_seconds: number;
-  /**
-   * Wait before retrying a 429 that names no Retry-After.
-   */
-  rate_limit_fallback_wait_seconds: number;
   /**
    * Reconnect back-off starts here and doubles (CN-12).
    */
@@ -176,10 +225,73 @@ export interface LimitsConfiguration {
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */
   maximum_tool_stderr_log_bytes: number;
+  /**
+   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
+   */
+  maximum_workspace_input_megabytes: number;
 }
 export interface LoggingConfiguration {
   maximum_file_bytes: number;
   files_kept: number;
+}
+export interface ToolRuntimesConfiguration {
+  python: PythonRuntimeConfiguration;
+}
+export interface PythonRuntimeConfiguration {
+  /**
+   * Offer the Python tool runtime when uv is found.
+   */
+  enabled: boolean;
+  /**
+   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
+   */
+  uv: string;
+  /**
+   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
+   */
+  python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in.
+   */
+  find_links: string[];
+  /**
+   * How long installing one tool environment may take, before the tool's own time starts.
+   */
+  install_timeout_seconds: number;
+  /**
+   * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
+   */
+  uv_cache_directory: string;
+}
+/**
+ * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
+ */
+export interface GtaConfiguration {
+  /**
+   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
+   */
+  requirement: string;
+  /**
+   * GTA's dependencies are resolved as of this time, so the lock is the same on every PC.
+   */
+  exclude_newer: string;
+  /**
+   * The Python GTA's environment is made with.
+   */
+  requires_python: string;
+  /**
+   * Starting GTA and its initialize may take this long (it takes about 3 s).
+   */
+  start_timeout_seconds: number;
+  /**
+   * Discovery, probes and route status calls to GTA give up after this long.
+   */
+  request_timeout_seconds: number;
+  /**
+   * The first wait before GTA is started again after a crash; it doubles up to the maximum.
+   */
+  restart_initial_delay_milliseconds: number;
+  restart_maximum_delay_milliseconds: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -189,7 +301,6 @@ export interface LimitsConfiguration1 {
   maximum_concurrent_turns: number;
   maximum_agent_processes: number;
   cancel_grace_seconds: number;
-  maximum_rate_limit_retries: number;
   /**
    * The connector uses the smaller of this and the server's limit.
    */
@@ -208,13 +319,9 @@ export interface LimitsConfiguration1 {
   journal_retention_days: number;
   agent_initialize_timeout_seconds: number;
   /**
-   * Pairing requests and provider model lists give up after this long.
+   * Pairing requests give up after this long.
    */
   http_request_timeout_seconds: number;
-  /**
-   * Wait before retrying a 429 that names no Retry-After.
-   */
-  rate_limit_fallback_wait_seconds: number;
   /**
    * Reconnect back-off starts here and doubles (CN-12).
    */
@@ -231,6 +338,10 @@ export interface LimitsConfiguration1 {
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */
   maximum_tool_stderr_log_bytes: number;
+  /**
+   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
+   */
+  maximum_workspace_input_megabytes: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -239,4 +350,74 @@ export interface LimitsConfiguration1 {
 export interface LoggingConfiguration1 {
   maximum_file_bytes: number;
   files_kept: number;
+}
+/**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "PythonRuntimeConfiguration".
+ */
+export interface PythonRuntimeConfiguration1 {
+  /**
+   * Offer the Python tool runtime when uv is found.
+   */
+  enabled: boolean;
+  /**
+   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
+   */
+  uv: string;
+  /**
+   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
+   */
+  python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in.
+   */
+  find_links: string[];
+  /**
+   * How long installing one tool environment may take, before the tool's own time starts.
+   */
+  install_timeout_seconds: number;
+  /**
+   * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
+   */
+  uv_cache_directory: string;
+}
+/**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ToolRuntimesConfiguration".
+ */
+export interface ToolRuntimesConfiguration1 {
+  python: PythonRuntimeConfiguration;
+}
+/**
+ * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "GtaConfiguration".
+ */
+export interface GtaConfiguration1 {
+  /**
+   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
+   */
+  requirement: string;
+  /**
+   * GTA's dependencies are resolved as of this time, so the lock is the same on every PC.
+   */
+  exclude_newer: string;
+  /**
+   * The Python GTA's environment is made with.
+   */
+  requires_python: string;
+  /**
+   * Starting GTA and its initialize may take this long (it takes about 3 s).
+   */
+  start_timeout_seconds: number;
+  /**
+   * Discovery, probes and route status calls to GTA give up after this long.
+   */
+  request_timeout_seconds: number;
+  /**
+   * The first wait before GTA is started again after a crash; it doubles up to the maximum.
+   */
+  restart_initial_delay_milliseconds: number;
+  restart_maximum_delay_milliseconds: number;
 }

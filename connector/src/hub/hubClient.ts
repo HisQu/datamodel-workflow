@@ -15,11 +15,11 @@ import { createProblem } from "../protocol/problems.js";
 import { OutboundMessageInvalidError, assertValidOutbound, parseInboundFrame } from "../protocol/validation.js";
 import {
   hubConnectionStateMachine,
-  reconnectDelayMilliseconds,
   stopReasonForCloseCode,
   type HubConnectionState,
   type HubStopReason,
 } from "./connectionStates.js";
+import { backoffDelayMilliseconds } from "../runtime/backoff.js";
 import type { HubSocket, HubSocketFactory } from "./hubSocket.js";
 
 /** What the hub needs from the rest of the connector. */
@@ -286,7 +286,7 @@ export class HubClient {
     this.transition("backing_off");
     const delay =
       requestedDelayMilliseconds ??
-      reconnectDelayMilliseconds(
+      backoffDelayMilliseconds(
         this.failedAttempts,
         this.options.reconnectInitialDelayMilliseconds,
         this.options.reconnectMaximumDelayMilliseconds,

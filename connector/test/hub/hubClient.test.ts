@@ -4,7 +4,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { hubConnectionStateMachine, reconnectDelayMilliseconds } from "../../src/hub/connectionStates.js";
+import { hubConnectionStateMachine } from "../../src/hub/connectionStates.js";
+import { backoffDelayMilliseconds } from "../../src/runtime/backoff.js";
 import { HubClient, type HubSessionDelegate } from "../../src/hub/hubClient.js";
 import { openWebSocket } from "../../src/hub/hubSocket.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
@@ -137,9 +138,9 @@ describe("the hub client against a scripted server", () => {
 
 describe("reconnect back-off and connection states", () => {
   it("doubles from the initial delay up to the maximum, with jitter in the upper half", () => {
-    const delays = [0, 1, 2, 3, 10].map((attempt) => reconnectDelayMilliseconds(attempt, 1000, 60_000, () => 1));
+    const delays = [0, 1, 2, 3, 10].map((attempt) => backoffDelayMilliseconds(attempt, 1000, 60_000, () => 1));
     expect(delays).toEqual([1000, 2000, 4000, 8000, 60_000]);
-    expect(reconnectDelayMilliseconds(3, 1000, 60_000, () => 0)).toBe(4000);
+    expect(backoffDelayMilliseconds(3, 1000, 60_000, () => 0)).toBe(4000);
   });
 
   it("has no way back from stopped", () => {

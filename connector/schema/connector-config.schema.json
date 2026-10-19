@@ -13,7 +13,9 @@
     "permission_profiles",
     "skill_servers",
     "limits",
-    "logging"
+    "logging",
+    "gta",
+    "tool_runtimes"
   ],
   "properties": {
     "servers": {
@@ -80,6 +82,14 @@
     "logging": {
       "$ref": "#/$defs/LoggingConfiguration",
       "default": {}
+    },
+    "tool_runtimes": {
+      "$ref": "#/$defs/ToolRuntimesConfiguration",
+      "default": {}
+    },
+    "gta": {
+      "$ref": "#/$defs/GtaConfiguration",
+      "default": {}
     }
   },
   "$defs": {
@@ -105,7 +115,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "profile"
+        "profile",
+        "capability_overrides"
       ],
       "properties": {
         "adapter": {
@@ -135,6 +146,24 @@
         "restrictive_mode": {
           "type": "string",
           "description": "The agent's mode option to select, if offered."
+        },
+        "install_hint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shown by `status` when the agent is not installed, such as the command that installs it."
+        },
+        "login_hint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shown by `status` when the agent asks for a login."
+        },
+        "capability_overrides": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HostCapabilityOverride"
+          },
+          "description": "The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1)."
         }
       },
       "description": "Exactly one of adapter and command (checked by the loader)."
@@ -143,14 +172,20 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "base_url",
+        "api",
         "key",
-        "models"
+        "models",
+        "capability_overrides"
       ],
       "properties": {
+        "api": {
+          "$ref": "#/$defs/ApiKind",
+          "description": "The provider; GTA uses its newest native API (connector.md CN-6, ADR-0020)."
+        },
         "base_url": {
           "type": "string",
-          "pattern": "^https?://"
+          "pattern": "^https?://",
+          "description": "openai_compatible only, and required there: the server's OpenAI-compatible base URL, such as KISSKI's."
         },
         "key": {
           "$ref": "#/$defs/Name",
@@ -163,9 +198,23 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "Empty: ask the provider's /models."
+          "description": "The models to offer. Empty: every model the provider lists."
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The output cap of every request. Absent: GTA's default for the provider."
+        },
+        "capability_overrides": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HostCapabilityOverride"
+          },
+          "description": "The PC owner's assertions about this route's models, reported with the source override_host (capabilities.md CAP-1)."
         }
-      }
+      },
+      "description": "One API-key route: a provider and a key name in the OS keychain. GTA calls the provider (ADR-0020)."
     },
     "WorkspaceConfiguration": {
       "type": "object",
@@ -268,18 +317,17 @@
         "maximum_concurrent_turns",
         "maximum_agent_processes",
         "cancel_grace_seconds",
-        "maximum_rate_limit_retries",
         "maximum_frame_bytes",
         "progress_flush_milliseconds",
         "result_resend_seconds",
         "journal_retention_days",
         "agent_initialize_timeout_seconds",
         "http_request_timeout_seconds",
-        "rate_limit_fallback_wait_seconds",
         "reconnect_initial_delay_milliseconds",
         "reconnect_maximum_delay_milliseconds",
         "maximum_concurrent_tool_runs",
-        "maximum_tool_stderr_log_bytes"
+        "maximum_tool_stderr_log_bytes",
+        "maximum_workspace_input_megabytes"
       ],
       "properties": {
         "maximum_concurrent_turns": {
@@ -296,11 +344,6 @@
           "type": "integer",
           "minimum": 1,
           "default": 10
-        },
-        "maximum_rate_limit_retries": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 3
         },
         "maximum_frame_bytes": {
           "type": "integer",
@@ -335,13 +378,7 @@
           "type": "integer",
           "minimum": 1,
           "default": 30,
-          "description": "Pairing requests and provider model lists give up after this long."
-        },
-        "rate_limit_fallback_wait_seconds": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 5,
-          "description": "Wait before retrying a 429 that names no Retry-After."
+          "description": "Pairing requests give up after this long."
         },
         "reconnect_initial_delay_milliseconds": {
           "type": "integer",
@@ -366,6 +403,12 @@
           "minimum": 0,
           "default": 4096,
           "description": "The end of a tool's stderr kept in the local log, never sent to the server (P-6)."
+        },
+        "maximum_workspace_input_megabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1024,
+          "description": "The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81)."
         }
       }
     },
@@ -388,6 +431,174 @@
           "default": 5
         }
       }
+    },
+    "HostCapabilityOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "key",
+        "value",
+        "note"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "default": "*",
+          "description": "Glob over model IDs; * also covers the agent's default model."
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "A capability key of the server's vocabulary."
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "integer",
+            "string"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "PythonRuntimeConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "uv",
+        "python_preference",
+        "find_links",
+        "install_timeout_seconds",
+        "uv_cache_directory"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Offer the Python tool runtime when uv is found."
+        },
+        "uv": {
+          "type": "string",
+          "minLength": 1,
+          "default": "uv",
+          "description": "The uv program: a name on PATH or a full path. Python tools' environments are installed with it."
+        },
+        "python_preference": {
+          "enum": [
+            "only-managed",
+            "managed",
+            "system",
+            "only-system"
+          ],
+          "default": "managed",
+          "description": "Which interpreters uv may use for a tool's environment (uv's --python-preference)."
+        },
+        "find_links": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in."
+        },
+        "install_timeout_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 900,
+          "description": "How long installing one tool environment may take, before the tool's own time starts."
+        },
+        "uv_cache_directory": {
+          "type": "string",
+          "default": "",
+          "description": "uv's download cache. Empty: uv's own default, shared with the PC's other uv projects."
+        }
+      }
+    },
+    "ToolRuntimesConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python"
+      ],
+      "properties": {
+        "python": {
+          "$ref": "#/$defs/PythonRuntimeConfiguration",
+          "default": {}
+        }
+      }
+    },
+    "ApiKind": {
+      "enum": [
+        "openai",
+        "anthropic",
+        "gemini",
+        "openai_compatible"
+      ],
+      "description": "OpenAI (Responses API), Anthropic (Messages API), Gemini (generateContent) or an OpenAI-compatible server such as KISSKI (chat completions)."
+    },
+    "GtaConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirement",
+        "exclude_newer",
+        "requires_python",
+        "start_timeout_seconds",
+        "request_timeout_seconds",
+        "restart_initial_delay_milliseconds",
+        "restart_maximum_delay_milliseconds"
+      ],
+      "properties": {
+        "requirement": {
+          "type": "string",
+          "minLength": 1,
+          "default": "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957",
+          "description": "The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA."
+        },
+        "exclude_newer": {
+          "type": "string",
+          "format": "date-time",
+          "default": "2026-10-20T00:00:00Z",
+          "description": "GTA's dependencies are resolved as of this time, so the lock is the same on every PC."
+        },
+        "requires_python": {
+          "type": "string",
+          "minLength": 1,
+          "default": ">=3.10",
+          "description": "The Python GTA's environment is made with."
+        },
+        "start_timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60,
+          "description": "Starting GTA and its initialize may take this long (it takes about 3 s)."
+        },
+        "request_timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60,
+          "description": "Discovery, probes and route status calls to GTA give up after this long."
+        },
+        "restart_initial_delay_milliseconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1000,
+          "description": "The first wait before GTA is started again after a crash; it doubles up to the maximum."
+        },
+        "restart_maximum_delay_milliseconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60000
+        }
+      },
+      "description": "The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings."
     }
   }
 }

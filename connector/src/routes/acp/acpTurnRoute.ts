@@ -7,12 +7,11 @@ import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem } from "../../protocol/problems.js";
 import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
-import { answerFor, decidePermission, type PermissionContext } from "./permissionAnswers.js";
+import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
   isAuthenticationRequired,
   modelConfigOption,
-  offeredModelsOf,
   openAcpSession,
   selectOptionsOf,
   type AcpSessionOpenerDependencies,
@@ -80,7 +79,7 @@ export class AcpTurnRoute implements TurnRoute {
   /** CN-5 step 4: select the requested model and the restrictive mode, before any prompt. */
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
-    this.dependencies.agentObservations.observeModels(session.agentId, offeredModelsOf(session.configOptions));
+    this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
     const modelOption = modelConfigOption(session.configOptions);
     let selectedModel = modelOption?.currentValue ?? null;
     if (route.model_id !== null) {
@@ -121,9 +120,11 @@ export class AcpTurnRoute implements TurnRoute {
       allowedMcpServers: new Set(["dmw", ...session.skillServers]),
     };
     const onPermissionRequest = (request: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
-      result.observeToolCall(toolCallObservation(request.toolCall, session.workspace));
+      const known = result.observeToolCall(toolCallObservation(request.toolCall, session.workspace));
       if (stopSignal.aborted || internalStop.signal.aborted) return Promise.resolve(cancelledAnswer);
-      const outcome = answerFor(decidePermission(request.toolCall, permissionContext), request.options);
+      // Codex's approval names only the tool call's ID; its title came with the call itself.
+      const toolCall = { ...request.toolCall, title: request.toolCall.title ?? (known.title === "" ? null : known.title) };
+      const outcome = answerFor(decidePermission(toolCall, permissionContext, isMcpToolApproval(request)), request.options);
       if (outcome !== null) return Promise.resolve({ outcome });
       this.fail(execution, "permission_answer_impossible", "The agent offered no once option for the profile's answer.");
       internalStop.abort("cancel");

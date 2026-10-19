@@ -152,6 +152,7 @@ export type Code =
   | "permission_answer_impossible"
   | "provider_authentication_failed"
   | "provider_rate_limited"
+  | "provider_insufficient_credits"
   | "provider_request_failed"
   | "tool_not_reviewed"
   | "tool_runtime_unavailable"
@@ -159,6 +160,10 @@ export type Code =
   | "tool_failed"
   | "tool_output_too_large"
   | "item_tools_denied"
+  | "workspace_access_denied"
+  | "tool_input_unavailable"
+  | "tool_environment_failed"
+  | "tool_output_upload_failed"
   | "no_active_turn"
   | "tool_not_allowed"
   | "tool_call_limit_exceeded"
@@ -308,7 +313,7 @@ export type BasedOnEntryNumber1 = number;
  */
 export type StepKey1 = string;
 export type Kind2 = "tool_runtime";
-export type ToolRuntimeKind = "node";
+export type ToolRuntimeKind = "node" | "python";
 /**
  * Its `item_tools` setting decides whether reviewed item tools run at all (P-5).
  */
@@ -320,7 +325,8 @@ export type Ref = string;
 export type BlobId = string;
 export type Name = string;
 /**
- * The name the file gets in the run folder: `<tool name>.mjs`.
+ * The name the file gets in the run folder: `<tool name>` and its runtime's suffix
+ * (`.mjs`, `.py`).
  */
 export type FileName = string;
 export type Text1 = string;
@@ -335,11 +341,21 @@ export type ValueKind =
   | "item_refs"
   | "term_cards"
   | "check_report"
-  | "derived";
+  | "derived"
+  | "workspace_file"
+  | "corpus_import";
 /**
  * `sha256:` of the RFC 8785 (JCS) form of `value`.
  */
 export type Digest = string;
+/**
+ * The value's field that names the file: the tool writes `{"file": <path under
+ * out/>}` there, and the connector replaces it with `{sha256, size_bytes}` once the
+ * server has the bytes.
+ */
+export type Field = string;
+export type MediaType = string;
+export type MaximumBytes = number;
 /**
  * Wall time; the process tree is killed when it passes (`tool_timed_out`).
  */
@@ -362,6 +378,15 @@ export type RunDigest = string;
  * `sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.
  */
 export type InputDigest1 = string;
+/**
+ * `PUT <url>/<output name>` with the file as the body.
+ */
+export type Url1 = string;
+/**
+ * A bearer token for this turn's uploads only; revoked when the turn is recorded.
+ * Never logged.
+ */
+export type Token1 = string;
 export type Protocol8 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -657,6 +682,11 @@ export interface ToolTurnStart {
   permission_profile: PermissionProfile1;
   tool: ToolRunRequest;
   input_digest: InputDigest1;
+  /**
+   * Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's
+   * digest does not change with each attempt's token.
+   */
+  output_upload?: ToolOutputUpload | null;
 }
 /**
  * Run an item tool in a runtime of the connector, not through an agent.
@@ -720,11 +750,30 @@ export interface Outputs {
  */
 export interface ToolOutputDeclaration {
   kind: ValueKind;
+  /**
+   * Set for kinds whose bulk travels by upload (`corpus_import`).
+   */
+  upload?: ToolOutputUploadDeclaration | null;
+}
+/**
+ * An output whose bulk is a file the connector uploads, not an inline value.
+ */
+export interface ToolOutputUploadDeclaration {
+  field: Field;
+  media_type: MediaType;
+  maximum_bytes: MaximumBytes;
 }
 export interface ToolRunLimits {
   timeout_seconds: TimeoutSeconds1;
   memory_megabytes: MemoryMegabytes;
   output_megabytes: OutputMegabytes;
+}
+/**
+ * Where the connector puts uploaded outputs of this turn, and its credential.
+ */
+export interface ToolOutputUpload {
+  url: Url1;
+  token: Token1;
 }
 /**
  * Reliable: re-sent until `turn.cancel.ack`.

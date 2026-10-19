@@ -1,41 +1,42 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
+import type { ApiRouteConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
+import type { GtaCompletionRequest, GtaCompletionResponse, GtaMessage, GtaToolDefinition, GtaToolMode, GtaUsage } from "../../gta/gtaContract.js";
+import { threadCompletionRequest } from "../../gta/gtaRequests.js";
+import { routeHost } from "../../gta/gtaRoutes.js";
+import type { GtaSidecar } from "../../gta/gtaSidecar.js";
+import { JsonRpcError } from "../../gta/jsonRpcConnection.js";
 import type { DmwToolClient, DmwToolClientFactory } from "../../mcp/dmwToolClient.js";
-import type { ApiKeyRoute, StopReason, TurnStart } from "../../protocol/messages.js";
-import { createProblem, type ConnectorProblemCode } from "../../protocol/problems.js";
+import type { ApiKeyRoute, TurnStart } from "../../protocol/messages.js";
+import { createProblem } from "../../protocol/problems.js";
 import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { MissingKeyError, problemOfApiFailure, TurnStoppedError } from "./apiFailures.js";
 import type { ApiLiveSession, ApiSessionStore } from "./apiSessionStore.js";
-import {
-  ProviderHttpError,
-  ProviderUnreachableError,
-  type ChatCompletionOutcome,
-  type ChatCompletionsClient,
-  type ChatFunctionTool,
-  type ChatMessage,
-  type ChatRequest,
-} from "./chatCompletionsClient.js";
 
-export type ChatClientFactory = (baseUrl: string, apiKey: string) => ChatCompletionsClient;
+/** What the route needs of GTA (ADR-0020). */
+export type ApiModelGateway = Pick<GtaSidecar, "stream" | "probe" | "identity">;
 
 export interface ApiTurnRouteDependencies {
   readonly configuration: ConnectorConfiguration;
   readonly sessions: ApiSessionStore;
   readonly apiKeys: ApiKeyResolver;
-  readonly createChatClient: ChatClientFactory;
+  readonly gta: ApiModelGateway;
   readonly connectTools: DmwToolClientFactory;
+  /** After a turn that reached GTA: the call may have changed the route's status (credit, key). */
+  readonly routeStatusMayHaveChanged: (routeId: string) => void;
 }
 
-const finishReasonToStopReason: Readonly<Record<string, Exclude<StopReason, "cancelled">>> = {
-  stop: "end_turn",
-  length: "max_tokens",
-  content_filter: "refusal",
-};
+/** A response cut off at its output limit; billed, so never sent again (GTA `output_limit`). */
+interface LengthLimited {
+  readonly partialText: string | null;
+  readonly usage: GtaUsage | null;
+}
 
-class TurnStoppedError extends Error {}
-
-/** Runs a turn with the user's own API key through an OpenAI-compatible API (CN-6). */
+/**
+ * Runs a turn with the user's own API key through GTA (CN-6, ADR-0020). GTA translates the
+ * request for the provider, streams, retries and reports usage; this route keeps the
+ * session's history, offers DMW's tools and runs the calls the model asks for over MCP.
+ */
 export class ApiTurnRoute implements TurnRoute {
   constructor(private readonly dependencies: ApiTurnRouteDependencies) {}
 
@@ -45,7 +46,8 @@ export class ApiTurnRoute implements TurnRoute {
     const routeConfiguration = this.dependencies.configuration.api_routes[route.route_id];
     const session = this.sessionFor(turn, route);
     if (routeConfiguration === undefined || session === undefined) {
-      this.fail(execution, "agent_session_unavailable", "The API-key session ended before the turn started.");
+      const problem = createProblem("agent_session_unavailable", "The API-key session ended before the turn started.", execution.startMessageId);
+      result.conclude({ outcome: "failed", problem });
       return;
     }
     result.setAgent({ name: route.route_id, version: null, model_id: route.model_id });
@@ -55,12 +57,19 @@ export class ApiTurnRoute implements TurnRoute {
     let tools: DmwToolClient | null = null;
     let completed = false;
     try {
+      if (!(await this.dependencies.apiKeys.isApiKeyPresent(routeConfiguration.key))) throw new MissingKeyError();
       tools = await this.dependencies.connectTools(session.mcp);
       const allowed = new Set(turn.tools.dmw);
-      const functionTools: ChatFunctionTool[] = (await tools.listTools())
+      // Sorted, so every request of the session starts with the same tool definitions.
+      const toolDefinitions: GtaToolDefinition[] = (await tools.listTools())
         .filter((tool) => allowed.has(tool.name))
-        .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.inputSchema }));
-      await this.toolLoop(execution, session, routeConfiguration.base_url, routeConfiguration.key, functionTools, tools);
+        .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.inputSchema }))
+        .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
+      await execution.events.beforeProviderContact();
+      result.raiseProviderContact("possible");
+      const toolMode = toolDefinitions.length === 0 ? "native" : await this.toolMode(route);
+      const request = threadCompletionRequest({ route: routeConfiguration, model: route.model_id, threadId: turn.thread_id, tools: toolDefinitions, toolMode });
+      await this.toolLoop(execution, session, routeConfiguration, request, tools);
       completed = true;
     } catch (error) {
       this.concludeFromError(execution, error);
@@ -70,6 +79,7 @@ export class ApiTurnRoute implements TurnRoute {
       // A turn that did not complete leaves no half-answered history behind.
       if (!completed) session.history.length = historyBefore;
       if (turn.agent_session.mode === "isolated") await this.dependencies.sessions.close(session.key);
+      if (result.providerContact !== "none") this.dependencies.routeStatusMayHaveChanged(route.route_id);
     }
   }
 
@@ -89,101 +99,109 @@ export class ApiTurnRoute implements TurnRoute {
     return session;
   }
 
+  /**
+   * Native tool calls where GTA's probe saw one, emulated otherwise (Q-93): the model is
+   * probed once before its first turn with tools, and GTA keeps the answer.
+   */
+  private async toolMode(route: ApiKeyRoute): Promise<GtaToolMode> {
+    const facts = await this.dependencies.gta.probe(route.route_id, route.model_id, false);
+    return facts.native_tool_calls?.value === true ? "native" : "emulated";
+  }
+
   private async toolLoop(
     execution: TurnExecution,
     session: ApiLiveSession,
-    baseUrl: string,
-    keyName: string,
-    functionTools: readonly ChatFunctionTool[],
+    routeConfiguration: ApiRouteConfiguration,
+    request: Omit<GtaCompletionRequest, "messages">,
     tools: DmwToolClient,
   ): Promise<void> {
     const { turn, result, events, stopSignal } = execution;
-    const model = (turn.route as ApiKeyRoute).model_id;
     for (let round = 0; ; round += 1) {
-      const outcome = await this.requestWithRateLimitRetries(execution, baseUrl, keyName, {
-        model,
-        messages: session.history,
-        tools: functionTools,
-      }, `round-${round}`);
-      session.history.push(assistantMessage(outcome));
-      if (outcome.toolCalls.length === 0) {
-        const stopReason = finishReasonToStopReason[outcome.finishReason ?? "stop"] ?? "end_turn";
-        result.conclude({ outcome: "completed", stopReason });
+      const messages = session.history as GtaCompletionRequest["messages"];
+      const answer = await this.complete(execution, session.routeId, routeConfiguration, { ...request, messages }, `round-${round}`);
+      if ("partialText" in answer) {
+        if (answer.partialText !== null) session.history.push({ role: "assistant", content: answer.partialText });
+        result.conclude({ outcome: "completed", stopReason: "max_tokens" });
+        return;
+      }
+      const message: GtaMessage = answer.message;
+      session.history.push(message);
+      const calls = message.tool_calls ?? [];
+      if (calls.length === 0) {
+        result.conclude({ outcome: "completed", stopReason: "end_turn" });
         return;
       }
       if (round + 1 > turn.limits.maximum_tool_rounds) {
         // Every requested call gets an answer, so the history stays valid for the next turn.
-        for (const call of outcome.toolCalls) {
-          session.history.push({ role: "tool", tool_call_id: call.id, content: "Not run: the turn reached its tool round limit." });
-        }
+        for (const call of calls) session.history.push({ role: "tool", tool_call_id: call.id, content: "Not run: the turn reached its tool round limit." });
         result.conclude({ outcome: "completed", stopReason: "max_turn_requests" });
         return;
       }
-      for (const call of outcome.toolCalls) {
+      for (const call of calls) {
         if (stopSignal.aborted) throw new TurnStoppedError();
         events.progress({ kind: "tool_call", tool_call_id: call.id, title: call.name, tool_kind: "other", status: "in_progress" });
-        const toolResult = await tools.callTool(call.name, parseArguments(call.argumentsText), stopSignal);
+        const toolResult = await tools.callTool(call.name, call.arguments ?? {}, stopSignal);
         events.progress({ kind: "tool_call", tool_call_id: call.id, title: call.name, tool_kind: "other", status: toolResult.isError ? "failed" : "completed" });
-        session.history.push({ role: "tool", tool_call_id: call.id, content: toolResult.text });
+        const content = toolResult.isError ? `The tool reported an error:\n${toolResult.text}` : toolResult.text;
+        session.history.push({ role: "tool", tool_call_id: call.id, content });
       }
     }
   }
 
-  /** 429 is retried after `Retry-After`, at most `maximum_rate_limit_retries` times (CN-6). */
-  private async requestWithRateLimitRetries(
+  /** One request through GTA, its text streamed as progress and its usage recorded. */
+  private async complete(
     execution: TurnExecution,
-    baseUrl: string,
-    keyName: string,
-    request: ChatRequest,
+    routeId: string,
+    routeConfiguration: ApiRouteConfiguration,
+    request: GtaCompletionRequest,
     messageKey: string,
-  ): Promise<ChatCompletionOutcome> {
+  ): Promise<GtaCompletionResponse | LengthLimited> {
     const { result, events, stopSignal } = execution;
-    const limits = this.dependencies.configuration.limits;
-    for (let retry = 0; ; retry += 1) {
-      if (stopSignal.aborted) throw new TurnStoppedError();
-      const apiKey = await this.dependencies.apiKeys.resolveApiKey(keyName);
-      if (apiKey === null) throw new MissingKeyError();
-      await events.beforeProviderContact();
-      result.raiseProviderContact("possible");
-      try {
-        const outcome = await this.dependencies.createChatClient(baseUrl, apiKey).complete(
-          request,
-          {
-            onFirstOutput: () => { events.providerOutputArrived(); },
-            onTextDelta: (text) => {
-              const index = result.appendMessageText(messageKey, text);
-              events.progress({ kind: "message_delta", message_index: index, text });
-            },
-          },
-          stopSignal,
-        );
-        this.recordUsage(execution, baseUrl, outcome);
-        return outcome;
-      } catch (error) {
-        if (!(error instanceof ProviderHttpError) || error.status !== 429 || retry >= limits.maximum_rate_limit_retries) throw error;
-        const waitSeconds = error.retryAfterSeconds ?? limits.rate_limit_fallback_wait_seconds;
-        try {
-          await sleep(waitSeconds * 1000, undefined, { signal: stopSignal });
-        } catch {
-          throw new TurnStoppedError();
-        }
-      }
+    if (stopSignal.aborted) throw new TurnStoppedError();
+    let firstOutput = true;
+    try {
+      const response = await this.dependencies.gta.stream(
+        routeId,
+        request,
+        (event) => {
+          if (firstOutput) {
+            firstOutput = false;
+            events.providerOutputArrived();
+          }
+          if (event.type === "text_delta") {
+            const index = result.appendMessageText(messageKey, event.text);
+            events.progress({ kind: "message_delta", message_index: index, text: event.text });
+          }
+        },
+        stopSignal,
+      );
+      this.recordRun(execution, routeConfiguration, response.usage ?? null);
+      return response;
+    } catch (error) {
+      if (!(error instanceof JsonRpcError) || error.gtaCode !== "output_limit") throw error;
+      const usage = error.data?.usage ?? null;
+      this.recordRun(execution, routeConfiguration, usage);
+      return { partialText: error.data?.partial?.message.content ?? null, usage };
     }
   }
 
-  private recordUsage(execution: TurnExecution, baseUrl: string, outcome: ChatCompletionOutcome): void {
+  /** Usage as the provider reported it (GTA's `None` stays `null`), and the GTA that ran it. */
+  private recordRun(execution: TurnExecution, routeConfiguration: ApiRouteConfiguration, usage: GtaUsage | null): void {
     const agent = execution.result.agentRan;
+    const gta = this.dependencies.gta.identity;
+    if (gta !== null) execution.result.setAgent({ ...agent, gta });
     execution.result.addUsageRecord({
       route_kind: "api_key",
       agent_name: null,
       agent_version: null,
-      provider: new URL(baseUrl).host,
+      provider: routeHost(routeConfiguration),
       model_id: agent.model_id,
-      input_tokens: outcome.usage?.promptTokens ?? null,
-      output_tokens: outcome.usage?.completionTokens ?? null,
-      cached_input_tokens: outcome.usage?.cachedPromptTokens ?? null,
-      reasoning_tokens: outcome.usage?.reasoningTokens ?? null,
-      // This API reports no cost (CN-6).
+      input_tokens: usage?.input_tokens ?? null,
+      output_tokens: usage?.output_tokens ?? null,
+      cached_input_tokens: usage?.cached_input_tokens ?? null,
+      cache_write_input_tokens: usage?.cache_write_input_tokens ?? null,
+      reasoning_tokens: usage?.reasoning_tokens ?? null,
+      // These APIs report no cost (CN-6).
       cost: null,
       source: "provider_reported",
     });
@@ -191,42 +209,20 @@ export class ApiTurnRoute implements TurnRoute {
 
   private concludeFromError(execution: TurnExecution, error: unknown): void {
     if (execution.stopSignal.aborted || error instanceof TurnStoppedError) {
-      if (stopReasonOf(execution.stopSignal) === "timeout") this.fail(execution, "turn_timed_out", "The turn ran past its time limit.");
-      else execution.result.conclude({ outcome: "cancelled" });
-    } else if (error instanceof MissingKeyError) {
-      // No registry code fits a missing key yet (Q-56).
-      this.fail(execution, "agent_unavailable", "The API key of this route is not in the keychain.");
-    } else if (error instanceof ProviderHttpError && (error.status === 401 || error.status === 403)) {
-      this.fail(execution, "provider_authentication_failed", "The provider refused the key.", { provider_status: error.status });
-    } else if (error instanceof ProviderHttpError && error.status === 429) {
-      this.fail(execution, "provider_rate_limited", "The provider still limited requests after the allowed retries.");
-    } else if (error instanceof ProviderHttpError) {
-      this.fail(execution, "provider_request_failed", "The provider refused the request.", {
-        provider_status: error.status,
-        provider_error_type: error.errorType,
-      });
-    } else if (error instanceof ProviderUnreachableError) {
-      this.fail(execution, "provider_request_failed", "The provider could not be reached.", { provider_status: null });
-    } else {
-      this.fail(execution, "provider_request_failed", "The request failed on the connector.", { provider_status: null });
+      if (stopReasonOf(execution.stopSignal) === "timeout") {
+        execution.result.conclude({ outcome: "failed", problem: createProblem("turn_timed_out", "The turn ran past its time limit.", execution.startMessageId) });
+      } else {
+        execution.result.conclude({ outcome: "cancelled" });
+      }
+      return;
     }
-  }
-
-  private fail(
-    execution: TurnExecution,
-    code: ConnectorProblemCode,
-    detail: string,
-    details: Record<string, string | number | null> = {},
-  ): void {
-    execution.result.conclude({ outcome: "failed", problem: createProblem(code, detail, execution.startMessageId, details) });
+    execution.result.conclude({ outcome: "failed", problem: problemOfApiFailure(error, execution) });
   }
 }
 
-class MissingKeyError extends Error {}
-
 /** CN-6: `agent_instructions` is the system message of a new session; the other blocks form one user message. */
-export function turnMessages(turn: TurnStart): ChatMessage[] {
-  const messages: ChatMessage[] = [];
+export function turnMessages(turn: TurnStart): GtaMessage[] {
+  const messages: GtaMessage[] = [];
   const newSession = turn.agent_session.mode !== "continue";
   const instructions = turn.input.filter((block) => block.purpose === "agent_instructions");
   if (newSession && instructions.length > 0) {
@@ -235,30 +231,4 @@ export function turnMessages(turn: TurnStart): ChatMessage[] {
   const userBlocks = turn.input.filter((block) => !(newSession && block.purpose === "agent_instructions"));
   if (userBlocks.length > 0) messages.push({ role: "user", content: userBlocks.map((block) => block.text).join("\n\n") });
   return messages;
-}
-
-function assistantMessage(outcome: ChatCompletionOutcome): ChatMessage {
-  return {
-    role: "assistant",
-    content: outcome.text === "" ? null : outcome.text,
-    ...(outcome.toolCalls.length > 0
-      ? {
-          tool_calls: outcome.toolCalls.map((call) => ({
-            id: call.id,
-            type: "function" as const,
-            function: { name: call.name, arguments: call.argumentsText },
-          })),
-        }
-      : {}),
-  };
-}
-
-function parseArguments(argumentsText: string): Record<string, unknown> {
-  if (argumentsText.trim() === "") return {};
-  try {
-    const parsed = JSON.parse(argumentsText) as unknown;
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }

@@ -7,14 +7,16 @@ export type FakeProviderAnswer =
   | { readonly kind: "error"; readonly status: number; readonly errorType: string; readonly headers?: Record<string, string> };
 
 export interface ReceivedRequest {
+  readonly method: string;
   readonly path: string;
   readonly authorization: string | undefined;
   readonly body: Record<string, unknown>;
 }
 
 /**
- * A local OpenAI-compatible server for tests: answers `POST /v1/chat/completions` from a
- * script, streaming server-sent events. It never forwards anything anywhere.
+ * A local OpenAI-compatible server for tests: lists `fake-model` at `GET /v1/models` and
+ * answers `POST /v1/chat/completions` from a script, streaming server-sent events. It never
+ * forwards anything anywhere.
  */
 export class FakeOpenAiServer {
   readonly received: ReceivedRequest[] = [];
@@ -40,10 +42,16 @@ export class FakeOpenAiServer {
     request.on("data", (chunk: Buffer) => { text += chunk.toString("utf8"); });
     request.on("end", () => {
       this.received.push({
+        method: request.method ?? "GET",
         path: request.url ?? "",
         authorization: request.headers.authorization,
         body: text === "" ? {} : (JSON.parse(text) as Record<string, unknown>),
       });
+      if (request.method === "GET" && (request.url ?? "").endsWith("/models")) {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ object: "list", data: [{ id: "fake-model", object: "model", created: 1_800_000_000, owned_by: "fictional" }] }));
+        return;
+      }
       const answer = this.answers.shift();
       if (answer === undefined) {
         response.writeHead(500, { "Content-Type": "application/json" });

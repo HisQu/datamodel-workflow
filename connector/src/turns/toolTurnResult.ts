@@ -3,7 +3,7 @@ import { turnInputDigest } from "../protocol/canonicalJson.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import type { Problem, ToolRuntimeIdentity, ToolRunUsage, ToolTurnFinished, ToolTurnStart, ToolValue } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
-import type { JsonValue, ToolRunOutcome } from "../tools/toolRunTypes.js";
+import type { JsonValue, ToolRunResult } from "../tools/toolRunTypes.js";
 
 const noUsage: ToolRunUsage = {
   records: [],
@@ -13,7 +13,8 @@ const noUsage: ToolRunUsage = {
 export interface ToolTurnConclusion {
   readonly turn: ToolTurnStart;
   /** `null` when the connector itself failed around the run. */
-  readonly outcome: ToolRunOutcome | null;
+  readonly result: ToolRunResult | null;
+  /** The runtime without a tool, for a run that got no further. */
   readonly runtime: ToolRuntimeIdentity;
   readonly startMessageId: string;
   readonly startedAt: Date;
@@ -29,7 +30,9 @@ type Ending =
  * The `turn.finished` payload of a tool turn (processes.md P-6). Every declared output, and
  * no other, comes back as a value of its declared kind with its digest; anything else
  * fails the turn. A tool that calls no model contacts no provider. A run the connector
- * stopped (a cancel, or the connector stopping) is `cancelled`.
+ * stopped (a cancel, or the connector stopping) is `cancelled`. The report names the
+ * runtime that ran the tool (with a Python tool's environment) and the SHA-256 of every
+ * workspace file it read.
  */
 export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinished {
   const ending = endingOf(conclusion);
@@ -38,11 +41,12 @@ export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinish
     attempt: conclusion.turn.attempt,
     outcome: ending.outcome,
     tool_run: {
-      runtime: conclusion.runtime,
+      runtime: conclusion.result?.runtime ?? conclusion.runtime,
       run_digest: conclusion.turn.tool.run_digest,
       memoized: false,
       outputs: ending.outcome === "completed" ? ending.outputs : {},
       usage: noUsage,
+      input_files: { ...(conclusion.result?.inputFiles ?? {}) },
     },
     provider_contact: "none",
     problem: ending.outcome === "failed" ? ending.problem : null,
@@ -51,9 +55,10 @@ export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinish
   };
 }
 
-function endingOf({ turn, outcome, startMessageId }: ToolTurnConclusion): Ending {
+function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending {
   const failed = (problem: Problem): Ending => ({ outcome: "failed", problem });
-  if (outcome === null) return failed(createProblem("internal_error", "The connector failed while running the tool.", startMessageId));
+  if (result === null) return failed(createProblem("internal_error", "The connector failed while running the tool.", startMessageId));
+  const outcome = result.outcome;
   switch (outcome.kind) {
     case "completed":
       return completedEnding(turn, outcome.outputs, startMessageId);
@@ -71,6 +76,15 @@ function endingOf({ turn, outcome, startMessageId }: ToolTurnConclusion): Ending
     case "failed":
       if (outcome.reason === "runtime_unavailable") {
         return failed(createProblem("tool_runtime_unavailable", "This PC does not offer the tool's runtime.", startMessageId));
+      }
+      if (outcome.reason === "environment_failed") {
+        return failed(createProblem("tool_environment_failed", "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId));
+      }
+      if (outcome.reason === "input_unavailable") {
+        return failed(createProblem("tool_input_unavailable", outcome.detail ?? "A workspace file the tool needs is not available.", startMessageId));
+      }
+      if (outcome.reason === "upload_failed") {
+        return failed(createProblem("tool_output_upload_failed", outcome.detail ?? "An output could not be uploaded.", startMessageId));
       }
       return failed(
         createProblem("tool_failed", "The tool did not finish with a valid result.", startMessageId, {
@@ -114,7 +128,7 @@ export function interruptedToolTurnResult(record: ToolJournalTurnRecord, now: Da
     turn_id: record.turn_id,
     attempt: record.attempt,
     outcome: "failed",
-    tool_run: { runtime: record.runtime, run_digest: record.run_digest, memoized: false, outputs: {}, usage: noUsage },
+    tool_run: { runtime: record.runtime, run_digest: record.run_digest, memoized: false, outputs: {}, usage: noUsage, input_files: {} },
     provider_contact: record.provider_contact,
     problem: createProblem("turn_interrupted", "The connector stopped during the tool run.", record.start_message_id),
     started_at: record.accepted_at,

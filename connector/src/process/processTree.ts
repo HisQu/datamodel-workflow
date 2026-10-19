@@ -8,6 +8,8 @@ export interface ProcessLaunch {
   readonly args: readonly string[];
   readonly cwd: string;
   readonly environment: NodeJS.ProcessEnv;
+  /** Windows only: pass `args` to the program as written, for a `cmd.exe /c` line already quoted. */
+  readonly windowsVerbatimArguments?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function spawnProcessTree(launch: ProcessLaunch): PipedChildProcess {
     stdio: ["pipe", "pipe", "pipe"],
     detached: process.platform !== "win32",
     windowsHide: true,
+    windowsVerbatimArguments: launch.windowsVerbatimArguments === true,
   });
 }
 

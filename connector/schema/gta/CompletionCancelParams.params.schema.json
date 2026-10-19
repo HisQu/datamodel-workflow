@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/CompletionCancelParams.params.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Request Id"
+    }
+  },
+  "required": [
+    "request_id"
+  ],
+  "title": "CompletionCancelParams.params",
+  "type": "object"
+}

@@ -1091,6 +1091,7 @@ export const serverToConnectorSchema: object = {
             "permission_answer_impossible",
             "provider_authentication_failed",
             "provider_rate_limited",
+            "provider_insufficient_credits",
             "provider_request_failed",
             "tool_not_reviewed",
             "tool_runtime_unavailable",
@@ -1098,6 +1099,10 @@ export const serverToConnectorSchema: object = {
             "tool_failed",
             "tool_output_too_large",
             "item_tools_denied",
+            "workspace_access_denied",
+            "tool_input_unavailable",
+            "tool_environment_failed",
+            "tool_output_upload_failed",
             "no_active_turn",
             "tool_not_allowed",
             "tool_call_limit_exceeded",
@@ -1169,8 +1174,8 @@ export const serverToConnectorSchema: object = {
           "type": "string"
         },
         "file_name": {
-          "description": "The name the file gets in the run folder: `<tool name>.mjs`.",
-          "pattern": "^[a-z][a-z0-9_]{0,62}\\.mjs$",
+          "description": "The name the file gets in the run folder: `<tool name>` and its runtime's suffix\n(`.mjs`, `.py`).",
+          "pattern": "^[a-z][a-z0-9_]{0,62}\\.(mjs|py)$",
           "title": "File Name",
           "type": "string"
         },
@@ -1201,12 +1206,77 @@ export const serverToConnectorSchema: object = {
       "properties": {
         "kind": {
           "$ref": "#/$defs/ValueKind"
+        },
+        "upload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolOutputUploadDeclaration"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for kinds whose bulk travels by upload (`corpus_import`)."
         }
       },
       "required": [
         "kind"
       ],
       "title": "ToolOutputDeclaration",
+      "type": "object"
+    },
+    "ToolOutputUpload": {
+      "description": "Where the connector puts uploaded outputs of this turn, and its credential.",
+      "properties": {
+        "url": {
+          "description": "`PUT <url>/<output name>` with the file as the body.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "token": {
+          "description": "A bearer token for this turn's uploads only; revoked when the turn is recorded.\nNever logged.",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "token"
+      ],
+      "title": "ToolOutputUpload",
+      "type": "object"
+    },
+    "ToolOutputUploadDeclaration": {
+      "description": "An output whose bulk is a file the connector uploads, not an inline value.",
+      "properties": {
+        "field": {
+          "description": "The value's field that names the file: the tool writes `{\"file\": <path under\nout/>}` there, and the connector replaces it with `{sha256, size_bytes}` once the\nserver has the bytes.",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Field",
+          "type": "string"
+        },
+        "media_type": {
+          "pattern": "^[a-z]+/[a-z0-9.+-]+$",
+          "title": "Media Type",
+          "type": "string"
+        },
+        "maximum_bytes": {
+          "minimum": 1,
+          "title": "Maximum Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "field",
+        "media_type",
+        "maximum_bytes"
+      ],
+      "title": "ToolOutputUploadDeclaration",
       "type": "object"
     },
     "ToolRunLimits": {
@@ -1304,7 +1374,8 @@ export const serverToConnectorSchema: object = {
     },
     "ToolRuntimeKind": {
       "enum": [
-        "node"
+        "node",
+        "python"
       ],
       "title": "ToolRuntimeKind",
       "type": "string"
@@ -1384,6 +1455,18 @@ export const serverToConnectorSchema: object = {
           "pattern": "^sha256:[0-9a-f]{64}$",
           "title": "Input Digest",
           "type": "string"
+        },
+        "output_upload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolOutputUpload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's\ndigest does not change with each attempt's token."
         }
       },
       "required": [
@@ -1844,7 +1927,9 @@ export const serverToConnectorSchema: object = {
         "item_refs",
         "term_cards",
         "check_report",
-        "derived"
+        "derived",
+        "workspace_file",
+        "corpus_import"
       ],
       "title": "ValueKind",
       "type": "string"

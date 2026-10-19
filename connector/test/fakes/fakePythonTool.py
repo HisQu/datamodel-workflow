@@ -1,0 +1,85 @@
+# /// dmw-tool
+# format = "dmw-tool/1"
+# item_id = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2"
+# name = "fake_python_tool"
+# description = "A scripted Python tool for the connector's tests; the parameter behaviour picks what it does."
+# runtime = "python"
+# model_use = "none"
+# ///
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+#
+# [tool.uv]
+# exclude-newer = "2026-10-01T00:00:00Z"
+# ///
+# Copied into a run folder next to the SDK, so dmw_tool_sdk imports from there.
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from dmw_tool_sdk import file_reference, input_file, output_folder, read_request, sdk_version, write_result
+
+request = read_request()
+parameters = request["parameters"]
+behaviour = parameters["behaviour"]
+run_folder = Path(os.environ["DMW_RUN_FOLDER"])
+
+
+def attempt(action):
+    try:
+        action()
+        return "allowed"
+    except PermissionError as error:
+        return "denied" if "DMW_ACCESS_DENIED" in str(error) else f"permission:{error}"
+    except OSError as error:
+        return f"os:{error.errno}"
+
+
+if behaviour == "echo":
+    write_result(
+        {
+            "echoed": request["inputs"],
+            "tool": request["tool"],
+            "environment": dict(os.environ),
+            "sdk_version": sdk_version,
+            "isolated": sys.flags.isolated,
+        }
+    )
+elif behaviour == "probe_permissions":
+    outside = parameters["outside_file"]
+    write_result(
+        {
+            "read_outside": attempt(lambda: Path(outside).read_text(encoding="utf-8")),
+            "write_outside_out": attempt(lambda: (run_folder / "planted.txt").write_text("x")),
+            "write_outside_file": attempt(lambda: Path(outside + ".copy").write_text("x")),
+            "list_outside": attempt(lambda: os.listdir(Path(outside).parent)),
+            "child_process": attempt(lambda: subprocess.run([sys.executable, "--version"], check=False)),
+            "network": attempt(lambda: socket.create_connection(("127.0.0.1", 9), timeout=1)),
+            "write_in_out": attempt(lambda: (run_folder / "out" / "note.txt").write_text("x")),
+        }
+    )
+elif behaviour == "read_outside":
+    write_result({"text": Path(parameters["outside_file"]).read_text(encoding="utf-8")})
+elif behaviour == "sleep":
+    time.sleep(60)
+elif behaviour == "exhaust_memory":
+    kept = []
+    while True:
+        kept.append(bytearray(16 * 1024 * 1024))
+elif behaviour == "workspace_file":
+    copy = input_file("report")
+    write_result({"value": request["inputs"]["report"], "text": copy.read_text(encoding="utf-8")})
+elif behaviour == "upload":
+    folder = output_folder("corpus")
+    (folder / "documents.jsonl").write_text('{"key": "a", "text": "A fictional text."}\n', encoding="utf-8")
+    write_result(
+        {"corpus": {"documents": file_reference(folder / "documents.jsonl"), "document_count": 1, "segmentation": None}}
+    )
+elif behaviour == "exit_code":
+    sys.exit(3)
+elif behaviour == "wait_for_connector":
+    time.sleep(60)

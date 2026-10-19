@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.0.0/ProbeParams.params.schema.json",
+  "$defs": {
+    "CallCredentials": {
+      "additionalProperties": false,
+      "description": "A key the caller read from the OS keychain; held in memory only, never logged.",
+      "properties": {
+        "api_key": {
+          "minLength": 1,
+          "title": "Api Key",
+          "type": "string"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Url"
+        }
+      },
+      "required": [
+        "api_key"
+      ],
+      "title": "CallCredentials",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "route_id": {
+      "title": "Route Id",
+      "type": "string"
+    },
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "force": {
+      "default": false,
+      "title": "Force",
+      "type": "boolean"
+    },
+    "credentials": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CallCredentials"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "route_id",
+    "model"
+  ],
+  "title": "ProbeParams.params",
+  "type": "object"
+}
