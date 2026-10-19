@@ -1,0 +1,14 @@
+{
+  "11000002": {
+    "header": {
+      "text": "Abelinus de Mussen Monast. dioc. : motu pr. de gr. expect. 17. nov. 81 S 803 55 r .",
+      "entities": [{"type": "Name", "value": "Abelinus"}]
+    }
+  },
+  "11000003": {
+    "header": {"text": "Abraham de Lowemberch", "entities": []},
+    "subentries": {
+      "1": {"text": "de surrog. 28. iun. 77 S 753 255 rss .", "entities": [{"type": "Ort", "value": "cur."}]}
+    }
+  }
+}

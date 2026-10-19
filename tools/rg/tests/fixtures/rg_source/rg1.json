@@ -1,0 +1,21 @@
+{
+    "10100001": {
+        "header": {"text": "Abardus Alamannus"},
+        "subentries": {"1": {"text": "qui portavit litteras d. pape I 366 108v."}}
+    },
+    "10100002": {
+        "header": {"text": "Achatius Nicolai  cler. Wratislav. dioc."},
+        "subentries": {
+            "1": {"text": "de benef. ad coll. ep. S 58 52v."},
+            "2": {"text": "de can. S 60 12."}
+        }
+    },
+    "10100004": {
+        "header": {"text": "Adam abb. mon. s. Lamperti"},
+        "subentries": {"1": {"text": ""}, "2": {"text": "o. s. Ben. Salzeburg. dioc. A 253 17v."}}
+    },
+    "10100003": {
+        "header": {"text": ""},
+        "subentries": {"1": {"text": "Margarete in Wilkilch S 76 96."}}
+    }
+}
