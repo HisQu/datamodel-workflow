@@ -19,6 +19,18 @@ ResearchSpace, QLever, NRESE or FactGrid, and can come back again. Everything is
 versioned, can be rerun, and can be discussed and curated by the team. (Intent §1, §5,
 §6, ¶1–¶4.)
 
+### Why this beats the standard way
+
+The industry's standard method is mostly eXtreme Design (XD), which works top-down from
+competency questions. That is hard for domain experts: they often cannot work out the
+competency questions, or cannot tell when their list is complete. They want to work on
+the data and discover for themselves what matters.
+
+DMW therefore works from **two sides at once**. It captures the domain experts' intent
+as competency questions, and it gives them tools to work their way up from the data.
+The two meet in one ontology
+([verbatim](sources/johannes-intent-2026-10-19.md#the-standard-way-and-dmws-approach-same-day-verbatim)).
+
 ## 1a. What must always hold
 
 From Johannes's answer on what must never happen

@@ -188,3 +188,9 @@ and the other suggestiosn are also obvious i think: But  the last two sound weir
 and a merged version changing is not about the merged, its about v ersioning: Versions are fixed and should be always enough to satisfy FAIR so FAIR is really the key here
 
 And first and foremost: The DMW should not be hard to use: It is atool at the core designed to make it easier to use and actually better than the standard way for designing Ontologies
+
+## The standard way and DMW's approach, same day, verbatim
+
+Asked what "the standard way" of designing ontologies is today and what is most painful about it:
+
+Well it is not about my team: It is about the industry way: Which is mostly XD (Extreme Design) and the top down method is hard for domai nexperts as they often can't figure out how to get to the Competency questiosn or be happy with being complete with what they want. They want to work onthe data and discover what can bei important themselves, thats why we offer this constructive two sides aproach wehre w capture Intent of the Domain experts with the Competency questiosn and give them tools to actually work their way up from the Data
