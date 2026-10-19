@@ -18,6 +18,7 @@ Questions:
 8. Disagreement: Where do the platforms disagree, and what trade-offs do practitioners or researchers report, including security issues such as instruction injection through shared skills?
 
 Method and output:
+- Write the whole report in English.
 - Use primary sources: official documentation, specifications, changelogs, repositories, papers. Mark secondary sources such as blogs or forums as such and use them only where no primary source exists.
 - For every source give: authors or organisation, title, venue or site, publication or last-updated date, URL or DOI, and the date you accessed it. Number sources [S1], [S2], …
 - Attach a source number to every factual claim. Mark each claim as documentation, specification, peer-reviewed, preprint, or practitioner report.

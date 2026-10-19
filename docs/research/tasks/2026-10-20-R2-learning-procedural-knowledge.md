@@ -17,6 +17,7 @@ Questions:
 7. Reporting standards: How should claims that "the system improved its own process" be reported in a scientific paper? Look for published guidance or reporting checklists for LLM-based evaluation.
 
 Method and output:
+- Write the whole report in English.
 - Prefer peer-reviewed papers (venues such as NeurIPS, ICML, ICLR, ACL, EMNLP, AAAI, ISWC, ESWC, K-CAP, EKAW). Include preprints, but label them as preprints.
 - For every source give: authors, title, venue, year, DOI or arXiv ID, URL and access date. Number sources [P1], [P2], …
 - Attach a source number to every factual claim, and say whether the claim is the paper's own measured result, its interpretation, or your inference.

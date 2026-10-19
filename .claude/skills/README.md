@@ -6,6 +6,10 @@ Adapted copies from pstack, pinned and reviewed (see [NOTICE.md](NOTICE.md)):
 - **`/blast-radius`:** before designing against a claim about existing code, or before merging a diff you don't trust. Checks v1 and HisQu for reuse first.
 - **`/correct`:** when the same mistake has been corrected twice. Makes it impossible by types, lint, import-linter or a test.
 
+DMW's own skill:
+
+- **`/research-task`:** when the state of the art is uncertain. Writes 1–2 neutral, self-contained research prompts (results in English, every source named) for Johannes to run, then takes the results into `docs/research/`.
+
 Built-ins we rely on instead of more skills: `/simplify` and `/code-review` for code quality, `/verify` to see a change work.
 
 Project recipe: **`/verify`** ([verify/SKILL.md](verify/SKILL.md)) records how DMW v2 is verified: `just check`, GTA against a local fake provider, and one live Claude Code and Codex turn.
