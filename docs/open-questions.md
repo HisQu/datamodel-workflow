@@ -633,3 +633,22 @@ Format: context · options · input (evidence from v1 or practice) · status.
     on the server.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
 - **Status:** open
+
+### Q-28 · How much of the existing frontend may change in the MVP
+
+- **Context:** C-6 keeps the current frontend as it is until the backend is rebuilt, and
+  FR-UI-1 reuses it with Threads and Workflows wired on top. The
+  [UX review](ux-review.md) found 29 issues (9 high), including no stable routes per
+  item, long LLM runs locked in modals with a batch scheduler running in the browser,
+  raw error text, jargon, and broken competency-question editing.
+- **Options:** (a) only removals of broken parts and wiring to the new backend;
+  (b) also the structural fixes the new views need: routes per item, a data layer
+  separated from the 1,073-line `App.tsx`, the error model, EN/DE fixes; (c) a full
+  rework.
+- **Proposal:** (b). The look stays (Tailwind, themes, shared components); only the
+  structure under it changes where Threads, Workflows and reviews need it.
+- **Further questions from the review (later):** keep all four themes; skip the landing
+  page locally; Reviews as its own section; configurable display IDs such as RG's `3/57`;
+  per-document model output in the Source view; a results table for vetting runs;
+  project-specific names for system terms. See [UX review §7](ux-review.md).
+- **Status:** open
