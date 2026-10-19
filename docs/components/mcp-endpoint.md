@@ -1,0 +1,248 @@
+# C-M · MCP endpoint
+
+Status: draft for M3 · Owner: the API layer (`dmw.api.mcp`) · Container: DMW server ·
+Language: Python 3.13
+
+A second door into the same module functions as the HTTP API, with no logic of its own
+(architecture §4.2). The tools call modules A, B, C and D; module C records each call.
+
+## Responsibility
+
+Give an agent that runs for one Thread the DMW tools that Thread allows, with the host's
+rights, and record every call in the Thread's log.
+
+## Satisfies
+
+FR-THREAD-9 (tools that condense context to the relevant data and model parts),
+FR-THREAD-8 (agents find and quote Threads), FR-WF-1 (the tools a step may use),
+FR-MODEL-2 (checks on proposals), FR-MODEL-7 (annotation output); NFR-3, NFR-5, NFR-6,
+NFR-10 for its part.
+
+## Transport
+
+The Streamable HTTP transport of MCP 2025-11-25, in its stateless form:
+
+- `POST /mcp`: one JSON-RPC message per request. Requests are answered with
+  `Content-Type: application/json`; notifications and responses with 202 and no body.
+  JSON-RPC batches are rejected (400).
+- `GET /mcp` and `DELETE /mcp`: 405. There is no server-initiated stream, so no sampling,
+  elicitation or `tools/list_changed` in the MVP.
+- No `MCP-Session-Id`. Every request carries its token, so there is no MCP session to
+  hijack or lose; the agent session that matters is DMW's own (T-5).
+- `MCP-Protocol-Version` must be one of `supported_protocol_versions`, otherwise 400, as the
+  spec requires.
+- If an `Origin` header is present and not in `allowed_origins`, the answer is 403 (the
+  spec's protection against DNS rebinding). Agents send none; browsers do.
+- Methods: `initialize` (server `dmw`, capabilities `{tools: {listChanged: false}}`,
+  `instructions` from configuration), `ping`, `tools/list`, `tools/call`.
+- `tools/list` returns the tools of the token's Thread: for an isolated session the
+  step's tools, otherwise every tool the Thread's Workflow steps and conversation settings
+  allow. Which of them a given turn may call is checked on each call, because one agent
+  session serves turns with different tool sets.
+- Every tool declares `inputSchema` and `outputSchema`; results carry `structuredContent`
+  and the same JSON as text, for clients that read only text.
+
+## Tokens
+
+- **Issued** by module C, through module A, for each `fresh` or `isolated` agent session
+  and each API-key session ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)),
+  and sent to the host's connector in `turn.start` ([connector-protocol.md](connector-protocol.md#messages)).
+- **Form:** `dmwm_` and 32 random bytes, base64url; the prefix lets secret scanners spot
+  it, like A's `dmws_` and `dmwi_`.
+- **Stored** by A (`accounts_scoped_tokens`) as SHA-256 only, with the user (the host), the
+  project, the scope `{kind: "thread_agent_session", thread_id, session_key,
+  connector_id}`, the expiry and a state. A stores the scope and never interprets it, as
+  with curator item kinds ([accounts.md](accounts.md#concepts)).
+- **Lifetime** `token_lifetime_minutes`; module C closes the agent session before its
+  token expires. **Revoked** when the session closes, the Thread is saved or closed, the
+  host changes, the connector is revoked or the user disabled.
+- **Presented** as `Authorization: Bearer …`, never in a URL. An invalid, expired or
+  revoked token gets 401 with `WWW-Authenticate: Bearer error="invalid_token"` and no
+  reason, like A's `authentication_required`.
+- **Not OAuth.** MCP authorization is optional; DMW provisions the token to the agent
+  through the connector, as a static header. The endpoint does what the spec asks of a
+  resource server (bearer header only, its own tokens only, 401 and 403), but publishes no
+  protected-resource metadata, because no authorization server can issue these tokens. A
+  token is valid at this endpoint only, and DMW never passes it on (the spec's rule against
+  token passthrough).
+- **A's interface** (new): `issue_scoped_token(user, project, scope, lifetime) → token`,
+  `authenticate_scoped_token(token) → (principal, project, scope)`,
+  `revoke_scoped_tokens(scope filter)`.
+
+## Handling one tool call
+
+```mermaid
+sequenceDiagram
+  participant AG as Agent (host's PC)
+  participant E as MCP endpoint
+  participant A as Accounts (A)
+  participant C as Threads (C)
+  participant X as B / C / D functions
+  AG->>E: POST /mcp tools/call (Bearer dmwm_…)
+  E->>E: Origin, protocol version, body size
+  E->>A: authenticate_scoped_token
+  A-->>E: host principal, project, scope
+  E->>C: active turn of this agent session; allowed tools; call count
+  E->>A: require(host, action, project)
+  E->>X: the tool's function, with the Thread's bindings
+  X-->>E: result with the exact versions read
+  E->>C: record_tool_call (entry), record_step_output if a submission
+  E-->>AG: result (or isError with a problem)
+```
+
+1. Token valid → principal (the host), project, scope.
+2. The Thread's open turn is `running` and belongs to this agent session; otherwise
+   `no_active_turn`. `tools/list` and `initialize` need no active turn.
+3. The tool is in the turn's DMW tools (`tool_not_allowed`), the turn has made fewer than
+   `maximum_tool_calls_per_turn` calls (`tool_call_limit_exceeded`), the token is within
+   `calls_per_minute_per_token` (`rate_limited`).
+4. A's permission for the tool's action, for the host. A turn that another participant's
+   message started still acts with the host's rights; the turn records whose messages it
+   covered (Q-42).
+5. The tool runs. Reads use the Thread's bindings unless the input names an exact
+   version, and every result names the exact versions it read (NFR-16).
+6. Module C appends the `tool_call` entry, and a `step_output` entry for a valid
+   submission.
+
+## Tools
+
+The M3 list. Names are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude
+Code). Every input and output below is a Pydantic model; the exported schemas are in
+`schema/mcp-tools/` for tests and documentation.
+
+| Tool | Input | Output | Action |
+|---|---|---|---|
+| `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset` (code points); `max_characters`; `include_segments` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
+| `search_corpus` | `query` (1–500 characters), optional `segment_type`, `limit` | `corpus_version`, `hits: [{segment, document_key, snippet, score}]` | `read_project` |
+| `search_ontology_terms` | `query` (label or IRI text), optional `term_kinds`, `limit` | `content_version`, `terms: [{iri, kind, labels, definition, module}]` | `read_project` |
+| `read_ontology_slice` | `iris` (1–50), `depth` 0–2, `format`: `turtle` or `term_cards` | `content_version`, `modules` read (`VersionRef`s), the slice, `truncated` | `read_project` |
+| `read_competency_questions` | optional `tags`, `query`, `include_sparql`, `limit` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
+| `search_threads` | `query`, `limit`, `include_this_thread` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
+| `read_thread_entries` | `entry` (`ThreadEntryRef`), `before`, `after` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
+| `propose_change_set` | `title`, `description`, optional `change_set_id` with `expected_head` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
+| `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
+| `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, optional `document` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
+
+Details that matter:
+
+- **Depth of a slice:** 0 is the triples whose subject is one of the terms; 1 adds their
+  direct parents and children and the properties with them as domain or range; 2 adds
+  one more step. This is how the agent reads "this part of the ontology" without the
+  whole model in context (FR-THREAD-9, intent ¶1).
+- **Edits** in `propose_change_set` are `create_item {kind, content}`, `replace_item
+  {item_id, based_on, content}`, `patch_rdf_item {item_id, based_on, add_turtle,
+  remove_turtle}` and `remove_item {kind, item_id, based_on}`. `based_on` is the version
+  the agent read; if the item has another version where the change set starts, the call
+  fails with `content_version_conflict` and the current version, and nothing is written,
+  so an agent never overwrites a change it did not see. Item kinds are limited to the
+  step's `allowed_item_kinds` (for reply turns: the Thread's settings). Patches let an
+  OPA-like step add classes without sending the whole module.
+- **Annotations** are all or nothing. The server checks: the segment path exists in that
+  document version; the quote occurs at least `occurrence` times inside that segment; the
+  label is a key of the label list version the step's placeholder resolved to; no
+  duplicate span and label; at most `maximum_annotations_per_submission`. A failure lists
+  every bad item with its index and reason (`output_invalid`), so the agent can correct
+  them in the same turn. A later valid submission in the same turn replaces the earlier
+  one ([workflows.md W-6](workflows.md#w-6--outputs-have-named-parts-of-typed-kinds)).
+- **A change set as output:** when the step's output is `change_set`, the latest
+  successful `propose_change_set` of the turn is its result.
+
+## What each tool needs from the modules
+
+| Tool | Function | New in M3 |
+|---|---|---|
+| `read_source_text` | B `corpora.open_document`, `open_segment`, document by key at a version | by key |
+| `search_corpus` | B `corpora.search_documents(corpus version, query, limit)` behind a `CorpusSearch` port; MVP adapter: an SQLite FTS5 index per corpus commit, built on first use from the document blobs and reused for unchanged blobs, under `content.search_index_directory` | yes |
+| `search_ontology_terms`, `read_ontology_slice` | B `ontology.search_terms`, `ontology.slice(content version, IRIs, depth)` over the canonical RDF items (content D-9) | yes |
+| `read_competency_questions` | B `project_content.list_items` and `open_item` for competency questions, filtered | filter only |
+| `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |
+| `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
+| `run_checks` | B `project_change_sets.run_checks` | no |
+| `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
+
+## What is recorded
+
+Each call is one `tool_call` entry ([threads.md T-2](threads.md#t-2--entry-kinds)):
+
+| Field | Content |
+|---|---|
+| `turn_id`, `tool`, `started_at`, `duration_milliseconds` | |
+| `arguments` | what the tool's recording rule keeps: queries, references, item IDs, `based_on` versions, counts. Not item content or annotation lists: those are in Git or in the `step_output` entry. |
+| `outcome` | `ok`, or the problem code |
+| `result_summary` | counts, sizes, `truncated`, the change set ID and head |
+| `references_read` | every `VersionRef`, `SegmentRef`, `CollectionVersionRef` and `ThreadEntryRef` the result came from |
+
+These are the facts provenance needs about what the agent read ([threads.md T-14](threads.md#t-14--facts-for-provenance-fr-data-3)).
+Result bodies are not stored: given the exact versions and the tool's version, they can be
+produced again. Tool calls are not search-indexed. Local tool calls on the PC are recorded
+by the connector in the turn result, not here.
+
+## Errors
+
+- **JSON-RPC errors** are for the protocol only: -32700 parse error, -32600 invalid request
+  (including batches), -32601 unknown method, -32602 invalid params (an unknown tool, or
+  arguments that fail the input schema), -32603 internal error with the request ID in
+  `data`.
+- **Tool errors** are results with `isError: true`, so the agent sees them and can
+  correct itself (the spec's intent). `structuredContent` is `{problem: ProblemDetails}`
+  (architecture §7) and the text is the same JSON. Codes: `no_active_turn`,
+  `tool_not_allowed`, `tool_call_limit_exceeded`, `rate_limited`, `permission_denied`,
+  `resource_not_found`, `content_version_conflict`, `rdf_syntax_invalid`,
+  `definition_invalid`, `output_invalid`, `content_limit_exceeded`, `internal_error`.
+- **HTTP errors** before JSON-RPC: 401 (token), 403 (origin), 400 (protocol version,
+  missing `Accept`, batch), 405 (GET, DELETE), 413 (body over `maximum_request_bytes`).
+- New codes in the registry: `no_active_turn` (409), `tool_not_allowed` (403),
+  `tool_call_limit_exceeded` (429), `rate_limited` (429), `output_invalid` (422).
+
+## Configuration
+
+Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (from
+`[threads.connector_hub]`) followed by `path`.
+
+| Setting | Default | Range |
+|---|---|---|
+| `path` | `/mcp` | |
+| `supported_protocol_versions` | `["2025-11-25", "2025-06-18"]` | MCP versions with structured tool output |
+| `allowed_origins` | `[]` | origins allowed when an `Origin` header is sent |
+| `server_instructions` | a short text on what DMW's tools are for | ≤ 2000 characters |
+| `token_lifetime_minutes` | 720 | 10 to 1440 |
+| `maximum_request_bytes` | 4194304 (4 MiB) | ≥ 1 |
+| `maximum_tool_calls_per_turn` | 200 | ≥ 1 |
+| `calls_per_minute_per_token` | 120 | ≥ 1 |
+| `maximum_tool_result_characters` | 100000 | ≥ 1000 |
+| `maximum_search_results` | 50 | 1 to 500 |
+| `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |
+| `maximum_annotations_per_submission` | 2000 | ≥ 1 |
+
+New in `[content]`: `search_index_directory` (`data/search-indexes`).
+
+## Quality
+
+- **NFR-6:** tokens are scoped to one agent session of one Thread, expire, are revoked on
+  every change of host or state, are stored as digests and never logged. A leaked token
+  reaches only that Thread's tools while its turn runs.
+- **NFR-10:** every read is paged or truncated, searches are capped, slices are bounded
+  by IRIs and depth, request bodies by size; `run_checks` goes through D's limits.
+- **NFR-5:** every failure is a JSON-RPC error or a tool result with a problem; nothing is
+  answered with an empty success.
+- **Security:** the endpoint is reachable from users' PCs, so it is on the same origin
+  and TLS as the API. Tools never fetch anything from the network and never run code;
+  SPARQL from competency questions runs only inside the check engine (checks.md).
+
+## Testing
+
+Offline, with in-memory modules: token checks (valid, expired, revoked, wrong scope);
+`no_active_turn` between turns; `tool_not_allowed` per turn; each tool's input and output
+schema and its recorded fields; `based_on` conflicts; annotation anchoring (quote found,
+quote missing, second occurrence, wrong label, wrong segment), all or nothing. Protocol:
+Origin, version header, 405, batch rejection, `isError` shape. One end-to-end test drives
+the endpoint with the MCP TypeScript SDK client, as the connector does.
+
+## Open points
+
+Q-42 (whose rights the agent uses), Q-44 (DMW skills, possibly as MCP prompts or
+resources later), Q-50 (cost limits).
+
+## Carry-over
+
+None.

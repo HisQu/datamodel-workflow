@@ -1,0 +1,600 @@
+# C-C · Threads
+
+Status: draft for M3 and M4 · Owner: module C (`dmw.threads`) · Container: DMW server ·
+Language: Python 3.13
+
+## Responsibility
+
+Keep each Thread's one ordered log, decide when the agent acts, and hand each agent turn
+to the host's connector exactly once.
+
+## Satisfies
+
+FR-THREAD-1 to 9; FR-WF-4 to 6 (the runner); FR-CONN-3 (the server never calls a
+provider), FR-CONN-6 (capability matching), FR-CONN-7 (usage); FR-DATA-3 (the recorded
+facts provenance is built from); NFR-3 to 6, NFR-13, NFR-14, NFR-16 for its part.
+
+## Owns
+
+| Record | Collection | Notes |
+|---|---|---|
+| Thread | `threads_threads` | project, title, host, attached connector, state, bindings, settings, Workflow, origin (started or fork), revision, projection of the log (T-1) |
+| Entry | `threads_entries` | the log: unique (thread, number); partial unique (thread, idempotency key) |
+| Turn | `threads_turns` | delivery state of one agent turn (T-4, state machine below) |
+| Agent session | `threads_agent_sessions` | the server's view of each agent session on a connector (T-5) |
+| Host offer | `threads_host_offers` | pending hand-offs (T-9) |
+| Connector report | `threads_connector_reports` | the latest capability report per connector ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
+
+Decisions only C makes: when the agent answers, what a turn's input is, which connector
+runs it, and the rules for forks and hand-offs. Not owned: connector device credentials
+and scoped tokens (module A, [connector-protocol.md](connector-protocol.md#pairing-http)
+and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
+[workflows.md](workflows.md)), extracted data and PROV-O (module D).
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Entry** | One numbered fact in a Thread's log: a message, a turn request, a tool call, a result, a host change. Immutable. |
+| **Path** | The entries a Thread consists of: its ancestors' entries up to each fork point, then its own. |
+| **Thread version** | A `ThreadEntryRef` `<thread id>#<number>`: the path up to that entry. Because the log only grows, it never changes (FR-THREAD-1, NFR-16). |
+| **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
+| **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
+| **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
+| **Host** | The user whose connector runs the agent for everyone in the Thread (FR-THREAD-4). |
+| **Attached connector** | The one paired connector of the host that runs this Thread. |
+
+## Decisions
+
+### T-1 · One append-only, gap-free log per Thread
+
+- An append reads the highest entry number `n` of the Thread (from the primary) and
+  inserts entry `n + 1`. The unique index on (thread, number) is the sequencer: of two
+  writers, one inserts, the other gets a duplicate key.
+- **Unconditional appends** (messages) re-read and retry, up to `append_retry_limit`
+  times. A message's place is wherever it lands, and that place is the same for everyone
+  (FR-THREAD-5).
+- **Conditional appends** carry `expected_last_entry_number`. If the log has moved on,
+  nothing is written and the caller gets `thread_log_conflict` (409, with
+  `details.last_entry_number`). Runner decisions, settings changes and host changes are
+  conditional, because their meaning depends on what came before (ADR-0004).
+- No counter document. A number exists only once its entry does, so the log has no gaps,
+  and a reader who has seen `n` knows the next entry is `n + 1` (T-15).
+- The insert is the commit point. Thread fields derived from the log (last number, status
+  summary, Workflow progress) are a projection written afterwards and tagged with the
+  entry number they reflect. A crash leaves the projection behind, never ahead; a read
+  that finds it behind folds the missing entries.
+- **Idempotency:** every write from outside carries a key: `client_message_id` from the
+  browser, `turn-finished:<turn id>` from the connector hub, and so on. The same key with
+  the same payload digest returns the existing entry; with another payload it is
+  `idempotency_key_conflict` (409). T3 Code's rule is the same: "duplicate command ids
+  must return the same receipt-backed result without re-running provider side effects"
+  (`pingdotgg/t3code`, `docs/orchestration-v2`).
+- Entries are never updated or deleted. Redaction is open (Q-47).
+
+### T-2 · Entry kinds
+
+Every entry has `thread_id`, `number`, `kind`, `at` (server time), `author`
+(`{user: id}`, `{agent: turn id}` or `{system: true}`), an optional idempotency key and
+a derived `search_text`.
+
+| Kind | Payload (main fields) | Appended by |
+|---|---|---|
+| `thread_started` | title, host, bindings, Workflow `VersionRef` or none, settings | start (always entry 1) |
+| `fork_origin` | parent entry ref, by, bindings and Workflow (overrides recorded), Workflow position, offer entry if any | fork (always the first own entry) |
+| `message` | text (Markdown), mentions (users, the agent, Thread entries), `addresses_agent` | a participant |
+| `turn_requested` | the frozen turn (T-4) | the runner, or a participant's explicit run |
+| `tool_call` | turn, tool, recorded arguments, outcome or problem, references read, duration | the MCP endpoint ([mcp-endpoint.md](mcp-endpoint.md#what-is-recorded)) |
+| `step_output` | turn, part `result`, kind, validated payload | `submit_annotations` or `propose_change_set` |
+| `turn_finished` | turn, request entry, outcome `completed`/`failed`/`cancelled`, stop reason, agent messages, local tool calls, output entry, usage, agent and model actually used, session `continued`/`fresh`/`isolated`, problem, `provider_contact` | the connector hub |
+| `human_step_requested` | step key, step `VersionRef`, frozen instructions and inputs | the runner |
+| `human_input` | answers entry, comment, choice, edited `result` | a participant |
+| `settings_changed` | the complete new settings or bindings, previous revision | the host |
+| `workflow_event` | `started`, `skipped`, `left`, `resumed`, `completed`, with step key or Workflow | runner or participant |
+| `host_changed` | from user, to user, connector, offer | hand-off (T-9) |
+| `hosting_changed` | `went_live` or `saved`, connector, reason | the connector hub (T-8) |
+| `fork_offered` | to user, at entry | the host (T-9) |
+| `problem` | an error in problem-details shape, with what it concerns | the server, whenever something fails outside a turn (NFR-5) |
+
+Streaming text is not an entry: progress is pushed live and dropped (T-15). Each
+entry kind names the versions it used where it used any; a message uses none.
+
+### T-3 · Versions, paths and bindings
+
+- **Fork numbering continues.** A fork at entry `n` starts its own entries at `n + 1`.
+  Along any path every number is unique, so "the entry a result answers" is one integer
+  in every view, and sibling forks each have their own `n + 1`.
+- **Bindings** name exact versions only: the project content version is a
+  `CollectionVersionRef`, which may also be a change-set head, so a proposed change can be
+  tried on the data at once (overview §1); the corpus version and subject are
+  `CollectionVersionRef` and `VersionRef`/`SegmentRef`. Nothing floats at Thread level.
+- **Frozen at the start** (FR-WF-6): the Workflow version (and through it every step and
+  prompt version, [workflows.md W-5](workflows.md#w-5--definitions-pin-definitions-data-is-bound-at-run-time))
+  and the bindings. **Frozen at each request:** the rendered input (T-4). Any later change
+  is an explicit `settings_changed` entry, by the host.
+- **Settings** (host only): answering policy (T-6); route, as a default plus optional
+  routes per step key (FR-CONN-2); permission profile; the DMW tools and item kinds
+  allowed in `reply` turns; agent instructions (a `prompt` version or none); history
+  preamble method (T-5).
+
+### T-4 · Turns and frozen input
+
+Preparation is pure functions over values read from module B. For a `step` turn:
+
+1. Resolve every selector against the bindings; floating `ItemSelector`s become
+   `VersionRef`s.
+2. Resolve every input slot: `from_step k, part p` is the latest output of step key `k`
+   on the path before this request. Ad-hoc runs bind slots to entries the user picked.
+3. Render the placeholders (selector kind and version decide the text), apply the step's
+   compaction method, assemble the blocks, and hash them.
+
+A `reply` turn's input is the pending messages (T-6). A `fresh` session adds the Thread's
+agent instructions and a history preamble (T-5). The `turn_requested` entry holds:
+
+| Field | Meaning |
+|---|---|
+| `turn_id`, `kind`, `step_key`, `step` | what runs |
+| `covers` | message entries this turn hands over |
+| `based_on_entry` | the last entry the input reflects |
+| `input` | blocks `{purpose, text}`; purposes `agent_instructions`, `history_preamble`, `pending_messages`, `step_prompt`, `turn_note` |
+| `input_digest` | `sha256:` of the canonical JSON of `input` |
+| `versions_used` | Workflow, step, prompt; content, corpus and subject versions; per placeholder the selector kind, version and the `VersionRef`s it read; input entries; compaction method, version and report; DMW server version |
+| `route` | `{agent: agent id, model id}` or `{api_key: route id, model id}`, chosen by the host (per Thread, or per step key: FR-CONN-2) |
+| `permission_profile` | the profile name on the host's PC ([connector.md CN-8](connector.md#cn-8--permissions-and-isolation-on-the-pc)) |
+| `tools` | DMW tools allowed in this turn; skill servers; agent skills |
+| `session` | `{mode: continue, key}`, `{mode: fresh, key}` or `{mode: isolated, key}` |
+| `limits` | timeout, maximum tool rounds |
+
+- Input over `maximum_turn_input_bytes`, a selector that cannot resolve, or a model
+  without a required capability: no turn is requested. A `problem` entry
+  (`context_limit_exceeded`, `resource_not_found`, `capability_mismatch` with the missing
+  capabilities) says why; the step stays due. Nothing fails silently (NFR-5).
+- The connector receives exactly this input. A user's rerun is a new turn with a new
+  preparation, never a replay of an old entry.
+
+### T-5 · Agent sessions are caches; the log is the truth
+
+- The server assigns every session key (`AgentSessionKey`, UUIDv7). The connector maps
+  it to the agent's own session ID, the provider reference at the edge (T3 Code: commands
+  target app IDs, adapters translate at the edge).
+- A request uses `continue` when the attached connector has an active session for this
+  Thread with the same route, permission profile and skill servers; otherwise `fresh`. Isolated steps
+  ([workflows.md W-3](workflows.md#w-3--one-generic-step-agent-and-human-are-its-two-kinds))
+  use `isolated`: a new session with no preamble, closed after the turn.
+- A `fresh` input starts with the Thread's agent instructions (a `prompt` item named in
+  the settings, or none) and a history preamble rendered from the path by the Thread's
+  preamble method (`full_history@1` or `recent_entries@1`). This is how forks, hand-offs
+  and connector restarts continue with any provider (Q-6); there is no provider-native
+  fork and no context hand-off machinery.
+- If the connector no longer has a `continue` session, it rejects the turn
+  (`agent_session_unavailable`) before contacting any provider. The turn finishes
+  `failed` with `provider_contact: none`, and the runner requests it once more as
+  `fresh`. That repeat is safe because nothing was paid.
+- Sessions close when the Thread is saved, closed or handed off, when the route or
+  profile changes, when the host resets the session, and before the session's MCP token
+  expires ([mcp-endpoint.md](mcp-endpoint.md#tokens)).
+
+### T-6 · When the agent answers
+
+- Thread setting `answering_policy`: `addressed_or_step_due` or `every_message`, chosen
+  by the host; new Threads take `[threads] default_answering_policy`, which ships as
+  `addressed_or_step_due` (Q-19, FR-THREAD-7).
+- A message addresses the agent when its mentions include the agent or its text contains
+  `[threads] agent_mention` (`@agent`). This is computed at append and stored.
+- **Pending messages:** messages on the path that no turn has covered and that the policy
+  counts. A covered message is released again only if its turn failed with
+  `provider_contact: none`.
+- While a turn is open, nothing new starts. Messages wait and are handed over together
+  in the next turn's `pending_messages` block, each with its entry number and author's
+  display name. There is no steering into a running turn (ACP v1 has none; Q-19 answer).
+- With the default policy, talk between humans causes no model call.
+
+### T-7 · The runner is a pure decision over the log
+
+- `decide(view) → Decision`. `view` is the fold of the path: Workflow progress per step
+  key, the open turn, pending messages, policy, host state. A decision is one of
+  `request_agent_turn(kind, step key, covers)`, `request_human_step(step key)`, `nothing`,
+  or `blocked(problem)`.
+- It runs after every append and at startup, and its result is written as a conditional
+  append on the view's last number. Two tasks that decide at once cannot both write, so a
+  step is never requested twice.
+- Order: an open turn means `nothing`. Otherwise, if the Thread follows a Workflow: a due
+  human step that is not yet requested is requested; a due `automatic` agent step is
+  requested, carrying the pending messages. Otherwise pending messages give a `reply`
+  turn; a waiting human step or `on_request` step does not hold the conversation up.
+  Otherwise `nothing`.
+- **`automatic` fires only on progress in this Thread:** a completed previous step, or the
+  start of a Thread from a Workflow for its first step. Never on fork, attach, reopen or a
+  binding change. So nothing reruns by itself (FR-THREAD-2).
+- Participants can always leave the path (FR-WF-4): run an `on_request` step, rerun a
+  step, run any step version ad hoc with explicit input entries, skip a step, leave or
+  resume the Workflow, or attach a Workflow to a free Thread. Each is an entry.
+- Workflow progress uses the kernel `StateMachine` per step key (below). A log whose
+  entries do not fit it is a defect (`thread_log_invalid`), never ignored.
+- A later `graph` structure gets its own decision function, chosen by structure kind.
+
+### T-8 · Host, live and saved
+
+- The host attaches one of their paired connectors to the Thread. The Thread is `live`
+  while that connector is online and `saved` otherwise (FR-THREAD-4).
+- A connector is offline when its socket closes or it stays silent for
+  `missed_heartbeats_before_offline` heartbeat intervals
+  ([connector-protocol.md](connector-protocol.md#heartbeat)). After
+  `host_offline_grace_seconds` without its return, each of its live Threads becomes
+  `saved` (`hosting_changed`), its sessions close and its MCP tokens are revoked. A
+  connector back within the grace changes nothing, and its running turns go on.
+- A connector that returns after the grace re-attaches to Threads still saved with the
+  same host and connector, unless the host detached them (`reattach_on_reconnect`).
+- In `saved`, only the host may append; others read and fork (Johannes, Q-19: pick-up
+  from the server copy "is a fork"). Requested turns wait until the Thread is live again.
+- `closed`: read-only; forking still works. The host or a project administrator closes;
+  the host reopens to `saved`. Closing and hand-off need no open turn (`thread_busy`).
+
+### T-9 · Hand-off, both ways (FR-THREAD-6, Q-26)
+
+- **Pass the host role:** the host offers it to a participant. The recipient accepts
+  with one of their connectors; the acceptance is conditional on the Thread's revision,
+  the same host and no open turn. It appends `host_changed`, closes the old host's
+  sessions and makes the Thread live on the new connector, whose first turn is `fresh`.
+  Acceptance is required because the agent will run on the recipient's PC, subscription
+  and workspace. Offers can be declined, withdrawn or expire.
+- **Offer a fork:** the host appends `fork_offered`. The recipient forks at that entry in
+  one action; their `fork_origin` names the offer.
+- Every turn records its connector and permission profile name (never local paths), so
+  it stays visible which host ran what. Steps that used the old host's workspace may not
+  be repeatable for the new one (Q-26 input).
+
+### T-10 · Forks
+
+- `fork(thread, at entry n, title, optional bindings and Workflow override)`: a new
+  Thread whose host is the forker, in state `saved` until they attach. The parent is the
+  Thread that owns entry `n` on the path.
+- A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
+  people fork at an output or a message.
+- With another Workflow version, `fork_origin` records the step key to continue with;
+  the default is the first key with no done output on the path.
+- Nothing runs at a fork. Its first agent turn is `fresh`, with the path as preamble.
+- Forks never write into their parent; a parent lists its forks by query. So siblings
+  cannot affect each other.
+
+### T-11 · Resume never repeats paid calls (FR-WF-6)
+
+The server re-sends a turn only if it has no `turn.accepted` for it. The connector
+accepts a turn ID at most once and writes it to its journal before contacting a
+provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journal)).
+
+| Failure | What happens |
+|---|---|
+| Server stops after `turn_requested`, before dispatch | The turn is `queued`; it is dispatched when the host's connector is online. |
+| Server stops after dispatch, before storing `turn.accepted` | It re-sends `turn.start` with the same turn ID; the connector answers with the turn's state instead of starting it again. |
+| Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
+| Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
+| Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
+| Server stops after `turn_finished`, before the next automatic step | Startup runs `decide` for every open Thread; the step is requested once, for the first time. |
+
+A turn whose provider may have been reached is never repeated automatically (v1 V1-K15;
+v1 Connect: "a cancelled or disconnected call may still have reached the provider; it is
+never automatically replayed", `legacy/dmw/datamodel-workflow-refactor/connect/README.md`).
+A participant can always rerun explicitly.
+
+### T-12 · Usage (FR-CONN-7)
+
+`turn_finished.usage` holds one `UsageRecord` per provider exchange where the route
+reports them, and a total: route kind, agent name and version, provider if known, model
+ID, input, output, cached-input and reasoning tokens, cost with currency, and `source`
+(`provider_reported` or `agent_reported`). Unknown values are `null`, never `0` (v1
+V1-K13). Sums per Thread, user and project are queries. Budgets are open (Q-50).
+
+### T-13 · Search and references (FR-THREAD-8)
+
+- Port `ThreadSearch`. MVP adapter: a MongoDB text index over `search_text` (messages,
+  agent answers, human comments, output summaries) and Thread titles (architecture §7).
+  Results are entry refs with snippets, limited to projects the caller may read.
+- A message can mention a Thread entry; the reference is checked when it is written.
+  Agents find and quote Threads with `search_threads` and `read_thread_entries`.
+- Each entry is stored once, in the Thread that owns it, so a fork's shared history is
+  found once.
+
+### T-14 · Facts for provenance (FR-DATA-3)
+
+`turn_provenance(turn) → TurnProvenance` folds the log into the recorded facts: request
+and result entries, Workflow, step and prompt versions, bindings, every `VersionRef` and
+`SegmentRef` read by selectors and tools, route, agent, model, host and connector, the
+authors of the covered messages, times, the output entry, and the review decisions once
+M5 adds them. Module D builds PROV-O from this in M6, never from model text.
+
+### T-15 · Live updates for browsers
+
+- WebSocket `GET /threads/live`, authenticated by the session cookie; the `Origin` header
+  must be an allowed origin (a browser cannot send the CSRF header on a WebSocket).
+- The client sends `subscribe {thread_id, after_entry}` and `unsubscribe`. The server
+  answers with `entries` (contiguous, in order, after that number), then pushes every new
+  entry. A backlog over `maximum_backfill_entries` gets `resync_required`; the client
+  pages over HTTP and subscribes again. Reconnecting is the same `subscribe` with the last
+  number seen.
+- Also pushed: `thread_state` (state, host, connector online, open turn, Workflow
+  progress) and the ephemeral `turn_progress` and `turn_snapshot` (text so far, tool call
+  states) for running turns. Progress is kept in memory only; the result is the entry.
+- Writes never go over this socket; all writes are HTTP with idempotency keys and problem
+  details (architecture §3 row 7). Message schema: `schema/thread-live/` (T-17).
+- The hub listens to the kernel event `ThreadEntryAppended`. In one process that is
+  in-process; several processes later need MongoDB change streams behind the same port.
+
+### T-16 · Secrets never enter the log (NFR-6)
+
+Message text and human comments are checked on append against RE2 patterns in
+`[threads] secret_patterns` (API key forms, DMW token prefixes `dmws_`, `dmwi_`, `dmwm_`,
+`dmwd_`, private-key blocks). A match is rejected with `secret_detected` (422); the error names the
+pattern, never the text. The same patterns run over agent results; a match there is
+replaced by `[redacted: <pattern>]` and noted in the entry.
+
+### T-17 · Schemas
+
+The browser live messages (T-15) are Pydantic models exported to
+`schema/thread-live/*.schema.json` by `dmw-export-schemas`, next to the connector protocol
+([connector-protocol.md](connector-protocol.md#schema-and-generated-types)). HTTP routes stay in
+`schema/openapi.json`.
+
+## States and lifecycle
+
+```mermaid
+stateDiagram-v2
+  state "Thread" as T {
+    [*] --> saved: start, fork
+    saved --> live: attach, connector returned
+    live --> saved: detach, connector offline after grace
+    live --> live: hand_off_accepted
+    saved --> live: hand_off_accepted
+    live --> closed: close
+    saved --> closed: close
+    closed --> saved: reopen
+  }
+```
+
+```mermaid
+stateDiagram-v2
+  state "Turn" as U {
+    [*] --> queued: request
+    queued --> dispatched: dispatch
+    dispatched --> queued: rejected_retriable
+    dispatched --> running: accepted
+    dispatched --> failed: rejected_final
+    queued --> cancelled: cancel
+    dispatched --> cancelling: cancel
+    running --> cancelling: cancel
+    running --> completed: finished_completed
+    running --> failed: finished_failed, orphan_timeout
+    cancelling --> cancelled: finished_cancelled
+    cancelling --> completed: finished_completed
+    cancelling --> failed: finished_failed, orphan_timeout
+  }
+```
+
+- A turn record moves only by these events; the final ones are written after the
+  `turn_finished` entry, which is the commit point. Startup completes a record whose entry
+  exists.
+- `rejected_retriable`: the connector is busy; nothing was contacted, and the same turn
+  is sent again as its next attempt. `rejected_final`: agent, model, profile or session
+  unavailable; the turn fails with `provider_contact: none`.
+
+```mermaid
+stateDiagram-v2
+  state "Step progress (per step key, folded from the log)" as S {
+    [*] --> not_due
+    not_due --> due: became_due
+    due --> in_progress: turn_requested, human_step_requested
+    in_progress --> done: output_recorded
+    in_progress --> failed: turn_failed, turn_cancelled, output_missing
+    failed --> in_progress: rerun
+    done --> in_progress: rerun
+    due --> skipped: skip
+    failed --> skipped: skip
+    skipped --> in_progress: rerun
+  }
+```
+
+Host offer: `pending → accepted | declined | withdrawn | expired` (expiry observed, as in
+module A).
+
+## Provided interface
+
+Python: `dmw.threads` exports `ThreadsModule` (built by `build_threads_module`) and the
+types in its signatures. Errors are `DmwError`; "not found" is `resource_not_found` with
+`resource_kind` `thread`, `entry`, `turn`, `host_offer` or `connector`.
+
+| Service · operation | Input → output | Errors | Idempotent |
+|---|---|---|---|
+| `threads.start_thread` | project, title, Workflow or none, bindings, settings, actor → `ThreadView` | `definition_invalid`, not found | by client key |
+| `threads.append_message` | thread, text, mentions, client key, actor → entry | `thread_not_live`, `secret_detected`, `content_limit_exceeded` | yes |
+| `threads.record_human_input` | thread, human step entry, response, client key, actor → entry | `illegal_state_transition`, `output_invalid` | yes |
+| `threads.request_turn` | thread, kind, step key or step version, input entries, client key, actor → entry | `thread_busy`, `capability_mismatch`, `context_limit_exceeded` | yes |
+| `threads.cancel_turn` | turn, actor → turn | `illegal_state_transition` | yes |
+| `threads.change_settings` | thread, expected revision, new settings or bindings, actor → entry | `thread_log_conflict` | no |
+| `threads.workflow_action` | thread, action, step key, expected last entry → entry | `thread_log_conflict`, `illegal_state_transition` | no |
+| `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
+| `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
+| `hosting.offer_host` · `accept_offer` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition` | no |
+| `threads.read_path` · `read_entries` · `list_threads` · `thread_view` | thread, after, limit, filters | not found | yes |
+| `search.search_threads` | projects readable by actor, query, limit → hits | `invalid_value` | yes |
+| `provenance.turn_provenance` | turn → `TurnProvenance` | not found | yes |
+| `connector_hub.*` | for the connector transport: connected, authenticated report, accepted, rejected, progress, finished, session closed, heartbeat | protocol errors ([connector-protocol.md](connector-protocol.md#errors)) | per message |
+| `tool_support.*` | for the MCP endpoint: active turn of an agent session, allowed tools, `record_tool_call`, `record_step_output` | `no_active_turn`, `tool_not_allowed`, `output_invalid` | `record_*` by tool call ID |
+
+HTTP (`dmw.api.routes.threads`), behind module A's session. Which A action each needs is
+partly open (Q-42); the proposal:
+
+| Route | Needs |
+|---|---|
+| `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer | `propose_change` (hosting runs an agent that may propose changes) |
+| `GET /projects/{p}/threads` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project` |
+| `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
+| `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` | the host (close also project administrators) |
+| `GET /threads/live` (WebSocket) | `read_project` per subscribed Thread |
+
+New error codes (kernel registry): `thread_log_conflict` (409), `idempotency_key_conflict`
+(409), `thread_not_live` (409), `thread_busy` (409), `invalid_fork_point` (409),
+`capability_mismatch` (422), `context_limit_exceeded` (422), `secret_detected` (422),
+`output_invalid` (422), `thread_log_invalid` (500). The connector protocol's and the MCP
+endpoint's codes are listed in their documents; `definition_invalid` in
+[workflows.md](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library).
+
+## Required interfaces (ports)
+
+| Port | Provider | Smallest interface |
+|---|---|---|
+| Process items and selector reads | module B | open step, prompt, label list, Workflow; resolve an `ItemSelector`; ontology terms and slices, competency questions, documents and segments at a version ([workflows.md](workflows.md#provided-interface)) |
+| `ScopedTokens`, `ConnectorDevices` | module A | issue and revoke Thread-session tokens; verify a connector's signature ([mcp-endpoint.md](mcp-endpoint.md#tokens)) |
+| Permission | module A, through the API | the API checks; C receives the acting user |
+| `DocumentCollection` | kernel | the six collections above |
+| `EventBus` | kernel (new) | publish and subscribe `ThreadEntryAppended`, `ThreadStateChanged`, `TurnProgress`; in-process for the MVP |
+| `ThreadSearch` | here | index an entry, query; MongoDB text index for the MVP |
+| `ModelCapabilityManifest` | here, a configuration file | capabilities for (route kind, agent, model ID pattern) ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
+| `Clock` | kernel | |
+
+## Invariants
+
+1. Entry numbers of a Thread are 1, 2, 3, … with no gaps; a fork's own numbers continue
+   from its fork point.
+2. An entry, once written, never changes.
+3. A turn ID is accepted by a connector at most once; a turn whose provider may have
+   been reached is never repeated without a participant asking.
+4. At most one turn per Thread is open.
+5. Every `turn_finished` answers exactly one `turn_requested` and names it.
+6. Every turn names the exact versions of every item and entry it used.
+7. Only the host's attached connector runs a Thread's turns; a saved Thread runs none.
+8. No entry contains an API key or a DMW token.
+
+## Configuration
+
+Section `[threads]`; the connector hub's, live updates' and MCP endpoint's settings are
+in [connector-protocol.md](connector-protocol.md#configuration) and
+[mcp-endpoint.md](mcp-endpoint.md#configuration).
+
+| Setting | Default | Range |
+|---|---|---|
+| `default_answering_policy` | `addressed_or_step_due` | or `every_message` |
+| `agent_mention` | `@agent` | 2 to 32 characters |
+| `default_history_preamble` | `full_history@1` | a known preamble method |
+| `host_offline_grace_seconds` | 60 | ≥ 0 |
+| `reattach_on_reconnect` | true | |
+| `turn_orphan_timeout_seconds` | 600 | ≥ 60 |
+| `default_turn_timeout_seconds` | 1800 | ≥ 30 |
+| `default_maximum_tool_rounds` | 50 | ≥ 1 |
+| `append_retry_limit` | 20 | ≥ 1 |
+| `maximum_message_characters` | 20000 | ≥ 1 |
+| `maximum_turn_input_bytes` | 2097152 (2 MiB) | ≥ 1, below the protocol frame limit |
+| `maximum_entries_per_page`, `maximum_backfill_entries` | 200, 1000 | ≥ 1 |
+| `host_offer_lifetime_hours` | 24 | ≥ 1 |
+| `secret_patterns` | API key, DMW token and private-key patterns (RE2) | list |
+| `model_capability_manifest_file` | `model-capabilities.toml` next to the defaults | a readable TOML file |
+| `[threads.preparation] estimated_characters_per_token` | 4 | ≥ 1 |
+
+## Quality
+
+- **NFR-5:** every failure outside a turn becomes a `problem` entry or an HTTP problem;
+  every failure inside a turn becomes a `turn_finished` with a problem. Unknown connector
+  states stay unknown (`provider_contact: possible`).
+- **NFR-6:** T-16; turn inputs never hold keys; MCP tokens live only on the connector and
+  in A's digest store; logs carry IDs, kinds, sizes and durations, never message text,
+  turn input or agent output.
+- **NFR-10:** pages and backfills are bounded; turn inputs are bounded below the frame
+  limit; preparation reads only what selectors name.
+- **Concurrency:** conditional appends and the unique index replace transactions, as
+  module A does on a standalone MongoDB.
+
+## Testing
+
+Offline: entry numbering under concurrent appenders (many tasks, one Thread: no gap, no
+duplicate); idempotent appends; conditional appends losing a race; the four state
+machines; `decide` over table-driven logs (automatic and on-request steps, pending
+messages, policy, fork, saved); preparation as pure functions (selector rendering,
+compaction, digest stability); the T-11 matrix with a fake connector. With MongoDB
+(`DMW_TEST_MONGO_URL`, databases `test_threads_*`): the repositories, startup
+reconciliation, search. API: problem shapes, permissions, the live socket's backfill and
+reconnect.
+
+## Open points
+
+Q-42 (who may write and host; whose rights the agent uses), Q-43 (where accepted
+annotations live), Q-47 (redaction), Q-49 (one subject per Thread), Q-50 (cost limits).
+
+## Carry-over
+
+None. v1's thread queue and runner (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/threads/`)
+were read for the lessons in V1-K5, K13, K14 and K15 only.
+
+## Implementation plan for M3
+
+The contract between the two implementers is the shared protocol schema
+(`schema/connector-protocol/`, [connector-protocol.md](connector-protocol.md)) and its
+example messages (`schema/connector-protocol/examples/`). Both sides test against the
+examples; neither waits for the other.
+
+```mermaid
+flowchart LR
+  P[0 Protocol models,<br/>schema export, examples] --> S1 & K1
+  subgraph Server
+    S1[1 Kernel: IDs, refs,<br/>error codes, event bus] --> S2[2 B: four item kinds,<br/>selector reads, search, patches]
+    S1 --> S3[3 A: device authorization,<br/>scoped tokens]
+    S2 --> S4[4 C core: log, records,<br/>state machines, runner, preparation]
+    S3 & S4 --> S5[5 Connector hub]
+    S4 --> S6[6 MCP endpoint and tools]
+    S4 --> S7[7 HTTP routes, live hub]
+  end
+  subgraph Connector
+    K1[1 Skeleton, generated types,<br/>config, secret store] --> K2[2 Pairing, hub client,<br/>journal]
+    K2 --> K3[3 Capability discovery]
+    K3 --> K4[4 ACP route]
+    K3 --> K5[5 API-key route,<br/>MCP client]
+    K4 & K5 --> K6[6 Logging, status, packaging]
+  end
+  S5 & S6 & K4 & K5 --> E[End-to-end: an annotation step<br/>through Claude Code and an API key]
+```
+
+**0 · Contract (first, together, one pull request).** Pydantic models of every connector
+message, `dmw-export-schemas`, the exported JSON Schema, one example file per message
+type, the CI check that schema and examples are current. The connector's
+`npm run protocol:generate` produces its types from it.
+
+**(a) Server, in this order:**
+
+1. Kernel: `TurnId`, `AgentSessionKey`, `ConnectorId`, `HostOfferId`, `ThreadEntryRef`;
+   the new error codes (each document's Errors section); the in-process `EventBus` port.
+2. Module B ([workflows.md](workflows.md)): the four item kinds with validation and the
+   `StepCatalogue` port; reads for ontology terms and slices, competency questions and
+   label lists; `CorpusSearch` (SQLite FTS5 per corpus commit); `ReplaceItem` with an
+   expected version and `PatchRdfItem` ([mcp-endpoint.md](mcp-endpoint.md#what-each-tool-needs-from-the-modules)).
+3. Module A: device authorization and connector devices (signature check), scoped tokens.
+4. Module C core: entry types and the log repository (T-1, T-2), Thread, turn, session and
+   offer records with their state machines, the runner fold and `decide` (T-7),
+   preparation (T-4), secret screening (T-16), provenance fold (T-14).
+5. Connector hub: the WebSocket transport, authentication, presence and grace (T-8),
+   capability merge with the manifest, dispatch, acknowledgements and reconciliation (T-11).
+6. MCP endpoint and the M3 tools ([mcp-endpoint.md](mcp-endpoint.md)).
+7. HTTP routes and the browser live hub (T-15); `npm run api:generate` for the web app.
+
+**(b) Connector, in this order** ([connector.md](connector.md)):
+
+1. `connector/` skeleton (Node 24, TypeScript strict, ESLint, Vitest), generated protocol
+   types with runtime validation, the configuration file and its schema, the
+   `SecretStore` port over the OS keychain.
+2. Pairing (device authorization, device key), the hub client (authentication,
+   heartbeat, reconnect, acknowledgements, outbox) and the journal.
+3. Capability discovery for configured agents and API routes; the report.
+4. The ACP route: agent processes, sessions, permission answers, progress mapping,
+   cancellation; tested against a scripted fake agent built with the ACP SDK.
+5. The API-key route: OpenAI-compatible client, the tool loop, the MCP client.
+6. Local logging with redaction, `status`, packaging.
+
+**M3 is done** (architecture §9) when one user runs the W-8 annotation step on a
+fictional document through Claude Code, and once through an API key, and sees the
+annotations, usage and versions in the Thread.
+
+**(c) Web app** (outside this split, after server step 7): a Thread view (entries,
+live progress, human-step answers, run and cancel), the connector pairing page and the
+connector list, on the generated API types and `schema/thread-live/`.
+
+**M4 then adds:** several users in one live Thread (permissions per Q-42), host offers and
+fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
+([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
+"Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).

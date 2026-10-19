@@ -1,0 +1,421 @@
+# C-N1 · Connector protocol
+
+Status: draft for M3 · Owner: module C (`dmw.threads.connector_hub`) for the server side,
+the connector for the client side · Contract between two programs (ADR-0011)
+
+The exact messages between the DMW server and a connector, and the pairing that comes
+before them. The server's Pydantic models are the source of truth; this document explains
+them.
+
+## Satisfies
+
+FR-CONN-1 to 3, FR-CONN-6, FR-CONN-7 (transport of reports and usage), FR-THREAD-5 (a
+result names the entry it answers), FR-WF-6 (no repeated turns), NFR-5 (one error shape),
+NFR-6 (no secrets on the wire beyond the scoped MCP token).
+
+## Transport and framing
+
+- **WebSocket over TLS**: `wss://<server>/connectors/live`. Plain `ws://` only to a loopback
+  server. The connector always connects outward, so the server needs no access to PCs
+  (architecture §6).
+- Subprotocol `dmw-connector.v1` in `Sec-WebSocket-Protocol`; the server refuses other
+  values.
+- One **text frame** is one message: a UTF-8 JSON object. Binary frames are a protocol
+  error. A frame larger than `maximum_frame_bytes` (announced in `connection.welcome`;
+  the connector uses the smaller of that and its own limit) closes the connection with
+  1009.
+- **Envelope** (every message):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `protocol` | `"dmw-connector/1"` | major version (below) |
+| `message_id` | UUIDv7 | unique per sender; logged; the `request_id` of problems about this message |
+| `type` | string | the message type, the discriminator |
+| `sent_at` | RFC 3339 UTC, milliseconds | sender's clock; informational |
+| `in_reply_to` | UUIDv7 or `null` | the message this one answers |
+| `payload` | object | per type, below |
+
+Timestamps are RFC 3339 UTC (`2026-10-19T12:00:00.000Z`); IDs are canonical UUIDv7 text;
+digests are `sha256:<hex>`; binary values are base64url without padding.
+
+## Versioning and features
+
+- `protocol` carries an integer **major** version. It changes only for breaking changes;
+  the server may support several, and picks the highest one both list in the handshake.
+  No common version: `protocol_version_unsupported`, close 4426, and the connector tells
+  the user to update.
+- Within a major version, fields are only ever **added, as optional**. Both sides ignore
+  fields they do not know (Pydantic `extra="ignore"` on inbound models; generated types
+  likewise). Required fields never change.
+- New message types are sent only to a peer that listed the matching **feature** in the
+  handshake (`keychain` in M4, for example). A message of an unknown type gets `error`
+  with `message_type_unsupported`; it is not fatal.
+
+## Connection lifecycle
+
+```mermaid
+sequenceDiagram
+  participant C as Connector
+  participant S as Server (connector hub)
+  C->>S: WebSocket upgrade (subprotocol dmw-connector.v1)
+  S->>C: auth.challenge (nonce)
+  C->>S: auth.response (connector ID, signature, versions, features)
+  S->>C: connection.welcome (heartbeat, frame limit, MCP URL)
+  C->>S: connector.hello (capability report, running turns, live sessions, pending results)
+  S->>C: connector.hello.ack
+  C->>S: turn.finished (each pending result, again)
+  S->>C: turn.finished.ack
+  loop every heartbeat interval
+    C->>S: heartbeat
+    S->>C: heartbeat.ack
+  end
+  S->>C: turn.start (turn 7, entry 42)
+  C->>S: turn.accepted
+  C-->>S: turn.progress (lossy)
+  C->>S: turn.finished (turn 7)
+  S->>C: turn.finished.ack (entry 45)
+```
+
+## Authentication
+
+1. On open, the server sends `auth.challenge` with a fresh 32-byte nonce.
+2. The connector signs, with its Ed25519 device key, the UTF-8 bytes of
+   `dmw-connector-auth/1\n<server origin>\n<connector id>\n<nonce>`, and sends
+   `auth.response`. `<server origin>` is the origin the connector was paired with and
+   connected to (scheme, host and port, lowercase, no trailing slash), never the one the
+   challenge names; a challenge naming another origin is refused. The server compares it
+   with its own `public_origin`. So a signature made for one server is useless at another,
+   and the nonce makes it single-use.
+3. The server checks the signature against the stored public key (module A), and that
+   the device is active and its user enabled. Then `connection.welcome`; otherwise
+   `connection.rejected` with `authentication_required` (never saying why, as module A
+   does) and close 4401.
+4. No `auth.response` within `authentication_timeout_seconds`: close 4401. Any other
+   message before authentication: close 4401.
+5. One connection per connector: a second authenticated connection with the same
+   connector ID replaces the first, which gets `connection.closing` (`replaced`) and close
+   4409; a replaced connector stops instead of reconnecting, because two processes share
+   one identity. A local lock file keeps a second process on the same PC from starting.
+6. A revoked device gets `connector.revoked` and close 4403; it stops.
+
+## Delivery, acknowledgements and idempotency
+
+- Within a connection, frames arrive in order; the server handles each connection's
+  messages one at a time, in order.
+- **Reliable messages** stay in the sender's outbox until acknowledged and are sent
+  again after a reconnect (and within a connection after `turn_dispatch_timeout_seconds`).
+  The receiver handles repeats idempotently by the natural key.
+
+| Message | Acknowledged by | Idempotency key |
+|---|---|---|
+| `turn.start` | `turn.accepted`, `turn.rejected` or `turn.status` | `turn_id` + `attempt` |
+| `turn.finished` | `turn.finished.ack` | `turn_id` (the log append's key, [threads.md T-1](threads.md#t-1--one-append-only-gap-free-log-per-thread)) |
+| `turn.cancel` | `turn.cancel.ack` | `turn_id` |
+| `agent_session.close` | `agent_session.closed` | `session_key` |
+| `connector.hello`, `capabilities.changed` | `…ack` | the latest report wins |
+| `keychain.put` (M4) | `keychain.put.result` | `expected_revision` |
+
+- **Lossy messages** (`turn.progress`, `heartbeat`) are never repeated.
+- A repeated `turn.start` for a turn the connector already accepted is answered with
+  `turn.status` (its state there), never by starting it again ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journal)).
+- A `turn.finished` for a turn the server still holds as `dispatched` (its
+  `turn.accepted` was lost) is applied as accepted, then finished.
+- Progress carries `progress_sequence`, increasing per turn; the hub drops anything not
+  newer than what it has, and anything after the turn finished.
+
+## Heartbeat
+
+- The connector sends `heartbeat` every `heartbeat_interval_seconds` (from
+  `connection.welcome`); the server answers `heartbeat.ack`.
+- The server counts the connector offline after `missed_heartbeats_before_offline`
+  intervals without any message from it, closes the socket, and starts the host grace
+  period ([threads.md T-8](threads.md#t-8--host-live-and-saved)).
+- The connector reconnects when it has had no message for two intervals.
+- Application-level heartbeats, not only WebSocket pings, because they also carry the
+  running turns and free capacity, and some proxies drop control frames.
+
+## Reconnect and resumption
+
+A reconnect is a new connection with a new authentication; there is no session to resume
+at transport level. State is rebuilt from the hello:
+
+1. The connector's `connector.hello` lists `running_turns` (ID and state),
+   `live_agent_sessions` and `pending_result_turn_ids`.
+2. After `connector.hello.ack`, the connector sends every pending `turn.finished` again.
+3. The server then reconciles, per turn it holds for this connector: listed as running →
+   stays `running`; has a pending result → wait for it; `dispatched` and not listed →
+   send `turn.start` again (same turn ID and attempt); `running` and neither listed nor
+   pending → `failed`, `turn_interrupted`, `provider_contact: possible`.
+4. Agent sessions the server holds as active but not listed are closed on the server.
+5. Then queued turns for live Threads of this connector are dispatched.
+
+## Messages
+
+### Server to connector
+
+| Type | Payload | Notes |
+|---|---|---|
+| `auth.challenge` | `nonce`, `server_origin`, `server_time`, `protocol_versions: [int]` | first message |
+| `connection.welcome` | `connection_id`, `protocol_version`, `user_id`, `heartbeat_interval_seconds`, `missed_heartbeats_before_offline`, `maximum_frame_bytes`, `mcp_endpoint_url`, `features: [str]`, `server_time` | after a valid `auth.response` |
+| `connection.rejected` | `problem` | then close |
+| `connection.closing` | `reason`: `server_shutdown`, `replaced`; `reconnect_after_seconds` or `null` | then close |
+| `connector.hello.ack`, `capabilities.changed.ack` | `{}` | |
+| `capabilities.refresh` | `agent_id` or `null` (all) | the user asked to refresh models (CN-4) |
+| `turn.start` | `TurnStart` (below) | reliable |
+| `turn.cancel` | `turn_id`, `reason`: `participant`, `thread_closed`, `host_changed`, `timeout` | reliable |
+| `turn.finished.ack` | `turn_id`, `entry_number` | the number of the `turn_finished` entry |
+| `agent_session.close` | `session_key`, `reason`: `thread_saved`, `thread_closed`, `host_changed`, `settings_changed`, `reset`, `token_expiring` | reliable |
+| `heartbeat.ack` | `server_time` | |
+| `connector.revoked` | `{}` | then close 4403 |
+| `error` | `problem` | a non-fatal problem with the message `in_reply_to` |
+| `keychain.snapshot`, `keychain.put.result` | (M4, feature `keychain`) | below |
+
+`TurnStart`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `turn_id`, `attempt` | UUIDv7, int ≥ 1 | `attempt` grows only when a turn is re-sent after a retriable rejection |
+| `thread_id`, `project_id` | UUIDv7 | |
+| `request_entry_number` | int | the `turn_requested` entry this turn is |
+| `based_on_entry_number` | int | the last entry its input reflects |
+| `kind` | `reply`, `step` | |
+| `step_key` | string or `null` | |
+| `route` | `{kind: "agent", agent_id, model_id or null}` or `{kind: "api_key", route_id, model_id}` | `model_id: null` keeps the agent's default |
+| `permission_profile` | string | a profile name the connector reported |
+| `agent_session` | `{mode, key}`; `mode` is `continue`, `fresh` or `isolated` | [threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth) |
+| `input` | list of `{purpose, text}` | the frozen input, in order |
+| `input_digest` | digest | the connector checks it before use; a mismatch rejects the turn |
+| `tools` | `{dmw: [str], skill_servers: [str], agent_skills: [str]}` | |
+| `limits` | `{timeout_seconds, maximum_tool_rounds}` | |
+| `mcp` | `{url, token, expires_at}` or `null` | present for `fresh` and `isolated`; the token is the only secret the server ever sends |
+
+### Connector to server
+
+| Type | Payload | Notes |
+|---|---|---|
+| `auth.response` | `connector_id`, `signature`, `connector_version`, `protocol_versions: [int]`, `features: [str]` | |
+| `connector.hello` | `report: CapabilityReport`, `running_turns: [{turn_id, state}]`, `live_agent_sessions: [key]`, `pending_result_turn_ids: [id]` | reliable |
+| `capabilities.changed` | `report: CapabilityReport` | after configuration or login changes, or a refresh |
+| `turn.accepted` | `turn_id`, `attempt` | journaled before it is sent |
+| `turn.rejected` | `turn_id`, `attempt`, `retriable: bool`, `problem` | nothing was contacted; `retriable` means the same turn may be sent again unchanged, as the next attempt |
+| `turn.status` | `turn_id`, `state`: `accepted`, `running`, `cancelling`, `finishing`, `delivered`, `unknown` | answer to a repeated `turn.start` |
+| `turn.progress` | `turn_id`, `progress_sequence`, `events: [ProgressEvent]` | lossy; coalesced to at most `progress_events_per_second` |
+| `turn.finished` | `TurnFinished` (below) | reliable |
+| `turn.cancel.ack` | `turn_id`, `state`: `cancelling`, `already_finished`, `unknown` | |
+| `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted` | |
+| `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
+| `error` | `problem` | |
+| `keychain.get`, `keychain.put` | (M4) | below |
+
+`ProgressEvent`: `{kind: "message_delta", message_index, text}`, `{kind: "tool_call",
+tool_call_id, title, tool_kind, status}` or `{kind: "plan", entries: [{content, priority,
+status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-the-subscription-route)).
+
+`TurnFinished`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `turn_id`, `attempt` | | |
+| `outcome` | `completed`, `failed`, `cancelled` | |
+| `stop_reason` | `end_turn`, `max_tokens`, `max_turn_requests`, `refusal`, `cancelled` or `null` | |
+| `agent_messages` | list of strings | every agent message of the turn, in order; the last is the answer |
+| `local_tool_calls` | list of `{tool_call_id, title, tool_kind, status, locations}` | `locations` workspace-relative; anything outside becomes `<outside workspace>` |
+| `usage` | `{records: [UsageRecord], total: UsageTotals}` | `null` values where unknown ([threads.md T-12](threads.md#t-12--usage-fr-conn-7)) |
+| `agent` | `{name, version, model_id}` | what actually ran |
+| `session_use` | `continued`, `fresh`, `isolated` | |
+| `agent_compacted_context` | bool | the agent reported a compaction |
+| `provider_contact` | `none`, `possible`, `confirmed` | `confirmed` once any provider output arrived |
+| `problem` | problem or `null` | required when `outcome` is `failed` |
+| `started_at`, `finished_at` | timestamps | connector clock |
+
+### Capability report
+
+`CapabilityReport`: `connector_version`, `platform {os, arch}`, `agents: [AgentReport]`,
+`api_routes: [ApiRouteReport]`, `permission_profiles: [ProfileReport]`,
+`skill_servers: [name]`, `maximum_concurrent_turns`.
+
+| Report | Fields |
+|---|---|
+| `AgentReport` | `agent_id`, `status` (`ready`, `not_installed`, `not_logged_in`, `failed`), `problem`, `agent_info {name, title, version}`, `adapter {package, version}`, `acp_protocol_version`, `prompt_capabilities {image, audio, embedded_context}`, `mcp_transports {http, sse, stdio}`, `models: [{model_id, display_name}]`, `models_observed_at`, `profile_kind` (`dedicated`, `user`) |
+| `ApiRouteReport` | `route_id`, `status`, `problem`, `base_url_host`, `key_present`, `models: [{model_id, display_name}]`, `models_source` (`configured`, `provider_list`), `models_observed_at` |
+| `ProfileReport` | `name`, `has_workspace`, `read`, `write`, `execute`, `fetch` (`allow`, `deny`), `skill_servers: [name]` |
+
+No paths, no keys, no workspace names beyond the profile's own name.
+
+### Keychain (M4)
+
+Feature `keychain`. `keychain.get {}` → `keychain.snapshot {keychain: Keychain or null,
+revision}`. `keychain.put {expected_revision, keychain: Keychain}` → `keychain.put.result
+{revision}`, or `error` with `content_version_conflict`. `Keychain` is the
+`dmw-keychain/1` document of [connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted):
+`format`, `recipient`, `wrapped_identities: [{label, age_file}]`, `entries: [{entry_id,
+age_file}]`, where `age_file` is base64url. The server stores and returns it unread.
+
+## Errors
+
+- Every problem is the kernel's `ProblemDetails` shape (RFC 9457, architecture §7):
+  `type` (`urn:dmw:error:<code>`), `title`, `status`, `detail`, `instance`, `code`,
+  `request_id`, `details`. On this socket `request_id` is the `message_id` the problem is
+  about, and `instance` is `urn:dmw:connector-message:<message id>`. `status` is the code's
+  HTTP status, kept so a problem means the same on every surface.
+- Codes come from the one registry (`kernel/errors.py`); the exported schema carries them
+  as an enum, so the connector cannot invent one. New codes for this protocol:
+
+| Code | Status | Raised by | When |
+|---|---|---|---|
+| `protocol_message_invalid` | 400 | either | a message does not match its schema |
+| `message_type_unsupported` | 400 | either | unknown type, or a feature not agreed |
+| `protocol_version_unsupported` | 426 | server | no common major version |
+| `connector_revoked` | 403 | server | the device was revoked |
+| `connector_offline` | 409 | server (HTTP) | attaching a Thread to an offline connector |
+| `connector_lost` | 503 | server | a running turn's connector did not return |
+| `connector_busy` | 503 | connector | no free turn slot (retriable) |
+| `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed |
+| `model_unavailable` | 422 | connector | the agent or route does not offer the model |
+| `permission_profile_unknown` | 422 | connector | no such profile |
+| `skill_server_unavailable` | 503 | connector | a required skill server is missing or not allowed |
+| `agent_session_unavailable` | 409 | connector | `continue` for a session it no longer has; not retriable, because the input must change: the server requests a new, fresh turn ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)) |
+| `turn_input_digest_mismatch` | 400 | connector | the input does not match its digest |
+| `agent_failed` | 502 | connector | the adapter returned an error or exited |
+| `turn_interrupted` | 503 | connector, server | the connector restarted during the turn |
+| `turn_timed_out` | 504 | connector | the turn exceeded `timeout_seconds` |
+| `permission_answer_impossible` | 502 | connector | no `once` option fits the profile's answer |
+| `provider_authentication_failed` | 502 | connector | the provider refused the key or login |
+| `provider_rate_limited` | 429 | connector | still limited after the allowed retries |
+| `provider_request_failed` | 502 | connector | any other provider error; details: provider status and error type |
+| `context_limit_exceeded` | 422 | connector, server | the input or history is too long for the model |
+
+- **Fatal** problems close the connection: 4400 (unparsable envelope or binary frame),
+  4401 (authentication), 4403 (revoked), 4409 (replaced), 4426 (version), 1009 (frame
+  too large), 1011 (server error). Everything else is an `error` message, and the
+  connection stays open.
+- A problem's `detail` and `details` never contain keys, tokens, prompts, outputs or
+  local paths.
+
+## Tying a result to its log entry
+
+- `turn.start.request_entry_number` is the `turn_requested` entry; `based_on_entry_number`
+  is the last entry its input reflects.
+- The connector returns the turn ID only; the server looks up the turn, appends
+  `turn_finished` with `answers_entry = request_entry_number`, whatever number the log
+  has reached by then, and returns that number in `turn.finished.ack`.
+- Entries appended after `based_on_entry_number` were not seen by the agent; the
+  pending messages among them go into the next turn ([threads.md T-6](threads.md#t-6--when-the-agent-answers)).
+  Nothing is overwritten; there is only one order.
+
+## Example
+
+```json
+{"protocol": "dmw-connector/1", "message_id": "0192f0d0-1111-7000-8000-000000000001",
+ "type": "turn.start", "sent_at": "2026-10-19T12:00:00.000Z", "in_reply_to": null,
+ "payload": {
+   "turn_id": "0192f0d0-2222-7000-8000-000000000002", "attempt": 1,
+   "thread_id": "0192f0d0-3333-7000-8000-000000000003",
+   "project_id": "0192f0d0-4444-7000-8000-000000000004",
+   "request_entry_number": 42, "based_on_entry_number": 41,
+   "kind": "step", "step_key": "annotate",
+   "route": {"kind": "agent", "agent_id": "claude-code", "model_id": null},
+   "permission_profile": "dmw_tools_only",
+   "agent_session": {"mode": "isolated", "key": "0192f0d0-5555-7000-8000-000000000005"},
+   "input": [{"purpose": "step_prompt", "text": "You annotate one document of a fictional corpus. …"},
+             {"purpose": "turn_note", "text": "DMW tools in this step: read_source_text, search_ontology_terms, submit_annotations."}],
+   "input_digest": "sha256:9f2c…",
+   "tools": {"dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
+             "skill_servers": [], "agent_skills": []},
+   "limits": {"timeout_seconds": 1800, "maximum_tool_rounds": 50},
+   "mcp": {"url": "https://dmw.example.invalid/mcp", "token": "dmwm_…",
+           "expires_at": "2026-10-19T14:00:00.000Z"}}}
+```
+
+## Pairing (HTTP)
+
+Before the first connection, following the OAuth 2.0 device authorization grant (RFC
+8628, ADR-0009). Records and checks are module A's (`accounts_device_authorizations`,
+`accounts_connector_devices`); routes in `dmw.api.routes.connectors`.
+
+```mermaid
+sequenceDiagram
+  participant C as Connector
+  participant S as Server
+  actor U as User in the browser
+  C->>S: POST /connectors/device-authorizations (public key, label, platform, version)
+  S-->>C: device_code, user_code WDJB-MJHT, verification URL, interval
+  C->>U: shows the code, opens the URL
+  U->>S: GET …/lookup?user_code=… (logged in)
+  S-->>U: device label, platform, key fingerprint
+  U->>S: POST …/{user_code}/approve
+  loop every interval
+    C->>S: POST …/poll (device_code)
+    S-->>C: pending … then approved (connector_id)
+  end
+```
+
+| Route | Auth | Body → result |
+|---|---|---|
+| `POST /connectors/device-authorizations` | none | `public_key` (Ed25519, 32 bytes), `label` (1–80), `platform {os, arch}`, `connector_version` → `device_code` (`dmwd_`, 32 random bytes), `user_code` (8 characters from `BCDFGHJKLMNPQRSTVWXZ`, shown as `XXXX-XXXX`, RFC 8628 §6.1), `verification_uri`, `verification_uri_complete`, `expires_in`, `interval` |
+| `GET /connectors/device-authorizations/lookup?user_code=` | session | label, platform, version, key fingerprint (first 16 bytes of the key's SHA-256, hex in groups), created at |
+| `POST /connectors/device-authorizations/{user_code}/approve` · `/deny` | session, CSRF | approve creates the connector device for the session's user |
+| `POST /connectors/device-authorizations/poll` | the `device_code` | `{status, connector_id}`; `status` is `pending`, `slow_down`, `approved`, `denied` or `expired` |
+| `GET /connectors` · `DELETE /connectors/{id}` | session | the user's connectors with presence and last report; revoke (owner or administrator) |
+
+- Only SHA-256 digests of the device code and the normalised user code are stored. A
+  device authorization is approved at most once, by one user, within
+  `device_authorization_lifetime_seconds`.
+- The browser page shows the device details and asks the user to approve only a code
+  they started themselves (RFC 8628 §5.4, remote phishing).
+- Polling faster than `interval` gets `slow_down`. A user has at most
+  `maximum_connectors_per_user` active connectors.
+
+## Schema and generated types
+
+- Source of truth: Pydantic models in `server/src/dmw/threads/connector_hub/protocol/`.
+- `dmw-export-schemas <schema folder>` (server) writes
+  `schema/connector-protocol/server-to-connector.schema.json` and
+  `connector-to-server.schema.json`: JSON Schema 2020-12, one discriminated union on
+  `type` each, the error code enum included. It also writes `schema/thread-live/`
+  ([threads.md T-17](threads.md#t-17--schemas)).
+- `schema/connector-protocol/examples/<type>.json`: one example per message type,
+  written by hand, fictional values. Server tests parse each with the Pydantic models;
+  connector tests validate each with Ajv against the exported schema.
+- In `connector/`: `npm run protocol:generate` runs `protocol:export` (`uv run
+  --directory ../server dmw-export-schemas ../schema`) and `protocol:types`
+  (`json-schema-to-typescript` into `src/protocol/generated/`), like the web app's
+  `npm run api:generate`. Ajv validates every inbound message at runtime against the
+  same schema.
+- CI job `connector-protocol` fails when the exported schema or the generated types
+  differ from the committed files, as `api-schema` does for OpenAPI.
+
+## Configuration
+
+Section `[threads.connector_hub]`:
+
+| Setting | Default | Range |
+|---|---|---|
+| `public_origin` | `""`; required before the first pairing | the server's origin as connectors reach it, such as `https://dmw.example.invalid` |
+| `heartbeat_interval_seconds` | 15 | 5 to 120 |
+| `missed_heartbeats_before_offline` | 3 | ≥ 2 |
+| `authentication_timeout_seconds` | 10 | ≥ 1 |
+| `maximum_frame_bytes` | 4194304 (4 MiB) | ≥ `[threads] maximum_turn_input_bytes` + 64 KiB |
+| `turn_dispatch_timeout_seconds` | 30 | ≥ 5 |
+| `progress_events_per_second` | 20 | ≥ 1 |
+| `supported_protocol_versions` | `[1]` | |
+| `device_authorization_lifetime_seconds` | 600 | 60 to 3600 |
+| `device_authorization_poll_interval_seconds` | 5 | ≥ 1 |
+| `maximum_connectors_per_user` | 10 | ≥ 1 |
+
+Section `[threads.live_updates]` (the browser socket, [threads.md T-15](threads.md#t-15--live-updates-for-browsers)):
+`allowed_origins` (default `[]`: same origin only), `maximum_subscriptions_per_connection`
+(50), `session_recheck_seconds` (60: the session is checked again, and the socket closed
+with 4401 once it ended).
+
+## Testing
+
+Contract: every example parses on both sides; every message type has an example (CI).
+Server: authentication (valid, wrong origin, replayed nonce, revoked, timeout); one
+connection per connector; reliable messages repeated after reconnect are applied once;
+`turn.finished` before `turn.accepted`; the reconciliation table above; heartbeat loss.
+Connector: see [connector.md](connector.md#testing).
+
+## Open points
+
+None of its own; the ADR (0011) is proposed.

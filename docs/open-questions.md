@@ -770,3 +770,70 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep item-level conflicts: the second change set is updated by hand; (b) merge by triples when the two sides touch disjoint terms (D-12's touched terms), otherwise conflict; (c) always merge by triples and rely on the checks.
 - **Proposal:** (b), in M5 together with the conflict check, which already computes touched terms.
 - **Status:** open
+
+### Q-42 · Who may write in and host a shared Thread, and whose rights the agent uses
+
+- **Context:** Q-13 left open who may write in or take over someone else's Thread (part of Q-9). Module A's actions today are `read_project`, `comment`, `propose_change`, `manage_members`, `manage_curators` and `review_change` ([accounts spec](components/accounts.md#concepts)). In a shared Thread every participant's messages steer one agent, which runs on the host's subscription and acts through DMW's tools ([threads spec T-6](components/threads.md#t-6--when-the-agent-answers), [MCP endpoint](components/mcp-endpoint.md#handling-one-tool-call)).
+- **Options:** (a) map onto existing actions: writing messages and human inputs needs `comment`; starting, hosting, forking and accepting a hand-off need `propose_change`; the agent acts with the host's rights; (b) new actions such as `write_in_thread` and `host_thread`; (c) a participant list per Thread, chosen by the host.
+- **Input:** (a) changes nothing in A. A reader could then ask the host's agent for a change set they could not propose themselves; it still needs review, and each turn records whose messages it covered. Participants' messages, with their display names, go to the host's provider; the web app should say so in every shared Thread.
+- **Proposal:** (a) for M4. While a Thread is saved only the host writes (threads T-8, from the Q-19 answer). A per-Thread "invited participants only" setting later, if teams need it.
+- **Status:** open
+
+### Q-43 · Where accepted annotations live
+
+- **Context:** FR-MODEL-7: annotations are versioned. An annotation step's output is stored in the Thread log, anchored to exact document and label list versions ([workflows spec W-6](components/workflows.md#w-6--outputs-have-named-parts-of-typed-kinds)). Accepting it into the data is a review (Q-15: merge it, "for example into the extracted data").
+- **Options:** (a) a new item kind `annotation_set` (one per document and label list) in project content, accepted through a change set like any item; (b) RDF graphs in module D (Web Annotation), accepted by a review record; (c) both: curated as items in B, exported to D as RDF.
+- **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
+- **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
+- **Status:** open
+
+### Q-44 · What a DMW skill is
+
+- **Context:** a step names the "skills and skill servers it may use" (FR-WF-1); skills "bundle instructions and tools, for example to boil the context down" (overview §2). Agents such as Claude Code keep their own skill folders on the PC.
+- **Options:** (a) agent-local skills by name, installed in the host's agent profile, plus skill servers (MCP servers configured on the connector); (b) also DMW skills as versioned items (instructions and a tool list), served to agents as MCP prompts or resources; (c) DMW skills only.
+- **Input:** (a) works now, but a Workflow then depends on what each host installed, and the connector cannot enforce which agent-local skill an agent uses. (b) makes skills FAIR and shareable like prompts, at the cost of one more item kind.
+- **Proposal:** (a) for M3 ([workflows spec W-3](components/workflows.md#w-3--one-generic-step-agent-and-human-are-its-two-kinds)); (b) once a team has a skill worth sharing.
+- **Status:** open
+
+### Q-45 · Models whose capabilities are unknown
+
+- **Context:** ACP reports no model capabilities. DMW knows them from what the connector observes or from its manifest, otherwise they are `unknown` ([connector spec CN-4](components/connector.md#cn-4--capability-discovery-and-reporting)). The Q-25 proposal shows unknown as unknown, not as suitable.
+- **Options:** (a) never selectable for a step that needs the unknown capability; (b) selectable by the host with an explicit override, recorded in the turn; (c) selectable without notice.
+- **Proposal:** (b): hosts often know their model, and the override stays visible in the Thread and in provenance. Until decided, the build does (a).
+- **Status:** open
+
+### Q-46 · Default isolation of agents on the PC
+
+- **Context:** Q-24 is answered (configurable by the user); its safe default is still a proposal. The connector narrows an agent with an empty working folder, a dedicated agent profile and its answers to permission requests, but that is not an operating-system sandbox ([connector spec CN-8](components/connector.md#cn-8--permissions-and-isolation-on-the-pc)).
+- **Open:** (1) is `dmw_tools_only` the default profile? (2) dedicated agent profiles by default, which costs one extra login per agent, or the user's normal profile with its own MCP servers, hooks and skills? (3) an `ask` setting that shows permission requests to the host in the web app? (4) a stronger boundary (a container or a separate OS user) for shared Threads?
+- **Proposal:** (1) yes; (2) dedicated by default; (3) after the MVP; (4) documented as an option, not built.
+- **Status:** open
+
+### Q-47 · Removing content from an append-only Thread log
+
+- **Context:** Thread entries never change ([threads spec T-1](components/threads.md#t-1--one-append-only-gap-free-log-per-thread)). A participant may still paste personal data, or a secret the screening misses (T-16).
+- **Options:** (a) never; (b) the host or a project administrator replaces an entry's content with a tombstone that keeps its number, kind, author, time and digest, recorded as a new entry with a reason; (c) delete whole Threads only.
+- **Proposal:** (b). Provenance that relied on the entry keeps the digest.
+- **Status:** open
+
+### Q-48 · PCs without an operating-system keychain
+
+- **Context:** the connector keeps its device key and API keys in the OS keychain and stops if none is usable ([connector spec CN-9](components/connector.md#cn-9--keys-stay-on-the-pc-by-default-fr-conn-4)), as v1 Connect did. Headless Linux machines often have no Secret Service.
+- **Options:** (a) fail closed, as now; (b) an age-encrypted file under a passphrase asked at start; (c) environment variables.
+- **Input:** (c) leaks keys into process listings and child processes, including agents.
+- **Proposal:** (a) for the MVP; (b) when someone needs a headless connector.
+- **Status:** open
+
+### Q-49 · One subject per Thread
+
+- **Context:** a Thread binds at most one subject, a document or segment, for its selectors ([threads spec](components/threads.md#concepts)). A batch is many Threads (FR-WF-5). The overview's session begins with "pick documents".
+- **Options:** (a) one subject; several documents through batches or through tools; (b) a list of subjects, with selectors over all of them.
+- **Proposal:** (a). A list can be added later without breaking anything; `subject_text` would gain an index.
+- **Status:** open
+
+### Q-50 · Cost limits before the orchestrator
+
+- **Context:** v1 reserved usage before and settled it after every call (V1-K13). The MVP records usage per turn ([threads spec T-12](components/threads.md#t-12--usage-fr-conn-7)) but sets no budget; Q-18 puts budgets on the orchestrator.
+- **Options:** (a) none until the orchestrator; (b) per-Thread limits on turns, tokens or cost, set by the host and checked before each request; (c) per-project limits set by administrators.
+- **Proposal:** (a) for M3 and M4, with a `limits` field already in every turn; (b) together with Q-18.
+- **Status:** open

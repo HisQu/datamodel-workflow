@@ -189,6 +189,12 @@ Each milestone ends with something Johannes can try in the browser.
 | M5 | Review with conflict check and per-process curators; "save as Workflow". | A model change flags a dependent example; a curator merges the change set. |
 | M6 | Provenance and forward export to QLever and NRESE. | An extracted dataset loads in QLever with provenance. |
 
+The split stands. One addition: the optional end-to-end encrypted account keychain
+(FR-CONN-4) is built in M4. M3 needs only keys on the PC, and the keychain has no server
+dependency beyond storing an unread blob, so it fits the connector work that runs beside
+M4's shared Threads. The order inside M3 is in
+[threads.md](components/threads.md#implementation-plan-for-m3).
+
 ## 10. Risks
 
 | Risk | Mitigation |
@@ -217,3 +223,4 @@ All three were approved on 2026-10-19 as ADR-0004, ADR-0005 and ADR-0006.
 | Date | Change | By |
 |---|---|---|
 | 2026-10-19 | First draft for the MVP | Claude |
+| 2026-10-19 | §9: account keychain placed in M4, pointer to the M3 plan (component specs for M3) | Claude |
