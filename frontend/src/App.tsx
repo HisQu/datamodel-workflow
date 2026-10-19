@@ -241,6 +241,13 @@ const AppInner: React.FC = () => {
         if (requestSeq !== fulltextSearchRequestSeqRef.current) {
           return;
         }
+        if (
+          isFirstPage &&
+          hasAnnotationLabels &&
+          data.results.length === 0
+        ) {
+          throw new Error("No regests matched the selected annotation labels.");
+        }
 
         const loadingLabel = t("common.loading");
         const sortedResults = [...data.results].sort(
