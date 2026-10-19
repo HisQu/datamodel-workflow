@@ -264,7 +264,7 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-14 | Central concerns | One central place per cross-cutting concern (configuration, errors, providers, storage, and so on). | Each concern has one owner module. | [S25 point 7] |
 | NFR-16 | Linkage | Linking the systems is a core engineering challenge: every link between items (sources, versions, Threads, Workflows, data) is versioned and FAIR, so results are reproducible. | Following any link gives the exact version it pointed to when it was made. | [S26] |
 | NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
-| NFR-17 | Reuse of HisQu's own components (**draft, awaiting Johannes**) | HisQu's own working components are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, MongoDBAPI, the Ontology-Development tools (`rg_ontology_processor`) and haiu where still used. Each keeps its own repository and owner; DMW improves it by pull requests there. A rebuild or port inside DMW needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Carries v1's non-goal V1-NG4, "Rewriting GTA, Embedding or MongoDBAPI". | Every such component is a pinned dependency (commit or release) with a carry-over row; no DMW code duplicates its function without a decided trade-off on record. | [S27]; [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
+| NFR-17 | Reuse of HisQu's own components (agreed 2026-10-20) | HisQu's own working components are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, MongoDBAPI, the Ontology-Development tools (`rg_ontology_processor`) and haiu where still used. Each keeps its own repository and owner; DMW improves it by pull requests there. A rebuild or port inside DMW needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Carries v1's non-goal V1-NG4, "Rewriting GTA, Embedding or MongoDBAPI". | Every such component is a pinned dependency (commit or release) with a carry-over row; no DMW code duplicates its function without a decided trade-off on record. | [S27], [S28]; [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
 
 ## 8. Constraints
 
@@ -357,6 +357,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S25] | [From v1: keep, drop, change](sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim), points 1–7 |
 | [S26] | [Review of the requirements draft](sources/johannes-intent-2026-10-19.md#review-of-the-requirements-draft-same-day-verbatim) |
 | [S27] | [On reusing working components](sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim) (2026-10-20): "Molecularity is a design chose we settled on at the very start", "one source of truth, clear ownership" |
+| [S28] | [Accepting NFR-17](sources/johannes-intent-2026-10-20.md#accepting-nfr-17-and-mongodb-search-same-day-verbatim) (2026-10-20) |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -366,3 +367,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-19 | First draft from Johannes's statements of 2026-10-19 | Claude |
 | 2026-10-19 | Review applied: FR-DATA-5, FR-ACCESS-2, FR-MODEL-5, FR-MODEL-7 and FR-VERSION-8 raised to must; conflict rules (§6.10), FR-UI-5, NFR-16 and the MVP target (§11) added; agreed | Johannes, Claude |
 | 2026-10-20 | NFR-17 (reuse of HisQu's own components, V1-NG4) added as a draft, awaiting Johannes | Claude |
+| 2026-10-20 | NFR-17 agreed ([S28]) | Johannes |

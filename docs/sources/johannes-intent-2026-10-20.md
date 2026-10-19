@@ -169,3 +169,15 @@ i don't see the benefit for a manual process we can show the status somewhere wh
 Quoting ADR-0017 (capabilities as discovered facts), accepting it:
 
 we need to ofc be mindful and cache things that won't change over time, and not rediscover the same capabilities over and over
+
+## Accepting NFR-17 and MongoDB search, same day, verbatim
+
+On the vector-search revision around the `embedding` package:
+
+Yes and also take into account we have a search feature based on the MongoDB Search as well already in a branch that we can include
+
+On NFR-17 and the Embedding package pull requests:
+
+Accepted
+
+and i trust you to make the responsible changes  necessary to honour itnent and ownership and abstraction levels for 2.
