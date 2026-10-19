@@ -15907,6 +15907,18 @@
           },
           "content": {
             "$ref": "#/components/schemas/ItemContent"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "An item ID the caller chose, so a definition in the same commit can pin the item (reviews.md R-8); it must be new. Omit it to get a generated one."
           }
         },
         "additionalProperties": false,

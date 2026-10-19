@@ -30,6 +30,7 @@ from dmw.threads.domain.turn_entries import (
     ToolCallPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.catalogue import step_dmw_tools
 from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -143,7 +144,7 @@ class ToolSupport:
             for step in loaded.outline.steps:
                 opened = await self._context.content.process_items.open_step(step.step)
                 if isinstance(opened.definition, AgentStepDefinition):
-                    tools.update(opened.definition.tools.dmw)
+                    tools.update(step_dmw_tools(opened.definition))
         return sorted(tools)
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:

@@ -85,6 +85,8 @@ describe("decodeProcessItem", () => {
     const madeBy = { workflow: "0192f0e2-aaaa-7000-8000-000000000003@c0ffee3", thread: null };
     expect(decodeProcessItem(itemBody("artifact", null, { made_by: madeBy }))).toMatchObject({ kind: "artifact", artifact: { madeBy } });
     expect(decodeProcessItem(itemBody("artifact", null))).toMatchObject({ kind: "artifact", artifact: { madeBy: null } });
+    const byHand = { change_set_id: "0192f0e2-aaaa-7000-8000-000000000004", thread: null, workflow: null, origin_entries: [] };
+    expect(decodeProcessItem(itemBody("artifact", null, { made_by: byHand }))).toMatchObject({ kind: "artifact", artifact: { madeBy: null } });
   });
 
   it("names every other kind only by its reference", () => {

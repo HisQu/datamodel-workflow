@@ -125,7 +125,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
           />
         </div>
       </div>
-      {forkAt === null ? null : <ForkDialog threadId={threadId} threadTitle={overview.title} atEntry={forkAt} onClose={() => { setForkAt(null); }} />}
+      {forkAt === null ? null : <ForkDialog threadId={threadId} threadTitle={overview.title} projectId={overview.projectId} current={{ bindings: overview.bindings, workflow: overview.workflow }} atEntry={forkAt} onClose={() => { setForkAt(null); }} />}
     </ThreadContext.Provider>
   );
 }

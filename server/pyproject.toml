@@ -24,6 +24,7 @@ dependencies = [
 dmw-server = "dmw.entry_point:main"
 dmw-export-openapi = "dmw.api.openapi_export:main"
 dmw-export-schemas = "dmw.api.schema_export:main"
+dmw-seed-processes = "dmw.seeding.command:main"
 
 [dependency-groups]
 dev = [
@@ -188,6 +189,20 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["dmw.api", "dmw.entry_point"]
 
 [[tool.importlinter.contracts]]
+id = "seeding-is-an-api-client"
+name = "Seeding talks to the server over HTTP: it imports only project content and the kernel"
+type = "forbidden"
+source_modules = ["dmw.seeding"]
+forbidden_modules = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+
+[[tool.importlinter.contracts]]
+id = "nothing-imports-seeding"
+name = "No module, the API or the entry point imports seeding"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+forbidden_modules = ["dmw.seeding"]
+
+[[tool.importlinter.contracts]]
 id = "accounts-internals-private"
 name = "Accounts and projects (A): other code imports only the package itself, never its submodules"
 type = "protected"
@@ -223,14 +238,14 @@ broken_contract_guidance = "Export what you need from dmw.data (its __init__) an
 id = "http-framework-only-in-api"
 name = "FastAPI, Starlette and uvicorn are used only by the API and the entry point"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.seeding"]
 forbidden_modules = ["fastapi", "starlette", "uvicorn"]
 
 [[tool.importlinter.contracts]]
 id = "mongodb-driver-behind-persistence-port"
 name = "The MongoDB driver is used only behind the persistence port"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pymongo", "bson"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
@@ -239,7 +254,7 @@ ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
 id = "argon2-behind-password-hasher-port"
 name = "argon2-cffi is used only by the accounts password hasher adapter"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["argon2"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.accounts.adapters.argon2_password_hasher -> argon2"]
@@ -248,7 +263,7 @@ ignore_imports = ["dmw.accounts.adapters.argon2_password_hasher -> argon2"]
 id = "cryptography-behind-signature-verifier"
 name = "cryptography is used only by the accounts signature verifier adapter"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["cryptography"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.accounts.adapters.ed25519_signatures -> cryptography"]
@@ -257,7 +272,7 @@ ignore_imports = ["dmw.accounts.adapters.ed25519_signatures -> cryptography"]
 id = "sqlite-behind-corpus-search"
 name = "sqlite3 is used only by content's corpus search adapter"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["sqlite3"]
 allow_indirect_imports = true
 ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3"]
@@ -266,7 +281,7 @@ ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3"]
 id = "re2-behind-boundary-patterns"
 name = "google-re2 is used only by the segment boundary patterns and Threads' secret screening"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["re2"]
 allow_indirect_imports = true
 ignore_imports = [
@@ -278,7 +293,7 @@ ignore_imports = [
 id = "pyoxigraph-behind-rdf-ports"
 name = "pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pyoxigraph"]
 allow_indirect_imports = true
 ignore_imports = [
@@ -291,7 +306,7 @@ ignore_imports = [
 id = "check-libraries-behind-check-engine"
 name = "rdflib, pySHACL and reasonable are used only by data's check engine"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["rdflib", "pyshacl", "reasonable"]
 allow_indirect_imports = true
 ignore_imports = [

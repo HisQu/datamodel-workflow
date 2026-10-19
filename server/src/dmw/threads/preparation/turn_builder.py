@@ -43,6 +43,7 @@ from dmw.threads.domain.turn_entries import (
     TurnSkill,
     VersionsUsed,
 )
+from dmw.threads.preparation.catalogue import step_dmw_tools
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
 from dmw.threads.preparation.turn_inputs import (
@@ -260,7 +261,7 @@ class TurnBuilder:
             input_entries=placeholders.input_entries,
             compaction=compaction,
             tools=TurnTools(
-                dmw=list(step.tools.dmw),
+                dmw=step_dmw_tools(step),
                 skill_servers=list(step.tools.skill_servers),
                 agent_skills=[],
             ),

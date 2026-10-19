@@ -18,8 +18,11 @@ from dmw.content import (
     ReplaceItem,
     TermChangeKind,
 )
+from dmw.content.conflicts.findings import CheckRegression, conflict_outcome
+from dmw.content.conflicts.model import ConflictRules, FindingItem
 from dmw.content.conflicts.sparql_terms import sparql_terms
 from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
 if TYPE_CHECKING:
@@ -152,8 +155,57 @@ async def test_a_new_class_nobody_uses_is_info(
     ]
 
 
+@pytest.mark.asyncio
+async def test_a_first_model_with_an_ontology_header_adds_terms_and_conflicts_with_nothing(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    project = ProjectId.generate()
+    header = f"<{EX}> a owl:Ontology ; rdfs:label 'Fictional core'@en .\n"
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="First model",
+        edits=[CreateItem(content=_core(CORE + header))],
+        actor=AUTHOR,
+    )
+
+    run = await content_records.conflict_checks.latest_for(
+        view.record.change_set_id, view.diff.head
+    )
+
+    assert run is not None
+    assert {change.kinds for change in run.outcome.term_changes} == {(TermChangeKind.ADDED,)}
+    assert run.outcome.counts[ConflictLevel.CONFLICT] == 0
+
+
 def test_sparql_terms_are_iris_and_declared_prefixed_names_outside_strings_and_comments() -> None:
     assert sparql_terms(MONK_QUERY) == {f"{EX}Monk", f"{EX}livesIn"}
     assert sparql_terms(
         "SELECT * WHERE { ?s <http://www.w3.org/2000/01/rdf-schema#label> ?o }"
     ) == (frozenset())
+
+
+def test_findings_on_items_of_every_kind_are_ordered_few_shot_examples_first() -> None:
+    rules = ConflictRules(
+        rules_version="1",
+        term_levels=dict.fromkeys(TermChangeKind, ConflictLevel.CHECK),
+        check_regressed=ConflictLevel.CHECK,
+        unused_term_changed=ConflictLevel.INFO,
+    )
+    regressions = [
+        CheckRegression(
+            check_id=f"check-{kind.value}",
+            item=FindingItem(
+                kind=kind,
+                item_id=(item_id := ItemId.generate()),
+                name=f"Fictional {kind.value}",
+                reference=VersionRef(item_id=item_id, version=GitObjectId.parse("1" * 40)),
+            ),
+        )
+        for kind in reversed(ProjectItemKind)
+    ]
+
+    outcome = conflict_outcome([], [], regressions, rules=rules, maximum_listed=100)
+
+    kinds = [finding.item.kind for finding in outcome.findings if finding.item is not None]
+    assert sorted(kinds) == sorted(ProjectItemKind)
+    assert kinds[0] is ProjectItemKind.FEW_SHOT_EXAMPLE

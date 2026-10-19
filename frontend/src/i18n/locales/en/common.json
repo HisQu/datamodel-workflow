@@ -1245,6 +1245,8 @@
       "explanation": "The fork shares the history up to this entry. You host it; it is saved until you put it live. Nothing runs by itself, and the original is not affected.",
       "defaultTitle": "{{title}} (fork at #{{entry}})",
       "atLatest": "Fork",
+      "onNewest": "Run the fork on the newest versions of the model and this Workflow",
+      "onNewestDetail": "Workflow {{workflow}} on model version {{model}}. Merged changes to steps, prompts and labels apply in the fork; this Thread stays as it is.",
       "submit": "Fork"
     },
     "hosting": {

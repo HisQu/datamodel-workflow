@@ -123,6 +123,13 @@ Which models can run which steps comes from
 your own file in `threads.model_capability_manifest_file` to add models (it replaces the
 shipped one).
 
+## Seed the example processes
+
+`uv run dmw-seed-processes --project <name> --email <user> --server <origin>` loads the
+fictional example (the v1 workflow as Workflows, steps, prompts, tools, skills and
+artifacts, with its corpus) into a project through the API, as one merged change set. See
+[`seed/processes/README.md`](seed/processes/README.md#loading-it-wp8b).
+
 ## Test and check
 
 From `server/`:

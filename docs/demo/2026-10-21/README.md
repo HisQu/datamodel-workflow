@@ -1,0 +1,162 @@
+# Demo walkthrough: the v1 workflow as processes (sign-off 2026-10-21)
+
+What the demo shows, in Johannes's words: the v1 development workflow modelled as
+processes, the SHACL and consistency layers working, and talking with the LLM about the
+process and changing it as data.
+
+Everything shown is fictional: the invented register of Valdoria, its people, places and
+ontology (`server/seed/processes/`). Start the stack with [RUNBOOK.md](RUNBOOK.md). The
+screenshots in this folder come from the rehearsal on 2026-10-19 with Claude Code; ids and
+times will differ on the day.
+
+Plan about 25 minutes. Agent turns take 15 to 90 seconds each; the demo needs five.
+
+## 0. Before you start
+
+Signed in as Ada Curator, project **demo** chosen, connector running, language EN.
+
+## 1. The process is data (2 min)
+
+Click **Workflows** ([02](02-workflow-library.png)).
+
+> "These six Workflows are v1's development workflow, rebuilt as data: the guideline
+> generator, abbreviation expansion, modelling mode, extraction mode, drafting competency
+> questions, and one to improve the process itself. They were loaded by one command as one
+> reviewed change set."
+
+Open **Modelling mode: annotate and model** ([03](03-workflow-view-collapsed.png)).
+
+> "The main pipeline left to right: annotate, people review the annotations, the agent
+> proposes the model change, DMW runs the checks, and an assistant on request. Above it,
+> collapsed, what feeds it: the entry preparation and the annotation guideline."
+
+Click **Expand all inputs** ([04](04-workflow-view-inputs-expanded.png)).
+
+> "Preparing the entry is a tool, no AI: it writes out the abbreviations. The guideline is
+> an artifact made by another Workflow; you can open that Workflow and the Thread that made
+> this version."
+
+(On a fresh stack the guideline says "Made by hand" until step 2 has run; run step 2
+first if you want this view.)
+
+## 2. A tool step with no AI: build the guideline (3 min)
+
+**Threads → New Thread**, pick **Build the annotation guideline**, title it, **Start**.
+**Go live…** → connector `dmw-demo`, agent **Claude Agent (claude-code)** → **Put live**.
+
+The tool runs on the connector at once ([05](05-tool-turn-guideline.png)).
+
+> "No prompt and no model: a reviewed tool ran on my PC with the label list and ontology as
+> input, and proposed the guideline as a change set. The tool run records its runtime and
+> what it produced."
+
+Click **Open the review** ([06](06-review-guideline.png)): one artifact changed, all checks
+pass. Click **Merge this version**.
+
+## 3. Modelling mode on one entry (6 min)
+
+**Sources** → **V12/0003** → **Start a Thread with this document** → **Modelling mode:
+annotate and model** → **Start** → **Go live…** with Claude Code → **Put live**.
+
+1. The abbreviations are expanded (tool), then the agent annotates
+   ([07](07-annotate-turn-real-agent.png)).
+
+   > "The agent marked the entry with the label list and submitted the annotations through
+   > DMW's tools. Note what it says: no label covers the offices 'can.' and 'not. publ.'."
+
+2. Click **Confirm** under the annotations (the human review step).
+3. The agent proposes the model change. Point at the tool calls in the log: it searched
+   the ontology, read slices, checked term usage and the competency questions, then
+   proposed a change set. The **check** step runs on the server.
+4. Open the review from the "Proposed change set" entry
+   ([08](08-review-model-change-conflicts.png), [09](09-review-checks-shape-violation.png)).
+
+   > "The consistency layer: one conflict, because the shapes check passed before and fails
+   > now; 'to check' items that rely on terms whose meaning changed. The SHACL layer: one
+   > violation on purpose. The entry names no diocese, and a benefice must belong to exactly
+   > one. A faithful model leaves it out, and the curator decides." OWL 2 RL consistency
+   > and unsatisfiable classes pass.
+
+   Leave this change set open; it is the curator's decision.
+
+(The check results also appear in the Thread as the step's output
+([16](16-check-step-in-thread.png)), as raw JSON for now; the review page shows them best.)
+
+## 4. Talk about the process and change it (6 min)
+
+**New Thread** → **Improve this process** → title "Annotate offices" → **Start** → **Go
+live…** with Claude Code. The first step asks what you need. Type, for example:
+
+> The annotate step should also mark offices, such as "can." (canon) and "not. publ."
+> (notary public) in entry V12/0003. Add an Office label to the label list and make the
+> annotate step's prompt tell the annotator to mark every office with it. The modelling
+> Workflow should use the new step version.
+
+Click **Answer**. The assistant reads the dmw-authoring skill, the Workflow, step, prompt
+and label list, validates its edits, and proposes them as one change set
+([10](10-improve-thread-tool-calls.png), [12](12-improve-step-proposal.png)).
+
+> "It changes the process the way we change the ontology: as versioned items in a change
+> set. The step pins the new prompt version; the Workflow pins the new step version."
+
+Open the review ([11](11-review-office-label.png), [13](13-review-step-change.png)): label
+list, prompt, step and Workflow changed, all checks pass. **Merge this version**.
+
+In the rehearsal the request came in two rounds: asked generally ("change the process so
+that annotating marks offices"), the agent added only the Office label, reasoning that the
+step reads the label list's current version. A second request asked for the prompt change
+and gave the step and Workflow edits. Both are valid; the wording above asks for both at
+once.
+
+## 5. A fork runs the new version (3 min)
+
+Go back to the Thread **Model entry V12/0003** → **Fork**. Tick **Run the fork on the
+newest versions of the model and this Workflow** ([14](14-fork-onto-new-version.png)) →
+**Fork** → **Go live…** with Claude Code. In the fork, click **Run** next to `annotate`.
+
+> "Same history, new process version. The turn names the new prompt and step versions, and
+> now it marks the offices." ([15](15-fork-annotate-marks-offices.png)) "The original Thread
+> is unchanged: it still runs the old Workflow version."
+
+## 6. Ontology and data with provenance (3 min)
+
+**Ontology** → class **Office** ([17](17-ontology-office.png)): versions on the left, one per
+merged change set.
+
+For data: **Sources** → **V12/0001** → **Start a Thread with this document** →
+**Extraction mode: extract knowledge** → go live with Claude Code; when the extraction is
+shown, click **Confirm**. Then **Data** → the result "Reviewed by a participant"
+([18](18-data-provenance.png)).
+
+> "Each statement names its exact source span, and its provenance was recorded by DMW when
+> it happened: which step version, which Thread entry, who reviewed it. None of it comes
+> from what the model wrote."
+
+## Pairing a connector (if asked)
+
+`dmw-connector pair <origin>` prints a code; the browser page shows which PC asks and its
+key fingerprint ([01](01-pair-connector.png)). Model traffic leaves from that PC, with the
+user's own Claude Code login.
+
+## Rehearsal evidence (2026-10-19)
+
+- **MCP over HTTP works with Claude Code.** The connector probe reports
+  `@agentclientprotocol/claude-agent-acp 0.93.0, MCP over HTTP`, and the agent called DMW's
+  tools through `POST /api/mcp` in every turn (`submit_annotations`, `search_ontology_terms`,
+  `read_ontology_slice`, `find_term_usage`, `read_competency_questions`, `read_skill`,
+  `read_skill_file`, `list_process_items`, `read_process_item`, `validate_definition`,
+  `propose_change_set`, `run_checks`), each recorded as a tool entry in the Thread. The
+  stdio bridge was not needed (docs/research/t3code-reuse.md, stage 0 check).
+- Seven real agent turns ran the whole script (annotate, propose, three assistant turns,
+  annotate in the fork, extract); the Threads show $0.08 to $0.81 per turn.
+
+## Known rough edges (avoid on stage)
+
+- **Run again** on a human step (for example `describe`) shows an error; start a new Thread
+  instead.
+- The check report in the Thread is raw JSON; show the review page.
+- The document page still says "Segments and annotations: coming in milestone M3".
+- An `@agent` message gives a reply without DMW tools (by design); process changes go
+  through the "Improve this process" Workflow or a Workflow's assistant step.
+- The review lists "definition: changed" and "example: changed" as information findings
+  (SKOS properties counted as terms).

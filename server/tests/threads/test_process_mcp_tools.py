@@ -31,17 +31,18 @@ from dmw.api.mcp.tools.term_reads import (
     TermCardsInput,
     TermUsageInput,
 )
-from dmw.content import OntologyModuleContent, PromptContent, StepContent
+from dmw.content import OntologyModuleContent, PromptContent, StepContent, StepStart
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.kernel.refs import VersionRef
+from dmw.threads import TurnKind
 from tests.support import at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, lookup_skill, use, workflow
 
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread
-    from tests.threads.support import World
+    from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -85,7 +86,7 @@ def _agent_step(prompt: str, skill: str) -> StepContent:
                 "inputs": {},
                 "skills": [{"skill": skill, "use": "requested"}],
                 "tools": {
-                    "dmw": ["list_skills", "read_skill", "read_term_cards"],
+                    "dmw": ["read_term_cards"],
                     "item_tools": [],
                     "skill_servers": [],
                 },
@@ -102,7 +103,8 @@ def _agent_step(prompt: str, skill: str) -> StepContent:
     )
 
 
-async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
+async def _started_thread(world: World, start: StepStart) -> tuple[LoadedThread, str]:
+    """A Thread on a one-step Workflow whose agent step uses the lookup skill."""
     proposal = Proposal(world)
     await proposal.add(
         OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=MODEL)
@@ -112,7 +114,7 @@ async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
     )
     skill = await proposal.add(lookup_skill())
     step = await proposal.add(_agent_step(prompt, skill))
-    pipeline = await proposal.add(workflow([use("model", step)]))
+    pipeline = await proposal.add(workflow([use("model", step, start=start.value)]))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
@@ -123,21 +125,31 @@ async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
         actor=world.host,
         client_key="start",
     )
+    return loaded, skill
+
+
+async def _accepted(world: World, socket: FakeConnectorSocket) -> tuple[AgentSessionKey, TurnId]:
+    """Accept the first turn the connector was sent and wait until it runs."""
+    await socket.wait_for("turn.start")
+    start = at(socket.of_type("turn.start")[0], "payload")
+    note = str(each(start, "input")[-1])
+    assert "ontology-lookup" in note, "the turn note names the requested skill"
+    assert "Use the skill ontology-lookup" in note
+    socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
+    turn_id = TurnId.parse(str(at(start, "turn_id")))
+    for _ in range(100):
+        turn = await world.threads.storage.turns.find(turn_id)
+        if turn is not None and turn.state.value == "running":
+            break
+        await asyncio.sleep(0.02)
+    return AgentSessionKey.parse(str(at(start, "agent_session", "key"))), turn_id
+
+
+async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
+    loaded, skill = await _started_thread(world, StepStart.AUTOMATIC)
     async with connected(world) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await socket.wait_for("turn.start")
-        start = at(socket.of_type("turn.start")[0], "payload")
-        note = str(each(start, "input")[-1])
-        assert "ontology-lookup" in note, "the turn note names the requested skill"
-        assert "Use the skill ontology-lookup" in note
-        socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
-        key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
-        turn_id = TurnId.parse(str(at(start, "turn_id")))
-        for _ in range(100):
-            turn = await world.threads.storage.turns.find(turn_id)
-            if turn is not None and turn.state.value == "running":
-                break
-            await asyncio.sleep(0.02)
+        key, _turn_id = await _accepted(world, socket)
         active = await world.threads.tool_support.active_turn(loaded.thread.thread_id, key)
     reloaded = await world.threads.runner.load(loaded.thread.thread_id)
     context = ToolContext(
@@ -153,6 +165,14 @@ async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
 
 async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: World) -> None:
     context, _loaded, skill = await _context(world)
+
+    assert context.active.request.tools.dmw == [
+        "read_term_cards",
+        "list_skills",
+        "read_skill",
+        "read_skill_file",
+    ], "a step with skills may always read them (P-10), though it names only its own tools"
+    await world.threads.tool_support.check_tool(context.active, "read_skill")
 
     listed = await ListSkills().run(context, ListSkillsInput())
     assert listed.output.model_dump()["skills"] == [
@@ -172,6 +192,27 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
     with pytest.raises(DmwError) as refused:
         await ReadSkill().run(context, ReadSkillInput(name="guideline-lookup"))
     assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+
+
+async def test_a_step_a_participant_starts_may_call_its_tools(world: World) -> None:
+    loaded, _skill = await _started_thread(world, StepStart.ON_REQUEST)
+    thread_id = loaded.thread.thread_id
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+
+        await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="model",
+            step=None,
+            input_entries={},
+            client_key="run-model",
+            actor=world.host,
+        )
+        key, turn_id = await _accepted(world, socket)
+
+        active = await world.threads.tool_support.active_turn(thread_id, key)
+    assert active.turn.turn_id == turn_id, "the MCP endpoint finds the requested turn running"
 
 
 async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: World) -> None:

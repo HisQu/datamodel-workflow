@@ -211,6 +211,7 @@ from dmw.content.project.item_contents import (
     ShapesContent,
     SolutionsExpectedResult,
 )
+from dmw.content.project.item_files import ItemFile, read_item_file
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.content.reviews.model import (
     AcknowledgementRequest,
@@ -349,6 +350,7 @@ __all__ = [
     "ItemCoverage",
     "ItemDiff",
     "ItemEdit",
+    "ItemFile",
     "ItemLocation",
     "ItemSelector",
     "ItemUsage",
@@ -466,6 +468,7 @@ __all__ = [
     "build_content_module_from_parts",
     "parameter_value_problem",
     "parse_tool_reference",
+    "read_item_file",
     "required_capabilities",
     "review_subjects",
     "value_problems",

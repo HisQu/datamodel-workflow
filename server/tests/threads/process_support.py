@@ -87,12 +87,14 @@ def workflow(steps: list[JsonValue]) -> WorkflowContent:
     )
 
 
-def use(key: str, step: str, bindings: JsonValue | None = None) -> JsonValue:
+def use(
+    key: str, step: str, bindings: JsonValue | None = None, *, start: str = "automatic"
+) -> JsonValue:
     return {
         "key": key,
         "step": step,
         "role": "main",
-        "start": "automatic",
+        "start": start,
         "input_bindings": bindings or {},
     }
 

@@ -3033,6 +3033,11 @@ export interface components {
              */
             operation: "create";
             content: components["schemas"]["ItemContent"];
+            /**
+             * Item Id
+             * @description An item ID the caller chose, so a definition in the same commit can pin the item (reviews.md R-8); it must be new. Omit it to get a generated one.
+             */
+            item_id?: string | null;
         };
         /** CurationDecision */
         CurationDecision: {

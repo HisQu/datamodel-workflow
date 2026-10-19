@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content import (
+    AgentStepDefinition,
     BuiltinToolRef,
     CatalogueTool,
     ModelUse,
@@ -56,6 +57,20 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     }
 )
 """The MCP endpoint's tools (mcp-endpoint.md, Tools; processes.md, Provided interface)."""
+
+SKILL_TOOLS: Final = ("list_skills", "read_skill", "read_skill_file")
+"""Always on for a step with skills (processes.md P-10, delivery 2); each call is still
+checked against the turn's skills."""
+
+
+def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
+    """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
+    it uses skills."""
+    tools = dict.fromkeys(step.tools.dmw)
+    if step.skills:
+        tools.update(dict.fromkeys(SKILL_TOOLS))
+    return list(tools)
+
 
 SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyType(
     {

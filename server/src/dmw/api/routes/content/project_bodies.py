@@ -51,9 +51,17 @@ class _Body(BaseModel):
 class CreateItemBody(_Body):
     operation: Literal["create"]
     content: ItemContent
+    item_id: str | None = Field(
+        default=None,
+        description="An item ID the caller chose, so a definition in the same commit can pin "
+        "the item (reviews.md R-8); it must be new. Omit it to get a generated one.",
+    )
 
     def to_edit(self) -> ItemEdit:
-        return CreateItem(content=self.content)
+        return CreateItem(
+            content=self.content,
+            item_id=ItemId.parse(self.item_id) if self.item_id is not None else None,
+        )
 
 
 _BASED_ON_DESCRIPTION = (

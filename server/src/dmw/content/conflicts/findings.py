@@ -36,10 +36,13 @@ _ITEM_KIND_ORDER: Final = (
     ProjectItemKind.LABEL_LIST,
     ProjectItemKind.ONTOLOGY_MODULE,
     ProjectItemKind.PROMPT,
+    ProjectItemKind.SKILL,
+    ProjectItemKind.TOOL,
     ProjectItemKind.STEP,
     ProjectItemKind.WORKFLOW,
+    ProjectItemKind.ARTIFACT,
 )
-"""Requirements FR-VERSION-5: few-shot examples first."""
+"""Requirements FR-VERSION-5: few-shot examples first. Every item kind has a place."""
 
 
 @dataclass(frozen=True, slots=True)

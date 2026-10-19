@@ -1,0 +1,270 @@
+"""The few API calls seeding makes, typed, over any HTTP transport.
+
+Paths are under `/api` (Q-35). A bearer session authenticates every call after
+`log_in`, so no CSRF token is needed. Responses are read into small models of the
+fields seeding uses; anything else in them is ignored.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final, Protocol
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from dmw.seeding.failures import SeedingFailedError
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content import SegmentationConfiguration
+
+API_PATH_PREFIX: Final = "/api"
+JSON_MEDIA_TYPE: Final = "application/json"
+JSON_LINES_MEDIA_TYPE: Final = "application/x-ndjson"
+_HTTP_NOT_FOUND: Final = 404
+_HTTP_SUCCESS: Final = range(200, 300)
+
+
+@dataclass(frozen=True, slots=True)
+class HttpRequest:
+    method: str
+    path: str
+    """Under `/api`, for example `/api/projects`."""
+    query: Mapping[str, str] = field(default_factory=dict)
+    body: bytes | None = None
+    content_type: str | None = None
+    bearer_token: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HttpResponse:
+    status: int
+    body: bytes
+
+
+class HttpTransport(Protocol):
+    def send(self, request: HttpRequest) -> HttpResponse:
+        """The server's response; raises `SeedingFailedError` if it cannot be reached."""
+        ...
+
+
+class _Read(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+
+class SignedInUser(_Read):
+    id: str
+    email: str
+
+
+class _SessionRead(_Read):
+    user: SignedInUser
+
+
+class _StartedSessionRead(_Read):
+    session: _SessionRead
+    session_token: str
+
+
+class ProjectSummary(_Read):
+    id: str
+    name: str
+
+
+class CuratorAssignment(_Read):
+    user_id: str
+    item_kind: str
+    item_id: str | None
+
+
+class CorpusSummary(_Read):
+    corpus_id: str
+    name: str
+    latest_version: str
+
+
+class CorpusImportOutcome(_Read):
+    version: str
+    created_version: bool
+
+
+class ChangeSetSummary(_Read):
+    change_set_id: str
+    title: str
+    state: str
+
+
+class ItemChange(_Read):
+    kind: str
+    item_id: str
+    new: str | None
+
+
+class ChangeSetHead(_Read):
+    change_set: ChangeSetSummary
+    head: str
+    items: list[ItemChange]
+
+
+class _OpenFindingsRead(_Read):
+    failing_check_ids: list[str]
+    not_runnable_check_ids: list[str]
+    conflict_finding_count: int
+    needs_acknowledgement: bool
+
+
+class _ReviewSummaryRead(_Read):
+    caller_can_merge: bool
+
+
+class ReviewState(_Read):
+    review: ChangeSetHead
+    summary: _ReviewSummaryRead
+    open_findings: _OpenFindingsRead
+
+
+class _ItemVersionRead(_Read):
+    reference: str
+
+
+@dataclass(slots=True)
+class DmwApiClient:
+    transport: HttpTransport
+    _bearer_token: str | None = None
+
+    def log_in(self, email: str, password: str) -> SignedInUser:
+        body: JsonValue = {"email": email, "password": password, "transport": "bearer"}
+        started = self._call("POST", "/accounts/sessions", _StartedSessionRead, json_body=body)
+        self._bearer_token = started.session_token
+        return started.session.user
+
+    def projects(self) -> list[ProjectSummary]:
+        return self._call_list("GET", "/projects", ProjectSummary)
+
+    def create_project(self, name: str) -> ProjectSummary:
+        return self._call("POST", "/projects", ProjectSummary, json_body={"name": name})
+
+    def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
+        return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)
+
+    def assign_curator(self, project_id: str, user_id: str, item_kind: str) -> CuratorAssignment:
+        body: JsonValue = {"user_id": user_id, "item_kind": item_kind, "item_id": None}
+        return self._call(
+            "POST", f"/projects/{project_id}/curators", CuratorAssignment, json_body=body
+        )
+
+    def corpora(self, project_id: str) -> list[CorpusSummary]:
+        return self._call_list("GET", f"/projects/{project_id}/corpora", CorpusSummary)
+
+    def create_corpus(
+        self, project_id: str, name: str, segmentation: SegmentationConfiguration
+    ) -> CorpusSummary:
+        body: JsonValue = {"name": name, "segmentation": segmentation.model_dump(mode="json")}
+        return self._call("POST", f"/projects/{project_id}/corpora", CorpusSummary, json_body=body)
+
+    def import_json_lines(self, corpus_id: str, documents: bytes) -> CorpusImportOutcome:
+        """Add or update the documents; others in the corpus stay."""
+        request = HttpRequest(
+            method="POST",
+            path=f"{API_PATH_PREFIX}/corpora/{corpus_id}/imports/json-lines",
+            query={"mode": "upsert"},
+            body=documents,
+            content_type=JSON_LINES_MEDIA_TYPE,
+            bearer_token=self._bearer_token,
+        )
+        response = self.transport.send(request)
+        return _read(CorpusImportOutcome, _successful(request.method, request.path, response))
+
+    def item_reference(self, project_id: str, item_id: str) -> str | None:
+        """The item's reference in the latest model version, or None if it has none."""
+        path = f"/projects/{project_id}/content/items/by-id/{item_id}"
+        response = self.transport.send(self._request("GET", path))
+        if response.status == _HTTP_NOT_FOUND:
+            return None
+        return _read(_ItemVersionRead, _successful("GET", path, response)).reference
+
+    def change_sets(self, project_id: str, *, state: str) -> list[ChangeSetSummary]:
+        path = f"/projects/{project_id}/content/change-sets"
+        return self._call_list("GET", path, ChangeSetSummary, query={"state": state})
+
+    def propose_change_set(
+        self, project_id: str, title: str, edits: Sequence[JsonValue]
+    ) -> ChangeSetHead:
+        body: JsonValue = {"title": title, "edits": list(edits)}
+        path = f"/projects/{project_id}/content/change-sets"
+        return self._call("POST", path, ChangeSetHead, json_body=body)
+
+    def review(self, change_set_id: str) -> ReviewState:
+        return self._call("GET", f"/content/change-sets/{change_set_id}/review", ReviewState)
+
+    def merge(self, change_set_id: str, reviewed_head: str, reason: str) -> ReviewState:
+        body: JsonValue = {"reviewed_head": reviewed_head, "reason": reason}
+        path = f"/content/change-sets/{change_set_id}/merge"
+        return self._call("POST", path, ReviewState, json_body=body)
+
+    def _call[ReadT: _Read](
+        self, method: str, path: str, model: type[ReadT], *, json_body: JsonValue = None
+    ) -> ReadT:
+        response = self.transport.send(self._request(method, path, json_body=json_body))
+        return _read(model, _successful(method, path, response))
+
+    def _call_list[ReadT: _Read](
+        self, method: str, path: str, model: type[ReadT], *, query: Mapping[str, str] | None = None
+    ) -> list[ReadT]:
+        response = self.transport.send(self._request(method, path, query=query))
+        return _read_list(model, _successful(method, path, response))
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: Mapping[str, str] | None = None,
+        json_body: JsonValue = None,
+    ) -> HttpRequest:
+        return HttpRequest(
+            method=method,
+            path=f"{API_PATH_PREFIX}{path}",
+            query=query or {},
+            body=json.dumps(json_body).encode() if json_body is not None else None,
+            content_type=JSON_MEDIA_TYPE if json_body is not None else None,
+            bearer_token=self._bearer_token,
+        )
+
+
+def _successful(method: str, path: str, response: HttpResponse) -> HttpResponse:
+    """The response if it succeeded; otherwise `SeedingFailedError` with the problem's code
+    and detail (RFC 9457), never the request body."""
+    if response.status in _HTTP_SUCCESS:
+        return response
+    try:
+        problem = json.loads(response.body)
+        code = problem.get("code", "unknown")
+        detail = problem.get("detail") or problem.get("title", "")
+    except (ValueError, AttributeError):
+        code, detail = "unknown", ""
+    message = f"{method} {path} failed with {response.status} {code}: {detail}"
+    raise SeedingFailedError(message)
+
+
+def _read[ReadT: _Read](model: type[ReadT], response: HttpResponse) -> ReadT:
+    try:
+        return model.model_validate_json(response.body)
+    except ValidationError as error:
+        message = f"The server answered with an unexpected {model.__name__}: {error}"
+        raise SeedingFailedError(message) from error
+
+
+def _read_list[ReadT: _Read](model: type[ReadT], response: HttpResponse) -> list[ReadT]:
+    try:
+        entries = json.loads(response.body)
+        if not isinstance(entries, list):
+            raise TypeError(type(entries).__name__)  # noqa: TRY301 - reported below as one failure
+        return [model.model_validate(entry) for entry in entries]
+    except (ValueError, TypeError) as error:
+        message = f"The server answered with an unexpected list of {model.__name__}: {error}"
+        raise SeedingFailedError(message) from error

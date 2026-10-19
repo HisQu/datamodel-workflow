@@ -105,7 +105,22 @@ and that the tools run on the seed data.
 
 ## Loading it (WP8b)
 
-The seed command proposes and merges `items/` as one change set in a disposable project,
-keeping every item ID, and imports `corpus/` with its segmentation. Then run the
-acceptance script in `docs/components/processes-build-plan.md`, starting with "Build the
-annotation guideline" (the seeded guideline is a placeholder until then).
+With the server running, from `server/`:
+
+```
+uv run dmw-seed-processes --project demo --email <a user> --server http://127.0.0.1:5173
+```
+
+It asks for the password (or reads it from standard input with `--password-stdin`), signs
+in, and works through the API like the web app, so every permission, check and review
+rule applies. In the project named by `--project` (created if the user sees none by that
+name) it makes the user curator of the item kinds the seed has, imports `corpus/` with its
+segmentation as the corpus "Fictional register of Valdoria", and proposes and merges
+`items/` as one change set, keeping every item ID. Definitions are stored byte for byte, so
+the versions they pin resolve; ontology modules, shapes and few-shot examples are stored
+in canonical form (nothing pins them). A failing check stops it before the merge and
+leaves the change set open in Reviews. Running it again adds only what is missing and
+leaves existing items as they are.
+
+Then run the acceptance script in `docs/components/processes-build-plan.md`, starting
+with "Build the annotation guideline" (the seeded guideline is a placeholder until then).

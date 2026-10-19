@@ -1,0 +1,97 @@
+"""`dmw-seed-processes`: load the fictional example processes into a project.
+
+    uv run dmw-seed-processes --project demo --email ada@example.invalid
+
+The server must be running. The password is asked for, or read from standard input with
+`--password-stdin`; it is never taken from an argument or the environment.
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+from dmw.seeding.api_client import DmwApiClient
+from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.process_seed import read_process_seed
+from dmw.seeding.process_seeding import seed_processes
+from dmw.seeding.urllib_transport import UrllibTransport
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.seeding.process_seeding import SeedReport
+
+DEFAULT_SERVER_ORIGIN: Final = "http://127.0.0.1:8000"
+DEFAULT_SEED_DIRECTORY: Final = Path("seed") / "processes"
+EXIT_CODE_FAILED: Final = 1
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    options = _parser().parse_args(arguments)
+    try:
+        seed = read_process_seed(options.seed_directory)
+        password = _password(read_from_stdin=options.password_stdin)
+        api = DmwApiClient(UrllibTransport(options.server))
+        user = api.log_in(options.email, password)
+        report = seed_processes(api, seed, project_name=options.project, user=user)
+    except SeedingFailedError as error:
+        sys.stderr.write(f"Seeding stopped: {error.message}\n")
+        return EXIT_CODE_FAILED
+    sys.stdout.write(_report_text(options.project, report))
+    return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dmw-seed-processes",
+        description="Load the fictional example processes (the v1 workflow as DMW Workflows, "
+        "steps, prompts, tools, skills and artifacts) and their corpus into a project, as one "
+        "merged change set. Running it again adds only what is missing.",
+    )
+    parser.add_argument("--project", required=True, help="the project's name; made if missing")
+    parser.add_argument("--email", required=True, help="a user who may create the project")
+    parser.add_argument(
+        "--server",
+        default=DEFAULT_SERVER_ORIGIN,
+        help=f"the origin of app and API (default {DEFAULT_SERVER_ORIGIN})",
+    )
+    parser.add_argument(
+        "--seed-directory",
+        type=Path,
+        default=DEFAULT_SEED_DIRECTORY,
+        help=f"the seed folder (default {DEFAULT_SEED_DIRECTORY}, from server/)",
+    )
+    parser.add_argument(
+        "--password-stdin", action="store_true", help="read the password from standard input"
+    )
+    return parser
+
+
+def _password(*, read_from_stdin: bool) -> str:
+    password = sys.stdin.readline().rstrip("\r\n") if read_from_stdin else getpass.getpass()
+    if not password:
+        message = "No password given."
+        raise SeedingFailedError(message)
+    return password
+
+
+def _report_text(project_name: str, report: SeedReport) -> str:
+    lines = [
+        f"Project {project_name!r} ({report.project_id})"
+        + (": created" if report.project_created else ": found"),
+        "Curator of: " + (", ".join(report.curated_kinds_added) or "nothing new"),
+        f"Corpus {report.corpus_id}: "
+        + ("new version " if report.corpus_changed else "unchanged at ")
+        + report.corpus_version,
+        f"Items: {report.items_added} added, {report.items_present} already there",
+        "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    sys.exit(main())

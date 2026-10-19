@@ -199,10 +199,12 @@ function itemSelectorTarget(value: unknown): string | null {
   return null;
 }
 
+/** A version merged from a change set that names no Workflow (seeded, or edited by hand) has no producer. */
 function decodeMadeBy(value: unknown): ArtifactSummary["madeBy"] {
   if (value === undefined || value === null) {
     return null;
   }
   const madeBy = readObject(value, "made by");
-  return { workflow: readString(madeBy, "workflow"), thread: readNullableString(madeBy, "thread") };
+  const workflow = readNullableString(madeBy, "workflow");
+  return workflow === null ? null : { workflow, thread: readNullableString(madeBy, "thread") };
 }

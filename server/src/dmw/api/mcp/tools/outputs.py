@@ -130,7 +130,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                     {
                         "kind": _kind_of(edit),
                         "operation": edit.operation,
-                        "item_id": None if isinstance(edit, CreateItemBody) else edit.item_id,
+                        "item_id": edit.item_id,
                         "based_on": None if isinstance(edit, CreateItemBody) else edit.based_on,
                     }
                     for edit in arguments.edits

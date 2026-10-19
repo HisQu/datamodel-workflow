@@ -4,8 +4,9 @@ The model diff is the set difference of both models' triples (all ontology modul
 triple that only moved from one module to another is no change. Every IRI of a changed
 triple, outside the W3C vocabularies, is a changed term. A term declared only at the base
 is `removed` (or `renamed`, if a term declared only at the head shares a label with it); one
-declared only at the head is `added`. Any other term gets one kind per aspect its changed
-triples touch. Triples that share blank nodes are one axiom (a restriction, a list): every
+declared only at the head, or not named by any triple of the base (an ontology's own IRI in
+a first model), is `added`. Any other term gets one kind per aspect its changed triples
+touch. Triples that share blank nodes are one axiom (a restriction, a list): every
 term in a changed axiom has its signature changed.
 """
 
@@ -61,6 +62,7 @@ def term_changes(base: ModelGraph, head: ModelGraph) -> tuple[TermChange, ...]:
     changed = (base.triples - head.triples) | (head.triples - base.triples)
     aspects = _aspects_by_term(changed)
     head_only = [iri for iri in head.terms if iri not in base.terms]
+    named_at_base = _named_iris(base.triples)
     changes: list[TermChange] = []
     for iri in sorted(aspects):
         in_base = iri in base.terms
@@ -74,7 +76,7 @@ def term_changes(base: ModelGraph, head: ModelGraph) -> tuple[TermChange, ...]:
                 else (TermChangeKind.REMOVED,)
             )
             changes.append(TermChange(iri=iri, kinds=kinds, labels=labels, renamed_to=renamed_to))
-        elif in_head and not in_base:
+        elif (in_head and not in_base) or iri not in named_at_base:
             changes.append(
                 TermChange(
                     iri=iri,
@@ -157,6 +159,15 @@ def _blank_node_components(triples: list[RdfTriple]) -> list[list[RdfTriple]]:
     for triple in triples:
         components[root(triple.blank_nodes()[0])].append(triple)
     return list(components.values())
+
+
+def _named_iris(triples: Iterable[RdfTriple]) -> set[str]:
+    return {
+        term.value
+        for triple in triples
+        for term in (triple.subject, triple.predicate, triple.object)
+        if isinstance(term, Iri)
+    }
 
 
 def _domain_iris(triples: Iterable[RdfTriple]) -> set[str]:

@@ -1245,6 +1245,8 @@
       "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
       "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
       "atLatest": "Abzweigen",
+      "onNewest": "Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen",
+      "onNewestDetail": "Workflow {{workflow}} auf Modellversion {{model}}. Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist.",
       "submit": "Abzweigen"
     },
     "hosting": {

@@ -38,6 +38,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.kernel.checks import InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -102,6 +103,42 @@ class ItemFileCodec:
             turtle=content.decode(),
             triple_count=len(stored.graph.triples),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ItemFile:
+    """An item file read back as an edit could create it: the item ID its header declares
+    and its content."""
+
+    item_id: ItemId
+    content: AnyItemContent
+
+
+def read_item_file(content: bytes) -> ItemFile:
+    """Any item kind's stored file as its ID and content, without limits or graph parsing:
+    an RDF item keeps its Turtle as written, and storing it makes it canonical.
+    `STORED_CONTENT_INVALID` if it is no item file."""
+    if is_definition_file(content):
+        definition = parse_definition(content)
+        return ItemFile(item_id=definition.item_id, content=definition.content)
+    if is_few_shot_example_file(content):
+        example = parse_few_shot_example(content)
+        return ItemFile(item_id=example.item_id, content=example.content)
+    if content.startswith(_JSON_OBJECT_START):
+        question = parse_competency_question(content)
+        return ItemFile(item_id=question.item_id, content=question.content)
+    header = read_rdf_item_header(content)
+    turtle = content.decode()
+    if header.kind is ProjectItemKind.SHAPES:
+        shapes = ShapesContent(
+            kind="shapes",
+            name=header.name,
+            turtle=turtle,
+            inference=header.inference or InferenceMode.NONE,
+        )
+        return ItemFile(item_id=header.item_id, content=shapes)
+    module = OntologyModuleContent(kind="ontology_module", name=header.name, turtle=turtle)
+    return ItemFile(item_id=header.item_id, content=module)
 
 
 def display_name(kind: ProjectItemKind, content: bytes) -> str:

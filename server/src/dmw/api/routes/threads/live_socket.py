@@ -9,13 +9,14 @@ subscription (Q-62) in that project. Writes never go over this socket. No
 """
 
 import asyncio
+import contextlib
 import logging
 from typing import Final
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, WebSocket
 from pydantic import TypeAdapter, ValidationError
-from starlette.websockets import WebSocketState
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
 from dmw.api.paths import api_path
@@ -105,8 +106,14 @@ async def thread_live(websocket: WebSocket) -> None:
             await _handle(text, connection, resources, principal)
     finally:
         threads.live.close(connection)
-        if websocket.application_state is WebSocketState.CONNECTED:
-            await websocket.close()
+        # A browser that left has disconnected already; only a socket still open both ways
+        # is closed here.
+        if (
+            websocket.application_state is WebSocketState.CONNECTED
+            and websocket.client_state is WebSocketState.CONNECTED
+        ):
+            with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+                await websocket.close()
 
 
 async def _handle(
