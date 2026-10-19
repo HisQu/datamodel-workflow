@@ -58,15 +58,18 @@ them means a new version of the same item, and those steps read the new version 
 
 ## What comes from MVP 1
 
-- **Unchanged, byte for byte**, so the same versions run in both projects: the guideline
-  tool, the skills `ontology-lookup` and `dmw-authoring`, the assistant step and its
-  prompt, the request, decision and check steps, "Improve this process", the guideline
-  placeholder and the process formats reference.
-- **Adapted, as new versions of the same items**: the guideline step (this project's
-  label list and trigger phrases), the modelling conventions the `ontology-lookup` skill
-  bundles (now about reports, figures and evidence), and the prompt of "Draft competency
-  questions" (it named the register of petitions). Their Workflows get new versions too,
-  because they pin these items.
+Copies with their own item IDs: an item ID is unique on a server (content D-3), so this
+seed and MVP 1's load into one server side by side. The server refuses an item whose ID
+another project already holds.
+
+- **Unchanged** apart from the IDs (and the version pins those imply): the guideline tool,
+  the skills `ontology-lookup` and `dmw-authoring`, the assistant step and its prompt, the
+  request, decision and check steps, "Improve this process", the guideline placeholder and
+  the process formats reference.
+- **Adapted**: the guideline step (this project's label list and trigger phrases), the
+  modelling conventions the `ontology-lookup` skill bundles (now about reports, figures and
+  evidence), and the prompt of "Draft competency questions" (it named the register of
+  petitions). Their Workflows pin these copies.
 
 The tests compare these files with MVP 1's seed, so a copy cannot drift unnoticed.
 

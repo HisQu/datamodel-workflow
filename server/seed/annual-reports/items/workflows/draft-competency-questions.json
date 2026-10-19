@@ -3,7 +3,7 @@
   "description": "Turn what the expert wants the model to answer into competency questions, decide which to keep, and run the checks on them.",
   "exports": {},
   "format": "dmw-workflow/2",
-  "item_id": "01a153ae-35c1-736a-b530-cd9d56750200",
+  "item_id": "01a155ea-3965-7e56-be3b-1017ad092d4d",
   "name": "Draft competency questions",
   "steps": [
     {
@@ -11,7 +11,7 @@
       "key": "describe",
       "role": "main",
       "start": "automatic",
-      "step": "01a153b7-46a4-7638-a750-b1ea1b8d8603@690242e7ef68f6b53142e701e7f4282fbe4ece53"
+      "step": "01a155ea-395e-7faf-8da3-e05e428028f1@e1e562da243c7454464f9d8960acf9f99eeef44d"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd97d586e873@8fb3dda45ea0e9d9bc773990436fa75512564303"
+      "step": "01a155ea-3964-7ac1-8ef8-c1943986d005@73c63d447913ca777379e7fa28777eb8f1841212"
     },
     {
       "input_bindings": {
@@ -35,7 +35,7 @@
       "key": "decide",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd9854266c78@3e313ceb479081f00193d2c8f20bd3fa5e3b22bc"
+      "step": "01a155ea-3960-7c87-a435-8c8d1d0edac7@8e4a1ce8d3f024e57de89dd0f53167ab0ec4e410"
     },
     {
       "input_bindings": {
@@ -47,7 +47,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
     }
   ],
   "structure": {

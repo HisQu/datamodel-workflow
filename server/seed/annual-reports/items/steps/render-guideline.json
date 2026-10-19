@@ -34,7 +34,7 @@
       "source": "selector"
     }
   },
-  "item_id": "01a153ae-35c1-736a-b530-cd8e01cacf7e",
+  "item_id": "01a155ea-3966-79f9-ab79-16efa5559649",
   "kind": "tool",
   "limits": null,
   "name": "Render the annotation guideline",
@@ -45,7 +45,7 @@
   "propose": {
     "as": {
       "item": {
-        "item": "01a153ae-35c1-736a-b530-cd87165cf9ec"
+        "item": "01a155ea-395a-7d83-a736-ae61f0575f4c"
       },
       "kind": "artifact",
       "name": "Annotation guideline"
@@ -54,5 +54,5 @@
     "title": "Annotation guideline from the current label list and ontology"
   },
   "requirements": [],
-  "tool": "01a153ae-35c1-736a-b530-cd805411dc52@a67611dd233cced7f60e408e619db9302e0bbbf4"
+  "tool": "01a155ea-3957-7dc4-8ccc-f8c0fe952029@aef0c30ffae103b9cf25fe2d4b0c1c01afa25052"
 }

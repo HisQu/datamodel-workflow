@@ -19,7 +19,7 @@
       "required": true
     }
   },
-  "item_id": "01a153ae-35c1-736a-b530-cd97d586e873",
+  "item_id": "01a155ea-3964-7ac1-8ef8-c1943986d005",
   "kind": "agent",
   "limits": {
     "maximum_tool_rounds": 24,
@@ -49,7 +49,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a153ae-35c1-736a-b530-cd8d1199141b@d60c7c5b406f25562f17d9d43822f0843f41bc9b",
+  "prompt": "01a155ea-3963-7c22-a1e3-b1b30f624a5e@e60981c587289391d550ec224c2e7435d0567ae8",
   "requirements": [
     {
       "capability": "text",
@@ -73,7 +73,7 @@
   },
   "skills": [
     {
-      "skill": "01a153ae-35c1-736a-b530-cd8238c4beeb@242141b516bfb38d587416beb75b7a3616abae60",
+      "skill": "01a155ea-3958-73db-be78-fc748aeca935@ef228160b2c110debfca765f01eb5a3a70c33073",
       "use": "requested"
     }
   ],

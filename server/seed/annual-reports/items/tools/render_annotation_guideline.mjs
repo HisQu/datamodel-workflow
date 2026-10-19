@@ -1,6 +1,6 @@
 // /// dmw-tool
 // format = "dmw-tool/1"
-// item_id = "01a153ae-35c1-736a-b530-cd805411dc52"
+// item_id = "01a155ea-3957-7dc4-8ccc-f8c0fe952029"
 // name = "render_annotation_guideline"
 // description = "Write the annotation guideline for a label list from the ontology's term cards, with no prompt."
 // runtime = "node"

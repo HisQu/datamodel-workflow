@@ -1,16 +1,17 @@
 """The annual-reports seed's items load and its process definitions are valid, offline.
 
 Every item of both layers parses as the kind its folder names; the definitions are
-canonical and pinned to current versions; the reused MVP 1 items are MVP 1's files, byte
-for byte, or named adaptations; the starter holds none of what the demo makes live; the
-definitions pass W-12's cross-item checks with the server's step catalogue, the starter
-alone and with the prepared layer loaded on top; every Workflow flattens as the demo
-script expects; selectors and labels name what exists.
+canonical and pinned to current versions; the reused MVP 1 items are copies of MVP 1's
+files with their own item IDs, or named adaptations; the starter holds none of what the
+demo makes live; the definitions pass W-12's cross-item checks with the server's step
+catalogue, the starter alone and with the prepared layer loaded on top; every Workflow
+flattens as the demo script expects; selectors and labels name what exists.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from typing import TYPE_CHECKING, Final
@@ -68,7 +69,8 @@ REUSED_UNCHANGED: Final = (
     "steps/decide-questions.json",
     "workflows/improve-this-process.json",
 )
-"""MVP 1's items as they are: the same versions run in both projects."""
+"""MVP 1's items as they are, as copies with their own item IDs: an item ID is unique on a
+server (content D-3), so both examples load into one server."""
 REUSED_ADAPTED: Final = (
     "artifacts/modelling-conventions.md",
     "prompts/draft-competency-questions.md",
@@ -131,23 +133,44 @@ def test_reused_items_are_mvp_1_files_or_named_adaptations() -> None:
         for path in MVP_1_ITEMS_DIRECTORY.rglob("*")
         if path.is_file()
     }
-    starter_files = {
-        item.path.relative_to(STARTER_DIRECTORY).as_posix()
-        for item in layer_items(STARTER_DIRECTORY)
+    shared = {
+        item.path.relative_to(layer).as_posix()
+        for layer in (STARTER_DIRECTORY, PREPARED_DIRECTORY)
+        for item in layer_items(layer)
         if str(item.version.reference.item_id) in mvp_1_ids
     }
-
-    assert starter_files == set(REUSED_UNCHANGED) | set(REUSED_ADAPTED)
-    for relative in REUSED_UNCHANGED:
-        assert (
-            layer_file(STARTER_DIRECTORY, relative)
-            == (MVP_1_ITEMS_DIRECTORY / relative).read_bytes()
+    copies = {
+        declared_item_id(layer_file(STARTER_DIRECTORY, relative)): declared_item_id(
+            (MVP_1_ITEMS_DIRECTORY / relative).read_bytes()
         )
+        for relative in (*REUSED_UNCHANGED, *REUSED_ADAPTED)
+    }
+
+    assert shared == set(), "found loading both examples into one server (2026-10-19)"
+    for relative in REUSED_UNCHANGED:
+        assert _without_ids_and_pins(layer_file(STARTER_DIRECTORY, relative), copies) == (
+            _without_ids_and_pins((MVP_1_ITEMS_DIRECTORY / relative).read_bytes(), {})
+        )
+    adapted_ids = {
+        declared_item_id(layer_file(STARTER_DIRECTORY, relative)) for relative in REUSED_ADAPTED
+    }
     for relative in REUSED_ADAPTED:
-        adapted = layer_file(STARTER_DIRECTORY, relative)
-        original = (MVP_1_ITEMS_DIRECTORY / relative).read_bytes()
-        assert adapted != original
-        assert declared_item_id(adapted) == declared_item_id(original)
+        file = layer_file(STARTER_DIRECTORY, relative)
+        adapted = _without_ids_and_pins(file, copies)
+        original = _without_ids_and_pins((MVP_1_ITEMS_DIRECTORY / relative).read_bytes(), {})
+        pins_an_adaptation = any(
+            f"{item_id}@" in file.decode() for item_id in adapted_ids - {declared_item_id(file)}
+        )
+        assert adapted != original or pins_an_adaptation, relative
+
+
+def _without_ids_and_pins(content: bytes, copies: dict[str, str]) -> str:
+    """The file with each copy's ID replaced by its MVP 1 original's, and version pins
+    blanked: a pin names a blob, which differs once an ID inside the pinned file does."""
+    text = content.decode("utf-8")
+    for copy, original in copies.items():
+        text = text.replace(copy, original)
+    return re.sub(r"@[0-9a-f]{40}", "@<pin>", text)
 
 
 def test_the_starter_holds_nothing_the_demo_makes_live() -> None:

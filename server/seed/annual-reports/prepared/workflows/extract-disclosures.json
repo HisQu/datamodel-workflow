@@ -21,7 +21,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d27e-777e-9bc1-6049f71b1400@c4ea5bf1180fb5f0e0eee5388d16a503208348f0"
+      "step": "01a15428-d27e-777e-9bc1-6049f71b1400@2350f431d9226d233a4918f2cb7265662cfb91e3"
     },
     {
       "input_bindings": {
@@ -40,7 +40,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@1b9228fde5eb60f4a8f0c73ae8c897a9fc05ddf2"
     }
   ],
   "structure": {

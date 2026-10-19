@@ -1,8 +1,8 @@
 <!-- dmw-skill/1 -->
-<!-- item_id: 01a153ae-35c1-736a-b530-cd8238c4beeb -->
+<!-- item_id: 01a155ea-3958-73db-be78-fc748aeca935 -->
 <!-- name: ontology-lookup -->
 <!-- description: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context. -->
-<!-- file: references/modelling-conventions.md = artifact 01a153ae-35c1-736a-b530-cd860fff2c32 -->
+<!-- file: references/modelling-conventions.md = artifact 01a155ea-3962-76bb-bc16-c1fc5a79fdbf -->
 
 # Ontology lookup
 

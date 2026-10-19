@@ -30,7 +30,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@7c001582c342e6a010da97f5a80e14ed5268d31f"
+      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@ebe18d590bde51b831874b948a6646daef892014"
     },
     {
       "input_bindings": {
@@ -58,7 +58,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d265-7e68-8baa-61a518216a6f@8b3ed7c4eaf51d8672e097b5b9dae9d83605071f"
+      "step": "01a15428-d265-7e68-8baa-61a518216a6f@d2cc809f3f5e7760bbe082aa3b0eed2325c313b5"
     },
     {
       "input_bindings": {
@@ -70,14 +70,14 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@1b9228fde5eb60f4a8f0c73ae8c897a9fc05ddf2"
     }
   ],
   "structure": {

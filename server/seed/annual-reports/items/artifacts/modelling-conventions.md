@@ -1,5 +1,5 @@
 <!-- dmw-artifact/1 -->
-<!-- item_id: 01a153ae-35c1-736a-b530-cd860fff2c32 -->
+<!-- item_id: 01a155ea-3962-76bb-bc16-c1fc5a79fdbf -->
 <!-- name: Modelling conventions for intangibles in annual reports -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->

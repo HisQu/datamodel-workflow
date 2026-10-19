@@ -1,8 +1,8 @@
 <!-- dmw-skill/1 -->
-<!-- item_id: 01a153ae-35c1-736a-b530-cd839f88108d -->
+<!-- item_id: 01a155ea-3959-740a-9b1c-303b4b81f744 -->
 <!-- name: dmw-authoring -->
 <!-- description: Read, validate and propose changes to the team's process items: Workflows, steps, prompts, tools, skills, artifacts and label lists. -->
-<!-- file: references/process-formats.md = artifact 01a153ae-35c1-736a-b530-cd85f8213dbc -->
+<!-- file: references/process-formats.md = artifact 01a155ea-395b-7b46-9765-84527cc8a6bf -->
 
 # DMW authoring
 

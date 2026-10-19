@@ -35,7 +35,7 @@
       "key": "propose_links",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d264-7eb8-a97f-70edb5589489@a727e3f448884cc2b9b83f7c64a15ba815042412"
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@5514de32f52729407215b41be6368c8cc84f636f"
     },
     {
       "input_bindings": {
@@ -47,7 +47,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd94bdd778e9@9897efcd8d17af28cd338b61aa820e88b5e75665"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
     }
   ],
   "structure": {
