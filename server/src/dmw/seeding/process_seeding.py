@@ -1,9 +1,12 @@
-"""Load the example processes into a project, as a curator would (processes-build-plan.md
-WP8b): the corpus first, then the items as one change set, merged after its checks.
+"""Load a seed into a project, as a curator would (processes-build-plan.md WP8b, build plan
+M2-B4): the corpus first, if the seed has one, then each layer of items as one change set,
+merged after its checks: `items/`, then `prepared/` if asked for.
 
-Every step looks before it writes, so running it again only adds what is missing: an
-existing project, curator assignment, corpus document or item is left as it is, even if
-the team has changed it since (the guideline, for example, is rebuilt by a Workflow).
+Every step looks before it writes, so running it again only adds what is missing. The
+`items/` layer leaves an existing item as it is, even if the team has changed it since (the
+guideline, for example, is rebuilt by a Workflow). The `prepared/` layer is what the demo
+makes live: it gives a definition the project holds at another version the prepared
+version, as a new version of the same item, so steps that name the item read it at once.
 """
 
 from __future__ import annotations
@@ -12,18 +15,33 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.process_seed import ExistingItemPolicy
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
-    from dmw.seeding.process_seed import ProcessSeed, SeedItem
+    from dmw.seeding.process_seed import CorpusSeed, ProcessSeed, SeedItem, SeedLayer
 
-SEED_CHANGE_SET_TITLE: Final = "Seed: the v1 workflow as processes"
-SEED_MERGE_REASON: Final = (
-    "The fictional example processes (server/seed/processes), loaded by dmw-seed-processes."
-)
 _OPEN_STATE: Final = "open"
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusSeedReport:
+    corpus_id: str
+    corpus_version: str
+    corpus_changed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class LayerReport:
+    name: str
+    items_added: int
+    items_replaced: int
+    """Definitions the project held at another version, given the layer's version."""
+    items_present: int
+    """Items left as they are: already at this version, or kept by the layer's policy."""
+    merged_change_set_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,13 +50,32 @@ class SeedReport:
     project_created: bool
     curated_kinds_added: tuple[str, ...]
     """Item kinds the user was made curator of, so they could merge the seed."""
-    corpus_id: str
-    corpus_version: str
-    corpus_changed: bool
-    items_added: int
-    items_present: int
-    """Items the project already had, at whatever version; left as they are."""
-    merged_change_set_ids: tuple[str, ...]
+    corpus: CorpusSeedReport | None
+    """`None` for a seed without a corpus."""
+    layers: tuple[LayerReport, ...]
+
+    @property
+    def items_added(self) -> int:
+        return sum(layer.items_added for layer in self.layers)
+
+    @property
+    def items_present(self) -> int:
+        return sum(layer.items_present for layer in self.layers)
+
+    @property
+    def merged_change_set_ids(self) -> tuple[str, ...]:
+        return tuple(
+            change_set_id for layer in self.layers for change_set_id in layer.merged_change_set_ids
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _LayerEdits:
+    edits: list[JsonValue]
+    written: list[SeedItem]
+    """Items the change set creates or replaces, whose bytes must land as written."""
+    added: int
+    replaced: int
 
 
 def seed_processes(
@@ -49,30 +86,65 @@ def seed_processes(
     the next run)."""
     project_id, project_created = _project(api, project_name)
     curated_kinds_added = _make_curator(api, project_id, user, seed)
-    corpus_id, corpus_version, corpus_changed = _import_corpus(api, project_id, seed)
-    merged = [
-        _merge(api, change_set.change_set_id)
-        for change_set in api.change_sets(project_id, state=_OPEN_STATE)
-        if change_set.title == SEED_CHANGE_SET_TITLE
-    ]
-    missing = [item for item in seed.items if not _is_present(api, project_id, item)]
-    if missing:
-        proposed = api.propose_change_set(
-            project_id, SEED_CHANGE_SET_TITLE, [_create_edit(item) for item in missing]
-        )
-        _require_stored_as_written(proposed, missing)
-        merged.append(_merge(api, proposed.change_set.change_set_id))
+    corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
+    layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
     return SeedReport(
         project_id=project_id,
         project_created=project_created,
         curated_kinds_added=curated_kinds_added,
-        corpus_id=corpus_id,
-        corpus_version=corpus_version,
-        corpus_changed=corpus_changed,
-        items_added=len(missing),
-        items_present=len(seed.items) - len(missing),
+        corpus=corpus,
+        layers=layers,
+    )
+
+
+def change_set_title(seed_name: str, layer_name: str) -> str:
+    """The title of a layer's change set; an open one left by an earlier run is merged."""
+    return f"Seed {seed_name}: {layer_name}"
+
+
+def _seed_layer(
+    api: DmwApiClient, project_id: str, seed_name: str, layer: SeedLayer
+) -> LayerReport:
+    title = change_set_title(seed_name, layer.name)
+    reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
+    merged = [
+        _merge(api, change_set.change_set_id, reason)
+        for change_set in api.change_sets(project_id, state=_OPEN_STATE)
+        if change_set.title == title
+    ]
+    planned = _layer_edits(api, project_id, layer)
+    if planned.edits:
+        proposed = api.propose_change_set(project_id, title, planned.edits)
+        _require_stored_as_written(proposed, planned.written, seed_name)
+        merged.append(_merge(api, proposed.change_set.change_set_id, reason))
+    return LayerReport(
+        name=layer.name,
+        items_added=planned.added,
+        items_replaced=planned.replaced,
+        items_present=len(layer.items) - planned.added - planned.replaced,
         merged_change_set_ids=tuple(merged),
     )
+
+
+def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _LayerEdits:
+    edits: list[JsonValue] = []
+    written: list[SeedItem] = []
+    added = replaced = 0
+    for item in layer.items:
+        reference = api.item_reference(project_id, str(item.file.item_id))
+        if reference is None:
+            edits.append(_edit(item, "create"))
+            written.append(item)
+            added += 1
+        elif (
+            layer.existing_items is ExistingItemPolicy.REPLACE_DEFINITION
+            and item.stored_as_written
+            and reference != _written_reference(item)
+        ):
+            edits.append(_edit(item, "replace", based_on=reference.split("@", 1)[1]))
+            written.append(item)
+            replaced += 1
+    return _LayerEdits(edits=edits, written=written, added=added, replaced=replaced)
 
 
 def _project(api: DmwApiClient, name: str) -> tuple[str, bool]:
@@ -101,45 +173,56 @@ def _make_curator(
     return tuple(kinds)
 
 
-def _import_corpus(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[str, str, bool]:
-    corpus = seed.corpus
+def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
     existing = [entry for entry in api.corpora(project_id) if entry.name == corpus.name]
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
     )
     imported = api.import_json_lines(summary.corpus_id, corpus.documents_json_lines)
-    return summary.corpus_id, imported.version, imported.created_version
+    return CorpusSeedReport(
+        corpus_id=summary.corpus_id,
+        corpus_version=imported.version,
+        corpus_changed=imported.created_version,
+    )
 
 
-def _is_present(api: DmwApiClient, project_id: str, item: SeedItem) -> bool:
-    return api.item_reference(project_id, str(item.file.item_id)) is not None
+def _written_reference(item: SeedItem) -> str:
+    return f"{item.file.item_id}@{item.blob}"
 
 
-def _create_edit(item: SeedItem) -> JsonValue:
+def _edit(item: SeedItem, operation: str, *, based_on: str | None = None) -> JsonValue:
     content: JsonValue = item.file.content.model_dump(mode="json")
-    return {"operation": "create", "item_id": str(item.file.item_id), "content": content}
+    edit: dict[str, JsonValue] = {
+        "operation": operation,
+        "item_id": str(item.file.item_id),
+        "content": content,
+    }
+    if based_on is not None:
+        edit["based_on"] = based_on
+    return edit
 
 
-def _require_stored_as_written(proposed: ChangeSetHead, items: list[SeedItem]) -> None:
+def _require_stored_as_written(
+    proposed: ChangeSetHead, items: list[SeedItem], seed_name: str
+) -> None:
     """Definitions must land byte for byte, or the versions other definitions pin would not
     resolve. The change set stays open for a curator to scrap."""
     stored = {change.item_id: change.new for change in proposed.items}
     changed = [
         item.path.name
         for item in items
-        if item.stored_as_written
-        and stored.get(str(item.file.item_id)) != f"{item.file.item_id}@{item.blob}"
+        if item.stored_as_written and stored.get(str(item.file.item_id)) != _written_reference(item)
     ]
     if changed:
         message = (
             f"These seed files are not in their canonical form: {', '.join(changed)}. "
-            "Run `uv run python seed/processes/repin.py` and seed again; scrap change set "
+            f"Run `uv run python seed/{seed_name}/repin.py` and seed again; scrap change set "
             f"{proposed.change_set.change_set_id} in Reviews."
         )
         raise SeedingFailedError(message)
 
 
-def _merge(api: DmwApiClient, change_set_id: str) -> str:
+def _merge(api: DmwApiClient, change_set_id: str, reason: str) -> str:
     """Merge the change set if its checks pass; a failing check is for a curator to look
     at, so it stops seeding and the change set stays open."""
     review = api.review(change_set_id)
@@ -155,5 +238,5 @@ def _merge(api: DmwApiClient, change_set_id: str) -> str:
     if not review.summary.caller_can_merge:
         message = f"You may not merge change set {change_set_id}: some items lack a curator."
         raise SeedingFailedError(message)
-    api.merge(change_set_id, review.review.head, SEED_MERGE_REASON)
+    api.merge(change_set_id, review.review.head, reason)
     return change_set_id

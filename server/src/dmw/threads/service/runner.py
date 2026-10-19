@@ -210,7 +210,7 @@ class Runner:
                     )
                 case RequestHumanStep():
                     draft = await self._or_problem(
-                        self._human_step_draft(loaded, decision.step_key),
+                        self.human_step_draft(loaded, decision.step_key),
                         decision.candidate,
                         decision.step_key,
                     )
@@ -348,7 +348,8 @@ class Runner:
             turn_id=TurnId.parse(plan.turn_id),
         )
 
-    async def _human_step_draft(self, loaded: LoadedThread, step_key: str) -> EntryDraft:
+    async def human_step_draft(self, loaded: LoadedThread, step_key: str) -> EntryDraft:
+        """Request a human step of the Workflow: its instructions, inputs and response."""
         outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
         if outline_step is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A due step is not in the Workflow.")

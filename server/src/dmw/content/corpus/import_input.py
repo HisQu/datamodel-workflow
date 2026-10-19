@@ -4,7 +4,9 @@
 
 `key` is the document's display name and how re-imports find it again: 1 to 200
 characters, no surrounding whitespace, no control characters, unique in one import.
-`text` is not empty. `metadata` is optional, string to string.
+`text` is not empty. `metadata` is optional, string to string, and stored as given.
+`segments` is the document's own segment tree, for a corpus that takes its segments from
+the input (Q-31); it is checked against the text in `input_segments.py`.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from dmw.content.corpus.input_segments import InputSegment
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -42,6 +45,11 @@ class CorpusImportRecord(BaseModel):
     key: str = Field(min_length=1, max_length=DOCUMENT_KEY_MAXIMUM_LENGTH)
     text: str = Field(min_length=1)
     metadata: dict[str, str] = Field(default_factory=dict)
+    segments: InputSegment | None = Field(
+        default=None,
+        description="The document's own segment tree, if its corpus takes segments from the "
+        'input ("source": "input"); null or absent if the corpus cuts them by rules.',
+    )
 
     @field_validator("key", mode="after")
     @classmethod

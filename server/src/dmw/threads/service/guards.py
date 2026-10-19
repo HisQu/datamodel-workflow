@@ -48,6 +48,16 @@ def require_no_open_turn(view: PathView) -> None:
         )
 
 
+def require_no_open_human_step(view: PathView) -> None:
+    """One human step waits at a time; a second request would leave the first unanswerable."""
+    if view.open_human_step is not None:
+        raise DmwError(
+            ErrorCode.THREAD_BUSY,
+            "A human step is waiting for an answer; answer it first.",
+            details={"human_step_entry": view.open_human_step.request_entry},
+        )
+
+
 def thread_not_found(thread_id: object) -> DmwError:
     return DmwError(
         ErrorCode.RESOURCE_NOT_FOUND,

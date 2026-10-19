@@ -1,0 +1,67 @@
+"""Process authoring for the web forms (authoring-ui AU-3, AU-9): validate a definition
+draft, and read the step catalogue. Both are thin: validation is the function the MCP tool
+`validate_definition` calls, and the catalogue is module C's, through module B's port.
+Neither writes anything. Both need `read_project` in the project.
+
+No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
+"""
+
+from types import MappingProxyType
+from typing import Final
+
+from fastapi import APIRouter
+
+from dmw.accounts import Action
+from dmw.api.mcp.tools.registry import MCP_TOOLS
+from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.process_authoring.bodies import (
+    DefinitionValidationBody,
+    DefinitionValidationResultBody,
+    StepCatalogueBody,
+)
+from dmw.kernel.ids import ItemId, ProjectId
+
+VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **CONTENT_READ_RESPONSES,
+    422: problem_response_documentation(
+        "`request_validation_failed`. Problems with the definition itself are the "
+        "response's `problems`, not an error."
+    ),
+}
+_DMW_TOOL_DESCRIPTIONS: Final = MappingProxyType(
+    {name: tool.description for name, tool in MCP_TOOLS.items()}
+)
+
+process_authoring_router = APIRouter(tags=["process authoring"])
+
+
+@process_authoring_router.post(
+    "/projects/{project_id}/content/definitions/validate",
+    summary="Check a process item draft as saving it on top of main would, without saving",
+    responses=VALIDATION_RESPONSES,
+)
+async def validate_definition(
+    project_id: str, body: DefinitionValidationBody, caller: Caller
+) -> DefinitionValidationResultBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    item_id = ItemId.parse(body.item_id) if body.item_id is not None else ItemId.generate()
+    problems = await caller.content.process_items.validate_definition(
+        project, item_id, body.content
+    )
+    return DefinitionValidationResultBody.of(problems)
+
+
+@process_authoring_router.get(
+    "/projects/{project_id}/content/step-catalogue",
+    summary="What steps may name: selectors, value kinds, compaction methods, DMW tools and "
+    "built-in tools",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_step_catalogue(project_id: str, caller: Caller) -> StepCatalogueBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    return StepCatalogueBody.of(
+        caller.content.process_items.step_catalogue(), _DMW_TOOL_DESCRIPTIONS
+    )

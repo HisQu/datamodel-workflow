@@ -10,7 +10,7 @@
         ],
         "part_type": "notes",
         "reference": "IAS 36.134",
-        "requirement": "For each cash-generating unit with a significant share of goodwill: the goodwill allocated to it, how its recoverable amount was determined, the key assumptions, the discount rate and the growth rate.",
+        "requirement": "For each cash-generating unit to which a significant part of the goodwill or of the intangible assets with indefinite useful lives is allocated: those carrying amounts, how its recoverable amount was determined, the key assumptions and, where cash flows are projected, the period, the growth rate and the discount rate.",
         "xbrl_concept": "ifrs-full:Goodwill"
       },
       {
@@ -77,7 +77,7 @@
         ],
         "part_type": "management_report",
         "reference": "IAS 38.63",
-        "requirement": "Internally generated brands and customer lists are not recognised as assets; a report that discusses them describes an unrecognised resource.",
+        "requirement": "Internally generated brands, mastheads, publishing titles and customer lists are not recognised as assets; a report that discusses them describes an unrecognised resource.",
         "xbrl_concept": ""
       },
       {
@@ -88,7 +88,7 @@
         ],
         "part_type": "notes",
         "reference": "IFRS 3.B31",
-        "requirement": "Intangible assets acquired in a business combination, such as customer relationships, are recognised separately from goodwill.",
+        "requirement": "Identifiable intangible assets acquired in a business combination are recognised separately from goodwill; an intangible asset is identifiable if it is separable or arises from contractual or other legal rights.",
         "xbrl_concept": ""
       },
       {
@@ -99,7 +99,7 @@
         ],
         "part_type": "sustainability_statement",
         "reference": "ESRS S1-6",
-        "requirement": "Key characteristics of the employees in the own workforce, including headcount by gender and by country with a significant share of employees.",
+        "requirement": "Key characteristics of the employees in the own workforce, including the headcount by gender and by country, for each country with 50 or more employees making up at least 10% of the total.",
         "xbrl_concept": ""
       },
       {
@@ -110,13 +110,13 @@
         ],
         "part_type": "sustainability_statement",
         "reference": "ESRS S1-13",
-        "requirement": "The extent of training and skills development for employees, such as the average training hours.",
+        "requirement": "The extent to which training and skills development is provided to employees, including the average number of training hours per employee and by gender.",
         "xbrl_concept": ""
       }
     ]
   },
   "derived_from": [
-    "01a15428-d256-7550-8880-fc5dbf9416ab@15133eef99b68aee0d2993f33e0d2831e4185bd5",
+    "01a15428-d256-7550-8880-fc5dbf9416ab@f262a705a15e126827bcecc07236150f6ac398d1",
     "01a15428-d258-7f1f-82d9-fe68c25c7312@b150bb1d700fc4269033fe50f46a005d02e58306"
   ],
   "format": "dmw-artifact/1",

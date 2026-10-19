@@ -26,6 +26,7 @@ from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
+from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
@@ -172,6 +173,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
         health_router,
         *ACCOUNTS_ROUTERS,
         *CONTENT_ROUTERS,
+        *PROCESS_AUTHORING_ROUTERS,
         *CONNECTORS_ROUTERS,
         *THREADS_ROUTERS,
         *DATA_ROUTERS,

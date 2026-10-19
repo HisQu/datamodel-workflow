@@ -15,6 +15,7 @@ RDFS_NAMESPACE: Final = "http://www.w3.org/2000/01/rdf-schema#"
 OWL_NAMESPACE: Final = "http://www.w3.org/2002/07/owl#"
 XSD_NAMESPACE: Final = "http://www.w3.org/2001/XMLSchema#"
 SHACL_NAMESPACE: Final = "http://www.w3.org/ns/shacl#"
+SKOS_NAMESPACE: Final = "http://www.w3.org/2004/02/skos/core#"
 W3C_VOCABULARY_NAMESPACES: Final = (
     RDF_NAMESPACE,
     RDFS_NAMESPACE,
@@ -23,6 +24,9 @@ W3C_VOCABULARY_NAMESPACES: Final = (
     SHACL_NAMESPACE,
 )
 """The languages' own vocabularies: their terms are never a model's touched terms."""
+SHARED_ANNOTATION_NAMESPACES: Final = (SKOS_NAMESPACE,)
+"""Annotation vocabularies models share (labels, definitions, examples): a change to a term's
+annotation is the term's change, never one of the annotation property itself."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +35,13 @@ class Iri:
 
     def is_w3c_vocabulary_term(self) -> bool:
         return self.value.startswith(W3C_VOCABULARY_NAMESPACES)
+
+    def is_domain_term(self) -> bool:
+        """A term of the model's domain: neither the languages' nor a shared annotation
+        vocabulary's. Only domain terms are a model's touched, changed or used terms."""
+        return not self.is_w3c_vocabulary_term() and not self.value.startswith(
+            SHARED_ANNOTATION_NAMESPACES
+        )
 
 
 @dataclass(frozen=True, slots=True)

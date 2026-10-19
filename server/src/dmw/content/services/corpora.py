@@ -379,6 +379,7 @@ class CorpusService:
             request,
             blob_id_of=store.blob_id_of,
             new_item_id=ItemId.generate,
+            maximum_segment_depth=self._context.segmentation_limits.maximum_segment_depth,
         )
         return _PlannedImport(expected_head=head, plan=plan)
 

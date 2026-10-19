@@ -32,6 +32,7 @@ from dmw.content.conflicts.model import (
 )
 from dmw.content.corpus.import_input import CorpusImportRecord, ImportMode
 from dmw.content.corpus.import_planning import CorpusImportRequest
+from dmw.content.corpus.input_segments import InputSegment
 from dmw.content.discussions.model import (
     Comment,
     CommentId,
@@ -84,7 +85,12 @@ from dmw.content.model.project_items import (
     ProjectItemVersion,
     RdfItemVersion,
 )
-from dmw.content.model.segmentation import SEGMENTATION_FORMAT, SegmentationConfiguration, SplitRule
+from dmw.content.model.segmentation import (
+    SEGMENTATION_FORMAT,
+    SegmentationConfiguration,
+    SegmentSource,
+    SplitRule,
+)
 from dmw.content.ontology.model_graph import OntologyTerm, TermLabel
 from dmw.content.ontology.reads import SliceContent
 from dmw.content.ontology.term_details import (
@@ -95,7 +101,14 @@ from dmw.content.ontology.term_details import (
     TermStatement,
 )
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.catalogue import CatalogueTool, StepCatalogue
+from dmw.content.process.catalogue import (
+    CatalogueBuiltinTool,
+    CatalogueCompactionMethod,
+    CatalogueSelectorVersion,
+    CatalogueTool,
+    StepCatalogue,
+    StepCatalogueListing,
+)
 from dmw.content.process.definition_checks import DefinitionProblem
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_values import (
@@ -120,6 +133,7 @@ from dmw.content.process.requirements import (
     required_capabilities,
 )
 from dmw.content.process.selectors import (
+    SELECTOR_MODELS,
     CompetencyQuestionsSelector,
     ExampleInclusion,
     ItemValueSelector,
@@ -172,6 +186,7 @@ from dmw.content.process.tools import (
     ToolContent,
     ToolInput,
     ToolInterface,
+    ToolParameter,
     ToolRuntime,
     parameter_value_problem,
 )
@@ -229,6 +244,8 @@ from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
 from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.discussions import DiscussionService, review_subjects
+from dmw.content.services.item_usage import ItemUsageReport, ItemUsageService, ItemVersionOrigin
+from dmw.content.services.item_usage_reads import ItemRead, ItemReader, ItemReadKind
 from dmw.content.services.module import (
     ContentModule,
     build_content_module,
@@ -264,6 +281,7 @@ __all__ = [
     "OUTPUT_DESTINATIONS",
     "PROPOSED_CHANGE_SET_PART",
     "SEGMENTATION_FORMAT",
+    "SELECTOR_MODELS",
     "SKILL_RENDERING",
     "AcknowledgementRequest",
     "AgentStepDefinition",
@@ -278,6 +296,9 @@ __all__ = [
     "BundledArtifact",
     "BundledTool",
     "CapabilityRequirement",
+    "CatalogueBuiltinTool",
+    "CatalogueCompactionMethod",
+    "CatalogueSelectorVersion",
     "CatalogueTool",
     "ChangeSetDiff",
     "ChangeSetEvent",
@@ -339,6 +360,7 @@ __all__ = [
     "HumanStepDefinition",
     "ImportMode",
     "InputBinding",
+    "InputSegment",
     "InputSlot",
     "InputSource",
     "Issue",
@@ -352,10 +374,16 @@ __all__ = [
     "ItemEdit",
     "ItemFile",
     "ItemLocation",
+    "ItemRead",
+    "ItemReadKind",
+    "ItemReader",
     "ItemSelector",
     "ItemUsage",
+    "ItemUsageReport",
+    "ItemUsageService",
     "ItemValue",
     "ItemValueSelector",
+    "ItemVersionOrigin",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -412,6 +440,7 @@ __all__ = [
     "ReviewSummary",
     "ReviewView",
     "Segment",
+    "SegmentSource",
     "SegmentTypeScope",
     "SegmentVersion",
     "SegmentationConfiguration",
@@ -429,6 +458,7 @@ __all__ = [
     "SolutionsExpectedResult",
     "SplitRule",
     "StepCatalogue",
+    "StepCatalogueListing",
     "StepContent",
     "StepDefinition",
     "StepLimits",
@@ -452,6 +482,7 @@ __all__ = [
     "ToolContent",
     "ToolInput",
     "ToolInterface",
+    "ToolParameter",
     "ToolPermissions",
     "ToolReference",
     "ToolRuntime",

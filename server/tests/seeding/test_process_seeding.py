@@ -1,7 +1,8 @@
 """`dmw-seed-processes` against the real application over MongoDB (WP8b): the seed lands
 in a new project as one merged change set with its item IDs and, for definitions, its exact
 bytes; a second run changes nothing; a definition the server would rewrite is refused
-before anything is merged. Fictional seed and people only."""
+before anything is merged; a seed without a corpus loads its `prepared/` layer as a second
+change set (build plan M2-B4). Fictional seeds and people only."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
 from dmw.seeding import (
     DmwApiClient,
     HttpRequest,
@@ -28,6 +30,8 @@ from tests.content.mongo_support import (
     drop_test_database,
     mongo_test_settings,
 )
+from tests.seed.annual_reports_files import CHECKLIST_ITEM_ID, REPLACED_BY_PREPARED
+from tests.seed.annual_reports_files import SEED_DIRECTORY as ANNUAL_REPORTS_DIRECTORY
 from tests.seed.seed_files import SEED_DIRECTORY
 
 if TYPE_CHECKING:
@@ -103,7 +107,8 @@ def test_the_seed_lands_as_one_merged_change_set_and_a_second_run_changes_nothin
     assert first.project_created
     assert first.items_added == len(seed.items)
     assert len(first.merged_change_set_ids) == 1
-    assert first.corpus_changed
+    assert first.corpus is not None
+    assert first.corpus.corpus_changed
     for item in seed.items:
         reference = api.item_reference(first.project_id, str(item.file.item_id))
         assert reference is not None
@@ -125,7 +130,8 @@ def test_the_seed_lands_as_one_merged_change_set_and_a_second_run_changes_nothin
     assert second.project_id == first.project_id
     assert not second.project_created
     assert second.curated_kinds_added == ()
-    assert not second.corpus_changed
+    assert second.corpus is not None
+    assert not second.corpus.corpus_changed
     assert (second.items_added, second.items_present) == (0, len(seed.items))
     assert second.merged_change_set_ids == ()
 
@@ -159,3 +165,71 @@ def test_a_file_in_the_wrong_folder_names_itself(tmp_path: Path) -> None:
 
     with pytest.raises(SeedingFailedError, match=r"annotate\.json holds a step, not a prompt"):
         read_process_seed(copy)
+
+
+@pytest.mark.mongo_integration
+def test_a_seed_without_corpus_loads_its_prepared_layer_as_a_second_change_set(
+    client: TestClient,
+) -> None:
+    """Build plan M2-B4: the annual-reports seed has no corpus; `prepared/` comes after
+    `items/` and gives the starter's placeholders their prepared versions."""
+    seed = read_process_seed(ANNUAL_REPORTS_DIRECTORY, with_prepared=True)
+    starter, prepared = seed.layers
+    api = DmwApiClient(_TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+
+    first = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
+    second = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
+
+    assert first.corpus is None
+    items, prepared_report = first.layers
+    assert (items.items_added, items.items_replaced) == (len(starter.items), 0)
+    assert prepared_report.items_replaced == len(REPLACED_BY_PREPARED)
+    assert prepared_report.items_added == len(prepared.items) - len(REPLACED_BY_PREPARED)
+    assert len(first.merged_change_set_ids) == len(seed.layers)
+    for item in prepared.items:
+        reference = api.item_reference(first.project_id, str(item.file.item_id))
+        if item.stored_as_written:
+            assert reference == f"{item.file.item_id}@{item.blob}", item.path.name
+    assert second.merged_change_set_ids == ()
+    assert [layer.items_present for layer in second.layers] == [
+        len(starter.items),
+        len(prepared.items),
+    ]
+    usage = _checklist_usage(client, first.project_id)
+    assert [
+        version.made_by.change_set_id if version.made_by else None for version in usage.versions
+    ] == list(reversed(first.merged_change_set_ids)), (
+        "the prepared checklist, then the starter's placeholder, each from its seed layer"
+    )
+    reads = {(reader.kind.value, reader.name): reader.read.kind.value for reader in usage.read_by}
+    assert reads[("step", "Draft the disclosure checklist")] == "selector"
+    assert reads[("workflow", "Draft the disclosure checklist")] == "step"
+    assert reads[("skill", "disclosure-checklist")] == "bundled"
+    assert "skill" in reads.values(), "steps that offer the skill read the checklist through it"
+
+
+def _checklist_usage(client: TestClient, project_id: str) -> ItemUsageBody:
+    session = client.post(
+        "/api/accounts/sessions",
+        json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+    ).json()
+    usage = client.get(
+        f"/api/projects/{project_id}/content/items/by-id/{CHECKLIST_ITEM_ID}/usage",
+        headers={"Authorization": f"Bearer {session['session_token']}"},
+    )
+    assert usage.status_code == 200, usage.text
+    return ItemUsageBody.model_validate_json(usage.content)
+
+
+def test_a_seed_has_a_corpus_and_a_prepared_layer_only_if_it_holds_them(tmp_path: Path) -> None:
+    with pytest.raises(SeedingFailedError, match="no prepared/ folder"):
+        read_process_seed(SEED_DIRECTORY, with_prepared=True)
+    copy = tmp_path / "items-only"
+    shutil.copytree(SEED_DIRECTORY / "items", copy / "items")
+
+    seed = read_process_seed(copy)
+
+    assert seed.corpus is None
+    assert seed.name == "items-only"
+    assert [layer.name for layer in seed.layers] == ["items"]

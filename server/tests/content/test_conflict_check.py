@@ -156,6 +156,36 @@ async def test_a_new_class_nobody_uses_is_info(
 
 
 @pytest.mark.asyncio
+async def test_skos_annotations_change_the_annotated_term_not_the_skos_properties(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    annotated = (
+        "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+        + CORE.replace(
+            'rdfs:label "Monk"@en ;',
+            'rdfs:label "Monk"@en ; skos:definition "A member of a fictional order."@en ;\n'
+            '    skos:example "Gerold Erdacht of Sonstwo."@en ;',
+        )
+        + 'ex:Abbey a owl:Class ; skos:prefLabel "Abbey"@en ; skos:definition "A house."@en .\n'
+    )
+
+    run = await _conflicts_of(content_module, content_records, annotated)
+
+    terms = {change.iri: change.kinds for change in run.outcome.term_changes}
+    assert terms == {
+        f"{EX}Monk": (TermChangeKind.DEFINITION_CHANGED, TermChangeKind.OTHER_CHANGED),
+        f"{EX}Abbey": (TermChangeKind.ADDED,),
+    }, "skos:definition, skos:example and skos:prefLabel are no changed terms"
+    assert set(_used(run, f"{EX}Monk")) == {
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.COMPETENCY_QUESTION,
+    }, "the annotated term's users are still told"
+    assert [finding.term for finding in run.outcome.findings if finding.item is None] == [
+        f"{EX}Abbey"
+    ]
+
+
+@pytest.mark.asyncio
 async def test_a_first_model_with_an_ontology_header_adds_terms_and_conflicts_with_nothing(
     content_module: ContentModule, content_records: InMemoryContentRecords
 ) -> None:

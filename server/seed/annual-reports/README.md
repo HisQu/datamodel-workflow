@@ -72,8 +72,10 @@ These are choices made while building; each is a question for Johannes.
    German wordings and the figures instead.
 4. **"Find candidate passages" returns paragraphs first, then table rows**, each in
    reading order: a text unit has no position, so the two lists cannot be merged exactly.
-5. **The standards excerpts are quoted from memory of the EUR-Lex texts.** Check each
-   quotation against EUR-Lex before the demo; the paraphrased ones say so.
+5. **The standards excerpts quote the Official Journal word for word.** Each quotation
+   was checked on 2026-10-19 against Regulation (EU) 2023/1803 (IAS 36, IAS 38, IFRS 3)
+   and Delegated Regulation (EU) 2023/2772 (ESRS S1) as published; text outside
+   quotation marks summarises. The checklist paraphrases the same paragraphs.
 
 ## Folder layout and upkeep
 
@@ -100,7 +102,15 @@ and that the tools run on the fixtures.
 
 ## Loading it
 
-The seed command loads a seed folder with `--seed-directory seed/annual-reports`. It needs
-two changes before this folder loads (build plan B4): this seed has no `corpus/` (the
-reports are uploaded by the converter), and `prepared/` is loaded on request, after
-`items/`, as a second change set.
+From `server/`, with the server running:
+
+```
+uv run dmw-seed-processes --project <name> --email <curator> --server <origin> \
+    --seed-directory seed/annual-reports [--with-prepared]
+```
+
+This seed has no `corpus/`: the reports are converted and uploaded by
+`tools/annual-reports`. `items/` is loaded as one change set. `--with-prepared` loads
+`prepared/` after it as a second change set; it gives the starter's placeholders (label
+list, checklist) their prepared versions as new versions of the same items. Running it
+again changes nothing that is already there.

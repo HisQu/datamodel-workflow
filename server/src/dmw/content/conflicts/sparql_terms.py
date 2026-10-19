@@ -46,5 +46,5 @@ def sparql_terms(query: str) -> frozenset[str]:
     return frozenset(
         iri
         for iri in full_iris
-        if _ABSOLUTE_IRI.match(iri) is not None and not Iri(iri).is_w3c_vocabulary_term()
+        if _ABSOLUTE_IRI.match(iri) is not None and Iri(iri).is_domain_term()
     )

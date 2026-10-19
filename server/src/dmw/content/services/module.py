@@ -21,6 +21,7 @@ from dmw.content.services.collection_versions import CollectionVersionService
 from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
 from dmw.content.services.discussions import DiscussionService
+from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
 from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
@@ -53,6 +54,7 @@ class ContentModule:
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
+    item_usage: ItemUsageService
     ontology: OntologyService
     reviews: ReviewService
     discussions: DiscussionService
@@ -152,13 +154,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         conflicts=ConflictChecker(context, ontology),
     )
+    process_items = ProcessItemService(context, project_content)
     return ContentModule(
         corpora=CorpusService(context),
         collection_versions=CollectionVersionService(context),
         change_sets=change_sets,
         project_content=project_content,
         project_change_sets=project_change_sets,
-        process_items=ProcessItemService(context, project_content),
+        process_items=process_items,
+        item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(
             context, change_sets=change_sets, project_change_sets=project_change_sets

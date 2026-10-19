@@ -3,8 +3,9 @@ steps to name.
 
 The DMW tools are the MCP endpoint's, the selector renderings, compaction methods and
 built-in tools module C's. Module B never imports either; the composition injects a
-catalogue, as it injects the check engine. B uses it only to refuse definitions that name
-something that does not exist.
+catalogue, as it injects the check engine. B uses it to refuse definitions that name
+something that does not exist, and lists it for the authoring forms (authoring-ui AU-9),
+so no list is written twice (NFR-13).
 """
 
 from __future__ import annotations
@@ -29,6 +30,45 @@ class CatalogueTool:
 
     name: str
     submits: ValueKind | None
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueSelectorVersion:
+    """A selector kind and version that can be rendered, and the value it gives a tool
+    input; `None` if it renders only text (P-6)."""
+
+    kind: SelectorKind
+    version: int
+    value_kind: ValueKind | None
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueCompactionMethod:
+    """A context compaction method (W-9) and the JSON Schema of its parameters."""
+
+    method: str
+    version: int
+    description: str
+    parameters_schema: Mapping[str, JsonValue]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueBuiltinTool:
+    """A built-in tool (P-3) with what it does and its interface."""
+
+    reference: BuiltinToolRef
+    description: str
+    interface: ToolInterface
+
+
+@dataclass(frozen=True, slots=True)
+class StepCatalogueListing:
+    """Everything the catalogue holds, each list in a fixed order."""
+
+    dmw_tools: tuple[CatalogueTool, ...]
+    selector_versions: tuple[CatalogueSelectorVersion, ...]
+    compaction_methods: tuple[CatalogueCompactionMethod, ...]
+    builtin_tools: tuple[CatalogueBuiltinTool, ...]
 
 
 class StepCatalogue(Protocol):
@@ -58,4 +98,8 @@ class StepCatalogue(Protocol):
     ) -> Sequence[str] | None:
         """`None` if the method and version do not exist; otherwise every problem with
         the parameters for a step with these placeholders (empty: they are valid)."""
+        ...
+
+    def listing(self) -> StepCatalogueListing:
+        """Everything above, for forms that offer it (authoring-ui AU-3)."""
         ...

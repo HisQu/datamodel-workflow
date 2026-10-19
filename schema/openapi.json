@@ -4433,6 +4433,130 @@
         }
       }
     },
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/usage": {
+      "get": {
+        "tags": [
+          "project content"
+        ],
+        "summary": "An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named)",
+        "operationId": "read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemUsageBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/content/change-sets": {
       "post": {
         "tags": [
@@ -7486,6 +7610,211 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TermDetailsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/content/definitions/validate": {
+      "post": {
+        "tags": [
+          "process authoring"
+        ],
+        "summary": "Check a process item draft as saving it on top of main would, without saving",
+        "operationId": "validate_definition_api_projects__project_id__content_definitions_validate_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionValidationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionValidationResultBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`. Problems with the definition itself are the response's `problems`, not an error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/content/step-catalogue": {
+      "get": {
+        "tags": [
+          "process authoring"
+        ],
+        "summary": "What steps may name: selectors, value kinds, compaction methods, DMW tools and built-in tools",
+        "operationId": "read_step_catalogue_api_projects__project_id__content_step_catalogue_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepCatalogueBody"
                 }
               }
             }
@@ -14103,6 +14432,30 @@
         ],
         "title": "BooleanParameter"
       },
+      "BuiltinToolBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "description": "As a tool step names it: `builtin:<name>@<version>`."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "interface": {
+            "$ref": "#/components/schemas/ToolInterfaceBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "description",
+          "interface"
+        ],
+        "title": "BuiltinToolBody"
+      },
       "BuiltinToolRoute": {
         "properties": {
           "kind": {
@@ -15018,6 +15371,39 @@
         "title": "CompactionMethod",
         "description": "A named, versioned method of fitting the rendered input to its budget (W-9); the\nstep catalogue says which exist and checks their parameters."
       },
+      "CompactionMethodBody": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "parameters_schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Parameters Schema",
+            "description": "JSON Schema of the method's `parameters`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "version",
+          "description",
+          "parameters_schema"
+        ],
+        "title": "CompactionMethodBody"
+      },
       "CompactionReport": {
         "properties": {
           "method": {
@@ -15715,6 +16101,17 @@
             },
             "type": "object",
             "title": "Metadata"
+          },
+          "segments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InputSegment"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The document's own segment tree, if its corpus takes segments from the input (\"source\": \"input\"); null or absent if the corpus cuts them by rules."
           }
         },
         "additionalProperties": false,
@@ -16521,6 +16918,76 @@
         ],
         "title": "DecisionRequestBody"
       },
+      "DefinitionProblemBody": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Where the problem is, such as `content.placeholders.text`."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "title": "DefinitionProblemBody"
+      },
+      "DefinitionValidationBody": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …)."
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "The item the content would replace; null for a new item."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "DefinitionValidationBody"
+      },
+      "DefinitionValidationResultBody": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/DefinitionProblemBody"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "valid",
+          "problems"
+        ],
+        "title": "DefinitionValidationResultBody"
+      },
       "DeviceAuthorizationBody": {
         "properties": {
           "user_code": {
@@ -16753,6 +17220,37 @@
           "issues"
         ],
         "title": "DiscussionBody"
+      },
+      "DmwToolBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "submits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The output part kind the tool submits; null if it only reads."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "submits"
+        ],
+        "title": "DmwToolBody"
       },
       "DocumentBody": {
         "properties": {
@@ -18754,6 +19252,55 @@
         "title": "InputPurpose",
         "description": "Why a block is in the frozen input (threads.md T-4)."
       },
+      "InputSegment": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SegmentTypeName"
+          },
+          "ordinal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordinal",
+            "description": "Count among siblings of the same type, from 1; null for the document and for a leading first child."
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start",
+            "description": "First code point of the span."
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End",
+            "description": "Code point after the span's last."
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/InputSegment"
+            },
+            "type": "array",
+            "title": "Children",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "start",
+          "end"
+        ],
+        "title": "InputSegment",
+        "description": "One segment of an imported document's own tree, with its children in text order."
+      },
       "InputSlot": {
         "properties": {
           "accepts": {
@@ -19567,6 +20114,84 @@
         "type": "string",
         "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,198}[^\\s\\x00-\\x1f\\x7f])?$"
       },
+      "ItemReadBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ItemReadKind"
+          },
+          "selected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Version",
+            "description": "For `selector` and `bundled`: the version pinned; null if the selector floats and reads the version the Thread is bound to."
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via",
+            "description": "For `skill`, `step` and `sub_workflow`: the pinned version that reads the item."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "selected_version",
+          "via"
+        ],
+        "title": "ItemReadBody"
+      },
+      "ItemReadKind": {
+        "type": "string",
+        "enum": [
+          "selector",
+          "bundled",
+          "skill",
+          "step",
+          "sub_workflow"
+        ],
+        "title": "ItemReadKind",
+        "description": "How a reader reads the item."
+      },
+      "ItemReaderBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "read": {
+            "$ref": "#/components/schemas/ItemReadBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "reference",
+          "name",
+          "read"
+        ],
+        "title": "ItemReaderBody"
+      },
       "ItemSelector": {
         "anyOf": [
           {
@@ -19576,6 +20201,49 @@
             "$ref": "#/components/schemas/PinnedItemSelector"
           }
         ]
+      },
+      "ItemUsageBody": {
+        "properties": {
+          "model_version": {
+            "type": "string",
+            "title": "Model Version",
+            "description": "The model version the readers were read at."
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "description": "The item at that model version."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ItemVersionOriginBody"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Every version `main` held, newest first."
+          },
+          "read_by": {
+            "items": {
+              "$ref": "#/components/schemas/ItemReaderBody"
+            },
+            "type": "array",
+            "title": "Read By",
+            "description": "Steps, skills and Workflows at the model version that read the item."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_version",
+          "reference",
+          "kind",
+          "versions",
+          "read_by"
+        ],
+        "title": "ItemUsageBody"
       },
       "ItemValueSelector": {
         "properties": {
@@ -19683,6 +20351,38 @@
           "definition"
         ],
         "title": "ItemVersionBody"
+      },
+      "ItemVersionOriginBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "introduced_in": {
+            "type": "string",
+            "title": "Introduced In",
+            "description": "The model version that brought this version."
+          },
+          "made_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemMadeByBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The merged change set that brought it, with the Thread and Workflow its origin names (both null for a change set a person made); null if no merge brought it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "introduced_in",
+          "made_by"
+        ],
+        "title": "ItemVersionOriginBody"
       },
       "JsonValue": {},
       "Label": {
@@ -22603,6 +23303,15 @@
         ],
         "title": "SegmentBody"
       },
+      "SegmentSource": {
+        "type": "string",
+        "enum": [
+          "rules",
+          "input"
+        ],
+        "title": "SegmentSource",
+        "description": "Where a corpus's segments come from."
+      },
       "SegmentTypeName": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9_]{0,62}$"
@@ -22689,7 +23398,12 @@
             },
             "type": "object",
             "title": "Rules",
-            "description": "Split rule per segment type. Empty for a flat corpus."
+            "description": "Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input."
+          },
+          "source": {
+            "$ref": "#/components/schemas/SegmentSource",
+            "description": "`rules`: segments are cut by the rules. `input`: every imported document carries its own segment tree, whose top segment has `document_segment_type`.",
+            "default": "rules"
           }
         },
         "additionalProperties": false,
@@ -22731,6 +23445,47 @@
           }
         }
       },
+      "SelectorKind": {
+        "type": "string",
+        "enum": [
+          "subject_text",
+          "label_list",
+          "ontology_terms",
+          "competency_questions",
+          "item"
+        ],
+        "title": "SelectorKind"
+      },
+      "SelectorKindBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SelectorKind"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/SelectorVersionBody"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "definition_schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Definition Schema",
+            "description": "JSON Schema of the selector as a step definition holds it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "versions",
+          "definition_schema"
+        ],
+        "title": "SelectorKindBody"
+      },
       "SelectorSource": {
         "properties": {
           "source": {
@@ -22749,6 +23504,32 @@
           "selector"
         ],
         "title": "SelectorSource"
+      },
+      "SelectorVersionBody": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "value_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The value it gives a tool input; null if it renders only text."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "value_kind"
+        ],
+        "title": "SelectorVersionBody"
       },
       "SelfRegistration": {
         "type": "string",
@@ -23270,6 +24051,56 @@
         ],
         "title": "StatementBody",
         "description": "One extracted statement (an annotation) with its exact source (NFR-3)."
+      },
+      "StepCatalogueBody": {
+        "properties": {
+          "selectors": {
+            "items": {
+              "$ref": "#/components/schemas/SelectorKindBody"
+            },
+            "type": "array",
+            "title": "Selectors"
+          },
+          "value_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/ValueKind"
+            },
+            "type": "array",
+            "title": "Value Kinds"
+          },
+          "compaction_methods": {
+            "items": {
+              "$ref": "#/components/schemas/CompactionMethodBody"
+            },
+            "type": "array",
+            "title": "Compaction Methods"
+          },
+          "dmw_tools": {
+            "items": {
+              "$ref": "#/components/schemas/DmwToolBody"
+            },
+            "type": "array",
+            "title": "Dmw Tools"
+          },
+          "builtin_tools": {
+            "items": {
+              "$ref": "#/components/schemas/BuiltinToolBody"
+            },
+            "type": "array",
+            "title": "Builtin Tools"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "selectors",
+          "value_kinds",
+          "compaction_methods",
+          "dmw_tools",
+          "builtin_tools"
+        ],
+        "title": "StepCatalogueBody",
+        "description": "What steps may name. Lists keep the catalogue's order."
       },
       "StepContent": {
         "properties": {
@@ -24789,6 +25620,43 @@
         ],
         "title": "ToolInputUse",
         "description": "How one tool input was filled: by which selector or input slot, reading what."
+      },
+      "ToolInterfaceBody": {
+        "properties": {
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ToolInput"
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ToolParameter"
+            },
+            "type": "object",
+            "title": "Parameters"
+          },
+          "outputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ValueKind"
+            },
+            "type": "object",
+            "title": "Outputs"
+          },
+          "model_use": {
+            "$ref": "#/components/schemas/ModelUse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs",
+          "parameters",
+          "outputs",
+          "model_use"
+        ],
+        "title": "ToolInterfaceBody"
       },
       "ToolKind": {
         "type": "string",

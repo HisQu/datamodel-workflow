@@ -1,6 +1,8 @@
-"""`dmw-seed-processes`: load the fictional example processes into a project.
+"""`dmw-seed-processes`: load a seed's processes into a project.
 
     uv run dmw-seed-processes --project demo --email ada@example.invalid
+    uv run dmw-seed-processes --project reports --email ada@example.invalid \
+        --seed-directory seed/annual-reports [--with-prepared]
 
 The server must be running. The password is asked for, or read from standard input with
 `--password-stdin`; it is never taken from an argument or the environment.
@@ -33,7 +35,7 @@ EXIT_CODE_FAILED: Final = 1
 def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     try:
-        seed = read_process_seed(options.seed_directory)
+        seed = read_process_seed(options.seed_directory, with_prepared=options.with_prepared)
         password = _password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server))
         user = api.log_in(options.email, password)
@@ -48,9 +50,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dmw-seed-processes",
-        description="Load the fictional example processes (the v1 workflow as DMW Workflows, "
-        "steps, prompts, tools, skills and artifacts) and their corpus into a project, as one "
-        "merged change set. Running it again adds only what is missing.",
+        description="Load a seed (by default the fictional example processes: the v1 "
+        "workflow as DMW Workflows, steps, prompts, tools, skills and artifacts) and its "
+        "corpus, if it has one, into a project, one merged change set per layer of items. "
+        "Running it again adds only what is missing.",
     )
     parser.add_argument("--project", required=True, help="the project's name; made if missing")
     parser.add_argument("--email", required=True, help="a user who may create the project")
@@ -64,6 +67,12 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_SEED_DIRECTORY,
         help=f"the seed folder (default {DEFAULT_SEED_DIRECTORY}, from server/)",
+    )
+    parser.add_argument(
+        "--with-prepared",
+        action="store_true",
+        help="after items/, load the seed's prepared/ layer as a second change set; it gives "
+        "definitions the project holds at other versions the prepared versions",
     )
     parser.add_argument(
         "--password-stdin", action="store_true", help="read the password from standard input"
@@ -80,14 +89,21 @@ def _password(*, read_from_stdin: bool) -> str:
 
 
 def _report_text(project_name: str, report: SeedReport) -> str:
+    corpus = report.corpus
     lines = [
         f"Project {project_name!r} ({report.project_id})"
         + (": created" if report.project_created else ": found"),
         "Curator of: " + (", ".join(report.curated_kinds_added) or "nothing new"),
-        f"Corpus {report.corpus_id}: "
-        + ("new version " if report.corpus_changed else "unchanged at ")
-        + report.corpus_version,
-        f"Items: {report.items_added} added, {report.items_present} already there",
+        "Corpus: none in this seed"
+        if corpus is None
+        else f"Corpus {corpus.corpus_id}: "
+        + ("new version " if corpus.corpus_changed else "unchanged at ")
+        + corpus.corpus_version,
+        *(
+            f"Items in {layer.name}/: {layer.items_added} added, {layer.items_replaced} "
+            f"replaced, {layer.items_present} already there"
+            for layer in report.layers
+        ),
         "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
     ]
     return "\n".join(lines) + "\n"

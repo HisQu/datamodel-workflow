@@ -3,23 +3,30 @@
 The plan holds exactly the tree changes the import needs: a document whose serialised
 bytes are unchanged keeps its blob and is not written, so unchanged documents keep their
 hashes. Records match existing documents by key, so a document keeps its item ID.
+
+Segments are cut by the corpus's rules, or taken from the records' own trees when the
+segmentation's source is `input` (Q-31). A segmentation change re-cuts the documents not
+in the import by the new rules; a change to `input` keeps their stored trees instead.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_input import ImportMode
+from dmw.content.corpus.input_segments import input_segment_trees
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
 from dmw.content.corpus.serialisation import CorpusManifest, serialise_document, serialise_manifest
 from dmw.content.corpus.tree_layout import CORPUS_MANIFEST_PATH, document_path
 from dmw.content.model.documents import CorpusDocument
+from dmw.content.model.segmentation import SegmentSource
 from dmw.content.versioning.ports import RemoveFile, WriteFile
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.segmenter import PreparedSegmentation
@@ -27,6 +34,8 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import TreeChange
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
+
+_REPORTED_KEYS_MAXIMUM: Final = 20
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,32 +93,43 @@ def plan_corpus_import(
     *,
     blob_id_of: Callable[[bytes], GitObjectId],
     new_item_id: Callable[[], ItemId],
+    maximum_segment_depth: int,
 ) -> CorpusImportPlan:
     segmentation = request.segmentation or current.manifest.segmentation
     segmentation_changed = segmentation != current.manifest.segmentation
     prepared_segmentation = prepare_segmentation(segmentation)
+    given_trees = input_segment_trees(
+        request.records, segmentation, maximum_segment_depth=maximum_segment_depth
+    )
     stored_by_key: Mapping[str, StoredCorpusDocument] = MappingProxyType(
         {stored.document.key: stored for stored in current.documents}
     )
     planned = _PlannedDocuments(changes=[], added=[], modified=[], unchanged=[])
     for record in request.records:
         stored = stored_by_key.get(record.key)
-        document = _document(
+        document = CorpusDocument(
             item_id=stored.document.item_id if stored is not None else new_item_id(),
-            record=record,
-            segmentation=prepared_segmentation,
+            key=record.key,
+            metadata=MappingProxyType(dict(record.metadata)),
+            text=record.text,
+            root_segment=(
+                segment_text(record.text, prepared_segmentation)
+                if given_trees is None
+                else given_trees[record.key]
+            ),
         )
         _plan_document(planned, document, stored, blob_id_of=blob_id_of)
 
     imported_keys = {record.key for record in request.records}
+    kept = [stored for stored in current.documents if stored.document.key not in imported_keys]
+    if request.mode is ImportMode.UPSERT and segmentation_changed:
+        _check_kept_trees_fit(kept, segmentation)
     removed: list[ItemId] = []
-    for stored in current.documents:
-        if stored.document.key in imported_keys:
-            continue
+    for stored in kept:
         if request.mode is ImportMode.REPLACE_ALL:
             removed.append(stored.document.item_id)
             planned.changes.append(RemoveFile(document_path(stored.document.item_id)))
-        elif segmentation_changed:
+        elif segmentation_changed and segmentation.source is SegmentSource.RULES:
             # Not in the input, but cut anew from its stored text by the new segmentation.
             resegmented = _resegmented(stored.document, prepared_segmentation)
             _plan_document(planned, resegmented, stored, blob_id_of=blob_id_of)
@@ -155,16 +175,26 @@ def _plan_document(
     planned.changes.append(WriteFile(document_path(document.item_id), content))
 
 
-def _document(
-    *, item_id: ItemId, record: CorpusImportRecord, segmentation: PreparedSegmentation
-) -> CorpusDocument:
-    return CorpusDocument(
-        item_id=item_id,
-        key=record.key,
-        metadata=MappingProxyType(dict(record.metadata)),
-        text=record.text,
-        root_segment=segment_text(record.text, segmentation),
+def _check_kept_trees_fit(
+    kept: Sequence[StoredCorpusDocument], segmentation: SegmentationConfiguration
+) -> None:
+    """A change to segments from the input keeps the stored trees of the documents not in
+    the import; their top segment must have the new configuration's document type."""
+    if segmentation.source is not SegmentSource.INPUT:
+        return
+    misfits = sorted(
+        stored.document.key
+        for stored in kept
+        if stored.document.root_segment.segment_type != segmentation.document_segment_type
     )
+    if misfits:
+        raise DmwError(
+            ErrorCode.CORPUS_IMPORT_INVALID,
+            f"{len(misfits)} document(s) not in this import keep their stored segments, whose "
+            f"top segment is not '{segmentation.document_segment_type}'. Import them with "
+            "segments too, or use the mode replace_all.",
+            details={"keys": list(misfits[:_REPORTED_KEYS_MAXIMUM])},
+        )
 
 
 def _resegmented(document: CorpusDocument, segmentation: PreparedSegmentation) -> CorpusDocument:

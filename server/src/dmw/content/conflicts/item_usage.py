@@ -171,7 +171,7 @@ def _graph_iris(graph: CanonicalGraph) -> frozenset[str]:
         term.value
         for triple in graph.triples
         for term in (triple.subject, triple.predicate, triple.object)
-        if isinstance(term, Iri) and not term.is_w3c_vocabulary_term()
+        if isinstance(term, Iri) and term.is_domain_term()
     )
 
 

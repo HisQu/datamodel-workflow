@@ -49,6 +49,6 @@ def _touched_terms(triples: Iterable[RdfTriple]) -> tuple[Iri, ...]:
         term
         for triple in triples
         for term in (triple.subject, triple.predicate, triple.object)
-        if isinstance(term, Iri) and not term.is_w3c_vocabulary_term()
+        if isinstance(term, Iri) and term.is_domain_term()
     }
     return tuple(sorted(terms, key=lambda iri: iri.value))

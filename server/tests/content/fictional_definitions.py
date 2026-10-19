@@ -7,8 +7,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
+    CreateItem,
     Label,
     LabelListContent,
+    ProjectItemKind,
     PromptContent,
     StepContent,
     WorkflowContent,
@@ -16,6 +18,9 @@ from dmw.content import (
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+
+    from dmw.content import ChangeSetView, ContentModule
+    from dmw.kernel.ids import ProjectId, UserId
 
 ANNOTATION_PROMPT: Final = PromptContent(
     kind="prompt",
@@ -240,4 +245,57 @@ def workflow(annotate: str, review: str, propose: str) -> WorkflowContent:
             ],
             "derived_from": None,
         }
+    )
+
+
+def new_reference(view: ChangeSetView, kind: ProjectItemKind, name: str) -> str:
+    """The version the change set gave the item of this kind and name."""
+    (reference,) = (item.new for item in view.diff.items if item.kind is kind and item.name == name)
+    assert reference is not None
+    return str(reference)
+
+
+async def propose_annotation_workflow(
+    content_module: ContentModule, *, project_id: ProjectId, actor: UserId
+) -> ChangeSetView:
+    """The W-8 items in one change set: the prompts and the label list first, then the
+    steps pinning them, then the Workflow."""
+    service = content_module.project_change_sets
+    view = await service.propose_change_set(
+        project_id=project_id,
+        title="Add the annotation Workflow",
+        edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(PROPOSAL_PROMPT), CreateItem(LABELS)],
+        actor=actor,
+    )
+    label_list_item = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0]
+    view = await service.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[
+            CreateItem(
+                annotation_step(
+                    new_reference(view, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name),
+                    label_list_item,
+                )
+            ),
+            CreateItem(REVIEW_STEP),
+            CreateItem(
+                proposal_step(new_reference(view, ProjectItemKind.PROMPT, PROPOSAL_PROMPT.name))
+            ),
+        ],
+        actor=actor,
+    )
+    return await service.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[
+            CreateItem(
+                workflow(
+                    new_reference(view, ProjectItemKind.STEP, "Annotate entities"),
+                    new_reference(view, ProjectItemKind.STEP, "Review annotations"),
+                    new_reference(view, ProjectItemKind.STEP, "Propose classes"),
+                )
+            )
+        ],
+        actor=actor,
     )

@@ -208,6 +208,12 @@ configuration of its latest version, so a replacement can start from it.
   sentences) but may not form a cycle; depth is limited by configuration.
 - A flat corpus is `{"format": "dmw-segmentation/1", "document_segment_type": "document",
   "rules": {}}`: the document is one segment.
+- **Segments from the input** (Q-31, built in MVP 2): a configuration with
+  `"source": "input"` and empty `rules` cuts nothing. Every imported document then carries
+  its own tree (D-7), which is stored exactly as given. The default `"source": "rules"`
+  refuses documents that carry a tree, since a later rule change would re-cut it. Changing
+  to `input` keeps the stored trees of documents not in the import (their top segment must
+  have the new `document_segment_type`); changing back to `rules` re-cuts them.
 - **Segment path**, the user-visible reference: the types and ordinals from the document
   down, such as `head`, `subentry.2` or `subentry.2/sentence.1`. The leading child has no
   ordinal; repeated children count from 1. The user's type names make the references
@@ -226,7 +232,15 @@ JSON Lines, UTF-8, one document per line:
 ```
 
 `key` is 1 to 200 characters and unique in the input; `text` is not empty; `metadata`
-is optional, string to string. Over HTTP the same records arrive as a JSON array, or as a
+is optional, string to string, stored as given (a converter's page map stays JSON text in
+one value). For a corpus whose segments come from the input (D-6), each record also
+carries `segments`, the root of its tree in the stored form (D-4). The import checks it
+against the text and refuses it with `corpus_import_invalid`, naming the key, the segment
+path and the problem: the root has `document_segment_type`, no ordinal and spans the whole
+text; every child lies inside its parent, after its previous sibling, and is not empty;
+only a first (leading) child may go without an ordinal; ordinals count per type among
+siblings from 1, in text order; the depth stays within `maximum_segment_depth`
+(`…/corpus/input_segments.py`). Over HTTP the same records arrive as a JSON array, or as a
 raw `application/x-ndjson` body. Either can carry a new segmentation (D-6): a field of the
 JSON body, or the query parameter `segmentation` (the configuration as JSON text) next to
 the JSON Lines body. Modes:
@@ -378,8 +392,13 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   restriction shows as its old component removed and its new one added: one axiom out,
   one in. Reformatting or relabelling shows nothing.
 - **Touched terms:** every IRI in an added or removed triple, except the W3C vocabularies
-  RDF, RDFS, OWL, XSD and SHACL. This is the input of M5's conflict check (§6.10).
+  RDF, RDFS, OWL, XSD and SHACL, and the shared annotation vocabulary SKOS: a new
+  `skos:definition` changes the annotated term, not `skos:definition`. This is the input of
+  M5's conflict check (§6.10).
 - **Competency questions:** the names of the fields that changed.
+- **Process definitions:** the names of the fields that changed. The review shows the text
+  fields of prompts, skills and artifacts as a line diff of the two versions, computed in
+  the web app from both item versions.
 - Triples are listed in N-Triples syntax, at most `content.maximum_listed_diff_triples`
   per item and side; the counts are always complete.
 - A blob the store wrote itself parses back to the same graph, so a diff never fails on
@@ -399,9 +418,11 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   something, on resubmit, and on request. A proposal's edits are validated before the
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
   has no run; the change set shows "not checked" and the run can be requested.
-- Failing or missing checks do not block a merge; since M5 the merging curator acknowledges
-  them, and the acknowledgement is recorded with the merge
-  ([reviews.md R-3](reviews.md#r-3--failing-checks-and-open-conflicts-need-an-acknowledgement-not-a-block-q-40), Q-40).
+- A logically inconsistent model blocks a merge: a failing consistency check at the head
+  refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it.
+  Other failing, not-runnable or missing checks do not block; the merging curator
+  acknowledges them, and the acknowledgement is recorded with the merge
+  ([reviews.md R-3](reviews.md#r-3--inconsistency-blocks-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run
   ([reviews.md R-5](reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)).
 

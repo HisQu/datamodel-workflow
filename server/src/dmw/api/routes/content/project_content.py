@@ -1,4 +1,5 @@
-"""A project's content: its model versions and its items at exact versions. Reading needs
+"""A project's content: its model versions, its items at exact versions, and an item's
+usage (its versions with who or what made each, and what reads it). Reading needs
 `read_project` in the project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -12,13 +13,14 @@ from dmw.accounts import Action
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_bodies import (
     ItemMadeByBody,
     ItemVersionBody,
     ProjectContentBody,
     ProjectItemListingBody,
 )
-from dmw.content import ProjectItemKind
+from dmw.content import ChangeSetRecord, ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
@@ -115,6 +117,30 @@ async def open_item_by_id(
     return await _item_version_body(reference, caller, request)
 
 
+@project_content_router.get(
+    "/projects/{project_id}/content/items/by-id/{item_id}/usage",
+    summary="An item's versions with who or what made each, and the steps, skills and "
+    "Workflows that read it at a model version (the latest if none is named)",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_item_usage(
+    project_id: str,
+    item_id: str,
+    caller: Caller,
+    request: Request,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemUsageBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    report = await caller.content.item_usage.item_usage(model_version, ItemId.parse(item_id))
+    made_by = [
+        None if origin.change_set is None else await _made_by_change_set(origin.change_set, request)
+        for origin in report.versions
+    ]
+    return ItemUsageBody.of(report, made_by)
+
+
 async def _item_version_body(
     reference: VersionRef, caller: Caller, request: Request
 ) -> ItemVersionBody:
@@ -132,6 +158,11 @@ async def _made_by(
     change_set = await caller.content.process_items.merged_change_set_of(reference)
     if change_set is None:
         return None
+    return await _made_by_change_set(change_set, request)
+
+
+async def _made_by_change_set(change_set: ChangeSetRecord, request: Request) -> ItemMadeByBody:
+    """The merged change set, and the Thread and Workflow its origin names, if any."""
     entries = change_set.origin.thread_entries if change_set.origin is not None else ()
     thread = entries[0].thread_id if entries else None
     workflow: str | None = None

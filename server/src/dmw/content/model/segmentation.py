@@ -4,11 +4,15 @@ Declarative data, not code. It is stored in each corpus version's `corpus.json`,
 corpus version fixes its segmentation too. The structure rules (names, references, no
 cycles, patterns compile) are checked by the model itself; the size limits from the
 `content` configuration by `check_segmentation_limits`.
+
+`source` says where segments come from: cut by the `rules` (the default), or carried by
+each imported document as its own tree (`input`, Q-31; `corpus/input_segments.py`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import (
@@ -78,6 +82,16 @@ class SplitRule(BaseModel):
         return (self.leading_segment_type, self.repeated_segment_type)
 
 
+class SegmentSource(StrEnum):
+    """Where a corpus's segments come from."""
+
+    RULES = "rules"
+    """Cut from each document's text by the configuration's rules (D-6)."""
+    INPUT = "input"
+    """Carried by each imported document as its own tree, checked against its text (Q-31).
+    Such a corpus has no rules and never cuts a document itself."""
+
+
 class SegmentationConfiguration(BaseModel):
     """A corpus's segment types, from the document down. Types without a rule are leaves."""
 
@@ -88,8 +102,21 @@ class SegmentationConfiguration(BaseModel):
         description="Type of the segment that is the whole document, such as `entry`."
     )
     rules: dict[SegmentTypeName, SplitRule] = Field(
-        description="Split rule per segment type. Empty for a flat corpus."
+        description="Split rule per segment type. Empty for a flat corpus, and for a corpus "
+        "whose segments come from the input."
     )
+    source: SegmentSource = Field(
+        default=SegmentSource.RULES,
+        description="`rules`: segments are cut by the rules. `input`: every imported document "
+        "carries its own segment tree, whose top segment has `document_segment_type`.",
+    )
+
+    @model_validator(mode="after")
+    def _input_segments_need_no_rules(self) -> Self:
+        if self.source is SegmentSource.INPUT and self.rules:
+            message = "a corpus whose segments come from the input has no rules"
+            raise ValueError(message)
+        return self
 
     @model_validator(mode="after")
     def _rules_form_a_tree_from_the_document(self) -> Self:

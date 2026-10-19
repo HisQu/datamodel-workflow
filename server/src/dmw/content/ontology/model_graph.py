@@ -21,6 +21,7 @@ from dmw.content.rdf.terms import (
     RDF_NAMESPACE,
     RDF_TYPE,
     RDFS_NAMESPACE,
+    SKOS_NAMESPACE,
     Iri,
     Literal,
     RdfTriple,
@@ -33,16 +34,15 @@ if TYPE_CHECKING:
     from dmw.content.rdf.terms import Subject
     from dmw.kernel.refs import VersionRef
 
-_SKOS_NAMESPACE: Final = "http://www.w3.org/2004/02/skos/core#"
 RDFS_LABEL: Final = Iri(f"{RDFS_NAMESPACE}label")
 RDFS_COMMENT: Final = Iri(f"{RDFS_NAMESPACE}comment")
 RDFS_SUBCLASS_OF: Final = Iri(f"{RDFS_NAMESPACE}subClassOf")
 RDFS_SUBPROPERTY_OF: Final = Iri(f"{RDFS_NAMESPACE}subPropertyOf")
 RDFS_DOMAIN: Final = Iri(f"{RDFS_NAMESPACE}domain")
 RDFS_RANGE: Final = Iri(f"{RDFS_NAMESPACE}range")
-LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{_SKOS_NAMESPACE}prefLabel"))
+LABEL_PREDICATES: Final = (RDFS_LABEL, Iri(f"{SKOS_NAMESPACE}prefLabel"))
 DEFINITION_PREDICATES: Final = (
-    Iri(f"{_SKOS_NAMESPACE}definition"),
+    Iri(f"{SKOS_NAMESPACE}definition"),
     Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
     RDFS_COMMENT,
 )

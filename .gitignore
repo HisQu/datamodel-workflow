@@ -26,3 +26,6 @@ dist/
 
 # Local configuration overrides (see server/README.md)
 *.local.toml
+
+# Local server data (repositories, stores) from running the server without configuration
+server/data/

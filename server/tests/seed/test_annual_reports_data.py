@@ -15,9 +15,10 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
-from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
+from dmw.content.corpus.import_input import CorpusImportRecord, ImportLimits, parse_json_lines
+from dmw.content.corpus.input_segments import InputSegment, input_segment_trees
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.model.segmentation import SegmentationConfiguration
+from dmw.content.model.segmentation import SegmentationConfiguration, SegmentSource
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
@@ -70,6 +71,12 @@ IMPORT_LIMITS: Final = ImportLimits(
     maximum_document_characters=400_000,
 )
 MAXIMUM_SEGMENT_DEPTH: Final = 8
+PRE_SPLIT_SEGMENTATION: Final = SegmentationConfiguration(
+    format="dmw-segmentation/1",
+    document_segment_type="section",
+    rules={},
+    source=SegmentSource.INPUT,
+)
 SHAPES_CHECK_ID: Final = "shapes"
 BROKEN_SAMPLE: Final = """
 @prefix ia:   <http://example.invalid/intangibles#> .
@@ -272,45 +279,32 @@ def _table_lines(document: FixtureDocument) -> list[str]:
 
 @pytest.mark.parametrize("key", [document.key for document in fixture_documents()])
 def test_pre_split_trees_follow_the_import_rules(key: str) -> None:
+    """The server's own check of pre-split trees (ingestion IN-5), and no segment with
+    surrounding whitespace, so every quote starts and ends on text."""
     document = fixture_document(key)
-    root = document.segments
-
-    assert (root["type"], root["ordinal"], root["start"], root["end"]) == (
-        "section",
-        None,
-        0,
-        len(document.text),
+    record = CorpusImportRecord(
+        key=document.key,
+        text=document.text,
+        metadata=document.metadata,
+        segments=InputSegment.model_validate(document.segments),
     )
-    assert _problems(document, root, depth=1) == []
+
+    trees = input_segment_trees(
+        (record,), PRE_SPLIT_SEGMENTATION, maximum_segment_depth=MAXIMUM_SEGMENT_DEPTH
+    )
+
+    assert trees is not None
+    assert _padded_segments(document.text, trees[document.key]) == []
 
 
-def _problems(document: FixtureDocument, parent: dict[str, JsonValue], depth: int) -> list[str]:
-    """Ingestion IN-5's checks: children inside their parent, ordered, not overlapping, not
-    empty; only a leading child without an ordinal; ordinals per type from 1, in order;
-    depth within the server's limit."""
-    problems: list[str] = []
-    if depth > MAXIMUM_SEGMENT_DEPTH:
-        return [f"{parent['type']} is deeper than {MAXIMUM_SEGMENT_DEPTH}"]
-    ordinals: dict[str, int] = {}
-    previous_end = _int(parent["start"])
-    for index, child in enumerate(json_list(parent["children"])):
-        node = json_object(child)
-        start, end = _int(node["start"]), _int(node["end"])
-        if not previous_end <= start < end <= _int(parent["end"]):
-            problems.append(f"{node['type']} at {start}-{end} is outside, empty or overlapping")
-        if document.text[start:end] != document.text[start:end].strip():
-            problems.append(f"{node['type']} at {start}-{end} has surrounding whitespace")
-        if node["ordinal"] is None:
-            if index != 0:
-                problems.append(f"{node['type']} has no ordinal but is not the leading child")
-        else:
-            expected = ordinals.get(str(node["type"]), 0) + 1
-            if node["ordinal"] != expected:
-                problems.append(f"{node['type']}.{node['ordinal']} should be {expected}")
-            ordinals[str(node["type"])] = expected
-        problems.extend(_problems(document, node, depth + 1))
-        previous_end = end
-    return problems
+def _padded_segments(text: str, parent: Segment) -> list[str]:
+    padded: list[str] = []
+    for child in parent.children:
+        part = text[child.start : child.end]
+        if part != part.strip():
+            padded.append(f"{child.segment_type} at {child.start}-{child.end}")
+        padded.extend(_padded_segments(text, child))
+    return padded
 
 
 def _int(value: JsonValue) -> int:

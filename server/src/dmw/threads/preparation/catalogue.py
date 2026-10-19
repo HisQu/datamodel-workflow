@@ -17,14 +17,17 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import (
     AgentStepDefinition,
     BuiltinToolRef,
+    CatalogueBuiltinTool,
+    CatalogueSelectorVersion,
     CatalogueTool,
     ModelUse,
     SelectorKind,
+    StepCatalogueListing,
     ToolInput,
     ToolInterface,
     ValueKind,
 )
-from dmw.threads.preparation.compaction import compaction_parameter_problems
+from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -119,6 +122,13 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
 classes over a change-set head, through D's check contract."""
 
+BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
+    {
+        RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
+        "unsatisfiable classes) on a change set's head, and report the results.",
+    }
+)
+
 
 @final
 class ThreadsStepCatalogue:
@@ -146,3 +156,24 @@ class ThreadsStepCatalogue:
         placeholder_names: frozenset[str],
     ) -> Sequence[str] | None:
         return compaction_parameter_problems(method, version, parameters, placeholder_names)
+
+    def listing(self) -> StepCatalogueListing:
+        return StepCatalogueListing(
+            dmw_tools=tuple(DMW_TOOLS.values()),
+            selector_versions=tuple(
+                CatalogueSelectorVersion(
+                    kind=kind, version=version, value_kind=SELECTOR_VALUE_KINDS.get((kind, version))
+                )
+                for kind, versions in SELECTOR_VERSIONS.items()
+                for version in sorted(versions)
+            ),
+            compaction_methods=COMPACTION_CATALOGUE,
+            builtin_tools=tuple(
+                CatalogueBuiltinTool(
+                    reference=reference,
+                    description=BUILTIN_TOOL_DESCRIPTIONS[reference],
+                    interface=interface,
+                )
+                for reference, interface in BUILTIN_TOOLS.items()
+            ),
+        )

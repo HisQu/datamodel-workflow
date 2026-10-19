@@ -1,0 +1,129 @@
+"""Process authoring over HTTP (authoring-ui AU-9): the step catalogue the forms offer, and
+validation of a draft with the same problems the MCP tool `validate_definition` reports.
+Fictional people and definitions only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from dmw.api.mcp.tools.registry import MCP_TOOLS
+from tests.content.fictional_definitions import ANNOTATION_PROMPT, annotation_step
+from tests.content.mongo_support import (
+    PROCESSES_TEST_DATABASE_PREFIX,
+    SETUP_TOKEN,
+    drop_test_database,
+    mongo_test_settings,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+pytestmark = pytest.mark.mongo_integration
+
+ADMINISTRATOR_EMAIL: Final = "ada.fictional@example.invalid"
+PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
+MISSING_ITEM: Final = "01a15428-0000-7000-8000-000000000001"
+MISSING_PROMPT_VERSION: Final = f"{MISSING_ITEM}@{'1' * 40}"
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    settings = mongo_test_settings(tmp_path, database_prefix=PROCESSES_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(create_app(settings)) as test_client:
+            yield test_client
+    finally:
+        drop_test_database(settings)
+
+
+def _project(client: TestClient) -> tuple[str, dict[str, str]]:
+    created = client.post(
+        "/api/accounts/first-administrator",
+        json={
+            "setup_token": SETUP_TOKEN,
+            "email": ADMINISTRATOR_EMAIL,
+            "password": PASSWORD,
+            "display_name": "Ada Fictional",
+        },
+    )
+    assert created.status_code == 201, created.text
+    session = client.post(
+        "/api/accounts/sessions",
+        json={"email": ADMINISTRATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+    )
+    assert session.status_code == 201, session.text
+    headers = {"Authorization": f"Bearer {session.json()['session_token']}"}
+    project = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+    assert project.status_code == 201, project.text
+    return project.json()["id"], headers
+
+
+def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> None:
+    project_id, headers = _project(client)
+
+    catalogue = client.get(f"/api/projects/{project_id}/content/step-catalogue", headers=headers)
+    anonymous = client.get(f"/api/projects/{project_id}/content/step-catalogue")
+
+    assert catalogue.status_code == 200, catalogue.text
+    assert anonymous.status_code == 401
+    body = catalogue.json()
+    selectors = {selector["kind"]: selector for selector in body["selectors"]}
+    assert [entry["version"] for entry in selectors["ontology_terms"]["versions"]] == [1, 2]
+    assert selectors["item"]["versions"] == [{"version": 1, "value_kind": "item"}]
+    assert "label_list" in selectors["label_list"]["definition_schema"]["properties"]
+    assert "text_units" in body["value_kinds"]
+    tools = {tool["name"]: tool for tool in body["dmw_tools"]}
+    assert set(tools) == set(MCP_TOOLS)
+    assert tools["submit_annotations"]["submits"] == "annotations"
+    assert (
+        tools["validate_definition"]["description"] == MCP_TOOLS["validate_definition"].description
+    )
+    (run_checks,) = body["builtin_tools"]
+    assert run_checks["reference"] == "builtin:run_checks@1"
+    assert run_checks["interface"]["outputs"] == {"report": "check_report"}
+    methods = {
+        (method["method"], method["version"]): method for method in body["compaction_methods"]
+    }
+    assert methods[("fit_to_budget", 1)]["parameters_schema"]["required"] == [
+        "maximum_input_tokens",
+        "reduce_in_order",
+    ]
+
+
+def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
+    project_id, headers = _project(client)
+    validate = f"/api/projects/{project_id}/content/definitions/validate"
+    prompt = ANNOTATION_PROMPT.model_dump(mode="json")
+
+    before_content = client.post(validate, json={"content": prompt}, headers=headers)
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        json={"title": "Add a prompt", "edits": [{"operation": "create", "content": prompt}]},
+        headers=headers,
+    )
+    valid = client.post(validate, json={"content": prompt}, headers=headers)
+    step = annotation_step(MISSING_PROMPT_VERSION, MISSING_ITEM).model_dump(mode="json")
+    dangling = client.post(validate, json={"content": step}, headers=headers)
+    malformed = client.post(
+        validate,
+        json={"content": {"kind": "step", "definition": {"kind": "agent"}}},
+        headers=headers,
+    )
+
+    assert before_content.status_code == 404, "a project has content from its first change set"
+    assert before_content.json()["code"] == "resource_not_found"
+    assert proposed.status_code == 201, proposed.text
+    assert valid.status_code == 200, valid.text
+    assert valid.json() == {"valid": True, "problems": []}
+    assert dangling.status_code == 200, dangling.text
+    assert not dangling.json()["valid"]
+    assert "content.definition.prompt" in {
+        problem["path"] for problem in dangling.json()["problems"]
+    }
+    assert malformed.status_code == 200
+    assert all(problem["path"].startswith("content.") for problem in malformed.json()["problems"])

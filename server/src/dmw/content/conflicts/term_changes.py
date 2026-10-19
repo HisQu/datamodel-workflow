@@ -1,8 +1,9 @@
 """How each changed term of a model changed between two versions (reviews.md R-5). Pure.
 
 The model diff is the set difference of both models' triples (all ontology modules), so a
-triple that only moved from one module to another is no change. Every IRI of a changed
-triple, outside the W3C vocabularies, is a changed term. A term declared only at the base
+triple that only moved from one module to another is no change. Every domain term of a
+changed triple (not RDF, RDFS, OWL, XSD, SHACL or SKOS) is a changed term: a new
+`skos:definition` changes the term it annotates. A term declared only at the base
 is `removed` (or `renamed`, if a term declared only at the head shares a label with it); one
 declared only at the head, or not named by any triple of the base (an ontology's own IRI in
 a first model), is `added`. Any other term gets one kind per aspect its changed triples
@@ -23,7 +24,7 @@ from dmw.content.ontology.model_graph import (
     RDFS_LABEL,
     RDFS_RANGE,
 )
-from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, BlankNode, Iri
+from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, SKOS_NAMESPACE, BlankNode, Iri
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -31,7 +32,6 @@ if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.rdf.terms import RdfTriple
 
-_SKOS: Final = "http://www.w3.org/2004/02/skos/core#"
 _SIGNATURE_PREDICATES: Final = frozenset(
     {
         RDF_TYPE,
@@ -45,11 +45,11 @@ _SIGNATURE_PREDICATES: Final = frozenset(
 )
 _HIERARCHY_PREDICATES: Final = PARENT_PREDICATES | {Iri(f"{OWL_NAMESPACE}equivalentClass")}
 _LABEL_PREDICATES: Final = frozenset(
-    {RDFS_LABEL, Iri(f"{_SKOS}prefLabel"), Iri(f"{_SKOS}altLabel")}
+    {RDFS_LABEL, Iri(f"{SKOS_NAMESPACE}prefLabel"), Iri(f"{SKOS_NAMESPACE}altLabel")}
 )
 _DEFINITION_PREDICATES: Final = frozenset(
     {
-        Iri(f"{_SKOS}definition"),
+        Iri(f"{SKOS_NAMESPACE}definition"),
         Iri("http://purl.obolibrary.org/obo/IAO_0000115"),
         RDFS_COMMENT,
     }
@@ -116,16 +116,16 @@ def _ground_aspects(triple: RdfTriple) -> list[tuple[str, TermChangeKind]]:
     """The aspect a triple without blank nodes changes, for each domain term in it."""
     predicate = triple.predicate
     aspects: list[tuple[str, TermChangeKind]] = []
-    if isinstance(triple.subject, Iri) and not triple.subject.is_w3c_vocabulary_term():
+    if isinstance(triple.subject, Iri) and triple.subject.is_domain_term():
         aspects.append((triple.subject.value, _subject_aspect(predicate)))
-    if isinstance(triple.object, Iri) and not triple.object.is_w3c_vocabulary_term():
+    if isinstance(triple.object, Iri) and triple.object.is_domain_term():
         object_aspect = (
             TermChangeKind.HIERARCHY_CHANGED
             if predicate in _HIERARCHY_PREDICATES
             else TermChangeKind.OTHER_CHANGED
         )
         aspects.append((triple.object.value, object_aspect))
-    if not predicate.is_w3c_vocabulary_term():
+    if predicate.is_domain_term():
         aspects.append((predicate.value, TermChangeKind.OTHER_CHANGED))
     return aspects
 
@@ -175,7 +175,7 @@ def _domain_iris(triples: Iterable[RdfTriple]) -> set[str]:
         term.value
         for triple in triples
         for term in (triple.subject, triple.predicate, triple.object)
-        if isinstance(term, Iri) and not term.is_w3c_vocabulary_term()
+        if isinstance(term, Iri) and term.is_domain_term()
     }
 
 

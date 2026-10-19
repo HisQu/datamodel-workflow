@@ -7,7 +7,7 @@ version, and checks a pinned one belongs there; the turn records what it got (W-
 `is_reviewed` says whether a version was ever merged into `main` (P-5); `flatten_workflow`
 gives a Workflow version's flattened steps (P-13); `validate_definition` runs every check
 of a commit without committing (P-12); `render_skill` gives a skill's Agent Skills folder
-(P-8).
+(P-8); `step_catalogue` lists what steps may name (W-12).
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 
     from dmw.content.model.change_sets import ChangeSetRecord
     from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_checks import DefinitionProblem
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_values import ItemSelector
@@ -216,6 +217,11 @@ class ProcessItemService:
             )
 
         return await in_worker_thread(problems)
+
+    def step_catalogue(self) -> StepCatalogueListing:
+        """What steps may name: DMW tools, selector versions, compaction methods and
+        built-in tools (W-12), as the forms offer them (authoring-ui AU-9)."""
+        return self._context.step_catalogue.listing()
 
     async def render_skill(
         self, reference: VersionRef, version: CollectionVersionRef

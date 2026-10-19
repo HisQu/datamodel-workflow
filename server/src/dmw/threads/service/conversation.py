@@ -3,7 +3,9 @@ T-6, T-7, T-8, W-11).
 
 Every write carries the client's idempotency key, so a retry returns the entry written the
 first time. Messages are unconditional appends; an explicit turn request is a conditional
-one, prepared like the runner's, and refused while a turn is open (`thread_busy`).
+one, prepared like the runner's, and refused while a turn is open (`thread_busy`). A
+request for a human step asks the participants again instead; it is refused while another
+human step waits.
 """
 
 from __future__ import annotations
@@ -22,7 +24,11 @@ from dmw.threads.domain.entries import (
     user_author,
 )
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
-from dmw.threads.service.guards import require_no_open_turn, require_writer
+from dmw.threads.service.guards import (
+    require_no_open_human_step,
+    require_no_open_turn,
+    require_writer,
+)
 from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -34,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.service.context import ServiceContext
+    from dmw.threads.service.runner import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
 TURN_REQUEST_KEY_PREFIX: Final = "turn-request:"
@@ -120,6 +127,11 @@ class Conversation:
                     "A step turn names a step key or a step version.",
                     details={"field": "step_key"},
                 )
+            human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
+            if human_step_key is not None:
+                # A human step has no turn: running it again asks the participants again
+                # (threads.md T-7, `done -> in_progress: rerun`).
+                return await self._request_human_step(loaded, human_step_key, key, actor)
             plan = runner.plan(
                 loaded,
                 turn_kind=turn_kind,
@@ -145,6 +157,19 @@ class Conversation:
             # every tool call of this turn; write it before the turn is dispatched.
             await runner.refresh(thread_id)
         await context.require_hub().dispatch_thread(thread_id)
+        return entry
+
+    async def _request_human_step(
+        self, loaded: LoadedThread, step_key: str, key: str, actor: UserId
+    ) -> ThreadEntry:
+        require_no_open_human_step(loaded.view)
+        runner = self._context.runner
+        draft = await runner.human_step_draft(loaded, step_key)
+        entry = await runner.record(
+            loaded,
+            EntryDraft(author=user_author(actor), payload=draft.payload, idempotency_key=key),
+        )
+        await runner.refresh(loaded.thread.thread_id)
         return entry
 
     async def cancel_turn(self, thread_id: ThreadId, turn_id: TurnId, actor: UserId) -> TurnRecord:
@@ -254,6 +279,16 @@ class Conversation:
                 "A mentioned Thread entry does not exist.",
                 details={"resource_kind": "entry", "reference": str(reference)},
             )
+
+
+def _human_step_key(
+    loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
+) -> str | None:
+    """The key of the Workflow's human step a step request names, if it names one."""
+    if turn_kind is not TurnKind.STEP or step_key is None or step is not None:
+        return None
+    outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
+    return step_key if outline_step is not None and outline_step.kind == "human" else None
 
 
 def _check_response(

@@ -1,0 +1,179 @@
+"""Request and response bodies of process authoring: definition validation and the step
+catalogue (authoring-ui AU-3, AU-9)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from dmw.content import (
+    SELECTOR_MODELS,
+    ModelUse,
+    SelectorKind,
+    ToolInput,
+    ToolParameter,
+    ValueKind,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.content import (
+        CatalogueBuiltinTool,
+        CatalogueCompactionMethod,
+        CatalogueSelectorVersion,
+        CatalogueTool,
+        DefinitionProblem,
+        StepCatalogueListing,
+    )
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class DefinitionValidationBody(_Body):
+    content: JsonValue = Field(
+        description="The item content as a change set takes it, with its `kind` (`prompt`, "
+        "`label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …)."
+    )
+    item_id: str | None = Field(
+        default=None,
+        min_length=36,
+        max_length=36,
+        description="The item the content would replace; null for a new item.",
+    )
+
+
+class DefinitionProblemBody(_Body):
+    path: str = Field(description="Where the problem is, such as `content.placeholders.text`.")
+    message: str
+
+
+class DefinitionValidationResultBody(_Body):
+    valid: bool
+    problems: list[DefinitionProblemBody]
+
+    @classmethod
+    def of(cls, problems: list[DefinitionProblem]) -> Self:
+        return cls(
+            valid=not problems,
+            problems=[
+                DefinitionProblemBody(path=problem.path, message=problem.message)
+                for problem in problems
+            ],
+        )
+
+
+class SelectorVersionBody(_Body):
+    version: int
+    value_kind: ValueKind | None = Field(
+        description="The value it gives a tool input; null if it renders only text."
+    )
+
+
+class SelectorKindBody(_Body):
+    kind: SelectorKind
+    versions: list[SelectorVersionBody]
+    definition_schema: dict[str, JsonValue] = Field(
+        description="JSON Schema of the selector as a step definition holds it."
+    )
+
+
+class CompactionMethodBody(_Body):
+    method: str
+    version: int
+    description: str
+    parameters_schema: dict[str, JsonValue] = Field(
+        description="JSON Schema of the method's `parameters`."
+    )
+
+    @classmethod
+    def of(cls, method: CatalogueCompactionMethod) -> Self:
+        return cls(
+            method=method.method,
+            version=method.version,
+            description=method.description,
+            parameters_schema=dict(method.parameters_schema),
+        )
+
+
+class DmwToolBody(_Body):
+    name: str
+    description: str
+    submits: ValueKind | None = Field(
+        description="The output part kind the tool submits; null if it only reads."
+    )
+
+
+class ToolInterfaceBody(_Body):
+    inputs: dict[str, ToolInput]
+    parameters: dict[str, ToolParameter]
+    outputs: dict[str, ValueKind]
+    model_use: ModelUse
+
+
+class BuiltinToolBody(_Body):
+    reference: str = Field(description="As a tool step names it: `builtin:<name>@<version>`.")
+    description: str
+    interface: ToolInterfaceBody
+
+    @classmethod
+    def of(cls, tool: CatalogueBuiltinTool) -> Self:
+        interface = tool.interface
+        return cls(
+            reference=str(tool.reference),
+            description=tool.description,
+            interface=ToolInterfaceBody(
+                inputs=dict(interface.inputs),
+                parameters=dict(interface.parameters),
+                outputs=dict(interface.outputs),
+                model_use=interface.model_use,
+            ),
+        )
+
+
+class StepCatalogueBody(_Body):
+    """What steps may name. Lists keep the catalogue's order."""
+
+    selectors: list[SelectorKindBody]
+    value_kinds: list[ValueKind]
+    compaction_methods: list[CompactionMethodBody]
+    dmw_tools: list[DmwToolBody]
+    builtin_tools: list[BuiltinToolBody]
+
+    @classmethod
+    def of(cls, listing: StepCatalogueListing, tool_descriptions: Mapping[str, str]) -> Self:
+        """`tool_descriptions`: what each DMW tool does, from the MCP endpoint."""
+        return cls(
+            selectors=[
+                _selector_kind_body(kind, listing.selector_versions) for kind in SelectorKind
+            ],
+            value_kinds=list(ValueKind),
+            compaction_methods=[
+                CompactionMethodBody.of(method) for method in listing.compaction_methods
+            ],
+            dmw_tools=[_dmw_tool_body(tool, tool_descriptions) for tool in listing.dmw_tools],
+            builtin_tools=[BuiltinToolBody.of(tool) for tool in listing.builtin_tools],
+        )
+
+
+def _selector_kind_body(
+    kind: SelectorKind, selector_versions: tuple[CatalogueSelectorVersion, ...]
+) -> SelectorKindBody:
+    return SelectorKindBody(
+        kind=kind,
+        versions=[
+            SelectorVersionBody(version=entry.version, value_kind=entry.value_kind)
+            for entry in selector_versions
+            if entry.kind is kind
+        ],
+        definition_schema=SELECTOR_MODELS[kind].model_json_schema(),
+    )
+
+
+def _dmw_tool_body(tool: CatalogueTool, tool_descriptions: Mapping[str, str]) -> DmwToolBody:
+    return DmwToolBody(
+        name=tool.name, description=tool_descriptions.get(tool.name, ""), submits=tool.submits
+    )

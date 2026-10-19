@@ -1,0 +1,109 @@
+"""An item's usage, for its page (authoring-ui AU-5, build plan M2-B5): the versions `main`
+held, each with the merged change set that brought it, whose origin names the Thread and
+so the Workflow that made it (processes.md P-13); and the steps, skills and Workflows at a
+model version that read the item."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.services.context import in_worker_thread
+from dmw.content.services.item_usage_reads import held_versions, item_readers
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.item_usage_reads import HeldVersion, ItemReader
+    from dmw.content.services.process_items import ProcessItemService
+    from dmw.content.services.project_content import ProjectContentService
+    from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class ItemVersionOrigin:
+    reference: VersionRef
+    introduced_in: CollectionVersionRef
+    """The model version that brought it."""
+    change_set: ChangeSetRecord | None
+    """The merged change set whose merge brought it; `None` if no merge did (the first
+    commit, or a direct commit)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ItemUsageReport:
+    model_version: CollectionVersionRef
+    """The version the readers were read at."""
+    reference: VersionRef
+    """The item at that version."""
+    kind: ProjectItemKind
+    versions: tuple[ItemVersionOrigin, ...]
+    """Newest first."""
+    readers: tuple[ItemReader, ...]
+
+
+@final
+class ItemUsageService:
+    __slots__ = ("_context", "_process_items", "_project_content")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        project_content: ProjectContentService,
+        process_items: ProcessItemService,
+    ) -> None:
+        self._context = context
+        self._project_content = project_content
+        self._process_items = process_items
+
+    async def item_usage(
+        self, model_version: CollectionVersionRef, item_id: ItemId
+    ) -> ItemUsageReport:
+        """`RESOURCE_NOT_FOUND` if the model version has no item with this ID."""
+        reference = await self._process_items.find_item(model_version, item_id)
+        kind = (await self._project_content.open_item(reference)).kind
+        collection_id = model_version.collection_id
+        main_branch = self._context.main_branch
+
+        def read() -> tuple[list[HeldVersion], list[ItemReader]]:
+            store = self._context.open_store(collection_id)
+            head = store.read_reference(main_branch)
+            if head is None:
+                raise DmwError(
+                    ErrorCode.STORED_CONTENT_INVALID,
+                    "The project content repository has no main branch.",
+                    details={"collection_id": str(collection_id)},
+                )
+            return (
+                held_versions(store, head, kind, item_id),
+                item_readers(store, model_version.commit, self._context.item_files, item_id),
+            )
+
+        versions, readers = await in_worker_thread(read)
+        merged = await self._context.records.change_sets.list_for_collection(
+            collection_id, ChangeSetState.MERGED, self._context.maximum_listed_items
+        )
+        by_merge_commit = {
+            record.merge.merge_commit: record for record in merged if record.merge is not None
+        }
+        return ItemUsageReport(
+            model_version=model_version,
+            reference=reference,
+            kind=kind,
+            versions=tuple(
+                ItemVersionOrigin(
+                    reference=held.reference,
+                    introduced_in=CollectionVersionRef(
+                        collection_id=collection_id, commit=held.introduced_in
+                    ),
+                    change_set=by_merge_commit.get(held.introduced_in),
+                )
+                for held in versions
+            ),
+            readers=tuple(readers),
+        )

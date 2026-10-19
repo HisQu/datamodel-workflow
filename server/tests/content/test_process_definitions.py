@@ -29,9 +29,9 @@ from tests.content.fictional_definitions import (
     ANNOTATION_PROMPT,
     LABELS,
     PROPOSAL_PROMPT,
-    REVIEW_STEP,
     annotation_step,
-    proposal_step,
+    new_reference,
+    propose_annotation_workflow,
     workflow,
 )
 
@@ -41,49 +41,9 @@ if TYPE_CHECKING:
 AUTHOR: Final = UserId.generate()
 
 
-def _new(view: ChangeSetView, kind: ProjectItemKind, name: str) -> str:
-    (reference,) = (item.new for item in view.diff.items if item.kind is kind and item.name == name)
-    assert reference is not None
-    return str(reference)
-
-
 async def _definitions(content_module: ContentModule) -> ChangeSetView:
-    """Prompts and the label list first, then the steps pinning them, then the Workflow."""
-    service = content_module.project_change_sets
-    view = await service.propose_change_set(
-        project_id=ProjectId.generate(),
-        title="Add the annotation Workflow",
-        edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(PROPOSAL_PROMPT), CreateItem(LABELS)],
-        actor=AUTHOR,
-    )
-    label_list_item = _new(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0]
-    view = await service.commit_item_edits(
-        view.record.change_set_id,
-        expected_head=view.diff.head,
-        edits=[
-            CreateItem(
-                annotation_step(
-                    _new(view, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name), label_list_item
-                )
-            ),
-            CreateItem(REVIEW_STEP),
-            CreateItem(proposal_step(_new(view, ProjectItemKind.PROMPT, PROPOSAL_PROMPT.name))),
-        ],
-        actor=AUTHOR,
-    )
-    return await service.commit_item_edits(
-        view.record.change_set_id,
-        expected_head=view.diff.head,
-        edits=[
-            CreateItem(
-                workflow(
-                    _new(view, ProjectItemKind.STEP, "Annotate entities"),
-                    _new(view, ProjectItemKind.STEP, "Review annotations"),
-                    _new(view, ProjectItemKind.STEP, "Propose classes"),
-                )
-            )
-        ],
-        actor=AUTHOR,
+    return await propose_annotation_workflow(
+        content_module, project_id=ProjectId.generate(), actor=AUTHOR
     )
 
 
@@ -104,7 +64,7 @@ async def test_w8_configurations_round_trip_and_open_as_typed_items(
     view = await _definitions(content_module)
     items = content_module.process_items
     workflow_reference = VersionRef.parse(
-        _new(view, ProjectItemKind.WORKFLOW, "Annotate and model")
+        new_reference(view, ProjectItemKind.WORKFLOW, "Annotate and model")
     )
 
     opened = await items.open_workflow(workflow_reference)
@@ -126,7 +86,9 @@ async def test_resending_a_definition_unchanged_makes_no_commit(
     content_module: ContentModule,
 ) -> None:
     view = await _definitions(content_module)
-    reference = VersionRef.parse(_new(view, ProjectItemKind.WORKFLOW, "Annotate and model"))
+    reference = VersionRef.parse(
+        new_reference(view, ProjectItemKind.WORKFLOW, "Annotate and model")
+    )
     stored = await content_module.process_items.open_workflow(reference)
 
     again = await content_module.project_change_sets.commit_item_edits(
@@ -145,7 +107,7 @@ async def test_floating_and_pinned_selectors_resolve_at_a_model_version(
 ) -> None:
     view = await _definitions(content_module)
     version = CollectionVersionRef(collection_id=view.record.collection_id, commit=view.diff.head)
-    label_list = VersionRef.parse(_new(view, ProjectItemKind.LABEL_LIST, LABELS.name))
+    label_list = VersionRef.parse(new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name))
     items = content_module.process_items
 
     floating = await items.resolve_item(
@@ -168,8 +130,8 @@ async def test_step_pinning_the_wrong_kind_or_mismatching_its_prompt_is_refused(
     content_module: ContentModule,
 ) -> None:
     view = await _definitions(content_module)
-    label_list = _new(view, ProjectItemKind.LABEL_LIST, LABELS.name)
-    proposal_prompt = _new(view, ProjectItemKind.PROMPT, PROPOSAL_PROMPT.name)
+    label_list = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name)
+    proposal_prompt = new_reference(view, ProjectItemKind.PROMPT, PROPOSAL_PROMPT.name)
     pins_a_label_list = annotation_step(label_list, label_list.split("@")[0])
     misses_placeholders = annotation_step(proposal_prompt, label_list.split("@")[0])
 
@@ -195,17 +157,17 @@ async def test_unknown_selector_version_and_mistyped_binding_are_refused(
     content_module: ContentModule,
 ) -> None:
     view = await _definitions(content_module)
-    annotate = _new(view, ProjectItemKind.STEP, "Annotate entities")
+    annotate = new_reference(view, ProjectItemKind.STEP, "Annotate entities")
     future_selector = annotation_step(
-        _new(view, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name),
-        _new(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0],
+        new_reference(view, ProjectItemKind.PROMPT, ANNOTATION_PROMPT.name),
+        new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0],
     ).model_dump(mode="json")
     future_selector["definition"]["placeholders"]["document"]["selector"]["version"] = 9
     # The proposal step's annotations input does not accept the annotation step's text answer.
     mistyped = workflow(
         annotate,
-        _new(view, ProjectItemKind.STEP, "Review annotations"),
-        _new(view, ProjectItemKind.STEP, "Propose classes"),
+        new_reference(view, ProjectItemKind.STEP, "Review annotations"),
+        new_reference(view, ProjectItemKind.STEP, "Propose classes"),
     )
     mistyped_steps = mistyped.model_dump(mode="json")
     mistyped_steps["steps"][2]["input_bindings"]["annotations"] = {

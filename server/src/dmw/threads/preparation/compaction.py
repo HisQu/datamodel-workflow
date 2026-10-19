@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Final
 
+from dmw.content import CatalogueCompactionMethod
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import CompactionReport
 
@@ -28,7 +29,42 @@ NO_COMPACTION: Final = "none"
 FIT_TO_BUDGET: Final = "fit_to_budget"
 MAXIMUM_INPUT_TOKENS: Final = "maximum_input_tokens"
 REDUCE_IN_ORDER: Final = "reduce_in_order"
-COMPACTION_METHODS: Final = frozenset({(NO_COMPACTION, 1), (FIT_TO_BUDGET, 1)})
+COMPACTION_CATALOGUE: Final = (
+    CatalogueCompactionMethod(
+        method=NO_COMPACTION,
+        version=1,
+        description="Render every placeholder in full.",
+        parameters_schema={"type": "object", "properties": {}, "additionalProperties": False},
+    ),
+    CatalogueCompactionMethod(
+        method=FIT_TO_BUDGET,
+        version=1,
+        description="While the input is over its token budget, reduce the named placeholders "
+        "in order, each down its own ladder; if it still does not fit, request no turn.",
+        parameters_schema={
+            "type": "object",
+            "properties": {
+                MAXIMUM_INPUT_TOKENS: {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The token budget of the step's input.",
+                },
+                REDUCE_IN_ORDER: {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "uniqueItems": True,
+                    "description": "Placeholders of the step, reduced first to last.",
+                },
+            },
+            "required": [MAXIMUM_INPUT_TOKENS, REDUCE_IN_ORDER],
+            "additionalProperties": False,
+        },
+    ),
+)
+"""The methods with what they do and their parameters, for the step catalogue (W-12)."""
+COMPACTION_METHODS: Final = frozenset(
+    (method.method, method.version) for method in COMPACTION_CATALOGUE
+)
 
 
 def estimated_tokens(text: str, characters_per_token: int) -> int:

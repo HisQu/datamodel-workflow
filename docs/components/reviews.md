@@ -82,11 +82,15 @@ Q-22).
 Coverage is fixed at decision time. If an assignment is removed later, earlier approvals
 still count; the decision names who approved and what they covered then (Q-67).
 
-### R-3 · Failing checks and open conflicts need an acknowledgement, not a block (Q-40)
+### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
 
-Q-40 is open; this builds its least committal option that still keeps anything from being
-merged silently:
+Johannes decided Q-40 on 2026-10-20: logical inconsistency blocks a merge; other failing
+checks and conflicts need the explicit acknowledgement.
 
+- **Inconsistency blocks:** a failing consistency check (`kind: consistency`, `fail`) at
+  `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409) and the
+  failing check IDs in `details`. No acknowledgement overrides it; the change set is fixed
+  first (`inconsistency_check_ids`).
 - **Open findings at `reviewed_head`** are: no check run; a check run with any `fail` or
   `cannot_run` result; no conflict check run; any finding at level `conflict`.
 - If there are any, the merge body must carry `acknowledgement: {check_run_id,
@@ -95,9 +99,9 @@ merged silently:
   (409) with the open findings in `details`. With runs other than the latest at the head:
   `review_decision_stale`.
 - The `merge` decision records the acknowledgement with the counts it covered: failing and
-  not-runnable check IDs, conflict findings, and whether a run was missing. Nothing blocks.
-- If Johannes chooses another Q-40 option, only the pure rule `open_findings` and the
-  acknowledgement check change.
+  not-runnable check IDs, conflict findings, and whether a run was missing.
+- The rules are pure (`open_findings`, `inconsistency_check_ids`); changing the policy
+  changes only them.
 
 ### R-4 · Review state is derived, never stored twice
 
@@ -114,7 +118,8 @@ request. It is a pure function of five inputs, gathered by the service:
 
 1. **Term changes.** For every term in a triple that differs between the model graphs (all
    ontology modules, so a triple that only moved between modules is no change) at the diff
-   base and at the head, outside the W3C vocabularies (D-12's touched terms, model-wide):
+   base and at the head, outside the W3C and SKOS vocabularies (D-12's touched terms,
+   model-wide):
    - `removed`: declared at the base, not at the head; `renamed` when a term declared only
      at the head has the same label (ignoring case) — reported with `renamed_to`.
    - `added`: declared at the head only.
@@ -127,7 +132,7 @@ request. It is a pure function of five inputs, gathered by the service:
      removed, so splits and merges show), `label_changed` (`rdfs:label`, `skos:prefLabel`,
      `skos:altLabel`), `definition_changed` (`skos:definition`, IAO definition,
      `rdfs:comment`), `other_changed`.
-2. **Connected items** at the head and the terms each uses (IRIs outside the W3C
+2. **Connected items** at the head and the terms each uses (IRIs outside the W3C and SKOS
    vocabularies):
 
    | Kind | Terms it uses |
@@ -297,7 +302,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 |---|---|---|---|
 | `reviews.review_view` | change set, caller's covered items | `ReviewView`: change-set view, conflict check, decisions, summary, open findings, origin | not found |
 | `reviews.decide` | change set, kind, reviewed head, covered items, comment, actor | `ReviewView` | `review_decision_stale`, `illegal_state_transition`, `invalid_value` |
-| `reviews.merge` | change set, reviewed head, covered items, acknowledgement, actor | `ReviewView` | `review_decision_stale`, `review_approvals_missing`, `review_acknowledgement_required`, `change_set_merge_conflict` |
+| `reviews.merge` | change set, reviewed head, covered items, acknowledgement, actor | `ReviewView` | `review_decision_stale`, `review_approvals_missing`, `merge_blocked_by_inconsistency`, `review_acknowledgement_required`, `change_set_merge_conflict` |
 | `reviews.list_reviews` | project, view, caller, coverage function | `ReviewListing` | `invalid_value` |
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
@@ -332,7 +337,8 @@ HTTP, all behind module A's session:
    count for the merge.
 2. A merged change set has, for every touched item, an approval or the merge by one of its
    curators, both on the merged head.
-3. A merge with open findings at its head carries an acknowledgement naming the exact runs.
+3. No merged head fails a consistency check. A merge with other open findings at its head
+   carries an acknowledgement naming the exact runs.
 4. A conflict check run names its head, base and rules; it never moves to another head.
 5. Comments, decisions and conflict check runs are never changed; issues change state only
    through their state machine, conditionally on their revision.

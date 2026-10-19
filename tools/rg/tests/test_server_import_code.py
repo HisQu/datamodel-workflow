@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from dmw.content.corpus.import_input import CorpusImportRecord
+from dmw.content.corpus.input_segments import InputSegment, input_segment_trees
+from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
+from dmw.content.model.segmentation import SegmentationConfiguration, SegmentSource
 from dmw.kernel.config import load_settings
 
 from dmw_rg.conversion_output import ChunkLimits, open_conversion
@@ -66,3 +70,60 @@ def test_a_sample_checks_that_many_documents(converted_directory: Path) -> None:
     )
     assert report.passed
     assert report.documents_checked == 3
+
+
+def test_the_source_split_imports_as_pre_split_segments(converted_directory: Path) -> None:
+    """Q-31: the source's own split (`segments/`), given as each document's tree under the
+    `entry` segment, passes the server's pre-split check and equals what the rules cut."""
+    conversion = open_conversion(converted_directory)
+    rules = SegmentationConfiguration.model_validate_json(conversion.segmentation_text)
+    pre_split = SegmentationConfiguration(
+        format="dmw-segmentation/1",
+        document_segment_type=rules.document_segment_type,
+        rules={},
+        source=SegmentSource.INPUT,
+    )
+    records: list[CorpusImportRecord] = []
+    for volume in conversion.volumes:
+        children_by_key = {
+            line["key"]: line["segments"]
+            for line in map(json.loads, volume.expected_segments.lines())
+        }
+        for document_line in volume.documents.lines():
+            document = json.loads(document_line)
+            children = tuple(
+                InputSegment(
+                    type=child["type"],
+                    ordinal=child["ordinal"],
+                    start=child["start"],
+                    end=child["end"],
+                )
+                for child in children_by_key[document["key"]]
+            )
+            records.append(
+                CorpusImportRecord.model_validate(
+                    {
+                        **document,
+                        "segments": InputSegment(
+                            type=pre_split.document_segment_type,
+                            start=0,
+                            end=len(document["text"]),
+                            children=children,
+                        ),
+                    }
+                )
+            )
+
+    trees = input_segment_trees(
+        records,
+        pre_split,
+        maximum_segment_depth=load_settings(
+            local_configuration_file=None
+        ).content.maximum_segment_depth,
+    )
+
+    prepared_rules = prepare_segmentation(rules)
+    assert trees is not None
+    assert len(trees) == 8
+    for record in records:
+        assert trees[record.key] == segment_text(record.text, prepared_rules), record.key

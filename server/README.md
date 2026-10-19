@@ -129,6 +129,9 @@ shipped one).
 fictional example (the v1 workflow as Workflows, steps, prompts, tools, skills and
 artifacts, with its corpus) into a project through the API, as one merged change set. See
 [`seed/processes/README.md`](seed/processes/README.md#loading-it-wp8b).
+`--seed-directory seed/annual-reports` loads the MVP 2 seed, which has no corpus;
+`--with-prepared` adds its `prepared/` layer as a second change set
+([`seed/annual-reports/README.md`](seed/annual-reports/README.md#loading-it)).
 
 ## Test and check
 

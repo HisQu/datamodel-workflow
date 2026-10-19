@@ -9,7 +9,8 @@ exist comes from the step catalogue port.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Literal
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from pydantic import Field, StringConstraints
 
@@ -19,6 +20,9 @@ from dmw.content.process.definition_values import (
     KeyName,
 )
 from dmw.content.process.label_lists import AbsoluteIri
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 SelectorVersion = Annotated[int, Field(ge=1)]
 
@@ -126,6 +130,19 @@ type Selector = Annotated[
     | ItemValueSelector,
     Field(discriminator="kind"),
 ]
+
+
+SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingProxyType(
+    {
+        SelectorKind.SUBJECT_TEXT: SubjectTextSelector,
+        SelectorKind.LABEL_LIST: LabelListSelector,
+        SelectorKind.ONTOLOGY_TERMS: OntologyTermsSelector,
+        SelectorKind.COMPETENCY_QUESTIONS: CompetencyQuestionsSelector,
+        SelectorKind.ITEM: ItemValueSelector,
+    }
+)
+"""The model of each selector kind: its fields are what a form asks for (authoring-ui
+AU-3)."""
 
 
 def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
