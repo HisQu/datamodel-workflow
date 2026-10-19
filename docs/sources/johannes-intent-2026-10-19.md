@@ -172,3 +172,7 @@ less fragmented overall components are probably better
 ## Answer to Q-17 (storing API keys), same day, verbatim
 
 so yes ofc we can keep keys locally with the option of the user storingthem on their accoutn keychain hashed, encrypted on the server
+
+## On key storage and the level of detail, same day, verbatim
+
+it should be state of the art, i believe those questions are already very detailed right? Are we still focussing on overall intent, goal and design?

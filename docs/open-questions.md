@@ -411,8 +411,11 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - another of the user's PCs decrypts it after the user enters that secret;
   - a server breach then exposes no usable keys. The price is that a forgotten
     passphrase means re-entering the keys.
-- **Status:** answered: local by default, optional account keychain. End-to-end
-  encryption for the keychain is a proposal to confirm.
+- **Johannes (2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#on-key-storage-and-the-level-of-detail-same-day-verbatim)):**
+  "it should be state of the art".
+- **Status:** answered: local by default, optional account keychain, state-of-the-art
+  end-to-end encryption. The exact scheme belongs in the component specification.
 
 ### Q-18 · Vetting before an orchestrated extraction run
 
