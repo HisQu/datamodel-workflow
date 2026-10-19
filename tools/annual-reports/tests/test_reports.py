@@ -29,6 +29,9 @@ def test_the_committed_demo_list_is_valid_and_pinned() -> None:
     assert bayer.is_excluded("C Vergütungsbericht")
     assert bayer.is_excluded("Der Vorstand")
     assert bayer.is_excluded("Brief an die Aktionäre")
+    assert bayer.is_excluded("34. Gesamtbezüge des Vorstands und des Aufsichtsrats")
+    # Bayer's outline writes the "ü" as "u" and a combining diaeresis (NFD).
+    assert bayer.is_excluded("34. Gesamtbezu\u0308ge des Vorstands und des Aufsichtsrats")
     assert not bayer.is_excluded("Vorstandsvergütung im Anhang erläutert")
     assert bayer.part_type_of(["Erläuterungen zur Bilanz", "B Konzernabschluss"]) == "notes"
     assert bayer.part_type_of(["1. Grundlagen", "A Zusammengefasster Lagebericht"]) == (

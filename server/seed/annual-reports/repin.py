@@ -17,12 +17,17 @@ every definition in one canonical byte form. This seed has two layers:
 
 The script repeats until nothing changes, because a new prompt version changes the step
 that pins it, which changes the Workflow that pins the step.
+
+It also writes the artifact *Annual report sources* from the converter's
+`tools/annual-reports/reports.toml`, so the reviewed source list the "Ingest a report"
+Workflow reads and the converter's own list are one list.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import sys
 import tomllib
@@ -64,6 +69,9 @@ LIMITS: Final = DefinitionLimits(
 )
 """The shipped `[content]` defaults, as the server applies them."""
 MAXIMUM_ROUNDS: Final = 10
+REPORTS_FILE: Final = SEED_DIRECTORY.parents[2] / "tools" / "annual-reports" / "reports.toml"
+SOURCE_LIST_ARTIFACT: Final = STARTER_DIRECTORY / "artifacts" / "annual-report-sources.json"
+SOURCE_LIST_ITEM_ID: Final = "01a154bc-e3a7-75d5-ab6d-330955333a46"
 
 
 class SeedFileInvalidError(Exception):
@@ -118,6 +126,33 @@ def fixed(path: Path, content: bytes, versions: dict[str, str]) -> bytes:
         raise SeedFileInvalidError(_invalid_message(path, error)) from error
 
 
+def source_list_artifact() -> bytes:
+    """The artifact *Annual report sources*: reports.toml as JSON, in canonical form."""
+    value = tomllib.loads(REPORTS_FILE.read_text(encoding="utf-8"))
+    draft = {
+        "content": value,
+        "derived_from": [],
+        "format": "dmw-artifact/1",
+        "item_id": SOURCE_LIST_ITEM_ID,
+        "media_type": "application/json",
+        "name": "Annual report sources",
+        "schema": "dmw-annual-reports/1",
+    }
+    stored = parse_definition(json.dumps(draft, ensure_ascii=False).encode())
+    return serialise_definition(stored.item_id, stored.content, LIMITS)
+
+
+def source_list_problems(*, write: bool) -> list[str]:
+    """The source list artifact, if it is not reports.toml's current form."""
+    expected = source_list_artifact()
+    current = SOURCE_LIST_ARTIFACT.read_bytes() if SOURCE_LIST_ARTIFACT.is_file() else b""
+    if current == expected:
+        return []
+    if write:
+        SOURCE_LIST_ARTIFACT.write_bytes(expected)
+    return [SOURCE_LIST_ARTIFACT.relative_to(SEED_DIRECTORY).as_posix()]
+
+
 def problems_after_one_round(*, write: bool) -> list[str]:
     """One pass over every definition; the files that are not canonical or not pinned to
     current versions. With `write`, those files are rewritten."""
@@ -153,13 +188,15 @@ def main() -> int:
 
 
 def _check() -> int:
-    problems = problems_after_one_round(write=False)
+    problems = source_list_problems(write=False) + problems_after_one_round(write=False)
     for problem in problems:
         sys.stdout.write(f"not canonical or not pinned to current versions: {problem}\n")
     return 1 if problems else 0
 
 
 def _repin() -> int:
+    for path in source_list_problems(write=True):
+        sys.stdout.write(f"rewrote {path}\n")
     for _ in range(MAXIMUM_ROUNDS):
         changed = problems_after_one_round(write=True)
         for path in changed:

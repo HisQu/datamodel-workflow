@@ -83,7 +83,19 @@ uv run python -m dmw_ar.summary --conversion-directory ../../.local/annual-repor
 - `summary` prints, per report, the structure and a few passages about intangibles with
   their segment paths and pages. Its excerpts are quotations: local use only.
 
-Upload: not built yet (see "Not yet" below).
+**In DMW, as a process.** The demo puts a report into the corpus with the Workflow "Ingest a
+report" ([seed README](../../server/seed/annual-reports/README.md)): its tool item
+`convert_annual_report` is a thin Python tool that pins this package (`dmw-annual-reports`,
+by version) and calls `convert_report_files`, `write_import_records` and `findings_report`
+(`dmw_ar/dmw_import.py`) on one PDF from the PC owner's workspace. The source list comes
+from the reviewed artifact that `server/seed/annual-reports/repin.py` writes from
+`reports.toml` (`reports_from_value`). Build the wheel the connector installs:
+
+```sh
+uv build --wheel --out-dir <the folder [tool_runtimes.python] find_links names>
+```
+
+Raise `version` in `pyproject.toml` and the pin in the tool item together.
 
 ## Check
 
@@ -118,7 +130,9 @@ uv run python -m tests.golden     # only when an output change is intended; revi
 - **Headings from fonts** only where the outline has fewer than three levels: the demo
   reports' outlines are deep enough, and font guesses add noise there.
 - **Exclusions** (IN-8): the default patterns plus the demo reports' own titles (letters
-  to shareholders, board, supervisory board report, "Organe der Gesellschaft").
+  to shareholders, board, supervisory board report, "Organe der Gesellschaft", Bayer's
+  note 34 on the board's pay). Titles and patterns are compared in Unicode NFC: Bayer's
+  outline writes "ü" as "u" and a combining diaeresis (converter 1.1.0).
 - **Segments file** also carries `fallback_segments`, which the dry run compares with the
   server's segmenter. **Run report:** times and memory are in `run-report.json`, not in
   the manifest, so the manifest stays byte-identical across runs.

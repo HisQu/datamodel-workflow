@@ -11,10 +11,15 @@
 #
 # The dry run itself imports no PDF code, so it also runs in the server's own environment:
 #   uv run --project ../../server python -m dmw_annual_reports.dry_run …
+#
+# DMW's "Ingest a report" Workflow runs the converter as a reviewed Python tool, which pins
+# this package by version. Build its wheel into the folder the connector's
+# [tool_runtimes.python] find_links names:
+#   uv build --wheel --out-dir <that folder>
 
 [project]
 name = "dmw-annual-reports"
-version = "1.0.0"
+version = "1.1.0"
 description = "Converts annual reports (PDF) into DMW corpus import input."
 requires-python = ">=3.13,<3.14"
 dependencies = ["pdfplumber==0.11.10"]
@@ -29,8 +34,13 @@ dev = [
     "types-reportlab>=5.0.0.20261008",
 ]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "dmw_ar"
+module-root = ""
 
 [tool.uv.sources]
 dmw = { path = "../../server", editable = true }

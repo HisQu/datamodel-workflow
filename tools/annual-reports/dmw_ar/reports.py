@@ -17,17 +17,22 @@ settings for converting them (ingestion IN-7).
     part_types = [["(?i)anhang", "notes"], …]   # optional: replaces the defaults' rules
     exclude_sections_extra = […]    # optional: titles to exclude besides the defaults
 
-Patterns are Python regular expressions on outline titles.
+Patterns are Python regular expressions on outline titles, both compared in Unicode NFC:
+a PDF may write "ü" as "u" and a combining diaeresis, which a pattern with "ü" would
+otherwise miss (Bayer 2025's note 34). The same list, as a JSON value,
+is what DMW's "Ingest a report" Workflow reads as a reviewed artifact (`reports_from_value`).
 """
 
 from __future__ import annotations
 
 import re
 import tomllib
+import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
 REPORTS_FORMAT: Final = "dmw-annual-reports/1"
@@ -93,12 +98,17 @@ class ReportSource:
     def part_type_of(self, titles_nearest_first: list[str]) -> str:
         for title in titles_nearest_first:
             for pattern, part_type in self.part_types:
-                if pattern.search(title):
+                if pattern.search(_composed(title)):
                     return part_type
         return "other"
 
     def is_excluded(self, title: str) -> bool:
-        return any(pattern.search(title) for pattern in self.settings.exclude_sections)
+        composed = _composed(title)
+        return any(pattern.search(composed) for pattern in self.settings.exclude_sections)
+
+
+def _composed(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
 
 
 def read_reports(path: Path) -> tuple[ReportSource, ...]:
@@ -108,19 +118,26 @@ def read_reports(path: Path) -> tuple[ReportSource, ...]:
     except (OSError, tomllib.TOMLDecodeError) as error:
         message = f"{path} cannot be read: {error}"
         raise ReportsFileError(message) from error
+    return reports_from_value(value, origin=str(path))
+
+
+def reports_from_value(
+    value: Mapping[str, object], *, origin: str = "The source list"
+) -> tuple[ReportSource, ...]:
+    """The listed reports of a source list already parsed (TOML or its JSON form)."""
     if value.get("format") != REPORTS_FORMAT:
-        message = f"{path} is not a {REPORTS_FORMAT} file."
+        message = f"{origin} is not a {REPORTS_FORMAT} file."
         raise ReportsFileError(message)
     defaults = _table(value.get("defaults", {}), "defaults")
     reports = value.get("reports")
     if not isinstance(reports, list) or not reports:
-        message = f"{path} lists no reports."
+        message = f"{origin} lists no reports."
         raise ReportsFileError(message)
     sources = [_report(_table(entry, "reports"), defaults) for entry in reports]
     ids = [source.id for source in sources]
     duplicates = sorted({report_id for report_id in ids if ids.count(report_id) > 1})
     if duplicates:
-        message = f"{path} lists these reports more than once: {', '.join(duplicates)}"
+        message = f"{origin} lists these reports more than once: {', '.join(duplicates)}"
         raise ReportsFileError(message)
     return tuple(sources)
 
@@ -221,7 +238,7 @@ def _fraction(entry: dict[str, object], name: str) -> float:
 
 def _pattern(text: str, report_id: str) -> re.Pattern[str]:
     try:
-        return re.compile(text)
+        return re.compile(_composed(text))
     except re.error as error:
         message = f"reports.toml ({report_id}): the pattern {text!r} is not valid: {error}"
         raise ReportsFileError(message) from error

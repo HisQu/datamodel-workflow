@@ -1,0 +1,15 @@
+{
+  "description": "The host names the annual report's PDF in the workspace folder on their PC; the file stays there.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Put the report's PDF into the workspace folder your connector's permission profile opens to tools (`item_tools_workspace`), then give its path inside that folder, such as `annual-reports/bayer-2025-de.pdf`.\n\nThe PDF is never uploaded. The next step converts it on your PC and records its SHA-256, so the corpus version it becomes names exactly this file. It must be a report of the reviewed source list *Annual report sources*: the converter finds it there by that digest.",
+  "item_id": "01a154bc-e770-74a2-a55e-aa1ec0b99050",
+  "kind": "human",
+  "name": "Choose the report",
+  "response": {
+    "kind": "workspace_file",
+    "suffixes": [
+      ".pdf"
+    ]
+  }
+}

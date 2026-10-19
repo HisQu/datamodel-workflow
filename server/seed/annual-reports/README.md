@@ -22,6 +22,18 @@ texts, each with its regulation and paragraph.
 | `prepared/` | **What the demo makes live**: the model (module, shapes, eight competency questions, the label list with 13 labels), the glossary, the drafted checklist, and the steps and Workflows built in the browser. Two invented examples show a modelled chapter. | Only as a fallback, if a live step fails during the demo. Loaded on top of the starter. |
 | `fixtures/` | Invented Fabelwerk chapters (2024 and 2025) in the converter's output shape: text, pre-split segments, page maps. | Tests only. |
 
+**The source list.** `items/artifacts/annual-report-sources.json` is the converter's
+`tools/annual-reports/reports.toml` as JSON (`repin.py` writes it, so the two never drift).
+The converter tool finds the chosen PDF in it by SHA-256 and converts it with its settings,
+including the chapters left out because they are about named persons (IN-8; Bayer's note
+34 among them). A report not in the list is refused: add it there and have that reviewed.
+
+**The connector side.** The tool needs the PC owner's opt-in: a permission profile with
+`item_tools_workspace = "read"` and a workspace holding the PDFs, and
+`[tool_runtimes.python] find_links` naming a folder with the converter's wheel, built with
+`uv build --wheel --out-dir <that folder>` in `tools/annual-reports`. uv installs the rest
+from the tool's pinned block.
+
 The demo creates the model, the glossary and several steps live, so the starter does not
 contain them. Three starter items are **placeholders** that the demo fills: the label list
 (one screening label), the disclosure checklist (empty) and the annotation guideline (a
@@ -32,7 +44,8 @@ them means a new version of the same item, and those steps read the new version 
 
 | Workflow | What it does, in plain words | In |
 |---|---|---|
-| **Ingest a report** | A person checks the converter's report for one annual report and accepts the import. The agent reads only the report's table of contents and marks the chapters that probably talk about intangibles. A person corrects the marks; the result is the team's reading plan for that report. | starter |
+| **Ingest a report** | Puts one annual report into the corpus as a process. A person names the PDF in the workspace folder on their PC; a reviewed converter tool (Python, the converter of `tools/annual-reports` pinned by version) turns it into one document per chapter on that PC and proposes them as an import into the corpus; a person checks the converter's findings; a curator of the corpus merges the import. The PDF never leaves the PC; the corpus version records its SHA-256, the tool version and who approved it. | starter |
+| **Map a report** | The agent reads only the report's table of contents and marks the chapters that probably talk about intangibles. A person corrects the marks; the result is the team's reading plan for that report. Run on the outline document once the import is merged. | starter |
 | **Start the data model** | A person says what the model should cover. The agent proposes a small ontology, its shapes, the label list and queries for the team's questions, built on the accounting standards by citing them, not copying them. DMW runs the checks. | starter |
 | **Draft the disclosure checklist** | The agent turns the standards excerpts into a checklist: what a report must disclose about intangibles, item by item, in plain words, each with its paragraph and the labels that fit. Curators review it; the checklist then records that this Workflow made it. | starter |
 | **Link disclosures across parts and years** | For one chapter, the agent looks for the same figures and topics elsewhere in the same report and in the previous year's report. A person decides which links are right. The agent writes the kept links into the model, each side with the passage it comes from, and DMW checks that links stay within one company and go back exactly one year. | starter |
@@ -81,6 +94,8 @@ These are choices made while building; each is a question for Johannes.
 
 ```
 items/       starter: tools/ skills/ artifacts/ prompts/ steps/ workflows/ label-lists/
+corpus/      corpus.json (its name) and segmentation.json (segments from the input): the
+             corpus starts empty and is filled by "Ingest a report"
 prepared/    fallback: ontology-modules/ shapes/ competency-questions/ few-shot-examples/
              label-lists/ artifacts/ prompts/ steps/ workflows/
 fixtures/    documents/<report>.jsonl  segments/<report>.jsonl  segmentation.json
@@ -109,8 +124,9 @@ uv run dmw-seed-processes --project <name> --email <curator> --server <origin> \
     --seed-directory seed/annual-reports [--with-prepared]
 ```
 
-This seed has no `corpus/`: the reports are converted and uploaded by
-`tools/annual-reports`. `items/` is loaded as one change set. `--with-prepared` loads
+`corpus/` creates the empty corpus "Annual reports" and makes the user curator of the
+project's corpora, who merges the imports "Ingest a report" proposes. `items/` is loaded as
+one change set. `--with-prepared` loads
 `prepared/` after it as a second change set; it gives the starter's placeholders (label
 list, checklist) their prepared versions as new versions of the same items. Running it
 again changes nothing that is already there.

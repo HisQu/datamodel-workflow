@@ -1,0 +1,44 @@
+{
+  "description": "Convert the chosen PDF on the host's PC into one document per chapter, with pre-cut segments and page numbers, and propose them as an import into this Thread's corpus.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "report": {
+      "accepts": [
+        "workspace_file"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "report": {
+      "input": "report",
+      "source": "input"
+    },
+    "sources": {
+      "selector": {
+        "item": {
+          "item": "01a154bc-e3a7-75d5-ab6d-330955333a46"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a154bc-ec1d-76cc-a17e-1c3354976c66",
+  "kind": "tool",
+  "limits": null,
+  "name": "Convert the report",
+  "parameters": {},
+  "propose": {
+    "as": {
+      "corpus": "bound",
+      "kind": "corpus",
+      "mode": "upsert"
+    },
+    "output": "corpus",
+    "title": "Import an annual report"
+  },
+  "requirements": [],
+  "tool": "01a154bc-e163-715a-b054-d92f592b47df@d107fd8d979447869e5eda801c603ad1a743f47b"
+}

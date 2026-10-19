@@ -1,0 +1,35 @@
+{
+  "description": "A participant reads what the converter left out or was unsure of, and says whether the import is fit for a curator to merge.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "findings": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    },
+    "import": {
+      "accepts": [
+        "change_set"
+      ],
+      "required": false
+    }
+  },
+  "instructions": "Read the converter's findings below. Check that the chapters left out are those about named persons (remuneration, board members, letters), that no page without text was a page you need (those need OCR, which the converter does not do), and that tables split across pages are where the PDF has them.\n\nThen open the proposed import from the Thread (the change set of the corpus): it lists every document with its pages and segments, and the PDF's SHA-256 and the tool version it rests on. Choose *ready* if a curator of the corpus should merge it; choose *convert again* and say why in your comment if not. A curator's merge makes the new corpus version.",
+  "item_id": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5",
+  "kind": "human",
+  "name": "Check the findings",
+  "response": {
+    "kind": "choice",
+    "options": [
+      {
+        "key": "ready",
+        "label": "Ready for a curator to merge"
+      },
+      {
+        "key": "convert_again",
+        "label": "Convert it again first"
+      }
+    ]
+  }
+}

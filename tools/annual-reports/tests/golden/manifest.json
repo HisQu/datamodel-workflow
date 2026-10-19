@@ -1,7 +1,7 @@
 {
   "converter": {
     "name": "dmw-annual-reports-converter",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "counts": {
     "bookmarks": 9,
@@ -75,7 +75,7 @@
           "bytes": 6335,
           "lines": 6,
           "path": "documents/fabelwerk-2025-de.jsonl",
-          "sha256": "c9d60d39e4b93ea5bd97d088713fa705cfcdc08c44f6b7e358683dee9d39ef13"
+          "sha256": "6854dba7768c44743e9d7db3707bca243db81beef29dfda1ab24484a604051b0"
         },
         "segments": {
           "bytes": 6977,

@@ -22,6 +22,9 @@ exclude_sections = [
   "(?i)^brief (an|des|der) ",
   "(?i)^(der )?([\\w-]+-)?vorstand$", "(?i)^(der )?aufsichtsrat$",
   "(?i)organe der gesellschaft", "(?i)bericht des aufsichtsrats",
+  # Bayer's note 34 "Gesamtbezüge des Vorstands und des Aufsichtsrats": the pay of named
+  # board members (IN-8)
+  "(?i)bezüge des vorstands",
 ]
 part_types = [
   ["(?i)(bestätigungsvermerk|prüfungsvermerk|vermerke? des unabhängigen)", "auditor_report"],

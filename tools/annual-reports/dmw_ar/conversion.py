@@ -70,6 +70,20 @@ def convert_reports(
     output_directory: Path,
     reader: PdfReader,
 ) -> ConversionRun:
+    """Convert each report from `<report id>.pdf` in `pdf_directory`."""
+    return convert_report_files(
+        [(source, pdf_directory / source.file_name) for source in sources],
+        output_directory,
+        reader,
+    )
+
+
+def convert_report_files(
+    reports: Collection[tuple[ReportSource, Path]],
+    output_directory: Path,
+    reader: PdfReader,
+) -> ConversionRun:
+    """Convert each report from the PDF file given with it."""
     if output_directory.exists() and any(output_directory.iterdir()):
         message = f"{output_directory} is not empty; remove it or name a new directory."
         raise OutputDirectoryNotEmptyError(message)
@@ -79,11 +93,9 @@ def convert_reports(
     totals: Counter[str] = Counter()
     run_report: dict[str, JsonValue] = {}
     with LineFileWriter(output_directory, FINDINGS_FILE_NAME) as findings_writer:
-        for source in sources:
+        for source, path in reports:
             started = time.perf_counter()
-            findings, report_value = _convert_report(
-                source, pdf_directory, output_directory, reader
-            )
+            findings, report_value = _convert_report(source, path, output_directory, reader)
             for finding in findings:
                 findings_writer.write_record(finding.as_json_value())
             severities = Counter(finding.severity.value for finding in findings)
@@ -115,10 +127,9 @@ def convert_reports(
 
 
 def _convert_report(
-    source: ReportSource, pdf_directory: Path, output_directory: Path, reader: PdfReader
+    source: ReportSource, path: Path, output_directory: Path, reader: PdfReader
 ) -> tuple[list[Finding], dict[str, JsonValue]]:
     report_value: dict[str, JsonValue] = {"id": source.id, "source": _source_value(source)}
-    path = pdf_directory / source.file_name
     if not path.is_file():
         detail: dict[str, JsonValue] = {"file": source.file_name}
         return [Finding(FindingCode.SOURCE_MISSING, source.id, detail=detail)], report_value
