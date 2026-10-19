@@ -46,6 +46,24 @@ never passes silently.
 Unknown or invalid settings stop the server with exit code 2 and a log line naming each
 bad setting.
 
+## Local development over plain HTTP
+
+The session cookie is marked `Secure` by default (`accounts.session_cookie.secure = true`),
+so browsers send it over HTTPS only. On a plain-HTTP address such as
+<http://127.0.0.1:5173> (the web app's dev server, see `frontend/README.md`) the browser
+drops the cookie, and signing in seems to work but every next request is signed out.
+
+For local development only, turn it off in your local TOML file:
+
+```toml
+[accounts.session_cookie]
+secure = false
+```
+
+or with `DMW_ACCOUNTS__SESSION_COOKIE__SECURE=false`. The server then logs a warning at
+startup. Never turn it off on a server others reach. Where the web app is served outside
+local development is open (Q-35 in `docs/open-questions.md`).
+
 ## Test and check
 
 From `server/`:

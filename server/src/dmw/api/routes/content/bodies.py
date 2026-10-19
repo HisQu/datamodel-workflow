@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, Json
 
 from dmw.content import (
     CorpusImportRecord,
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         CorpusOverview,
         DocumentListing,
         DocumentVersion,
+        LatestDocumentVersion,
         Segment,
         SegmentVersion,
     )
@@ -51,6 +52,22 @@ class CorpusImportBody(_Body):
     documents: list[CorpusImportRecord]
 
 
+class JsonLinesImportQuery(_Body):
+    """The query parameters of a JSON Lines import; the documents are the request body."""
+
+    mode: ImportMode
+    expected_version: str | None = Field(
+        default=None,
+        description="Commit ID of the corpus version this import was prepared for; omit it "
+        "for the latest. A newer version makes the import fail with content_version_conflict.",
+    )
+    segmentation: Json[SegmentationConfiguration] | None = Field(
+        default=None,
+        description="A new segmentation configuration as JSON text, applied in the same new "
+        "corpus version as the documents; omit it to keep the current one.",
+    )
+
+
 class CorpusBody(_Body):
     corpus_id: str
     project_id: str
@@ -58,6 +75,9 @@ class CorpusBody(_Body):
     created_by: str
     created_at: datetime
     latest_version: str = Field(description="Collection version reference: <corpus id>@<commit>.")
+    segmentation: SegmentationConfiguration = Field(
+        description="The segmentation configuration of `latest_version`."
+    )
 
     @classmethod
     def of(cls, overview: CorpusOverview) -> Self:
@@ -69,6 +89,7 @@ class CorpusBody(_Body):
             created_by=str(record.created_by),
             created_at=record.created_at,
             latest_version=str(overview.latest_version),
+            segmentation=overview.segmentation,
         )
 
 
@@ -140,6 +161,17 @@ class DocumentListingBody(_Body):
                 for entry in listing.documents
             ],
         )
+
+
+class LatestDocumentVersionBody(_Body):
+    reference: str = Field(description="Document version reference: <item id>@<blob id>.")
+    corpus_version: str = Field(
+        description="The corpus's latest version, which holds this document version."
+    )
+
+    @classmethod
+    def of(cls, latest: LatestDocumentVersion) -> Self:
+        return cls(reference=str(latest.reference), corpus_version=str(latest.corpus_version))
 
 
 class SegmentBody(_Body):

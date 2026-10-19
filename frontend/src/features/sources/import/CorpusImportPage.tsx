@@ -19,6 +19,7 @@ import {
   parseSegmentationText,
   runCorpusImport,
   segmentationTemplateText,
+  segmentationText as formatSegmentation,
   SEGMENTATION_TEMPLATES,
   type CorpusImportOutcome,
   type ImportTarget,
@@ -115,6 +116,8 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
             value={targetCorpusId}
             onChange={(event) => {
               setTargetCorpusId(event.target.value);
+              // Replacing starts again from the newly chosen corpus's segmentation.
+              setReplaceSegmentation(false);
             }}
           >
             {existingCorpora.map((corpus) => (
@@ -143,6 +146,9 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
               className="app-checkbox"
               checked={replaceSegmentation}
               onChange={(event) => {
+                if (event.target.checked) {
+                  setSegmentationText(formatSegmentation(targetCorpus.segmentation));
+                }
                 setReplaceSegmentation(event.target.checked);
               }}
             />

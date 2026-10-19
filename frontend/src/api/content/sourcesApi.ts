@@ -1,4 +1,3 @@
-import { UiErrorException } from "../../errors/uiError";
 import {
   formatDocumentVersionRef,
   type CollectionVersionRef,
@@ -7,7 +6,6 @@ import {
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
-import { listCorpora } from "./corporaApi";
 import { listLeafSegments, type DocumentSegment } from "./documentSegments";
 
 /**
@@ -50,9 +48,6 @@ export interface DocumentListQuery {
   readonly offset: number;
   readonly limit: number;
 }
-
-/** The largest page the scan for a document's latest version asks for (server default limit). */
-const SCAN_PAGE_SIZE = 500;
 
 /** One page of a corpus version's documents, in creation order. */
 export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSignal): Promise<SourceDocumentListPage> {
@@ -120,28 +115,16 @@ export function readSegment(
 }
 
 /**
- * The latest version of a document named by its ID only: the version in the newest version
- * of the project corpus that holds it. The server has no route for this yet, so the
- * project's corpora are scanned page by page; `invalidAddress` if no corpus has it.
+ * The latest version of a document named by its ID only: its version in the latest
+ * version of the corpus that holds it. Needs `read_project` in that corpus's project.
  */
-export async function findLatestDocumentVersion(
-  projectId: string,
-  documentId: string,
-  signal?: AbortSignal,
-): Promise<DocumentVersionRef> {
-  for (const corpus of await listCorpora(projectId, signal)) {
-    for (let offset = 0; ; offset += SCAN_PAGE_SIZE) {
-      const page = await listSourceDocuments({ corpusVersion: corpus.latestVersion, offset, limit: SCAN_PAGE_SIZE }, signal);
-      const match = page.documents.find((document) => document.ref.documentId === documentId);
-      if (match !== undefined) {
-        return match.ref;
-      }
-      if (offset + SCAN_PAGE_SIZE >= page.totalDocumentCount) {
-        break;
-      }
-    }
-  }
-  throw new UiErrorException({ kind: "invalidAddress", address: documentId });
+export function findLatestDocumentVersion(documentId: string, signal?: AbortSignal): Promise<DocumentVersionRef> {
+  return requestJson({
+    method: "GET",
+    path: `/content/documents/${encodeURIComponent(documentId)}/latest`,
+    signal,
+    decodeResponse: (body) => readDocumentVersionRef(readObject(body, "latest document version"), "reference"),
+  });
 }
 
 /** A document chosen at random from a corpus version of `totalDocumentCount` documents. */

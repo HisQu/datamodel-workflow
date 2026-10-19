@@ -22,6 +22,8 @@ export interface CorpusSummary {
   readonly corpusId: string;
   readonly name: string;
   readonly latestVersion: CollectionVersionRef;
+  /** The segmentation configuration of `latestVersion`. */
+  readonly segmentation: SegmentationConfigurationInput;
 }
 
 export interface CorpusImportResult {
@@ -68,40 +70,24 @@ export function createCorpus(
 /**
  * Import a JSON Lines file as one new corpus version. `expectedVersion` is the corpus
  * version the user saw; a newer one makes the import fail with `content_version_conflict`.
+ * A `newSegmentation` replaces the corpus's in the same version and re-segments every
+ * document, also those not in the file.
  */
 export function importJsonLines(
   corpusId: string,
   file: Blob,
   mode: ImportMode,
   expectedVersion: CollectionVersionRef,
+  newSegmentation: SegmentationConfigurationInput | null,
 ): Promise<CorpusImportResult> {
   return requestJson({
     method: "POST",
     path: withQuery(`/corpora/${encodeURIComponent(corpusId)}/imports/json-lines`, {
       mode,
       expected_version: expectedVersion.commit,
+      segmentation: newSegmentation === null ? null : JSON.stringify(newSegmentation),
     }),
     body: { kind: "file", content: file, contentType: JSON_LINES_MEDIA_TYPE },
-    decodeResponse: decodeImportResult,
-  });
-}
-
-/** Re-segment every document with a new configuration, as one new corpus version. */
-export function changeSegmentation(
-  corpusId: string,
-  segmentation: SegmentationConfigurationInput,
-  expectedVersion: CollectionVersionRef,
-): Promise<CorpusImportResult> {
-  const body: Omit<ApiSchema<"CorpusImportBody">, "segmentation"> & { segmentation: SegmentationConfigurationInput } = {
-    mode: "upsert",
-    expected_version: expectedVersion.commit,
-    segmentation,
-    documents: [],
-  };
-  return requestJson({
-    method: "POST",
-    path: `/corpora/${encodeURIComponent(corpusId)}/imports`,
-    body: jsonBody(body),
     decodeResponse: decodeImportResult,
   });
 }
@@ -111,6 +97,7 @@ function decodeCorpus(corpus: JsonObject): CorpusSummary {
     corpusId: readString(corpus, "corpus_id"),
     name: readString(corpus, "name"),
     latestVersion: readCollectionVersionRef(corpus, "latest_version"),
+    segmentation: readObject(corpus["segmentation"], "segmentation"),
   };
 }
 

@@ -1,6 +1,5 @@
 import type { ApiSchema } from "../../../api/apiSchema";
 import {
-  changeSegmentation,
   createCorpus,
   importJsonLines,
   type CorpusImportResult,
@@ -11,9 +10,10 @@ import {
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 
 /**
- * What one import does, in order: create the corpus or re-segment it if asked, then import
- * the JSON Lines file as a new corpus version. Each step names the version it builds on, so
- * a concurrent change fails with `content_version_conflict` instead of being overwritten.
+ * What one import does: create the corpus if asked, then import the JSON Lines file, with a
+ * new segmentation if one is given, as one new corpus version. The import names the version
+ * it builds on, so a concurrent change fails with `content_version_conflict` instead of
+ * being overwritten.
  */
 export type ImportTarget =
   | { readonly kind: "newCorpus"; readonly projectId: string; readonly name: string; readonly segmentation: SegmentationConfigurationInput }
@@ -21,26 +21,23 @@ export type ImportTarget =
 
 export interface CorpusImportOutcome {
   readonly corpusId: string;
-  readonly segmentationResult: CorpusImportResult | null;
-  readonly documentsResult: CorpusImportResult;
+  readonly result: CorpusImportResult;
 }
 
 export async function runCorpusImport(target: ImportTarget, file: Blob, mode: ImportMode): Promise<CorpusImportOutcome> {
   if (target.kind === "newCorpus") {
     const corpus = await createCorpus(target.projectId, target.name, target.segmentation);
-    const documentsResult = await importJsonLines(corpus.corpusId, file, mode, corpus.latestVersion);
-    return { corpusId: corpus.corpusId, segmentationResult: null, documentsResult };
+    const result = await importJsonLines(corpus.corpusId, file, mode, corpus.latestVersion, null);
+    return { corpusId: corpus.corpusId, result };
   }
   const { corpus, newSegmentation } = target;
-  const segmentationResult =
-    newSegmentation === null ? null : await changeSegmentation(corpus.corpusId, newSegmentation, corpus.latestVersion);
-  const documentsResult = await importJsonLines(
-    corpus.corpusId,
-    file,
-    mode,
-    segmentationResult?.version ?? corpus.latestVersion,
-  );
-  return { corpusId: corpus.corpusId, segmentationResult, documentsResult };
+  const result = await importJsonLines(corpus.corpusId, file, mode, corpus.latestVersion, newSegmentation);
+  return { corpusId: corpus.corpusId, result };
+}
+
+/** The segmentation as editable text, two-space indented. */
+export function segmentationText(segmentation: SegmentationConfigurationInput): string {
+  return JSON.stringify(segmentation, null, 2);
 }
 
 /** Read the segmentation text the user typed; `null` if it is not a JSON object. */
@@ -75,5 +72,5 @@ export const SEGMENTATION_TEMPLATES = {
 export type SegmentationTemplateName = keyof typeof SEGMENTATION_TEMPLATES;
 
 export function segmentationTemplateText(name: SegmentationTemplateName): string {
-  return JSON.stringify(SEGMENTATION_TEMPLATES[name], null, 2);
+  return segmentationText(SEGMENTATION_TEMPLATES[name]);
 }

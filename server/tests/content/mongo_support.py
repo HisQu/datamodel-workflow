@@ -27,7 +27,12 @@ TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
 """Read at import, before the autouse fixture clears every DMW_ variable."""
 TEST_DATABASE_PREFIX: Final = "test_content_"
 M2_TEST_DATABASE_PREFIX: Final = "test_m2_"
-_DROPPABLE_DATABASE_PREFIXES: Final = (TEST_DATABASE_PREFIX, M2_TEST_DATABASE_PREFIX)
+GAPS_TEST_DATABASE_PREFIX: Final = "test_gaps_"
+_DROPPABLE_DATABASE_PREFIXES: Final = (
+    TEST_DATABASE_PREFIX,
+    M2_TEST_DATABASE_PREFIX,
+    GAPS_TEST_DATABASE_PREFIX,
+)
 SETUP_TOKEN: Final = "fictional-content-setup-token-0123456789"  # noqa: S105 - fictional
 
 

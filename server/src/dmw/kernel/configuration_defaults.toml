@@ -43,7 +43,8 @@ password_maximum_length = 1024
 [accounts.session_cookie]
 name = "dmw_session"
 # Send the cookie over HTTPS only. Browsers treat http://localhost as secure; set false
-# only for plain HTTP on another host name.
+# only for plain HTTP on another host name, such as http://127.0.0.1 in local
+# development (server/README.md). The server then logs a warning at startup.
 secure = true
 # One of: strict, lax.
 same_site = "strict"

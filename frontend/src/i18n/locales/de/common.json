@@ -269,7 +269,6 @@
       "resizeBeside": "Dokument und Ontologie in der Größe anpassen",
       "metadata": "Metadaten",
       "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
-      "latestNeedsProject": "Wählen Sie ein Projekt, um die neueste Version dieses Dokuments zu finden.",
       "findingLatest": "Neueste Version wird gesucht…"
     },
     "corpus": {
@@ -312,8 +311,8 @@
       "importing": "Wird importiert…",
       "result": {
         "title": "Import abgeschlossen",
-        "segmentationVersion": "Die neue Segmentierung ist Version {{version}}.",
         "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
+        "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
         "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
         "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
         "open": "Dokumente öffnen"

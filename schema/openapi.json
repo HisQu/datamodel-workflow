@@ -2306,7 +2306,7 @@
         "tags": [
           "corpora"
         ],
-        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line)",
+        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version",
         "operationId": "import_json_lines_corpora__corpus_id__imports_json_lines_post",
         "parameters": [
           {
@@ -2339,8 +2339,32 @@
                   "type": "null"
                 }
               ],
+              "description": "Commit ID of the corpus version this import was prepared for; omit it for the latest. A newer version makes the import fail with content_version_conflict.",
               "title": "Expected Version"
-            }
+            },
+            "description": "Commit ID of the corpus version this import was prepared for; omit it for the latest. A newer version makes the import fail with content_version_conflict."
+          },
+          {
+            "name": "segmentation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "contentMediaType": "application/json",
+                  "contentSchema": {
+                    "$ref": "#/components/schemas/SegmentationConfiguration"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new segmentation configuration as JSON text, applied in the same new corpus version as the documents; omit it to keep the current one.",
+              "title": "Segmentation"
+            },
+            "description": "A new segmentation configuration as JSON text, applied in the same new corpus version as the documents; omit it to keep the current one."
           }
         ],
         "responses": {
@@ -2627,6 +2651,103 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DocumentListingBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/content/documents/{document_id}/latest": {
+      "get": {
+        "tags": [
+          "content references"
+        ],
+        "summary": "The version of a document in the latest version of its corpus",
+        "operationId": "find_latest_document_version_content_documents__document_id__latest_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestDocumentVersionBody"
                 }
               }
             }
@@ -5239,6 +5360,10 @@
             "type": "string",
             "title": "Latest Version",
             "description": "Collection version reference: <corpus id>@<commit>."
+          },
+          "segmentation": {
+            "$ref": "#/components/schemas/SegmentationConfiguration",
+            "description": "The segmentation configuration of `latest_version`."
           }
         },
         "additionalProperties": false,
@@ -5249,7 +5374,8 @@
           "name",
           "created_by",
           "created_at",
-          "latest_version"
+          "latest_version",
+          "segmentation"
         ],
         "title": "CorpusBody"
       },
@@ -6175,6 +6301,27 @@
         "title": "ItemVersionBody"
       },
       "JsonValue": {},
+      "LatestDocumentVersionBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "description": "Document version reference: <item id>@<blob id>."
+          },
+          "corpus_version": {
+            "type": "string",
+            "title": "Corpus Version",
+            "description": "The corpus's latest version, which holds this document version."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "corpus_version"
+        ],
+        "title": "LatestDocumentVersionBody"
+      },
       "LivenessReport": {
         "properties": {
           "status": {

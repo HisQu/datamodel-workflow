@@ -92,6 +92,8 @@ cannot remove it.
   `VersionRef` resolves without context. It is written before the commit that introduces
   the item, so a committed item is always locatable. An index entry without a commit is
   harmless: resolving it finds no blob.
+- The same index finds a document's latest version from its ID alone: its corpus, then
+  the file at that corpus's `main`, read from the tree without listing the corpus.
 
 Corpus tree at each commit:
 
@@ -167,7 +169,9 @@ Corpus import commits straight to `main` with the same compare-and-swap (Q-30).
 
 The user describes segment types and how each splits into children. The configuration
 is stored in `corpus.json`, so each corpus version fixes its segmentation too. Changing it
-re-segments every document from its stored text, in one new version.
+re-segments every document from its stored text, in one new version; a change that comes
+with an import makes that same one version. The corpus response carries the
+configuration of its latest version, so a replacement can start from it.
 
 ```json
 {
@@ -218,7 +222,9 @@ JSON Lines, UTF-8, one document per line:
 
 `key` is 1 to 200 characters and unique in the input; `text` is not empty; `metadata`
 is optional, string to string. Over HTTP the same records arrive as a JSON array, or as a
-raw `application/x-ndjson` body. Modes:
+raw `application/x-ndjson` body. Either can carry a new segmentation (D-6): a field of the
+JSON body, or the query parameter `segmentation` (the configuration as JSON text) next to
+the JSON Lines body. Modes:
 
 - `replace_all`: the input is the whole corpus; documents whose key is missing are
   removed.
@@ -400,11 +406,12 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | Service · operation | Input | Output | Errors | Idempotent |
 |---|---|---|---|---|
 | `corpora.create_corpus` | project, name, segmentation, actor | `CorpusOverview` (record, first version) | `segmentation_configuration_invalid`, `invalid_value` | no |
-| `corpora.list_corpora` · `corpus` · `corpus_overview` · `latest_version` | project or corpus | records, latest `CollectionVersionRef` | not found | yes |
+| `corpora.list_corpora` · `corpus` · `corpus_overview` · `latest_version` | project or corpus | records; `CorpusOverview` (record, latest `CollectionVersionRef`, its segmentation) | not found | yes |
 | `corpora.import_documents` | corpus, `CorpusImportRequest` (records, mode, optional segmentation), optional expected version, actor | `CorpusImportResult`: version, created or not, added/modified/removed/unchanged item IDs | not found, `corpus_import_invalid`, `content_limit_exceeded`, `content_version_conflict` | yes for equal input |
 | `corpora.parse_json_lines_import` | bytes | records | `corpus_import_invalid`, `content_limit_exceeded` | yes |
 | `corpora.list_documents` | `CollectionVersionRef`, offset, limit | `DocumentListing` (key, `VersionRef`), creation order | not found, `invalid_value` | yes |
 | `corpora.open_document` · `open_document_in_version` · `open_segment` · `corpus_of_item` | reference, or version and item | `DocumentVersion`, `SegmentVersion`, corpus record | not found | yes |
+| `corpora.latest_document_version` | item ID | `LatestDocumentVersion` (`VersionRef` at the corpus's `main`, that `CollectionVersionRef`) | not found (`item_version`), also when `main` no longer holds it | yes |
 | `collection_versions.list_versions` · `resolve_version` · `diff_versions` | collection, limit or commits | `CollectionVersion`s, newest first; `ItemChange`s | not found | yes |
 | `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
 | `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
@@ -423,7 +430,8 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 
 | Route | Needs |
 |---|---|
-| corpora and document routes (M1) | `propose_change` to create and import, `read_project` to read |
+| corpora and document routes (M1); the corpus body includes its latest version's `segmentation` | `propose_change` to create and import, `read_project` to read |
+| `GET /content/documents/{document id}/latest` (reference and corpus version) | `read_project` in the document's project |
 | `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
 | `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |

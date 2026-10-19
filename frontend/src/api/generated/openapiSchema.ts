@@ -361,7 +361,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a JSON Lines file of documents (one {key, text, metadata} per line) */
+        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version */
         post: operations["import_json_lines_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
@@ -395,6 +395,23 @@ export interface paths {
         };
         /** One page of the documents in a corpus version, in creation order */
         get: operations["list_documents_corpora__corpus_id__versions__commit__documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/documents/{document_id}/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The version of a document in the latest version of its corpus */
+        get: operations["find_latest_document_version_content_documents__document_id__latest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -914,6 +931,8 @@ export interface components {
              * @description Collection version reference: <corpus id>@<commit>.
              */
             latest_version: string;
+            /** @description The segmentation configuration of `latest_version`. */
+            segmentation: components["schemas"]["SegmentationConfiguration"];
         };
         /** CorpusCreationBody */
         CorpusCreationBody: {
@@ -1244,6 +1263,19 @@ export interface components {
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
         };
         JsonValue: unknown;
+        /** LatestDocumentVersionBody */
+        LatestDocumentVersionBody: {
+            /**
+             * Reference
+             * @description Document version reference: <item id>@<blob id>.
+             */
+            reference: string;
+            /**
+             * Corpus Version
+             * @description The corpus's latest version, which holds this document version.
+             */
+            corpus_version: string;
+        };
         /** LivenessReport */
         LivenessReport: {
             /**
@@ -3598,7 +3630,10 @@ export interface operations {
         parameters: {
             query: {
                 mode: components["schemas"]["ImportMode"];
+                /** @description Commit ID of the corpus version this import was prepared for; omit it for the latest. A newer version makes the import fail with content_version_conflict. */
                 expected_version?: string | null;
+                /** @description A new segmentation configuration as JSON text, applied in the same new corpus version as the documents; omit it to keep the current one. */
+                segmentation?: string | null;
             };
             header?: never;
             path: {
@@ -3810,6 +3845,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    find_latest_document_version_content_documents__document_id__latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatestDocumentVersionBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

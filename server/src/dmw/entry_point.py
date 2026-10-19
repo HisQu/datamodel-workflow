@@ -48,6 +48,12 @@ def main() -> int:
         return EXIT_CODE_CONFIGURATION_INVALID
 
     configure_logging(settings.logging)
+    if not settings.accounts.session_cookie.secure:
+        _logger.warning(
+            "Session cookies are not marked secure, so browsers send them over plain HTTP. "
+            "Use this for local development only (server/README.md).",
+            extra=log_fields(setting="accounts.session_cookie.secure"),
+        )
     uvicorn.run(
         create_app(settings),
         host=settings.server.host,

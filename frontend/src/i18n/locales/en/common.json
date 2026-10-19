@@ -269,7 +269,6 @@
       "resizeBeside": "Resize document and ontology",
       "metadata": "Metadata",
       "noSegments": "This document is not split into segments.",
-      "latestNeedsProject": "Choose a project to find the latest version of this document.",
       "findingLatest": "Finding the latest version…"
     },
     "corpus": {
@@ -312,8 +311,8 @@
       "importing": "Importing…",
       "result": {
         "title": "Import done",
-        "segmentationVersion": "The new segmentation is version {{version}}.",
         "documentsVersion": "The corpus is now at version {{version}}.",
+        "segmentationChanged": "This version applies the new segmentation to every document.",
         "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
         "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
         "open": "Open the documents"

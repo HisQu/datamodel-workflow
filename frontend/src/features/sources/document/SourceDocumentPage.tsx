@@ -1,14 +1,12 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { findLatestDocumentVersion } from "../../../api/content/sourcesApi";
 import { appPaths, segmentPathOfFragment } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DocumentAtVersion from "./DocumentAtVersion";
 
 /**
@@ -40,27 +38,15 @@ export default function SourceDocumentPage() {
 function LatestDocumentVersion({ documentId, segmentPath }: { documentId: string; segmentPath: string | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { selectedProjectId } = useProjects();
-  const load = useCallback(
-    (signal: AbortSignal) =>
-      selectedProjectId === null ? Promise.resolve(null) : findLatestDocumentVersion(selectedProjectId, documentId, signal),
-    [documentId, selectedProjectId],
-  );
+  const load = useCallback((signal: AbortSignal) => findLatestDocumentVersion(documentId, signal), [documentId]);
   const { state: latest, reload } = useLoad(load);
 
   useEffect(() => {
-    if (latest.status === "loaded" && latest.value !== null) {
+    if (latest.status === "loaded") {
       void navigate(appPaths.sourceDocument(latest.value, segmentPath), { replace: true });
     }
   }, [latest, navigate, segmentPath]);
 
-  if (selectedProjectId === null) {
-    return (
-      <StatusMessage tone="info" title={t("sources.document.latestNeedsProject")} className="m-4">
-        <Link to={appPaths.projects()} className="app-link underline">{t("sources.index.noProjectAction")}</Link>
-      </StatusMessage>
-    );
-  }
   if (latest.status === "failed") {
     return <ErrorNotice error={latest.error} onRetry={reload} className="p-4" />;
   }

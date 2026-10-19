@@ -18,6 +18,7 @@ from dmw.api.routes.content.bodies import (
     CorpusImportResultBody,
     CorpusVersionBody,
     DocumentListingBody,
+    JsonLinesImportQuery,
 )
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -25,7 +26,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content import CorpusImportRequest, ImportMode
+from dmw.content import CorpusImportRequest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
@@ -104,7 +105,8 @@ async def import_documents(
 
 @corpora_router.post(
     "/corpora/{corpus_id}/imports/json-lines",
-    summary="Import a JSON Lines file of documents (one {key, text, metadata} per line)",
+    summary="Import a JSON Lines file of documents (one {key, text, metadata} per line), "
+    "optionally with a new segmentation, as one new corpus version",
     responses=CONTENT_WRITE_RESPONSES,
     openapi_extra={
         "requestBody": {
@@ -115,10 +117,9 @@ async def import_documents(
 )
 async def import_json_lines(
     corpus_id: str,
-    mode: ImportMode,
+    query: Annotated[JsonLinesImportQuery, Query()],
     request: Request,
     caller: Caller,
-    expected_version: str | None = None,
 ) -> CorpusImportResultBody:
     corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
     corpora = caller.content.corpora
@@ -126,9 +127,11 @@ async def import_json_lines(
     result = await corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
-            records=corpora.parse_json_lines_import(body), mode=mode, segmentation=None
+            records=corpora.parse_json_lines_import(body),
+            mode=query.mode,
+            segmentation=query.segmentation,
         ),
-        expected_version=_optional_commit(expected_version),
+        expected_version=_optional_commit(query.expected_version),
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)

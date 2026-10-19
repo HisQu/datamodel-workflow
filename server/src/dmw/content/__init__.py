@@ -70,7 +70,7 @@ from dmw.content.project.item_contents import (
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
-from dmw.content.services.corpora import CorpusOverview, CorpusService
+from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.module import (
     ContentModule,
     build_content_module,
@@ -127,6 +127,7 @@ __all__ = [
     "ItemDiff",
     "ItemEdit",
     "ItemLocation",
+    "LatestDocumentVersion",
     "ListedTripleDiff",
     "OntologyModuleContent",
     "ProjectChangeSetService",

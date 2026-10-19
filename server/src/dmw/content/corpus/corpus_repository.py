@@ -66,8 +66,8 @@ def create_corpus_repository(
     )
 
 
-def read_corpus_state(store: VersionStore, commit: GitObjectId) -> CorpusState:
-    """The manifest and every document of one corpus version."""
+def read_corpus_manifest(store: VersionStore, commit: GitObjectId) -> CorpusManifest:
+    """The manifest of one corpus version: its collection ID and segmentation."""
     manifest_file = store.read_file(commit, CORPUS_MANIFEST_PATH)
     if manifest_file is None:
         raise DmwError(
@@ -75,7 +75,12 @@ def read_corpus_state(store: VersionStore, commit: GitObjectId) -> CorpusState:
             "A corpus version has no corpus.json.",
             details={"commit": str(commit)},
         )
-    manifest = parse_manifest(_required_blob(store, manifest_file.blob))
+    return parse_manifest(_required_blob(store, manifest_file.blob))
+
+
+def read_corpus_state(store: VersionStore, commit: GitObjectId) -> CorpusState:
+    """The manifest and every document of one corpus version."""
+    manifest = read_corpus_manifest(store, commit)
     documents = tuple(
         StoredCorpusDocument(
             document=_parse_document_file(store, stored_file), blob=stored_file.blob
@@ -133,6 +138,17 @@ def read_document_in_version(
     return DocumentVersion(
         reference=VersionRef(item_id=item_id, version=stored_file.blob), document=document
     )
+
+
+def document_reference_in_version(
+    store: VersionStore, *, commit: GitObjectId, item_id: ItemId
+) -> VersionRef | None:
+    """The reference of a document in one corpus version, or `None` if the version has
+    no such document. Reads the tree only: the path follows from the item ID (D-3)."""
+    stored_file = store.read_file(commit, document_path(item_id))
+    if stored_file is None:
+        return None
+    return VersionRef(item_id=item_id, version=stored_file.blob)
 
 
 def list_documents(

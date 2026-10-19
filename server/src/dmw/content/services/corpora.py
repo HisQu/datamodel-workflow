@@ -13,7 +13,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.corpus.corpus_repository import (
     commit_corpus_import,
     create_corpus_repository,
+    document_reference_in_version,
     list_documents,
+    read_corpus_manifest,
     read_corpus_state,
     read_document_in_version,
     read_document_version,
@@ -22,7 +24,7 @@ from dmw.content.corpus.import_input import check_import_records, parse_json_lin
 from dmw.content.corpus.import_planning import plan_corpus_import
 from dmw.content.model.collections import CollectionKind, CollectionRecord, CorpusImportResult
 from dmw.content.model.documents import SegmentVersion
-from dmw.content.model.segmentation import check_segmentation_limits
+from dmw.content.model.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -33,8 +35,8 @@ if TYPE_CHECKING:
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
     from dmw.content.model.documents import DocumentListing, DocumentVersion
-    from dmw.content.model.segmentation import SegmentationConfiguration
     from dmw.content.services.context import ContentContext
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 
@@ -43,10 +45,19 @@ CORPUS_NAME_MAXIMUM_LENGTH: Final = 200
 
 @dataclass(frozen=True, slots=True)
 class CorpusOverview:
-    """A corpus's record and its latest version."""
+    """A corpus's record, its latest version, and that version's segmentation."""
 
     record: CollectionRecord
     latest_version: CollectionVersionRef
+    segmentation: SegmentationConfiguration
+
+
+@dataclass(frozen=True, slots=True)
+class LatestDocumentVersion:
+    """A document's version in the latest version of its corpus."""
+
+    reference: VersionRef
+    corpus_version: CollectionVersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +110,7 @@ class CorpusService:
         return CorpusOverview(
             record=record,
             latest_version=CollectionVersionRef(collection_id=collection_id, commit=first_version),
+            segmentation=segmentation,
         )
 
     async def list_corpora(self, project_id: ProjectId) -> list[CollectionRecord]:
@@ -113,20 +125,48 @@ class CorpusService:
 
     async def corpus_overview(self, corpus_id: CollectionId) -> CorpusOverview:
         record = await self._context.collection(corpus_id, CollectionKind.CORPUS)
-        return CorpusOverview(record=record, latest_version=await self.latest_version(corpus_id))
+
+        def read_latest() -> tuple[GitObjectId, SegmentationConfiguration]:
+            store = self._context.open_store(corpus_id)
+            head = self._required_head(store, corpus_id)
+            return head, read_corpus_manifest(store, head).segmentation
+
+        head, segmentation = await in_worker_thread(read_latest)
+        return CorpusOverview(
+            record=record,
+            latest_version=CollectionVersionRef(collection_id=corpus_id, commit=head),
+            segmentation=segmentation,
+        )
 
     async def latest_version(self, corpus_id: CollectionId) -> CollectionVersionRef:
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
         head = await in_worker_thread(
-            lambda: self._context.open_store(corpus_id).read_reference(self._context.main_branch)
+            lambda: self._required_head(self._context.open_store(corpus_id), corpus_id)
         )
-        if head is None:
-            raise DmwError(
-                ErrorCode.STORED_CONTENT_INVALID,
-                "The corpus repository has no main branch.",
-                details={"collection_id": str(corpus_id)},
-            )
         return CollectionVersionRef(collection_id=corpus_id, commit=head)
+
+    async def latest_document_version(self, item_id: ItemId) -> LatestDocumentVersion:
+        """The document's version in its corpus's latest version, found through the item
+        location index (D-3) without listing the corpus. Not found (`item_version`) if no
+        corpus holds it, or its corpus's latest version no longer does."""
+        corpus = await self.corpus_of_item(item_id)
+        corpus_id = corpus.collection_id
+
+        def read_latest() -> LatestDocumentVersion | None:
+            store = self._context.open_store(corpus_id)
+            head = self._required_head(store, corpus_id)
+            reference = document_reference_in_version(store, commit=head, item_id=item_id)
+            if reference is None:
+                return None
+            return LatestDocumentVersion(
+                reference=reference,
+                corpus_version=CollectionVersionRef(collection_id=corpus_id, commit=head),
+            )
+
+        latest = await in_worker_thread(read_latest)
+        if latest is None:
+            raise _item_version_not_found(reference=str(item_id))
+        return latest
 
     async def import_documents(
         self,
@@ -249,6 +289,16 @@ class CorpusService:
             segment=segment,
             text=document_version.document.text_of(segment),
         )
+
+    def _required_head(self, store: VersionStore, corpus_id: CollectionId) -> GitObjectId:
+        head = store.read_reference(self._context.main_branch)
+        if head is None:
+            raise DmwError(
+                ErrorCode.STORED_CONTENT_INVALID,
+                "The corpus repository has no main branch.",
+                details={"collection_id": str(corpus_id)},
+            )
+        return head
 
     def _plan_import(
         self,
