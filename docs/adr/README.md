@@ -24,3 +24,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0016](0016-skills-as-versioned-agent-skills.md) | Skills are versioned items in the Agent Skills format, delivered by folder sync and through DMW's MCP | proposed | 2026-10-20 |
 | [0017](0017-capabilities-as-discovered-facts.md) | Model capabilities are discovered facts with sources; overrides are versioned data | proposed | 2026-10-20 |
 | [0018](0018-curated-artifacts-and-local-derived-data.md) | Curated artifacts are reviewed items in Git; derived data is content-addressed, local-first and rebuildable | proposed | 2026-10-20 |
+| [0019](0019-agent-runtime-port.md) | The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it | proposed | 2026-10-19 |
