@@ -14,6 +14,8 @@ from dmw.content import (
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
+    FewShotExampleContent,
+    FewShotExampleVersion,
     ItemContent,
     LabelListContent,
     PatchRdfItem,
@@ -176,6 +178,9 @@ class ItemVersionBody(_Body):
     competency_question: CompetencyQuestionContent | None = Field(
         description="Set for competency questions."
     )
+    few_shot_example: FewShotExampleContent | None = Field(
+        default=None, description="Set for few-shot examples; the output in canonical Turtle."
+    )
     definition: ProcessDefinitionBody | None = Field(
         description="Set for prompts, label lists, steps and Workflows."
     )
@@ -189,6 +194,16 @@ class ItemVersionBody(_Body):
                 name=item_version.content.question,
                 rdf=None,
                 competency_question=item_version.content,
+                definition=None,
+            )
+        if isinstance(item_version, FewShotExampleVersion):
+            return cls(
+                reference=str(item_version.reference),
+                kind=ProjectItemKind.FEW_SHOT_EXAMPLE,
+                name=item_version.content.name,
+                rdf=None,
+                competency_question=None,
+                few_shot_example=item_version.content,
                 definition=None,
             )
         if isinstance(item_version, ProcessItemVersion):

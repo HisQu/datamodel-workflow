@@ -1,0 +1,60 @@
+import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+
+/**
+ * A project's Thread list as the browser follows it on the live socket (Q-62): the server
+ * answers a project subscription with the list, then sends each changed line in order. A
+ * reconnect subscribes again and gets the whole list, so nothing missed stays missing.
+ * Pure, so the rules are tested in one place.
+ */
+export interface ProjectThreadList {
+  readonly projectId: string;
+  /** `null` until the first list arrived. */
+  readonly threads: readonly ThreadSummary[] | null;
+  /** `following` once the list arrived on the open socket; `subscribing` while waiting. */
+  readonly delivery: "subscribing" | "following" | "failed";
+}
+
+export function subscribingProjectList(projectId: string, previous?: ProjectThreadList): ProjectThreadList {
+  return { projectId, threads: previous?.threads ?? null, delivery: "subscribing" };
+}
+
+/** The list the server sent on (re)subscribing replaces what was held. */
+export function receivedThreadList(list: ProjectThreadList, threads: readonly ThreadSummary[]): ProjectThreadList {
+  return { ...list, threads: [...threads].sort(byRecentActivity), delivery: "following" };
+}
+
+/**
+ * A changed or new line replaces the Thread's line. The server sends lines in order; a line
+ * with an older last entry than the one held is ignored all the same.
+ */
+export function receivedThreadLine(list: ProjectThreadList, changed: ThreadSummary): ProjectThreadList {
+  if (list.threads === null) {
+    return list; // Before the list: it will contain the change.
+  }
+  const held = list.threads.find((thread) => thread.threadId === changed.threadId);
+  if (held !== undefined && held.lastEntryNumber > changed.lastEntryNumber) {
+    return list;
+  }
+  const others = list.threads.filter((thread) => thread.threadId !== changed.threadId);
+  return { ...list, threads: [...others, changed].sort(byRecentActivity) };
+}
+
+/**
+ * What the sidebar shows: the followed list while it is current, else the list read over
+ * HTTP (before the socket's list arrives, or while the socket is down or refused).
+ */
+export function shownThreads(
+  readOverHttp: readonly ThreadSummary[] | null,
+  followed: ProjectThreadList | undefined,
+): readonly ThreadSummary[] | null {
+  if (followed?.delivery === "following" && followed.threads !== null) {
+    return followed.threads;
+  }
+  return readOverHttp;
+}
+
+/** Most recently active first; ties by ID, so the order is stable. */
+export function byRecentActivity(left: ThreadSummary, right: ThreadSummary): number {
+  const byTime = Date.parse(right.lastEntryAt) - Date.parse(left.lastEntryAt);
+  return byTime !== 0 ? byTime : left.threadId.localeCompare(right.threadId);
+}

@@ -130,6 +130,10 @@ class OntologyService:
             content=content,
         )
 
+    async def model_graph(self, content_version: CollectionVersionRef) -> ModelGraph:
+        """Every ontology module of the version as one graph (the conflict check's input)."""
+        return await self._model(content_version, None)
+
     async def _model(
         self, content_version: CollectionVersionRef, modules: Sequence[ItemId] | None
     ) -> ModelGraph:

@@ -1,9 +1,10 @@
 """Content records over the kernel's document-collection port (MongoDB in the MVP).
 
-Collections: `content_collections`, `content_item_locations`, `content_change_sets` and
-`content_check_runs` (`check_runs_mongo.py`). Indexes are created once by `ensure_ready`,
-which the content service calls before it reads or writes, so a database that was down at
-startup is prepared on first use.
+Collections: `content_collections`, `content_item_locations`, `content_change_sets`,
+`content_check_runs` (`check_runs_mongo.py`), `content_conflict_checks`,
+`content_review_decisions`, `content_comments` and `content_issues` (their own modules).
+Indexes are created once by `ensure_ready`, which the content service calls before it reads
+or writes, so a database that was down at startup is prepared on first use.
 """
 
 from __future__ import annotations
@@ -19,16 +20,32 @@ from dmw.content.model.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
+    ChangeSetOrigin,
     ChangeSetRecord,
     ChangeSetState,
 )
 from dmw.content.model.collections import CollectionKind, CollectionRecord
 from dmw.content.records.check_runs_mongo import CHECK_RUNS_COLLECTION_NAME, MongoCheckRunRecords
+from dmw.content.records.conflict_checks_mongo import (
+    CONFLICT_CHECKS_COLLECTION_NAME,
+    MongoConflictCheckRecords,
+)
+from dmw.content.records.discussions_mongo import (
+    COMMENTS_COLLECTION_NAME,
+    ISSUES_COLLECTION_NAME,
+    MongoCommentRecords,
+    MongoIssueRecords,
+)
+from dmw.content.records.record_support import require_inserted
+from dmw.content.records.review_decisions_mongo import (
+    REVIEW_DECISIONS_COLLECTION_NAME,
+    MongoReviewDecisionRecords,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -81,6 +98,8 @@ class _ChangeSetDocument(StoredDocument):
     opened_at: datetime
     merge: _MergeDocument | None
     history: tuple[_HistoryEntryDocument, ...]
+    origin_thread_entries: tuple[str, ...] | None = None
+    """Records written before M5 have no origin."""
 
 
 @final
@@ -116,7 +135,7 @@ class MongoCollectionRecords:
             created_by=record.created_by.value,
             created_at=record.created_at,
         )
-        _require_inserted(await self._collection.insert_one(stored.to_document()), "collection")
+        require_inserted(await self._collection.insert_one(stored.to_document()), "collection")
 
     async def find(self, collection_id: CollectionId) -> CollectionRecord | None:
         document = await self._collection.find_one({"_id": collection_id.value})
@@ -179,7 +198,7 @@ class MongoChangeSetRecords:
 
     async def insert(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()
-        _require_inserted(await self._collection.insert_one(document), "change_set")
+        require_inserted(await self._collection.insert_one(document), "change_set")
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         document = await self._collection.find_one({"_id": change_set_id.value})
@@ -222,17 +241,29 @@ class MongoContentRecords:
         "change_sets",
         "check_runs",
         "collections",
+        "comments",
+        "conflict_checks",
+        "issues",
         "item_locations",
+        "review_decisions",
     )
 
     def __init__(self, connection: DatabaseConnection) -> None:
         collections_collection = connection.document_collection(COLLECTIONS_COLLECTION_NAME)
         change_sets_collection = connection.document_collection(CHANGE_SETS_COLLECTION_NAME)
         check_runs_collection = connection.document_collection(CHECK_RUNS_COLLECTION_NAME)
+        conflict_checks_collection = connection.document_collection(CONFLICT_CHECKS_COLLECTION_NAME)
+        decisions_collection = connection.document_collection(REVIEW_DECISIONS_COLLECTION_NAME)
+        comments_collection = connection.document_collection(COMMENTS_COLLECTION_NAME)
+        issues_collection = connection.document_collection(ISSUES_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
             (check_runs_collection, MongoCheckRunRecords.INDEXES),
+            (conflict_checks_collection, MongoConflictCheckRecords.INDEXES),
+            (decisions_collection, MongoReviewDecisionRecords.INDEXES),
+            (comments_collection, MongoCommentRecords.INDEXES),
+            (issues_collection, MongoIssueRecords.INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
@@ -240,6 +271,10 @@ class MongoContentRecords:
         )
         self.change_sets: Final = MongoChangeSetRecords(change_sets_collection)
         self.check_runs: Final = MongoCheckRunRecords(check_runs_collection)
+        self.conflict_checks: Final = MongoConflictCheckRecords(conflict_checks_collection)
+        self.review_decisions: Final = MongoReviewDecisionRecords(decisions_collection)
+        self.comments: Final = MongoCommentRecords(comments_collection)
+        self.issues: Final = MongoIssueRecords(issues_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 
@@ -252,15 +287,6 @@ class MongoContentRecords:
             for collection, indexes in self._collections:
                 await collection.ensure_indexes(indexes)
             self._ready.set()
-
-
-def _require_inserted(outcome: InsertOutcome, resource_kind: str) -> None:
-    if outcome is InsertOutcome.DUPLICATE_KEY:
-        raise DmwError(
-            ErrorCode.RESOURCE_ALREADY_EXISTS,
-            "A record with this ID already exists.",
-            details={"resource_kind": resource_kind},
-        )
 
 
 def _collection_record(document: Document) -> CollectionRecord:
@@ -300,6 +326,11 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
             )
             for entry in record.history
         ),
+        origin_thread_entries=(
+            None
+            if record.origin is None
+            else tuple(str(entry) for entry in record.origin.thread_entries)
+        ),
     )
 
 
@@ -328,5 +359,14 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
                 event=entry.event, actor=UserId(entry.actor), at=entry.at, reason=entry.reason
             )
             for entry in stored.history
+        ),
+        origin=(
+            None
+            if stored.origin_thread_entries is None
+            else ChangeSetOrigin(
+                thread_entries=tuple(
+                    ThreadEntryRef.parse(text) for text in stored.origin_thread_entries
+                )
+            )
         ),
     )

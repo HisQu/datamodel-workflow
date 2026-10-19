@@ -436,9 +436,13 @@ None of its own; the ADR (0011) is proposed.
 Code: `server/src/dmw/threads/connector_hub/`, the route in
 `server/src/dmw/api/routes/connectors/socket.py`.
 
-- `GET /connectors` lists each connector with `status {online, report_received_at,
-  report}`: presence from the hub and the full latest capability report (Q-57 option
-  (a), with the whole report instead of a summary).
+- `GET /connectors` lists each connector with `status {online, last_seen_at,
+  report_received_at, report}`: presence from the hub and the full latest capability
+  report (Q-57 option (a), with the whole report instead of a summary). `last_seen_at` is
+  the last message while online; when offline, the last message of the last connection,
+  kept with the report (`null` before the first report).
+- `GET /connectors/server-address` returns `{origin}`: `threads.connector_hub.public_origin`,
+  or `null` while unset, so the web app shows `dmw-connector pair <origin>` (Q-65).
 - A connector silent for `missed_heartbeats_before_offline` intervals is closed with 1001.
 - On every heartbeat the server checks that the device is still active and its user
   enabled; if not, it revokes the connector's tokens and closes with 4401. A revocation

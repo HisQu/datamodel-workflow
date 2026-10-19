@@ -41,6 +41,7 @@ from dmw.threads.domain.runner import (
     decide,
 )
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
+from dmw.threads.events import ThreadListingChanged
 from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.turn_builder import TurnPlan
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.content import ContentModule
+    from dmw.kernel.events import EventBus
     from dmw.kernel.refs import VersionRef
     from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
@@ -101,6 +103,7 @@ class RunnerParts:
     manifest: CapabilityManifest
     participants: ParticipantDirectory
     session_policy: SessionPolicy
+    events: EventBus
     now: Callable[[], datetime]
 
 
@@ -158,9 +161,14 @@ class Runner:
     async def refresh(self, thread_id: ThreadId) -> LoadedThread:
         """Load, write the projection and make sure the open turn has its record."""
         loaded = await self.load(thread_id)
-        if loaded.path:
-            await self._parts.storage.threads.project(loaded.view, last_entry_at=loaded.path[-1].at)
+        projected = await self._parts.storage.threads.project(
+            loaded.view, last_entry_at=loaded.path[-1].at
+        )
         await self._ensure_turn_record(loaded)
+        if projected:
+            await self._parts.events.publish(
+                ThreadListingChanged(thread_id=thread_id, project_id=loaded.thread.project_id)
+            )
         return loaded
 
     async def _advance_locked(self, thread_id: ThreadId) -> None:

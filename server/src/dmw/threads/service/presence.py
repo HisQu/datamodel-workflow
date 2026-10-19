@@ -26,16 +26,27 @@ class OnlineConnector:
 
 @final
 class ConnectorPresence:
-    __slots__ = ("_offline_since", "_online", "_started_at")
+    __slots__ = ("_last_seen", "_offline_since", "_online", "_started_at")
 
     def __init__(self, started_at: datetime) -> None:
         self._online: dict[ConnectorId, OnlineConnector] = {}
+        self._last_seen: dict[ConnectorId, datetime] = {}
         self._offline_since: dict[ConnectorId, datetime] = {}
         self._started_at = started_at
 
     def came_online(self, connector: OnlineConnector) -> None:
         self._online[connector.connector_id] = connector
+        self._last_seen[connector.connector_id] = connector.since
         self._offline_since.pop(connector.connector_id, None)
+
+    def seen(self, connector_id: ConnectorId, at: datetime) -> None:
+        """A message arrived from the online connector."""
+        if connector_id in self._online:
+            self._last_seen[connector_id] = at
+
+    def last_seen_at(self, connector_id: ConnectorId) -> datetime | None:
+        """When the online connector last sent a message; `None` while offline."""
+        return self._last_seen.get(connector_id) if connector_id in self._online else None
 
     def went_offline(self, connector_id: ConnectorId, connection_id: str, now: datetime) -> bool:
         """Mark offline if `connection_id` is still its connection; False if a newer
@@ -44,6 +55,7 @@ class ConnectorPresence:
         if current is None or current.connection_id != connection_id:
             return False
         del self._online[connector_id]
+        self._last_seen.pop(connector_id, None)
         self._offline_since[connector_id] = now
         return True
 

@@ -12,8 +12,11 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.threads import (
+    Capability,
     HostOfferState,
     Mention,
+    OpenHostOffer,
+    RouteOption,
     SearchHit,
     StepProgressState,
     StoredHostOffer,
@@ -21,11 +24,11 @@ from dmw.threads import (
     ThreadBindings,
     ThreadEntry,
     ThreadOverview,
-    ThreadRecord,
     ThreadSettings,
     ThreadState,
     TurnKind,
     TurnRecord,
+    TurnRoute,
     TurnState,
     WorkflowEventKind,
 )
@@ -157,6 +160,8 @@ class ThreadBody(_Body):
     last_entry_number: int
     open_turn: OpenTurnBody | None
     open_human_step_entry: int | None
+    agent_mention: str
+    """Text in a message that addresses the agent (T-6), compared ignoring case."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -194,26 +199,7 @@ class ThreadBody(_Body):
             open_human_step_entry=(
                 view.open_human_step.request_entry if view.open_human_step is not None else None
             ),
-        )
-
-
-class ThreadListItemBody(_Body):
-    thread_id: str
-    title: str
-    parent: str | None
-    state: ThreadState
-    host: str
-    last_entry_at: datetime
-
-    @classmethod
-    def of(cls, record: ThreadRecord) -> Self:
-        return cls(
-            thread_id=str(record.thread_id),
-            title=record.title,
-            parent=str(record.parent) if record.parent is not None else None,
-            state=record.state,
-            host=str(record.host),
-            last_entry_at=record.last_entry_at,
+            agent_mention=overview.agent_mention,
         )
 
 
@@ -261,6 +247,87 @@ class HostOfferBody(_Body):
             to_user=str(offer.to_user),
             state=offer.observed_state(now),
             expires_at=offer.expires_at,
+        )
+
+
+class IncomingHostOfferBody(HostOfferBody):
+    """An offer of the host role made to the signed-in user, with what it is about."""
+
+    project_id: str
+    thread_title: str
+    from_display_name: str
+
+    @classmethod
+    def of_open(cls, open_offer: OpenHostOffer, from_display_name: str, now: datetime) -> Self:
+        return cls(
+            **HostOfferBody.of(open_offer.offer, now).model_dump(),
+            project_id=str(open_offer.thread.project_id),
+            thread_title=open_offer.thread.title,
+            from_display_name=from_display_name,
+        )
+
+
+class CapabilityGapBody(_Body):
+    capability: str
+    """`text`, `reasoning`, `tools`, `skills`, `image_input` or `minimum_context_tokens`."""
+    known: Literal[Capability.NO, Capability.UNKNOWN]
+
+
+class TurnFitBody(_Body):
+    step_key: str | None
+    """`None` stands for `reply` turns."""
+    gaps: list[CapabilityGapBody]
+
+
+class ModelCapabilitiesBody(_Body):
+    """What the capability manifest says about a route (connector.md CN-4)."""
+
+    text: Capability
+    reasoning: Capability
+    tools: Capability
+    skills: Capability
+    image_input: Capability
+    context_tokens: int | None
+
+
+class RouteOptionBody(_Body):
+    """One route a connector offers, as a Thread's default route (Q-63)."""
+
+    route: TurnRoute
+    available: bool
+    """The agent or API route is ready and offers the model."""
+    unavailable_reason: str | None
+    capabilities: ModelCapabilitiesBody
+    fits: list[TurnFitBody]
+    """Each turn the default route would run, with the capabilities it lacks or may lack."""
+    runs_every_turn: bool
+
+    @classmethod
+    def of(cls, option: RouteOption) -> Self:
+        known = option.capabilities
+        return cls(
+            route=option.route,
+            available=known.available,
+            unavailable_reason=known.unavailable_reason,
+            capabilities=ModelCapabilitiesBody(
+                text=known.text,
+                reasoning=known.reasoning,
+                tools=known.tools,
+                skills=known.skills,
+                image_input=known.image_input,
+                context_tokens=known.context_tokens,
+            ),
+            fits=[
+                TurnFitBody(
+                    step_key=fit.step_key,
+                    gaps=[
+                        CapabilityGapBody(capability=gap.capability, known=gap.known)
+                        for gap in fit.gaps
+                    ],
+                )
+                for fit in option.fits
+            ],
+            runs_every_turn=option.runs_every_turn,
         )
 
 

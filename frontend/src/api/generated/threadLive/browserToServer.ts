@@ -3,7 +3,8 @@
 /**
  * Any message a browser sends on GET /threads/live.
  */
-export type BrowserToServerMessage = Subscribe | Unsubscribe;
+export type BrowserToServerMessage =
+  Subscribe | Unsubscribe | SubscribeProject | UnsubscribeProject;
 export type Type = "subscribe";
 export type ThreadId = string;
 /**
@@ -12,6 +13,14 @@ export type ThreadId = string;
 export type AfterEntry = number;
 export type Type1 = "unsubscribe";
 export type ThreadId1 = string;
+export type Type2 = "subscribe_project";
+export type ProjectId = string;
+/**
+ * How many of the most recently active Threads the first list holds.
+ */
+export type Limit = number;
+export type Type3 = "unsubscribe_project";
+export type ProjectId1 = string;
 
 export interface Subscribe {
   type: Type;
@@ -21,4 +30,16 @@ export interface Subscribe {
 export interface Unsubscribe {
   type: Type1;
   thread_id: ThreadId1;
+}
+/**
+ * Follow a project's Thread list: the list first, then each changed line.
+ */
+export interface SubscribeProject {
+  type: Type2;
+  project_id: ProjectId;
+  limit: Limit;
+}
+export interface UnsubscribeProject {
+  type: Type3;
+  project_id: ProjectId1;
 }

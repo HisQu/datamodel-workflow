@@ -12,7 +12,10 @@ if TYPE_CHECKING:
 
     from dmw.content.model.change_sets import ChangeSetRecord
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.project.item_contents import CompetencyQuestionContent
+    from dmw.content.project.item_contents import (
+        CompetencyQuestionContent,
+        FewShotExampleContent,
+    )
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import FileChangeKind
     from dmw.kernel.checks import CheckReport, InferenceMode
@@ -67,6 +70,18 @@ class CompetencyQuestionVersion:
 
 
 @dataclass(frozen=True, slots=True)
+class FewShotExampleVersion:
+    """A few-shot example at one version; its output Turtle is in canonical form (R-6)."""
+
+    reference: VersionRef
+    content: FewShotExampleContent
+
+    @property
+    def kind(self) -> ProjectItemKind:
+        return self.content.item_kind
+
+
+@dataclass(frozen=True, slots=True)
 class ProcessItemVersion:
     """A prompt, label list, step or Workflow at one version (workflows.md W-1)."""
 
@@ -78,7 +93,9 @@ class ProcessItemVersion:
         return self.content.item_kind
 
 
-type ProjectItemVersion = RdfItemVersion | CompetencyQuestionVersion | ProcessItemVersion
+type ProjectItemVersion = (
+    RdfItemVersion | CompetencyQuestionVersion | FewShotExampleVersion | ProcessItemVersion
+)
 
 
 @dataclass(frozen=True, slots=True)

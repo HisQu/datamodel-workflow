@@ -1,0 +1,319 @@
+"""Request and response bodies of reviews: decisions, the conflict check, the review state
+and the review list (docs/components/reviews.md)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.api.routes.content.change_set_bodies import ChangeSetBody, ChangeSetViewBody
+from dmw.content import (
+    AcknowledgementRequest,
+    CheckRunId,
+    ConflictCheckId,
+    ConflictLevel,
+    FindingKind,
+    ProjectItemKind,
+    ReviewDecisionKind,
+    TermChangeKind,
+)
+from dmw.kernel.checks import CheckStatus
+
+if TYPE_CHECKING:
+    from dmw.content import (
+        ConflictCheckRun,
+        ItemLocation,
+        OpenFindings,
+        ReviewDecision,
+        ReviewListEntry,
+        ReviewView,
+    )
+    from dmw.kernel.ids import ProjectId
+
+MAXIMUM_NOTE_CHARACTERS = 2000
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class DecisionRequestBody(_Body):
+    kind: Literal["approve", "request_changes", "scrap"]
+    reviewed_head: str = Field(description="The head the curator saw; anything newer is stale.")
+    comment: str = Field(
+        default="", description="Markdown; required to request changes or to scrap."
+    )
+
+
+class AcknowledgementBody(_Body):
+    check_run_id: str | None = Field(description="The latest check run the curator saw.")
+    conflict_check_id: str | None = Field(description="The latest conflict check they saw.")
+    note: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+
+    def to_request(self) -> AcknowledgementRequest:
+        return AcknowledgementRequest(
+            check_run_id=CheckRunId.parse(self.check_run_id) if self.check_run_id else None,
+            conflict_check_id=(
+                ConflictCheckId.parse(self.conflict_check_id) if self.conflict_check_id else None
+            ),
+            note=self.note,
+        )
+
+
+class MergeRequestBody(_Body):
+    reviewed_head: str = Field(description="The head the curator saw; anything newer is stale.")
+    reason: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+    acknowledgement: AcknowledgementBody | None = Field(
+        default=None,
+        description="Required when checks fail, did not run, or conflicts were found (R-3).",
+    )
+
+
+class ItemLocationBody(_Body):
+    kind: ProjectItemKind
+    item_id: str
+
+    @classmethod
+    def of(cls, item: ItemLocation) -> Self:
+        return cls(kind=item.kind, item_id=str(item.item_id))
+
+
+def _locations(items: frozenset[ItemLocation]) -> list[ItemLocationBody]:
+    return [
+        ItemLocationBody.of(item)
+        for item in sorted(items, key=lambda item: (item.kind.value, str(item.item_id)))
+    ]
+
+
+class OpenFindingsBody(_Body):
+    check_run_missing: bool
+    failing_check_ids: list[str]
+    not_runnable_check_ids: list[str]
+    conflict_check_missing: bool
+    conflict_finding_count: int
+    needs_acknowledgement: bool
+
+    @classmethod
+    def of(cls, findings: OpenFindings) -> Self:
+        return cls(
+            check_run_missing=findings.check_run_missing,
+            failing_check_ids=list(findings.failing_check_ids),
+            not_runnable_check_ids=list(findings.not_runnable_check_ids),
+            conflict_check_missing=findings.conflict_check_missing,
+            conflict_finding_count=findings.conflict_finding_count,
+            needs_acknowledgement=findings.any,
+        )
+
+
+class AcknowledgementRecordBody(_Body):
+    check_run_id: str | None
+    conflict_check_id: str | None
+    note: str
+    open_findings: OpenFindingsBody
+
+
+class DecisionBody(_Body):
+    decision_id: str
+    kind: ReviewDecisionKind
+    reviewer: str
+    reviewed_head: str
+    outdated: bool = Field(description="True if the change set has another head now.")
+    covered_items: list[ItemLocationBody]
+    comment: str
+    acknowledgement: AcknowledgementRecordBody | None
+    at: datetime
+
+    @classmethod
+    def of(cls, decision: ReviewDecision, head: str) -> Self:
+        acknowledgement = decision.acknowledgement
+        return cls(
+            decision_id=str(decision.decision_id),
+            kind=decision.kind,
+            reviewer=str(decision.reviewer),
+            reviewed_head=str(decision.reviewed_head),
+            outdated=str(decision.reviewed_head) != head,
+            covered_items=_locations(decision.covered_items),
+            comment=decision.comment,
+            acknowledgement=(
+                None
+                if acknowledgement is None
+                else AcknowledgementRecordBody(
+                    check_run_id=(
+                        str(acknowledgement.check_run_id)
+                        if acknowledgement.check_run_id is not None
+                        else None
+                    ),
+                    conflict_check_id=(
+                        str(acknowledgement.conflict_check_id)
+                        if acknowledgement.conflict_check_id is not None
+                        else None
+                    ),
+                    note=acknowledgement.note,
+                    open_findings=OpenFindingsBody.of(acknowledgement.open_findings),
+                )
+            ),
+            at=decision.at,
+        )
+
+
+class FindingItemBody(_Body):
+    kind: ProjectItemKind
+    item_id: str
+    name: str
+    reference: str
+
+
+class ConflictFindingBody(_Body):
+    level: ConflictLevel
+    kind: FindingKind
+    item: FindingItemBody | None
+    term: str | None
+    term_change_kinds: list[TermChangeKind]
+    renamed_to: str | None
+    via: str | None = Field(description="For steps and Workflows: the pinned version used.")
+    check_id: str | None
+
+
+class TermChangeBody(_Body):
+    iri: str
+    kinds: list[TermChangeKind]
+    labels: list[str]
+    renamed_to: str | None
+
+
+class ConflictCheckBody(_Body):
+    conflict_check_id: str
+    version: str
+    base_commit: str
+    ran_at: datetime
+    rules_version: str
+    base_checked: bool = Field(description="Whether regressions against the base were checked.")
+    counts: dict[ConflictLevel, int]
+    term_changes: list[TermChangeBody]
+    findings: list[ConflictFindingBody]
+
+    @classmethod
+    def of(cls, run: ConflictCheckRun) -> Self:
+        outcome = run.outcome
+        return cls(
+            conflict_check_id=str(run.conflict_check_id),
+            version=str(run.version),
+            base_commit=str(run.base_commit),
+            ran_at=run.ran_at,
+            rules_version=run.rules.rules_version,
+            base_checked=run.base_checked,
+            counts={level: outcome.counts.get(level, 0) for level in ConflictLevel},
+            term_changes=[
+                TermChangeBody(
+                    iri=change.iri,
+                    kinds=list(change.kinds),
+                    labels=list(change.labels),
+                    renamed_to=change.renamed_to,
+                )
+                for change in outcome.term_changes
+            ],
+            findings=[
+                ConflictFindingBody(
+                    level=finding.level,
+                    kind=finding.kind,
+                    item=(
+                        None
+                        if finding.item is None
+                        else FindingItemBody(
+                            kind=finding.item.kind,
+                            item_id=str(finding.item.item_id),
+                            name=finding.item.name,
+                            reference=str(finding.item.reference),
+                        )
+                    ),
+                    term=finding.term,
+                    term_change_kinds=list(finding.term_change_kinds),
+                    renamed_to=finding.renamed_to,
+                    via=str(finding.via) if finding.via is not None else None,
+                    check_id=finding.check_id,
+                )
+                for finding in outcome.findings
+            ],
+        )
+
+
+class ItemCoverageBody(_Body):
+    item: ItemLocationBody
+    approved_by: list[str]
+
+
+class ReviewSummaryBody(_Body):
+    coverage: list[ItemCoverageBody]
+    uncovered: list[ItemLocationBody]
+    caller_covered: list[ItemLocationBody] = Field(
+        description="The touched items the caller curates; empty: the caller cannot decide."
+    )
+    caller_can_merge: bool
+
+
+class ReviewViewBody(_Body):
+    review: ChangeSetViewBody
+    conflict_check: ConflictCheckBody | None
+    decisions: list[DecisionBody] = Field(description="Newest first.")
+    summary: ReviewSummaryBody
+    open_findings: OpenFindingsBody
+
+    @classmethod
+    def of(cls, view: ReviewView) -> Self:
+        head = str(view.change_set.diff.head)
+        summary = view.summary
+        return cls(
+            review=ChangeSetViewBody.of(view.change_set),
+            conflict_check=(
+                ConflictCheckBody.of(view.conflict_check)
+                if view.conflict_check is not None
+                else None
+            ),
+            decisions=[DecisionBody.of(decision, head) for decision in view.decisions],
+            summary=ReviewSummaryBody(
+                coverage=[
+                    ItemCoverageBody(
+                        item=ItemLocationBody.of(coverage.item),
+                        approved_by=[str(user) for user in coverage.approved_by],
+                    )
+                    for coverage in summary.coverage
+                ],
+                uncovered=[ItemLocationBody.of(item) for item in summary.uncovered],
+                caller_covered=_locations(summary.caller_covered),
+                caller_can_merge=summary.caller_can_merge,
+            ),
+            open_findings=OpenFindingsBody.of(view.open_findings),
+        )
+
+
+class ReviewListEntryBody(_Body):
+    change_set: ChangeSetBody
+    head: str
+    touched_count: int
+    uncovered_count: int
+    check_status: CheckStatus | None
+    conflict_counts: dict[ConflictLevel, int] | None
+    caller_can_decide: bool
+    caller_approved_head: bool
+    last_decision_at: datetime | None
+
+    @classmethod
+    def of(cls, entry: ReviewListEntry, project_id: ProjectId) -> Self:
+        counts = entry.conflict_counts
+        return cls(
+            change_set=ChangeSetBody.of(entry.record, project_id),
+            head=str(entry.head),
+            touched_count=entry.touched_count,
+            uncovered_count=entry.uncovered_count,
+            check_status=entry.check_status,
+            conflict_counts=(
+                {level: counts.get(level, 0) for level in ConflictLevel}
+                if counts is not None
+                else None
+            ),
+            caller_can_decide=bool(entry.caller_covered),
+            caller_approved_head=entry.caller_approved_head,
+            last_decision_at=entry.last_decision_at,
+        )

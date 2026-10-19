@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_content import ProjectContentService
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
 
@@ -55,6 +56,23 @@ class ProcessItemService:
     def __init__(self, context: ContentContext, project_content: ProjectContentService) -> None:
         self._context = context
         self._project_content = project_content
+
+    async def reference_for(
+        self, project_id: ProjectId, item_id: ItemId, content: ProcessContent
+    ) -> VersionRef:
+        """The version `content` gets as item `item_id`, before it is committed: blob IDs
+        follow from the canonical file alone (D-2, D-4), so a definition can pin an item
+        the same commit creates (reviews.md R-8). Raises what saving it would raise."""
+        collection = await self._project_content.find_project_content(project_id)
+        if collection is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The project has no content yet.",
+                details={"resource_kind": "project_content", "project_id": str(project_id)},
+            )
+        file_content = self._context.item_files.serialise(item_id, content)
+        store = self._context.open_store(collection.collection_id)
+        return VersionRef(item_id=item_id, version=store.blob_id_of(file_content))
 
     async def open_prompt(self, reference: VersionRef) -> PromptContent:
         content = await self._open(reference, ProjectItemKind.PROMPT)

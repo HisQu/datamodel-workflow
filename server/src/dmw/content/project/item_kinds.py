@@ -4,6 +4,7 @@
     ontology-modules/<shard>/<item id>.ttl            dmw-ontology-module/1
     shapes/<shard>/<item id>.ttl                      dmw-shapes/1
     competency-questions/<shard>/<item id>.json       dmw-competency-question/1
+    few-shot-examples/<shard>/<item id>.json          dmw-few-shot-example/1 (reviews.md R-6)
     prompts/<shard>/<item id>.md                      dmw-prompt/1 (workflows.md W-1)
     label-lists/<shard>/<item id>.json                dmw-label-list/1
     steps/<shard>/<item id>.json                      dmw-step/1
@@ -35,6 +36,7 @@ class ProjectItemKind(StrEnum):
     ONTOLOGY_MODULE = "ontology_module"
     SHAPES = "shapes"
     COMPETENCY_QUESTION = "competency_question"
+    FEW_SHOT_EXAMPLE = "few_shot_example"
     PROMPT = "prompt"
     LABEL_LIST = "label_list"
     STEP = "step"
@@ -73,6 +75,9 @@ ITEM_KIND_LAYOUTS: Final[Mapping[ProjectItemKind, ItemKindLayout]] = MappingProx
         ProjectItemKind.SHAPES: ItemKindLayout(RepositoryPath("shapes"), ".ttl"),
         ProjectItemKind.COMPETENCY_QUESTION: ItemKindLayout(
             RepositoryPath("competency-questions"), ".json"
+        ),
+        ProjectItemKind.FEW_SHOT_EXAMPLE: ItemKindLayout(
+            RepositoryPath("few-shot-examples"), ".json"
         ),
         ProjectItemKind.PROMPT: ItemKindLayout(RepositoryPath("prompts"), ".md"),
         ProjectItemKind.LABEL_LIST: ItemKindLayout(RepositoryPath("label-lists"), ".json"),

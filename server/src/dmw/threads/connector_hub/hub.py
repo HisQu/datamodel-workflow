@@ -252,6 +252,7 @@ class ConnectorHub:
                 await connection.close(CloseCode.UNREADABLE)
                 return
             connection.last_received_at = self._now()
+            self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
             try:
                 await handlers.handle(connection, message)
@@ -288,6 +289,9 @@ class ConnectorHub:
             del self._connections[connection.connector_id]
             self._presence.went_offline(
                 connection.connector_id, connection.connection_id, self._now()
+            )
+            await self._storage.reports.mark_seen(
+                connection.connector_id, connection.last_received_at
             )
             _logger.info(
                 "A connector went offline",

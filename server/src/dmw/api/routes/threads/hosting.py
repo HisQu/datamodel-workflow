@@ -7,10 +7,12 @@ annotations at runtime.
 """
 
 from http import HTTPStatus
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ProjectResource
+from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
     AcceptHostOfferBody,
@@ -19,11 +21,13 @@ from dmw.api.routes.threads.bodies import (
     ForkOfferRequestBody,
     HostOfferBody,
     HostOfferRequestBody,
+    IncomingHostOfferBody,
+    RouteOptionBody,
     ThreadBody,
     WorkflowActionBody,
 )
-from dmw.api.routes.threads.dependencies import THREAD_WRITE_RESPONSES, Caller
-from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
+from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
+from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind
 
@@ -126,6 +130,63 @@ async def offer_host(thread_id: str, body: HostOfferRequestBody, caller: Caller)
         thread.thread_id, UserId.parse(body.to_user), caller.principal.user_id
     )
     return HostOfferBody.of(offer, caller.accounts.clock.now())
+
+
+@hosting_router.get(
+    "/threads/{thread_id}/host-offers",
+    summary="Your pending host offers in this Thread, to withdraw one",
+    responses=THREAD_RESPONSES,
+)
+async def list_thread_host_offers(thread_id: str, caller: Caller) -> list[HostOfferBody]:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    offers = await caller.threads.offers.open_offers_of_thread(
+        thread.thread_id, caller.principal.user_id
+    )
+    now = caller.accounts.clock.now()
+    return [HostOfferBody.of(offer, now) for offer in offers]
+
+
+@hosting_router.get(
+    "/host-offers",
+    summary="Host offers made to you that you can still accept, oldest first",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBody]:
+    """Offers in projects you can no longer read are left out (Q-60)."""
+    open_offers = await caller.threads.offers.open_offers_to(caller.principal.user_id)
+    readable: dict[ProjectId, bool] = {}
+    for open_offer in open_offers:
+        project_id = open_offer.thread.project_id
+        if project_id not in readable:
+            readable[project_id] = await caller.accounts.access.can(
+                caller.principal, Action.READ_PROJECT, ProjectResource(project_id)
+            )
+    shown = [offer for offer in open_offers if readable[offer.thread.project_id]]
+    names = await caller.accounts.users.display_names(
+        {UserId(offer.offer.from_user) for offer in shown}
+    )
+    now = caller.accounts.clock.now()
+    return [
+        IncomingHostOfferBody.of_open(offer, names.get(UserId(offer.offer.from_user), ""), now)
+        for offer in shown
+    ]
+
+
+@hosting_router.get(
+    "/threads/{thread_id}/route-options",
+    summary="The routes your connector offers, and which turns of this Thread each can run",
+    responses=THREAD_RESPONSES,
+)
+async def list_route_options(
+    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller
+) -> list[RouteOptionBody]:
+    """For choosing the Thread's default route before it goes live (Q-63): capabilities
+    from the manifest, and per turn what is missing or unknown."""
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    options = await caller.threads.route_options.for_thread(
+        thread.thread_id, ConnectorId.parse(connector_id), caller.principal.user_id
+    )
+    return [RouteOptionBody.of(option) for option in options]
 
 
 @hosting_router.post(

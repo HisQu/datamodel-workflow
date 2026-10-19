@@ -1,7 +1,7 @@
 /**
  * "The list of Threads changed here": a Thread was started, forked or closed in this tab,
- * so the sidebar reads the list again. The server pushes no project-wide Thread events, so
- * the sidebar also reads it again when the window gets the focus back.
+ * so the list is read again while the live socket's project feed is not current
+ * (`useProjectThreads`); while it is, the feed brings the change.
  */
 const listeners = new Set<() => void>();
 

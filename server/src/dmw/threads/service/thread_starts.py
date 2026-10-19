@@ -237,6 +237,10 @@ class ThreadStarts:
             attached_connector=None,
             workflow=workflow,
             open_turn_id=None,
+            open_human_step_entry=None,
+            last_turn_failed=False,
+            workflow_step_failed=False,
+            last_entry_number=first_own_number - 1,
             last_entry_at=now,
         )
         storage = self._context.storage

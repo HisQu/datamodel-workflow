@@ -98,6 +98,7 @@ class _Header:
     last_number: int = 0
     open_turn: OpenTurn | None = None
     open_human_step: OpenHumanStep | None = None
+    last_turn_outcome: TurnOutcome | None = None
 
 
 @dataclass(slots=True)
@@ -237,6 +238,7 @@ class _Fold:
         self.covers_of_open_turn = tuple(
             self.uncovered.pop(number) for number in payload.covers if number in self.uncovered
         )
+        header.last_turn_outcome = None
         header.open_turn = OpenTurn(
             turn_id=payload.turn_id,
             request_entry=entry.number,
@@ -263,6 +265,7 @@ class _Fold:
                 self.uncovered[message.number] = message
         self.covers_of_open_turn = ()
         header.open_turn = None
+        header.last_turn_outcome = payload.outcome
         key = open_turn.step_key
         if key is None:
             return
@@ -445,6 +448,7 @@ class _Fold:
             workflow_completed=header.workflow_completed,
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,
+            last_turn_outcome=header.last_turn_outcome,
             uncovered_messages=tuple(self.uncovered[number] for number in sorted(self.uncovered)),
             step_progress=MappingProxyType(dict(self.progress)),
             outputs=MappingProxyType(dict(self.outputs)),

@@ -3,8 +3,9 @@
 Authenticated by the session cookie; the `Origin` header must be an allowed origin,
 because a browser cannot send the CSRF header on a WebSocket. The session is checked
 again every `session_recheck_seconds`, and the socket closes with 4401 once it ended.
-Each subscription needs `read_project` in the Thread's project. Writes never go over
-this socket. No `from __future__ import annotations`: FastAPI reads the route at runtime.
+Each subscription needs `read_project` in the Thread's project, and a project
+subscription (Q-62) in that project. Writes never go over this socket. No
+`from __future__ import annotations`: FastAPI reads the route at runtime.
 """
 
 import asyncio
@@ -19,12 +20,15 @@ from starlette.websockets import WebSocketState
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
 from dmw.api.resources import ApplicationResources, resources_of
 from dmw.kernel.errors import DmwError, ErrorCode, problem_details_for
-from dmw.kernel.ids import RequestId, ThreadId
+from dmw.kernel.ids import ProjectId, RequestId, ThreadId
 from dmw.threads import (
     BrowserToServerMessage,
     LiveConnection,
     LiveErrorMessage,
     Subscribe,
+    SubscribeProject,
+    Unsubscribe,
+    UnsubscribeProject,
 )
 
 CLOSE_SESSION_ENDED: Final = 4401
@@ -107,26 +111,69 @@ async def thread_live(websocket: WebSocket) -> None:
 async def _handle(
     text: str, connection: LiveConnection, resources: ApplicationResources, principal: Principal
 ) -> None:
-    threads = resources.threads
     try:
         message = _MESSAGES.validate_json(text)
     except ValidationError:
         await _send_error(
             connection,
-            None,
             DmwError(ErrorCode.MALFORMED_REQUEST, "Send subscribe or unsubscribe messages."),
         )
         return
-    thread_id_text = message.thread_id
+    match message:
+        case Subscribe() | Unsubscribe():
+            await _handle_thread(message, connection, resources, principal)
+        case SubscribeProject() | UnsubscribeProject():
+            await _handle_project(message, connection, resources, principal)
+
+
+async def _handle_thread(
+    message: Subscribe | Unsubscribe,
+    connection: LiveConnection,
+    resources: ApplicationResources,
+    principal: Principal,
+) -> None:
+    threads = resources.threads
     try:
-        thread_id = ThreadId.parse(thread_id_text)
+        thread_id = ThreadId.parse(message.thread_id)
         if isinstance(message, Subscribe):
             await _require_readable(resources, principal, thread_id)
             await threads.live.subscribe(connection, thread_id, message.after_entry)
         else:
             threads.live.unsubscribe(connection, thread_id)
     except DmwError as error:
-        await _send_error(connection, thread_id_text, error)
+        await _send_error(connection, error, thread_id=message.thread_id)
+
+
+async def _handle_project(
+    message: SubscribeProject | UnsubscribeProject,
+    connection: LiveConnection,
+    resources: ApplicationResources,
+    principal: Principal,
+) -> None:
+    threads = resources.threads
+    try:
+        project_id = ProjectId.parse(message.project_id)
+        if isinstance(message, SubscribeProject):
+            await _require_project_readable(resources, principal, project_id)
+            await threads.live.subscribe_project(connection, project_id, message.limit)
+        else:
+            threads.live.unsubscribe_project(connection, project_id)
+    except DmwError as error:
+        await _send_error(connection, error, project_id=message.project_id)
+
+
+async def _require_project_readable(
+    resources: ApplicationResources, principal: Principal, project_id: ProjectId
+) -> None:
+    """A project the user may not read is reported as not found."""
+    if not await resources.accounts.access.can(
+        principal, Action.READ_PROJECT, ProjectResource(project_id)
+    ):
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "No project has this ID.",
+            details={"resource_kind": "project"},
+        )
 
 
 async def _require_readable(
@@ -144,13 +191,18 @@ async def _require_readable(
         )
 
 
-async def _send_error(connection: LiveConnection, thread_id: str | None, error: DmwError) -> None:
+async def _send_error(
+    connection: LiveConnection,
+    error: DmwError,
+    *,
+    thread_id: str | None = None,
+    project_id: str | None = None,
+) -> None:
     problem = problem_details_for(error, request_id=RequestId.generate(), instance=_INSTANCE)
+    message = LiveErrorMessage(
+        type="error", thread_id=thread_id, project_id=project_id, problem=problem
+    )
     try:
-        await connection.socket.send(
-            LiveErrorMessage(type="error", thread_id=thread_id, problem=problem).model_dump_json(
-                by_alias=True
-            )
-        )
+        await connection.socket.send(message.model_dump_json(by_alias=True))
     except Exception:  # noqa: BLE001 - a broken socket ends in the receive loop
         _logger.debug("A browser socket broke while sending an error")

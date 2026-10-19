@@ -1,5 +1,5 @@
 import type { ThreadEntry, ThreadStateMessage } from "../../../api/threads/liveMessages";
-import type { StepProgressState, ThreadOverview, ThreadState, TurnState } from "../../../api/threads/threadDecoders";
+import type { StepProgressState, ThreadOverview, ThreadState, ThreadSummary, TurnState } from "../../../api/threads/threadDecoders";
 import { isTurnOpen } from "../composer/answeringState";
 
 /**
@@ -16,6 +16,12 @@ export interface ThreadStatusFacts {
   readonly openTurnState: TurnState | null | undefined;
   readonly openHumanStepEntry: number | null;
   readonly lastTurnFailed: boolean;
+  /** A step of the Workflow failed. */
+  readonly stepFailed: boolean;
+}
+
+/** The facts a Thread's page holds, with its Workflow progress per step key. */
+export interface ThreadPageFacts extends ThreadStatusFacts {
   readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
 }
 
@@ -33,7 +39,7 @@ export function threadDisplayStatus(facts: ThreadStatusFacts): ThreadDisplayStat
   if (facts.openHumanStepEntry !== null) {
     return "waitingForHuman";
   }
-  if (facts.lastTurnFailed || Object.values(facts.workflowProgress).includes("failed")) {
+  if (facts.lastTurnFailed || facts.stepFailed) {
     return "failed";
   }
   return facts.state;
@@ -44,14 +50,27 @@ export function threadStatusFacts(
   overview: ThreadOverview,
   liveState: ThreadStateMessage | null,
   entries: readonly ThreadEntry[],
-): ThreadStatusFacts {
+): ThreadPageFacts {
   const openTurn = liveState === null ? overview.openTurn : liveState.open_turn;
+  const workflowProgress = liveState?.workflow_progress ?? overview.workflowProgress;
   return {
     state: liveState?.state ?? overview.state,
     openTurnState: openTurn === null ? undefined : openTurn.state,
     openHumanStepEntry: openHumanStepEntry(overview.openHumanStepEntry, entries),
     lastTurnFailed: lastTurnFailed(entries),
-    workflowProgress: liveState?.workflow_progress ?? overview.workflowProgress,
+    stepFailed: Object.values(workflowProgress).includes("failed"),
+    workflowProgress,
+  };
+}
+
+/** The facts of a Thread list line, which the server keeps current (Q-61). */
+export function listedStatusFacts(summary: ThreadSummary): ThreadStatusFacts {
+  return {
+    state: summary.state,
+    openTurnState: summary.openTurn === null ? undefined : summary.openTurn.state,
+    openHumanStepEntry: summary.openHumanStepEntry,
+    lastTurnFailed: summary.lastTurnFailed,
+    stepFailed: summary.workflowStepFailed,
   };
 }
 

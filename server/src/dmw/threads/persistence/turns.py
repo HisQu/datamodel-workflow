@@ -184,3 +184,14 @@ class TurnRepository:
             limit=None,
         )
         return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
+
+    async def find_many(self, turn_ids: Sequence[TurnId]) -> list[TurnRecord]:
+        """The records of these turns that exist, in one read."""
+        if not turn_ids:
+            return []
+        found = await self._collection.find_many(
+            {"_id": {"$in": [turn_id.value for turn_id in turn_ids]}},
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]

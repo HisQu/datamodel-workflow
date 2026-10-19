@@ -9,6 +9,8 @@ export type ServerToBrowserMessage =
   | ThreadStateMessage
   | TurnProgressMessage
   | TurnSnapshotMessage
+  | ThreadListMessage
+  | ThreadListedMessage
   | LiveErrorMessage;
 export type Type = "entries";
 export type ThreadId = string;
@@ -385,16 +387,42 @@ export type Messages = string[];
 export type ToolCallId2 = string;
 export type Title5 = string;
 export type ToolCalls = ToolCallSnapshot[];
-export type Type5 = "error";
-export type ThreadId7 = string | null;
+export type Type5 = "thread_list";
+export type ProjectId2 = string;
+export type ThreadId7 = string;
+export type ProjectId3 = string;
+export type Title6 = string;
+/**
+ * The fork point `<thread id>#<number>`, or `None` for a started Thread.
+ */
+export type Parent1 = string | null;
+export type Host2 = string;
+export type LastEntryNumber2 = number;
+export type LastEntryAt = string;
+export type TurnId8 = string;
+export type OpenHumanStepEntry = number | null;
+/**
+ * The last finished turn failed, and no turn was requested since.
+ */
+export type LastTurnFailed = boolean;
+export type WorkflowStepFailed = boolean;
+export type Threads = ThreadListing[];
+export type Type6 = "thread_listed";
+export type ProjectId4 = string;
+export type Type7 = "error";
+export type ThreadId8 = string | null;
+/**
+ * Set when a project subscription failed.
+ */
+export type ProjectId5 = string | null;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
-export type Type6 = string;
+export type Type8 = string;
 /**
  * Short summary of the problem type; the same for every occurrence.
  */
-export type Title6 = string;
+export type Title7 = string;
 /**
  * HTTP status code.
  */
@@ -953,9 +981,51 @@ export interface ToolCallSnapshot {
   tool_kind: ToolKind;
   status: ToolCallStatus;
 }
-export interface LiveErrorMessage {
+/**
+ * The answer to `subscribe_project`: the most recently active Threads first.
+ */
+export interface ThreadListMessage {
   type: Type5;
+  project_id: ProjectId2;
+  threads: Threads;
+}
+/**
+ * One Thread's line in its project's list: enough for its status and unread marker
+ * without reading the Thread (Q-61).
+ */
+export interface ThreadListing {
   thread_id: ThreadId7;
+  project_id: ProjectId3;
+  title: Title6;
+  parent: Parent1;
+  state: ThreadState;
+  host: Host2;
+  last_entry_number: LastEntryNumber2;
+  last_entry_at: LastEntryAt;
+  open_turn: ListedOpenTurn | null;
+  open_human_step_entry: OpenHumanStepEntry;
+  last_turn_failed: LastTurnFailed;
+  workflow_step_failed: WorkflowStepFailed;
+}
+export interface ListedOpenTurn {
+  turn_id: TurnId8;
+  /**
+   * `None` while the turn's record is being written.
+   */
+  state: TurnState | null;
+}
+/**
+ * A Thread of a followed project was started, forked or changed.
+ */
+export interface ThreadListedMessage {
+  type: Type6;
+  project_id: ProjectId4;
+  thread: ThreadListing;
+}
+export interface LiveErrorMessage {
+  type: Type7;
+  thread_id: ThreadId8;
+  project_id?: ProjectId5;
   problem: ProblemDetails;
 }
 /**
@@ -963,8 +1033,8 @@ export interface LiveErrorMessage {
  * `details`.
  */
 export interface ProblemDetails {
-  type: Type6;
-  title: Title6;
+  type: Type8;
+  title: Title7;
   status: Status1;
   detail: Detail1;
   instance: Instance;

@@ -12,7 +12,16 @@ import {
   readString,
   type JsonObject,
 } from "../http/jsonDecoding";
-import { readThreadBindings, readThreadEntry, readThreadSettings, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import {
+  readThreadBindings,
+  readThreadEntry,
+  readThreadListing,
+  readThreadSettings,
+  type ThreadBindings,
+  type ThreadEntry,
+  type ThreadListing,
+  type ThreadSettings,
+} from "./liveMessages";
 
 /**
  * The Thread routes' response bodies (`server/src/dmw/api/routes/threads/bodies.py`), checked
@@ -85,17 +94,31 @@ export interface ThreadOverview {
   readonly lastEntryNumber: number;
   readonly openTurn: OpenTurn | null;
   readonly openHumanStepEntry: number | null;
+  /** Text that addresses the agent in a message, compared ignoring case (T-6, Q-64). */
+  readonly agentMention: string;
 }
 
-/** One row of `GET /projects/{p}/threads` and `GET /threads/{id}/forks`. */
+/**
+ * One line of the Thread list (`GET /projects/{p}/threads`, `GET /threads/{id}/forks`, and
+ * the project feed of the live socket, Q-61, Q-62): enough for its status and unread marker
+ * without reading the Thread.
+ */
 export interface ThreadSummary {
   readonly threadId: string;
+  readonly projectId: string;
   readonly title: string;
   readonly parent: string | null;
   readonly state: ThreadState;
   readonly host: string;
+  readonly lastEntryNumber: number;
   /** ISO 8601. */
   readonly lastEntryAt: string;
+  /** `state` is `null` while the server writes the turn's record. */
+  readonly openTurn: { readonly turnId: string; readonly state: TurnState | null } | null;
+  readonly openHumanStepEntry: number | null;
+  /** The last finished turn failed, and no turn was requested since. */
+  readonly lastTurnFailed: boolean;
+  readonly workflowStepFailed: boolean;
 }
 
 export interface EntriesPage {
@@ -116,6 +139,13 @@ export interface HostOffer {
   readonly toUser: string;
   readonly state: HostOfferState;
   readonly expiresAt: string;
+}
+
+/** A host offer made to the signed-in user, with what it is about (Q-60). */
+export interface IncomingHostOffer extends HostOffer {
+  readonly projectId: string;
+  readonly threadTitle: string;
+  readonly fromDisplayName: string;
 }
 
 export interface ThreadSearchHit {
@@ -150,21 +180,30 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     lastEntryNumber: readInteger(thread, "last_entry_number"),
     openTurn: openTurn === null ? null : decodeOpenTurn(readObject(openTurn, "open turn")),
     openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
+    agentMention: readString(thread, "agent_mention"),
   };
 }
 
 export function decodeThreadSummaries(body: unknown): readonly ThreadSummary[] {
-  return readArray(body, "Threads", (item) => {
-    const thread = readObject(item, "Thread");
-    return {
-      threadId: readString(thread, "thread_id"),
-      title: readString(thread, "title"),
-      parent: readNullableString(thread, "parent"),
-      state: readOneOf(thread, "state", THREAD_STATES),
-      host: readString(thread, "host"),
-      lastEntryAt: readString(thread, "last_entry_at"),
-    };
-  });
+  return readArray(body, "Threads", (item) => threadSummaryOf(readThreadListing(item)));
+}
+
+/** The web app's names for a list line, whether it came over HTTP or the live socket. */
+export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
+  return {
+    threadId: listing.thread_id,
+    projectId: listing.project_id,
+    title: listing.title,
+    parent: listing.parent,
+    state: listing.state,
+    host: listing.host,
+    lastEntryNumber: listing.last_entry_number,
+    lastEntryAt: listing.last_entry_at,
+    openTurn: listing.open_turn === null ? null : { turnId: listing.open_turn.turn_id, state: listing.open_turn.state },
+    openHumanStepEntry: listing.open_human_step_entry,
+    lastTurnFailed: listing.last_turn_failed,
+    workflowStepFailed: listing.workflow_step_failed,
+  };
 }
 
 export function decodeEntriesPage(body: unknown): EntriesPage {
@@ -190,6 +229,22 @@ export function decodeHostOffer(body: unknown): HostOffer {
     state: readOneOf(offer, "state", HOST_OFFER_STATES),
     expiresAt: readString(offer, "expires_at"),
   };
+}
+
+export function decodeIncomingHostOffers(body: unknown): readonly IncomingHostOffer[] {
+  return readArray(body, "host offers", (item) => {
+    const offer = readObject(item, "host offer");
+    return {
+      ...decodeHostOffer(offer),
+      projectId: readString(offer, "project_id"),
+      threadTitle: readString(offer, "thread_title"),
+      fromDisplayName: readString(offer, "from_display_name"),
+    };
+  });
+}
+
+export function decodeHostOffers(body: unknown): readonly HostOffer[] {
+  return readArray(body, "host offers", decodeHostOffer);
 }
 
 export function decodeSearchHits(body: unknown): readonly ThreadSearchHit[] {

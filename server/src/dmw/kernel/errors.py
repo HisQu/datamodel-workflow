@@ -150,6 +150,16 @@ class ErrorCode(Enum):
     CONTENT_STORE_FAILED = ErrorCodeSpecification(
         "content_store_failed", HTTPStatus.INTERNAL_SERVER_ERROR, "Content store failed"
     )
+    # Reviews (module B, docs/components/reviews.md R-1 to R-3).
+    REVIEW_DECISION_STALE = ErrorCodeSpecification(
+        "review_decision_stale", HTTPStatus.CONFLICT, "Review decision stale"
+    )
+    REVIEW_APPROVALS_MISSING = ErrorCodeSpecification(
+        "review_approvals_missing", HTTPStatus.CONFLICT, "Review approvals missing"
+    )
+    REVIEW_ACKNOWLEDGEMENT_REQUIRED = ErrorCodeSpecification(
+        "review_acknowledgement_required", HTTPStatus.CONFLICT, "Review acknowledgement required"
+    )
     # Steps and Workflows (module B, docs/components/workflows.md W-12).
     DEFINITION_INVALID = ErrorCodeSpecification(
         "definition_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid definition"

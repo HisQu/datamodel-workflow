@@ -1,0 +1,76 @@
+"""Project-wide live updates of the Thread list (Q-62).
+
+A browser that follows a project first gets the project's list (`thread_list`), then the
+new list line of each Thread that is started, forked or changes (`thread_listed`). A
+reconnect is the same subscription, so the list comes again and nothing is missed.
+
+Each project's sends are serialised, and each line is read from the database inside that
+order, so a later message never carries an older line than an earlier one. A line equal
+to the one last sent on a connection is not sent again.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.threads.live.messages import ThreadListedMessage, ThreadListMessage
+from dmw.threads.service.locks import KeyedLocks
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
+
+    from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.threads.live.hub import LiveConnection
+    from dmw.threads.live.messages import LiveModel
+    from dmw.threads.service.reads import ThreadReads
+
+type LiveSender = Callable[[LiveConnection, LiveModel], Awaitable[None]]
+
+
+@final
+class ProjectFeed:
+    __slots__ = ("_locks", "_reads", "_send")
+
+    def __init__(self, reads: ThreadReads, send: LiveSender) -> None:
+        self._reads = reads
+        self._send = send
+        self._locks = KeyedLocks()
+
+    async def subscribe(
+        self, connection: LiveConnection, project_id: ProjectId, limit: int
+    ) -> None:
+        """Send the project's list, then keep it current. The API checked that the user
+        may read the project."""
+        async with self._locks.held(project_id):
+            listings = await self._reads.list_threads(project_id, limit=limit)
+            connection.projects[project_id] = {listing.thread_id: listing for listing in listings}
+            await self._send(
+                connection,
+                ThreadListMessage(type="thread_list", project_id=str(project_id), threads=listings),
+            )
+
+    @staticmethod
+    def unsubscribe(connection: LiveConnection, project_id: ProjectId) -> None:
+        connection.projects.pop(project_id, None)
+
+    async def thread_changed(
+        self, connections: Sequence[LiveConnection], thread_id: ThreadId, project_id: ProjectId
+    ) -> None:
+        """Push the Thread's line to every connection following its project."""
+        if not any(project_id in connection.projects for connection in connections):
+            return
+        async with self._locks.held(project_id):
+            listing = await self._reads.listing(thread_id)
+            if listing is None:
+                return
+            for connection in connections:
+                sent = connection.projects.get(project_id)
+                if sent is None or sent.get(listing.thread_id) == listing:
+                    continue
+                sent[listing.thread_id] = listing
+                await self._send(
+                    connection,
+                    ThreadListedMessage(
+                        type="thread_listed", project_id=str(project_id), thread=listing
+                    ),
+                )

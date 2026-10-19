@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -9,10 +10,15 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { onlineConnectors, routeChoicesOf, routeOf, type HostingChoice } from "./routeChoices";
+import { FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import PairCommand from "../../connectors/PairCommand";
+import RouteFitNotice from "./RouteFitNotice";
+import { routeFitSuffix } from "./routeFitText";
+import { onlineConnectors, routeChoicesOf, routeFitOf, routeOf, type HostingChoice } from "./routeChoices";
 
 interface HostingChoiceFormProps {
+  /** The Thread that goes live: the server checks each model against its turns (Q-63). */
+  threadId: string;
   /** The route and profile the Thread has now, preselected where the connector offers them. */
   current: { route: AgentRoute | ApiKeyRoute | null; permissionProfile: string; connectorId: string | null };
   submitLabel: string;
@@ -44,9 +50,11 @@ export default function HostingChoiceForm(props: HostingChoiceFormProps) {
       <div className="space-y-3">
         <StatusMessage tone="info" title={t(paired ? "threads.hosting.noneOnlineTitle" : "threads.hosting.nonePairedTitle")}>
           <p>{t(paired ? "threads.hosting.noneOnlineBody" : "threads.hosting.nonePairedBody")}</p>
-          <code className="app-code-line mt-2 block w-fit px-2 py-1 font-mono text-xs">
-            {paired ? "dmw-connector run" : `dmw-connector pair ${window.location.origin}`}
-          </code>
+          {paired ? (
+            <code className="app-code-line mt-2 block w-fit px-2 py-1 font-mono text-xs">dmw-connector run</code>
+          ) : (
+            <PairCommand className="mt-2" />
+          )}
         </StatusMessage>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link to={appPaths.connectorPairing()} className="app-action-link font-semibold">{t("threads.hosting.pairLink")}</Link>
@@ -86,9 +94,12 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
 }
 
 /** Agent or API route, model and profile on one connector; starts over when it changes. */
-function RouteFields({ connector, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
+function RouteFields({ threadId, connector, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   const choices = routeChoicesOf(connector);
+  const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
+  const { state: optionsState } = useLoad(loadOptions);
+  const options = optionsState.status === "loaded" ? optionsState.value : null;
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
@@ -98,6 +109,7 @@ function RouteFields({ connector, current, submitLabel, submitting, onSubmit, on
   const profiles = connector.status.permissionProfiles;
   const [profile, setProfile] = useState(profiles.includes(current.permissionProfile) ? current.permissionProfile : (profiles[0] ?? current.permissionProfile));
   const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
+  const fit = routeFitOf(options, route);
 
   return (
     <>
@@ -117,9 +129,17 @@ function RouteFields({ connector, current, submitLabel, submitting, onSubmit, on
         <label className="block text-sm">
           <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.model")}</span>
           <select className={FORM_SELECT_CLASS} value={model ?? ""} onChange={(event) => { setModelId(event.target.value === "" ? null : event.target.value); }}>
-            {routeChoice.kind === "agent" ? <option value="">{t("threads.turn.defaultModel")}</option> : null}
+            {routeChoice.kind === "agent" ? (
+              <option value="">
+                {t("threads.turn.defaultModel")}
+                {routeFitSuffix(t, routeFitOf(options, routeOf(routeChoice, null)))}
+              </option>
+            ) : null}
             {routeChoice.models.map((candidate) => (
-              <option key={candidate.modelId} value={candidate.modelId}>{candidate.displayName}</option>
+              <option key={candidate.modelId} value={candidate.modelId}>
+                {candidate.displayName}
+                {routeFitSuffix(t, routeFitOf(options, routeOf(routeChoice, candidate.modelId)))}
+              </option>
             ))}
           </select>
         </label>
@@ -132,13 +152,13 @@ function RouteFields({ connector, current, submitLabel, submitting, onSubmit, on
           ))}
         </select>
       </label>
-      <p className={FORM_HELP_TEXT_CLASS}>{t("threads.hosting.capabilityHint")}</p>
+      <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || route === null}
+          disabled={submitting || route === null || fit.kind === "lacks"}
           onClick={() => {
             if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile });
           }}

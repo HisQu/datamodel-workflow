@@ -747,6 +747,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** In CO-1 these were removed, because they talk only to v1 routes and the UX review moves their work to Threads (M3) and change-set review (M5): annotation and ontology generation dialogs and forms, the annotation review dialog, the ontology review and merge dialog with its entity cards (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`), batch, export, branches, ontology import with version bump, the competency-question panel and the per-document ontology output. The merge review's interaction is the review's best seed for change-set review (UX-25).
 - **Options:** (a) re-carry the merge-review components from `legacy/` when M5 starts, through a new carry-over row; (b) restore them in `v2/frontend` now, unwired.
 - **Proposal:** (a): they need rework for all item kinds anyway, and unwired code would drift from the views it should fit.
+- **Input (M5):** the change-set review was written new for every item kind ([reviews.md](components/reviews.md), `frontend/src/features/reviews/`); the v1 cards were design evidence only (cards per item, an open-items counter, "next open item", blocking findings), so no carry-over row was needed. The other dialogs stay removed.
 - **Status:** open
 
 ### Q-39 · Checks in a bounded worker process
@@ -762,6 +763,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Checks run on every change-set head and the report is shown to the reviewer ([content spec D-13](components/content.md#d-13--checks-on-change-sets)). In M2 a failing, missing or stale check run does not block a merge. FR-MODEL-2 asks only that violations show before review.
 - **Options:** (a) never block; the reviewer decides; (b) block on any `fail`, allow `cannot_run`; (c) block on `fail` and `cannot_run`, with an override reason recorded by the reviewer; (d) per item kind or per project, by configuration.
 - **Proposal:** (c) from M5, when review decisions carry reasons: nothing broken is merged silently, and a reviewer can still accept a known gap.
+- **Input (M5):** built as the least committal option that still merges nothing silently ([reviews.md R-3](components/reviews.md#r-3--failing-checks-and-open-conflicts-need-an-acknowledgement-not-a-block-q-40)): a merge with failing, not-runnable or missing checks, a missing conflict check, or `conflict`-level findings needs an acknowledgement naming the exact runs and a note, which is recorded with the merge; nothing blocks. Switching to (b) or (c) changes only `open_findings` and the acknowledgement check.
 - **Status:** open
 
 ### Q-41 · Merging two changes to one RDF item
@@ -769,6 +771,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** A merge stops when the change set and `main` both changed the same item ([content spec D-5](components/content.md#d-5--change-sets-are-branches-merges-are-atomic-compare-and-swap)). For ontology modules, the triple-level diff (D-12) could merge both sides as sets of triples instead. But a set merge can give a model nobody wrote: one side changes a range to X, the other to Y, and the result has both.
 - **Options:** (a) keep item-level conflicts: the second change set is updated by hand; (b) merge by triples when the two sides touch disjoint terms (D-12's touched terms), otherwise conflict; (c) always merge by triples and rely on the checks.
 - **Proposal:** (b), in M5 together with the conflict check, which already computes touched terms.
+- **Input (M5):** not built: merges stay item-level (option (a)) until this is decided. The conflict check's term changes (`dmw.content.conflicts.term_changes`) are what (b) would compare.
 - **Status:** open
 
 ### Q-42 · Who may write in and host a shared Thread, and whose rights the agent uses
@@ -887,7 +890,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) add to `ConnectorBody` a `presence` (`online`, `last_seen_at`) and a summary of the last capability report (agents with name, version and status; models with `observed_at`); (b) a separate `GET /connectors/{id}/status`; (c) only in Thread views, where a connector is picked.
 - **Proposal:** (a), once the hub tracks connections; the web app then drops the "coming in M3" line.
 - **Input (M3 server part 2):** built as (a) with the whole report: each item of `GET /connectors` has `status {online, report_received_at, report}` ([connector-protocol.md](components/connector-protocol.md#as-built-in-m3-server)). `last_seen_at` is not tracked yet.
-- **Status:** open
+- **As built:** `status.last_seen_at` added; the Connectors page shows online or last seen, and the reported agents.
+- **Status:** resolved by implementation (option (a))
 
 ### Q-58 · Administrators finding other users' connectors
 
@@ -909,46 +913,82 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) `GET /host-offers?to=me` (and `?thread=` for the host's own), shown as an inbox; (b) append a `host_offered` entry (and `host_offer_closed` on decline, withdraw or expiry), so the offer appears live in the Thread like a fork offer; (c) keep the link.
 - **Input:** T-9 calls the hand-off "recorded in the Thread" (FR-THREAD-6); the acceptance is recorded (`host_changed`), the offer is not. Fork offers already work as (b) and need no link.
 - **Proposal:** (b), with (a) for the host's withdraw button after a reload.
-- **Status:** open
+- **As built:** (a): `GET /host-offers` (the caller's open offers, only in projects they can read) and `GET /threads/{t}/host-offers` (the host's own, for withdrawing). The web app shows them in an inbox in the Threads sidebar with a badge on the Threads tab; the link stays as a fallback. (b) is not built: T-2 has no host-offer entry kind, and adding one is a spec change.
+- **Status:** open (for (b))
 
 ### Q-61 · Status of each Thread in the Thread list
 
 - **Context:** `GET /projects/{p}/threads` returns title, state, host and last activity (`ThreadListItemBody`). The T3-style list (FR-UI-3) also shows working, waiting for a human, failed and unread. The web app reads `GET /threads/{id}` for each of the first 30 rows and follows each on the live socket from its last entry, which is one request per row and uses 30 of the socket's 50 subscriptions.
 - **Options:** (a) add to the list item what the projection already holds: `last_entry_number`, the open turn's state, the open human step, and the last turn's outcome; (b) a project-level live feed (Q-62) that sends these; (c) keep the per-row reads.
 - **Proposal:** (a): the list then needs one request, and rows follow live only while visible.
-- **Status:** open
+- **As built:** (a): each list line carries last entry number, the open turn and its state, the open human step, last turn failed and a failed step, from the projection ([threads.md](components/threads.md#as-built-for-the-web-apps-gaps-q-57-q-60-to-q-65)). The sidebar reads no Thread by itself.
+- **Status:** resolved by implementation
 
 ### Q-62 · Project-wide live updates for the Thread list
 
 - **Context:** the browser socket follows single Threads (T-15). A Thread another user starts or forks, and activity in Threads the browser does not follow, appear only when the list is read again; the web app reads it again when the window gets the focus back and after the user's own starts and forks.
 - **Options:** (a) a `subscribe_project {project_id}` message on `/threads/live` that pushes a `thread_listed` item (the list item of Q-61) whenever a Thread of the project is created or changes state; (b) poll the list; (c) keep refresh on focus.
 - **Proposal:** (a), additive to `schema/thread-live/`.
-- **Status:** open
+- **As built:** (a), with the whole list (`thread_list`) as the answer to each `subscribe_project`, so a reconnect resumes by subscribing again; then one `thread_listed` line per change.
+- **Status:** resolved by implementation
 
 ### Q-63 · Which models can run a Thread's steps, before it goes live
 
 - **Context:** the host picks agent and model from the connector's report. Whether a model has what a step requires (`required_capabilities`) is decided only on the server, from the capability manifest, when a turn is prepared; a mismatch becomes a `capability_mismatch` problem entry (T-4). The web app can filter only by readiness (installed, logged in, key present), and says that DMW checks each step.
 - **Options:** (a) the connector status adds, per agent and model, the manifest's answer (yes, no or unknown per capability, and context tokens), and the web app compares it with the steps of the Thread's Workflow; (b) a route that runs the T-4 capability check for a Thread and a proposed route; (c) as now.
 - **Proposal:** (b): one rule in one place, and the dialog can grey out models with the missing capabilities named.
-- **Status:** open
+- **As built:** (b), carrying (a)'s answer too: `GET /threads/{t}/route-options?connector_id=` lists each reported route with the manifest's capabilities and, per turn of the default route, what it lacks or may lack. The dialog marks such models and does not put them live. Unknown counts as missing until Q-45 is decided.
+- **Status:** resolved by implementation
 
 ### Q-64 · The agent mention in the browser
 
 - **Context:** whether a message addresses the agent is decided on the server: its text contains `[threads] agent_mention` (T-6). The composer says before sending whether the agent will answer, and mirrors the rule with the shipped default `@agent` (`frontend/src/features/threads/composer/mentions.ts`). An installation that changes the setting would see a wrong hint.
 - **Options:** (a) add `agent_mention` to the Thread overview (`GET /threads/{id}`); (b) a small client-configuration route for settings the web app must mirror; (c) keep the default.
 - **Proposal:** (a).
-- **Status:** open
+- **As built:** (a): `agent_mention` in `GET /threads/{id}`; the composer uses it.
+- **Status:** resolved by implementation
 
 ### Q-65 · The server address a connector pairs with, as the web app shows it
 
 - **Context:** a connector pairs with `threads.connector_hub.public_origin`. The web app shows `dmw-connector pair <its own origin>` (Connectors page, and the "no connector" help when a Thread goes live), and the pairing code's `verification_uri_complete` points at the public origin, where no web app is served in development. In development the two origins differ (`127.0.0.1:5173` and the server's port).
 - **Options:** (a) expose the public origin to the web app and show it in the command; (b) settle it with Q-35 (one origin for app and API); (c) keep it.
 - **Proposal:** (b) for deployments, (a) until then.
-- **Status:** open
+- **As built:** (a): `GET /connectors/server-address` returns the configured `public_origin` (or `null`), and the web app shows `dmw-connector pair <origin>` with it. Q-35 is untouched.
+- **Status:** open (for (b), with Q-35)
 
 ### Q-66 · Where "read up to" is kept
 
 - **Context:** the unread marker of the Thread list compares a Thread's last entry with the last entry the user saw, which the web app keeps in the browser's local storage (`frontend/src/features/threads/data/readMarks.ts`). It does not follow the user to another browser or PC.
 - **Options:** (a) the server keeps, per user and Thread, the last entry read (one small record, written when a page shows entries); (b) the browser only.
 - **Proposal:** (b) for the MVP; (a) when users work across devices.
+- **Status:** open
+
+### Q-67 · Approvals when curator assignments change
+
+- **Context:** a review decision records the touched items its reviewer curated when deciding ([reviews.md R-2](components/reviews.md#r-2--merge-needs-every-touched-items-curator)); the merge counts those. If an administrator removes an assignment after someone approved, the approval still counts.
+- **Options:** (a) coverage is fixed at decision time (as built); (b) the merge asks module A again for every approver and drops approvals of people who no longer curate the item.
+- **Input:** (a) keeps decisions immutable and explainable ("Bo approved the question as its curator on that day"). (b) needs a principal for each approver and changes old outcomes after the fact.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-68 · Conflict rules per project
+
+- **Context:** the conflict check's levels are server configuration, `[content.conflict_rules]`, and every run records the rules it used ([reviews.md R-5](components/reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)). §6.10 says "teams can tune them"; one installation may host several teams.
+- **Options:** (a) installation-wide settings (as built); (b) a versioned `conflict_rules` item in each project's content, reviewed like any change; (c) both, the item overriding the settings.
+- **Proposal:** (a) until a second team needs other rules, then (c).
+- **Status:** open
+
+### Q-69 · Few-shot examples in prompts
+
+- **Context:** few-shot examples are now items (`few_shot_example`, [reviews.md R-6](components/reviews.md#r-6--few-shot-examples-become-an-item-kind)): an input text, an expected output graph, notes and tags. They take part in checks as data and are what the conflict check looks at first. No selector renders them into a step's prompt yet (W-4).
+- **Options:** (a) a selector `few_shot_examples@1` (by tags or pinned items, rendering input and output, with a reduction ladder for compaction); (b) examples only through a tool the agent calls; (c) both.
+- **Input:** v1 retrieved examples by similarity (Embedding repositories); a deterministic selector keeps turns reproducible (NFR-4), similarity search could become a later selector version.
+- **Proposal:** (a), with the format confirmed by Johannes first.
+- **Status:** open
+
+### Q-70 · Who may resolve an issue
+
+- **Context:** anyone who may comment can open, resolve and reopen issues ([reviews.md R-7](components/reviews.md#r-7--comments-and-issues-on-any-item-fr-version-6)). GitHub lets authors and maintainers close; review tools often let only the author or a curator resolve.
+- **Options:** (a) anyone with `comment` (as built); (b) the issue's author and the curators of its subject; (c) a new action `resolve_issue`.
+- **Proposal:** (a) for the MVP: every change is recorded with actor and reason, and reopening is one click.
 - **Status:** open

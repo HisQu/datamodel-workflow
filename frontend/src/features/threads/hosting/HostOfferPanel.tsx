@@ -9,6 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
+import { hostOfferDecided } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
 import { sameRoute, type HostingChoice } from "./routeChoices";
 
@@ -18,8 +19,9 @@ interface HostOfferPanelProps {
 }
 
 /**
- * The recipient's side of a host offer (T-9), opened from the link the host sent. Taking
- * the role runs the agent on the recipient's PC, so they choose their connector and agent.
+ * The recipient's side of a host offer (T-9), opened from their inbox (Q-60) or the link the
+ * host sent. Taking the role runs the agent on the recipient's PC, so they choose their
+ * connector and agent.
  */
 export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPanelProps) {
   const { t } = useTranslation();
@@ -38,6 +40,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPa
   const accept = (choice: HostingChoice) => {
     submit(async () => {
       const taken = await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber);
+      hostOfferDecided(offerId);
       if (!sameRoute(taken.settings.route, choice.route) || taken.settings.permission_profile !== choice.permissionProfile) {
         await changeThreadSettings(threadId, taken.lastEntryNumber, { ...taken.settings, route: choice.route, permission_profile: choice.permissionProfile }, taken.bindings);
       }
@@ -52,6 +55,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPa
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {accepting ? (
           <HostingChoiceForm
+            threadId={threadId}
             current={{ route: overview.settings.route, permissionProfile: overview.settings.permission_profile, connectorId: null }}
             submitLabel={t("threads.hostOffer.accept")}
             submitting={state.status === "submitting"}
@@ -65,7 +69,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber }: HostOfferPa
               variant="secondary"
               size="sm"
               disabled={state.status === "submitting"}
-              onClick={() => { submit(async () => { await declineHostOffer(offerId); leave(); }); }}
+              onClick={() => { submit(async () => { await declineHostOffer(offerId); hostOfferDecided(offerId); leave(); }); }}
             >
               {t("threads.hostOffer.decline")}
             </AppButton>

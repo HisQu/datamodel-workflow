@@ -24,13 +24,14 @@ interface ComposerProps {
 }
 
 /**
- * Write in the Thread (FR-THREAD-3): Markdown, `@agent` and `@member` mentions, and entry
+ * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
  * references. It says before sending whether the agent will answer, and keeps a message
  * queued for the agent's next turn while it works (T-6). Enter sends; Shift+Enter breaks.
  */
 export default function Composer({ facts, members, lastEntryNumber, onFork }: ComposerProps) {
   const { t } = useTranslation();
-  const { threadId } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
+  const { agentMention } = overview;
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
@@ -38,10 +39,10 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
   const { state: sending, submit } = useSubmission();
-  const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text) });
+  const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text, agentMention) });
 
   const query = mentionQueryAt(text, caret);
-  const suggestions = query === null ? [] : matchingCandidates(query.query, members);
+  const suggestions = query === null ? [] : matchingCandidates(query.query, members, agentMention);
 
   if (!outlook.availability.canWrite) {
     return (
@@ -72,7 +73,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     const message = text.trim();
     if (message === "" || sending.status === "submitting") return;
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked), clientMessageId });
+      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked, agentMention), clientMessageId });
       setText("");
       setCaret(0);
       setPicked([]);
@@ -110,7 +111,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
           rows={3}
           className={`${FORM_CONTROL_CLASS} resize-y`}
           value={text}
-          placeholder={t("threads.composer.placeholder")}
+          placeholder={t("threads.composer.placeholder", { mention: agentMention })}
           onChange={(event) => {
             setText(event.target.value);
             setCaret(event.target.selectionStart);
@@ -124,12 +125,12 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
-          {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
+          {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`, { mention: agentMention })}
         </p>
         {facts.viewerIsHost ? <AnsweringPolicyControl lastEntryNumber={lastEntryNumber} /> : null}
         <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
-          {outlook.agentBusy && addressesAgent(text) ? t("threads.composer.queue") : t("threads.composer.send")}
+          {outlook.agentBusy && addressesAgent(text, agentMention) ? t("threads.composer.queue") : t("threads.composer.send")}
         </AppButton>
       </div>
     </div>

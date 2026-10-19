@@ -1,0 +1,164 @@
+"""The review routes over MongoDB (M5): per-item curators decide, the merge waits for both,
+an open conflict needs an acknowledgement, and a comment on an ontology term shows in the
+review's discussion. Fictional people and ontologies only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from tests.content.mongo_support import (
+    M5_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.content.test_change_set_routes import (
+    _assert_problem,
+    _assign_curator,
+    _project_with_reader,
+)
+from tests.content.test_conflict_check import CORE, EX, MONK_QUERY
+from tests.fictional_ontologies import PREFIXES
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+pytestmark = pytest.mark.mongo_integration
+
+EXAMPLE: Final[dict[str, object]] = {
+    "kind": "few_shot_example",
+    "name": "Monk in an abbey",
+    "input_text": "Gerold Erdacht, monk of the fictional abbey of Sonstwo.",
+    "source": None,
+    "output_turtle": PREFIXES + "ex:gerold a ex:Monk .",
+    "notes": "",
+    "tags": [],
+}
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    settings = mongo_test_settings(tmp_path, database_prefix=M5_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(create_app(settings)) as test_client:
+            yield test_client
+    finally:
+        drop_test_database(settings)
+
+
+def _create(content: dict[str, object]) -> dict[str, object]:
+    return {"operation": "create", "content": content}
+
+
+def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
+    client: TestClient,
+) -> None:
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    _assign_curator(client, administrator, project_id, administrator_id, "ontology_module")
+    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+    base = client.post(
+        f"/projects/{project_id}/content/change-sets",
+        headers=administrator,
+        json={
+            "title": "Base",
+            "edits": [
+                _create({"kind": "ontology_module", "name": "Fictional core", "turtle": CORE}),
+                _create(EXAMPLE),
+            ],
+        },
+    ).json()
+    merged_base = client.post(
+        f"/content/change-sets/{base['change_set']['change_set_id']}/merge",
+        headers=administrator,
+        json={"reviewed_head": base["head"], "reason": "Base."},
+    )
+    assert merged_base.status_code == 200, merged_base.text
+    core = next(item for item in base["items"] if item["kind"] == "ontology_module")
+    renamed = client.post(
+        f"/projects/{project_id}/content/change-sets",
+        headers=administrator,
+        json={
+            "title": "Rename monks, ask about them",
+            "edits": [
+                {
+                    "operation": "replace",
+                    "item_id": core["item_id"],
+                    "content": {
+                        "kind": "ontology_module",
+                        "name": "Fictional core",
+                        "turtle": CORE.replace("ex:Monk", "ex:Monastic"),
+                    },
+                },
+                _create(
+                    {
+                        "kind": "competency_question",
+                        "question": "Which monastics lived where?",
+                        "sparql": MONK_QUERY.replace("ex:Monk", "ex:Monastic"),
+                        "example_answer": None,
+                        "expected_result": None,
+                        "tags": [],
+                    }
+                ),
+            ],
+        },
+    ).json()
+    change_set = f"/content/change-sets/{renamed['change_set']['change_set_id']}"
+    head = renamed["head"]
+    comment = client.post(
+        f"/projects/{project_id}/comments",
+        headers=reader,
+        json={"subject_kind": "ontology_term", "subject": f"{EX}Monk", "body": "Keep Monk?"},
+    )
+    assert comment.status_code == 201, comment.text
+
+    review = client.get(f"{change_set}/review", headers=administrator).json()
+    findings = review["conflict_check"]["findings"]
+    assert findings[0]["level"] == "conflict"
+    assert findings[0]["item"]["kind"] == "few_shot_example"
+    assert review["open_findings"]["needs_acknowledgement"] is True
+    assert {item["kind"] for item in review["summary"]["uncovered"]} == {
+        "ontology_module",
+        "competency_question",
+    }
+    discussion = client.get(f"{change_set}/discussion", headers=reader).json()
+    assert [entry["body"] for entry in discussion["comments"]] == ["Keep Monk?"]
+
+    merge = {"reviewed_head": head, "reason": "Renamed on purpose."}
+    _assert_problem(
+        client.post(f"{change_set}/merge", headers=administrator, json=merge),
+        409,
+        "review_approvals_missing",
+    )
+    _assign_curator(client, administrator, project_id, administrator_id, "competency_question")
+    _assert_problem(
+        client.post(f"{change_set}/merge", headers=administrator, json=merge),
+        409,
+        "review_acknowledgement_required",
+    )
+    acknowledged = client.post(
+        f"{change_set}/merge",
+        headers=administrator,
+        json={
+            **merge,
+            "acknowledgement": {
+                "check_run_id": review["review"]["checks"]["check_run_id"],
+                "conflict_check_id": review["conflict_check"]["conflict_check_id"],
+                "note": "The example follows in the next change set.",
+            },
+        },
+    )
+
+    assert acknowledged.status_code == 200, acknowledged.text
+    body = acknowledged.json()
+    assert body["review"]["change_set"]["state"] == "merged"
+    recorded = body["decisions"][0]["acknowledgement"]
+    assert recorded["open_findings"]["conflict_finding_count"] >= 1
+    assert recorded["note"] == "The example follows in the next change set."
+    merged_list = client.get(
+        f"/projects/{project_id}/reviews", params={"view": "merged"}, headers=reader
+    ).json()
+    assert merged_list[0]["change_set"]["change_set_id"] == renamed["change_set"]["change_set_id"]

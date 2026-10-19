@@ -46,11 +46,6 @@ class TransitionBody(_Body):
     reason: str = Field(min_length=1, max_length=2000)
 
 
-class MergeBody(_Body):
-    reviewed_head: str = Field(description="The head the reviewer saw; anything newer conflicts.")
-    reason: str = Field(min_length=1, max_length=2000)
-
-
 class HistoryEntryBody(_Body):
     event: ChangeSetEvent
     actor: str
@@ -74,6 +69,9 @@ class ChangeSetBody(_Body):
     opened_at: datetime
     merge: MergeFactsBody | None
     history: list[HistoryEntryBody]
+    origin_thread_entries: list[str] = Field(
+        description="The Thread entries the change set was saved from (<thread>#<number>)."
+    )
 
     @classmethod
     def of(cls, record: ChangeSetRecord, project_id: ProjectId) -> Self:
@@ -100,6 +98,11 @@ class ChangeSetBody(_Body):
                 )
                 for entry in record.history
             ],
+            origin_thread_entries=(
+                [str(entry) for entry in record.origin.thread_entries]
+                if record.origin is not None
+                else []
+            ),
         )
 
 
@@ -119,7 +122,9 @@ class ItemDiffBody(_Body):
     old: str | None = Field(description="Version reference before the change set.")
     new: str | None = Field(description="Version reference at its head.")
     triples: TripleDiffBody | None = Field(description="Set for ontology modules and shapes.")
-    changed_fields: list[str] | None = Field(description="Set for competency questions.")
+    changed_fields: list[str] | None = Field(
+        description="Set for competency questions, few-shot examples and definitions."
+    )
 
     @classmethod
     def of(cls, diff: ItemDiff) -> Self:

@@ -19,9 +19,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class CreateItem:
-    """A new item; it gets a new item ID."""
+    """A new item. It gets a new item ID, or `item_id` if the caller generated one, so a
+    definition in the same commit can pin it (reviews.md R-8); that ID must be new."""
 
     content: AnyItemContent
+    item_id: ItemId | None = None
 
 
 @dataclass(frozen=True, slots=True)

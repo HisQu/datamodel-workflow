@@ -1,6 +1,6 @@
 # C-B · Project content
 
-Status: draft for M3 · Owner: module B (`dmw.content`) · Container: DMW server ·
+Status: draft for M5 · Owner: module B (`dmw.content`) · Container: DMW server ·
 Language: Python 3.13
 
 Built (M1): the Git-based versioned item store, change sets as branches with all-or-nothing
@@ -9,8 +9,10 @@ repository with ontology modules, SHACL shapes and competency questions; the tri
 diff; checks on change sets through module D's check contract ([checks.md](checks.md));
 change-set routes. Built (M3, first half): prompts, label lists, steps and Workflows
 ([workflows.md](workflows.md), D-14); ontology term and slice reads (D-15); corpus search
-(D-16); edits based on a version, and triple patches (D-17). Outlined only: reviews with
-comments, the conflict check and a triple-level merge (M5).
+(D-16); edits based on a version, and triple patches (D-17). Built (M5): review decisions,
+the merge rule with acknowledgements, the conflict check, comments and issues, few-shot
+examples, and save as Workflow: specified in [reviews.md](reviews.md). Open: a triple-level
+merge (Q-41).
 
 ## Responsibility
 
@@ -20,7 +22,7 @@ reference to it opens exactly the content it named.
 ## Satisfies
 
 FR-CORPUS-1 to 4, FR-MODEL-1 to 4 and 8 (storage, and checks through D), FR-VERSION-1, 2,
-4 and 7; FR-VERSION-3 and 5 (state and storage now, review decisions and conflicts in M5);
+4 and 7; FR-VERSION-3, 5 and 6 (with [reviews.md](reviews.md));
 NFR-2, NFR-3, NFR-4, NFR-16 (identity and versions); NFR-10 for its part (limits).
 
 ## Owns
@@ -32,12 +34,13 @@ NFR-2, NFR-3, NFR-4, NFR-16 (identity and versions); NFR-10 for its part (limits
 - The on-disk formats `dmw-corpus/1`, `dmw-corpus-document/1`, `dmw-segmentation/1`,
   `dmw-project-content/1`, `dmw-ontology-module/1`, `dmw-shapes/1` and
   `dmw-competency-question/1`.
-- The item kinds `ontology_module`, `shapes` and `competency_question`. Module A stores
+- The item kinds `ontology_module`, `shapes`, `competency_question` and `few_shot_example`
+  ([reviews.md R-6](reviews.md#r-6--few-shot-examples-become-an-item-kind)). Module A stores
   these names in curator assignments and never interprets them.
+- Review decisions, conflict check runs, comments and issues ([reviews.md](reviews.md)).
 
 Not owned: who may do what (module A decides; the API checks before calling B), how
-checks run (module D, behind the check contract), review comments and issues (M5, here),
-extracted data (module D).
+checks run (module D, behind the check contract), extracted data (module D).
 
 ## Decisions
 
@@ -260,9 +263,9 @@ competency-questions/<shard>/<item id>.json       one competency question
   wrote ("every class has a label"); inference would add facts nobody wrote. Competency
   questions usually ask about instances through the class hierarchy, which needs
   inference (Q-4).
-- Prompts, label lists, steps and Workflows joined in M3 (D-14). Few-shot examples become
-  a further kind with its own directory when their milestone needs them; nothing else
-  changes.
+- Prompts, label lists, steps and Workflows joined in M3 (D-14); few-shot examples in M5
+  (`few-shot-examples/`, [reviews.md R-6](reviews.md#r-6--few-shot-examples-become-an-item-kind)).
+  Nothing else changed.
 
 ### D-9 · RDF items are stored in canonical Turtle
 
@@ -387,8 +390,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 - B builds one check request from the change-set head: every ontology module as model,
   one shapes check per shapes item, one query check per competency question with a query,
   and the consistency checks. Check IDs are the items' `VersionRef`s, so a result names
-  exactly what it checked. No data graph is sent in M2; few-shot examples and extracted
-  data join as data when they exist (M3, M6).
+  exactly what it checked. Every few-shot example's output graph is data (M5); extracted
+  data joins in M6.
 - B calls D's `CheckEngine` (the contract in [checks.md](checks.md), in the kernel so B
   never imports D) and stores the report as a **check run**: change set, commit, time,
   report. Runs are kept, newest first; the change set shows the run for its current head.
@@ -396,7 +399,11 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   something, on resubmit, and on request. A proposal's edits are validated before the
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
   has no run; the change set shows "not checked" and the run can be requested.
-- Failing or missing checks do not block a merge in M2; the reviewer sees them (Q-40).
+- Failing or missing checks do not block a merge; since M5 the merging curator acknowledges
+  them, and the acknowledgement is recorded with the merge
+  ([reviews.md R-3](reviews.md#r-3--failing-checks-and-open-conflicts-need-an-acknowledgement-not-a-block-q-40), Q-40).
+- The conflict check runs on the same head right after every check run
+  ([reviews.md R-5](reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)).
 
 ### D-14 · Process definitions (M3)
 
@@ -454,6 +461,12 @@ Turtle may use the item's prefixes; both sides are canonicalised like a stored i
 removed blank-node structure given whole matches the stored one. Removing a triple the item
 does not hold fails with `invalid_value`. The result is stored like any upload (D-9).
 
+`CreateItem` may carry an `item_id` the caller generated (UUIDv7, not yet in the tree), and
+`process_items.reference_for` gives the version a content will have as that item, so one
+commit can create a prompt and a step pinning it (used by save as Workflow,
+[reviews.md R-8](reviews.md#r-8--save-as-workflow-fr-wf-3-workflows-w-12)). Neither is
+exposed over HTTP.
+
 ## Provided interface
 
 Exported from `dmw.content` only; build with
@@ -483,6 +496,9 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `process_items.list_workflows` | model version, optional text filter | `WorkflowListing` | not found | yes |
 | `ontology.search_terms` · `terms` · `slice` | model version, query or IRIs and depth, optional modules | `TermSearchResult`, `OntologyTermListing`, `OntologySlice` (each names the version and modules read) | not found, `invalid_value` | yes |
 | `corpora.search_documents` | corpus version, query, optional segment type, limit | `CorpusSearchResult` (hits with document, segment, key, snippet, score) | not found, `invalid_value` | yes |
+| `project_change_sets.run_conflict_check` · `displayed_head` | change set | `ConflictCheckRun` for its head; the head it shows | not found | no (a new run) · yes |
+| `process_items.reference_for` | project, item ID, process content | the `VersionRef` it will have | as saving it | yes |
+| `reviews.*`, `discussions.*` | see [reviews.md](reviews.md#provided-interface) | | | |
 
 `ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content, based_on)`,
 `PatchRdfItem(kind, item id, based_on, add_turtle, remove_turtle)`, `RemoveItem(kind, item
@@ -502,7 +518,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
-| `POST /content/change-sets/{id}/merge` (with `reviewed_head`) · `/send-back` · `/scrap` | `review_change` on **every** touched item (FR-ACCESS-3) |
+| review, decisions (approve, request changes, scrap), merge, conflict checks, comments and issues | see [reviews.md](reviews.md#provided-interface); deciding needs `review_change` on a touched item, and a merge needs every touched item's curator (R-2) |
 | `GET /corpora/{corpus}/search?query=&version=&segment_type=&limit=` | `read_project` in the corpus's project |
 | `GET /projects/{project}/content/workflows?version=&query=` (the library) | `read_project` |
 
@@ -511,16 +527,8 @@ Change-set edits take the operations `create`, `replace` (optional `based_on`),
 definitions in its `definition` field.
 
 A change set that touches no item has nothing to review: it cannot be merged
-(`invalid_value`), and contributors may scrap it. Comments on reviews follow in M5.
-
-**Later (outline only):**
-
-| Operation | Milestone | Shape |
-|---|---|---|
-| `record_review_decision` | M5 | merge, send back or scrap with reviewer, time, reason (FR-VERSION-3); stored in the change-set history below. |
-| `run_conflict_check` | M5 | touched terms (D-12) × connected items → findings at levels conflict/check/info, rules as configuration (§6.10). |
-| comments and issues | M5 | records in MongoDB pointing at any `VersionRef`, `SegmentRef`, `CollectionVersionRef` or change set. |
-| triple-level merge | M5 if Q-41 says so | at the conflict branch of `item_merge.py`. |
+(`invalid_value`), and contributors may scrap it. A triple-level merge waits for Q-41 (at
+the conflict branch of `item_merge.py`).
 
 ## Required interfaces (ports)
 
@@ -569,8 +577,10 @@ stateDiagram-v2
 
 - Commits are allowed in `open` and `sent_back`. `merged` is final.
 - Record (MongoDB, `content_change_sets`): ID, collection, title, target branch, base
-  commit, state, revision, merged head and merge commit, and a history of
-  `{event, actor, at, reason}`. M5's review decisions are these history entries.
+  commit, state, revision, merged head and merge commit, a history of
+  `{event, actor, at, reason}`, and an optional origin (the Thread entries it was saved
+  from, [reviews.md R-8](reviews.md#r-8--save-as-workflow-fr-wf-3-workflows-w-12)). Review
+  decisions are records of their own; the transitions they make are these history entries.
 - Writes go Git first, then the record, conditional on its revision. Git decides who
   won. If the server stops between the two, the record lags; the next `merge` or `scrap`
   call sees the archive ref and completes the record, so nothing is left half done.
@@ -603,6 +613,7 @@ Section `content` in `configuration_defaults.toml`:
 | `search_index_directory` | `data/search-indexes` | a writable directory (D-16) |
 | `maximum_search_query_characters` | 500 | ≥ 1 |
 
+Review, discussion and conflict check settings: [reviews.md](reviews.md#configuration).
 Check limits are module D's (`[data.checks]`, [checks.md](checks.md)).
 
 ## Quality
@@ -636,15 +647,17 @@ precisely. M3: the W-8 definitions round-trip and resend without a commit; wrong
 pins, placeholder mismatches, unknown selector versions and mistyped bindings are refused
 together; stale `based_on` is a conflict; a patch changes exactly its triples; term search
 and slices; corpus search per version, without FTS5 syntax. With MongoDB
-(`DMW_TEST_MONGO_URL`, databases `test_content_*`, `test_m2_*` and `test_m3a_*`): records,
-the change-set routes' state transitions and permission denials, search permissions.
+(`DMW_TEST_MONGO_URL`, databases `test_content_*`, `test_m2_*`, `test_m3a_*` and
+`test_m5_*`): records, the change-set and review routes' state transitions and permission
+denials, search permissions. M5's tests: [reviews.md](reviews.md#testing).
 
 ## Open points
 
 In [open-questions.md](../open-questions.md): Q-30 (corpus re-imports through review),
 Q-31 (pre-split input), Q-33 (segment count rules), Q-34 (IRI form of references, P-5),
 Q-39 (checks in a bounded worker process), Q-40 (merging with failing checks), Q-41
-(triple-level merge). Q-32 is decided (D-6).
+(triple-level merge), Q-67 to Q-70 ([reviews.md](reviews.md#open-points)). Q-32 is
+decided (D-6).
 
 ## Carry-over
 

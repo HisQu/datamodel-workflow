@@ -2,7 +2,8 @@
 
 Git holds the versioned content itself. These records hold what is not content: which
 collections exist and to which project they belong, where each item lives, the state of
-each change set, and the check runs on change-set heads.
+each change set, the check and conflict check runs on change-set heads, review decisions,
+comments and issues (reviews.md).
 """
 
 from __future__ import annotations
@@ -12,9 +13,18 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.conflicts.model import ConflictCheckRun
+    from dmw.content.discussions.model import (
+        Comment,
+        DiscussionSubject,
+        Issue,
+        IssueId,
+        IssueState,
+    )
     from dmw.content.model.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.model.collections import CollectionKind, CollectionRecord
     from dmw.content.model.project_items import CheckRun
+    from dmw.content.reviews.model import ReviewDecision
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -71,6 +81,55 @@ class CheckRunRecords(Protocol):
         ...
 
 
+class ConflictCheckRecords(Protocol):
+    async def insert(self, run: ConflictCheckRun) -> None: ...
+
+    async def latest_for(
+        self, change_set_id: ChangeSetId, commit: GitObjectId
+    ) -> ConflictCheckRun | None:
+        """The newest conflict check on exactly this head of the change set."""
+        ...
+
+
+class ReviewDecisionRecords(Protocol):
+    async def insert(self, decision: ReviewDecision) -> None: ...
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
+        """The change set's decisions, oldest first."""
+        ...
+
+
+class CommentRecords(Protocol):
+    async def insert(self, comment: Comment) -> None: ...
+
+    async def list_for(
+        self, project_id: ProjectId, subjects: Sequence[DiscussionSubject], limit: int
+    ) -> list[Comment]:
+        """Comments on any of the subjects, oldest first."""
+        ...
+
+
+class IssueRecords(Protocol):
+    async def insert(self, issue: Issue) -> None: ...
+
+    async def find(self, issue_id: IssueId) -> Issue | None: ...
+
+    async def list_for(
+        self,
+        project_id: ProjectId,
+        subjects: Sequence[DiscussionSubject] | None,
+        state: IssueState | None,
+        limit: int,
+    ) -> list[Issue]:
+        """Issues on any of the subjects (all subjects if `None`), oldest first."""
+        ...
+
+    async def replace(self, issue: Issue) -> None:
+        """Store `issue` if the stored one has revision `issue.revision - 1`; otherwise
+        raise `CONTENT_VERSION_CONFLICT` and change nothing."""
+        ...
+
+
 class ContentRecords(Protocol):
     """All record stores of project content, and their one-time setup."""
 
@@ -85,6 +144,18 @@ class ContentRecords(Protocol):
 
     @property
     def check_runs(self) -> CheckRunRecords: ...
+
+    @property
+    def conflict_checks(self) -> ConflictCheckRecords: ...
+
+    @property
+    def review_decisions(self) -> ReviewDecisionRecords: ...
+
+    @property
+    def comments(self) -> CommentRecords: ...
+
+    @property
+    def issues(self) -> IssueRecords: ...
 
     async def ensure_ready(self) -> None:
         """Prepare storage (indexes) once; cheap after the first call."""

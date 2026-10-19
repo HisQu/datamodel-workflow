@@ -41,6 +41,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
       <div className="space-y-3">
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <HostingChoiceForm
+          threadId={threadId}
           current={{ route: overview.settings.route, permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
           submitLabel={t("threads.hosting.attach")}
           submitting={state.status === "submitting"}

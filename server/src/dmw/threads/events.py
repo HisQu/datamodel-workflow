@@ -32,6 +32,15 @@ class ThreadStateChanged(DomainEvent):
 
 
 @dataclass(frozen=True, slots=True)
+class ThreadListingChanged(DomainEvent):
+    """The projection of a Thread's log moved forward, so its line in the project's Thread
+    list may show another status (Q-61, Q-62)."""
+
+    thread_id: ThreadId
+    project_id: ProjectId
+
+
+@dataclass(frozen=True, slots=True)
 class TurnProgressed(DomainEvent):
     thread_id: ThreadId
     turn_id: TurnId

@@ -1,6 +1,7 @@
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
+import ReviewsSidebar from "../features/reviews/list/ReviewsSidebar";
 import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
 import ComingInMilestone from "../milestones/ComingInMilestone";
 import type { PlannedFeature } from "../milestones/plannedFeatures";
@@ -16,10 +17,9 @@ interface SidebarProps {
 }
 
 /** Sections whose sidebar list arrives with a later milestone. */
-const PLANNED_SIDEBAR_FEATURE: Record<Exclude<AppSectionId, "sources" | "threads">, PlannedFeature> = {
+const PLANNED_SIDEBAR_FEATURE: Record<Exclude<AppSectionId, "sources" | "threads" | "reviews">, PlannedFeature> = {
   workflows: "workflows",
   ontology: "ontology",
-  reviews: "reviews",
 };
 
 /** The left sidebar. Its content follows the active section (UX review §4.2). */
@@ -48,7 +48,8 @@ export default function Sidebar({ open, section, onClose }: SidebarProps) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         {section === "sources" ? <SourcesSidebar /> : null}
         {section === "threads" ? <ThreadsSidebar /> : null}
-        {section !== null && section !== "sources" && section !== "threads" ? (
+        {section === "reviews" ? <ReviewsSidebar /> : null}
+        {section !== null && section !== "sources" && section !== "threads" && section !== "reviews" ? (
           <ComingInMilestone feature={PLANNED_SIDEBAR_FEATURE[section]} compact={true} className="app-text-muted px-4 py-4 text-xs" />
         ) : null}
       </div>

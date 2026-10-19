@@ -4,6 +4,7 @@ import { closeThread, detachConnector, reopenThread } from "../../../api/threads
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import SaveAsWorkflowButton from "../../workflowSaving/SaveAsWorkflowButton";
 import type { ThreadPageBeside } from "../beside/besidePanes";
 import type { MemberCandidate } from "../composer/mentions";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -60,6 +61,7 @@ export default function ThreadActions({ lastEntryNumber, members, beside }: Thre
       {onForkAt === null ? null : (
         <AppButton variant="secondary" size="sm" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.fork.atLatest")}</AppButton>
       )}
+      <SaveAsWorkflowButton threadId={threadId} />
       {beside === null ? null : (
         <>
           {overview.bindings.subject === null ? null : (

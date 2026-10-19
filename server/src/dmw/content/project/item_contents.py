@@ -30,6 +30,8 @@ from dmw.kernel.checks import (
     ExpectedAnswer,
     InferenceMode,
 )
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef, VersionRef
 
 MAXIMUM_TAGS: Final = 50
 
@@ -144,12 +146,56 @@ class CompetencyQuestionContent(ContentModel):
         return ProjectItemKind.COMPETENCY_QUESTION
 
 
+class FewShotExampleContent(ContentModel):
+    """An input text and the output a step should give for it (reviews.md R-6)."""
+
+    kind: Literal["few_shot_example"]
+    name: ItemName
+    input_text: str = Field(
+        min_length=1, max_length=100_000, description="The text the example shows."
+    )
+    source: str | None = Field(
+        description="Where the input comes from: a SegmentRef or a VersionRef, or null."
+    )
+    output_turtle: str = Field(
+        description="The expected output graph as Turtle; stored in canonical form."
+    )
+    notes: str = Field(max_length=10_000, description="For people; Markdown, may be empty.")
+    tags: tuple[Tag, ...] = Field(max_length=MAXIMUM_TAGS)
+
+    @field_validator("tags", mode="after")
+    @classmethod
+    def _tags_are_sorted_and_unique(cls, tags: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(sorted(set(tags)))
+
+    @field_validator("source", mode="after")
+    @classmethod
+    def _source_is_a_reference(cls, source: str | None) -> str | None:
+        if source is None:
+            return None
+        try:
+            parsed: SegmentRef | VersionRef = (
+                SegmentRef.parse(source)
+                if SEGMENT_SEPARATOR in source
+                else VersionRef.parse(source)
+            )
+        except DmwError as error:
+            message = f"source must be a SegmentRef or VersionRef: {error.message}"
+            raise ValueError(message) from error
+        return str(parsed)
+
+    @property
+    def item_kind(self) -> ProjectItemKind:
+        return ProjectItemKind.FEW_SHOT_EXAMPLE
+
+
 type RdfGraphContent = OntologyModuleContent | ShapesContent
 type ProcessDefinitionContent = PromptContent | LabelListContent | StepContent | WorkflowContent
 type AnyItemContent = (
     OntologyModuleContent
     | ShapesContent
     | CompetencyQuestionContent
+    | FewShotExampleContent
     | PromptContent
     | LabelListContent
     | StepContent

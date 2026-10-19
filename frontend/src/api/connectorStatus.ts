@@ -36,6 +36,8 @@ export interface ReportedApiRoute {
 
 export interface ConnectorStatus {
   readonly online: boolean;
+  /** ISO 8601: while online, its last message; else when its last connection ended (Q-57). */
+  readonly lastSeenAt: string | null;
   /** `null` until the connector sent its first report. */
   readonly reportReceivedAt: string | null;
   readonly agents: readonly ReportedAgent[];
@@ -49,6 +51,7 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
   const reported = report === null ? null : readObject(report, "capability report");
   return {
     online: readBoolean(status, "online"),
+    lastSeenAt: readNullableString(status, "last_seen_at"),
     reportReceivedAt: readNullableString(status, "report_received_at"),
     agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"))),
     apiRoutes:

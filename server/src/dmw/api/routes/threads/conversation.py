@@ -19,7 +19,6 @@ from dmw.api.routes.threads.bodies import (
     SearchHitBody,
     StartThreadBody,
     ThreadBody,
-    ThreadListItemBody,
     TurnBody,
 )
 from dmw.api.routes.threads.dependencies import (
@@ -29,7 +28,7 @@ from dmw.api.routes.threads.dependencies import (
 )
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadEntry
+from dmw.threads import ThreadEntry, ThreadListing
 
 DEFAULT_PAGE: Final = 100
 
@@ -59,16 +58,15 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
 
 @threads_router.get(
     "/projects/{project_id}/threads",
-    summary="A project's Threads, most recently active first",
+    summary="A project's Threads, most recently active first, with each one's status",
     responses=THREAD_RESPONSES,
 )
 async def list_threads(
     project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE
-) -> list[ThreadListItemBody]:
+) -> list[ThreadListing]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    records = await caller.threads.reads.list_threads(project, limit=limit)
-    return [ThreadListItemBody.of(record) for record in records]
+    return await caller.threads.reads.list_threads(project, limit=limit)
 
 
 @threads_router.get(
@@ -107,12 +105,9 @@ async def read_entries(
     summary="The Threads forked from this one",
     responses=THREAD_RESPONSES,
 )
-async def list_forks(thread_id: str, caller: Caller) -> list[ThreadListItemBody]:
+async def list_forks(thread_id: str, caller: Caller) -> list[ThreadListing]:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
-    return [
-        ThreadListItemBody.of(fork)
-        for fork in await caller.threads.reads.forks_of(thread.thread_id)
-    ]
+    return await caller.threads.reads.forks_of(thread.thread_id)
 
 
 @threads_router.get(

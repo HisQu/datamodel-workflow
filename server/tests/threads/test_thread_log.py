@@ -213,8 +213,8 @@ async def test_fork_continues_numbering_and_refers_to_its_parent(world: World) -
     assert len(parent_path) == 5, "forks never write into their parent"
     forks = await world.threads.reads.forks_of(parent)
     assert {fork.thread_id for fork in forks} == {
-        first_fork.thread.thread_id,
-        second_fork.thread.thread_id,
+        str(first_fork.thread.thread_id),
+        str(second_fork.thread.thread_id),
     }
 
     with pytest.raises(DmwError) as outside:

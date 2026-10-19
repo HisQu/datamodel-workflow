@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from dmw.content.conflicts.model import ConflictRules
     from dmw.content.corpus.import_input import ImportLimits
     from dmw.content.model.collections import CollectionRecord
     from dmw.content.model.segmentation import SegmentationLimits
@@ -47,6 +48,10 @@ class ContentContext:
     maximum_listed_items: int
     maximum_edits_per_commit: int
     maximum_listed_diff_triples: int
+    conflict_rules: ConflictRules
+    maximum_listed_conflict_findings: int
+    maximum_comment_characters: int
+    maximum_listed_discussion_entries: int
     now: Callable[[], datetime]
 
     async def collection(

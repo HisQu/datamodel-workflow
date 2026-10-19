@@ -1,22 +1,18 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { listThreads } from "../../../api/threads/threadsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
-import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { useMemberNames } from "../data/useMemberNames";
+import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
-
-/** Threads followed live on this page; the sidebar follows the same ones on the same socket. */
-const FOLLOWED_CARDS = 30;
 
 /**
  * `/threads`: the project's Threads at a glance, each with its status (FR-UI-3: "several
@@ -50,8 +46,7 @@ export default function ThreadsIndexPage() {
 function ThreadCards({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const people = useMemberNames(projectId);
-  const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useProjectThreads(projectId);
   if (state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} />;
   }
@@ -63,16 +58,16 @@ function ThreadCards({ projectId }: { projectId: string }) {
   }
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {state.value.map((summary, index) => (
-        <ThreadCard key={summary.threadId} summary={summary} hostName={people.nameOf(summary.host)} follow={index < FOLLOWED_CARDS} />
+      {state.value.map((summary) => (
+        <ThreadCard key={summary.threadId} summary={summary} hostName={people.nameOf(summary.host)} />
       ))}
     </ul>
   );
 }
 
-function ThreadCard({ summary, hostName, follow }: { summary: ThreadSummary; hostName: string; follow: boolean }) {
+function ThreadCard({ summary, hostName }: { summary: ThreadSummary; hostName: string }) {
   const { t, i18n } = useTranslation();
-  const facts = useThreadRowFacts(summary, follow);
+  const facts = useThreadRowFacts(summary);
   return (
     <li>
       <Link to={appPaths.thread(summary.threadId)} className="app-card block h-full space-y-2 p-3 hover:shadow">

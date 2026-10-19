@@ -1,6 +1,7 @@
-"""The change-set routes end to end (milestone M2): a change is proposed, diffed by triples
-and checked; review outcomes need curators of every touched item; every state transition
-goes through the state machine. Fictional people and ontologies only."""
+"""The change-set routes end to end (milestones M2 and M5): a change is proposed, diffed by
+triples and checked; review decisions need a curator of a touched item, and a merge needs
+every touched item covered; every state transition goes through the state machine.
+Fictional people and ontologies only."""
 
 from __future__ import annotations
 
@@ -180,16 +181,18 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     _assign_curator(client, administrator, project_id, administrator_id, "shapes")
     _assert_problem(
         client.post(f"{change_set}/merge", json=merge, headers=administrator),
-        403,
-        "permission_denied",
+        409,
+        "review_approvals_missing",
     )
     _assign_curator(client, administrator, project_id, administrator_id, "competency_question")
 
     merged = client.post(f"{change_set}/merge", json=merge, headers=administrator)
 
     assert merged.status_code == 200, merged.text
-    assert merged.json()["change_set"]["state"] == "merged"
-    assert [entry["event"] for entry in merged.json()["change_set"]["history"]] == ["merge"]
+    merged_change_set = merged.json()["review"]["change_set"]
+    assert merged_change_set["state"] == "merged"
+    assert [entry["event"] for entry in merged_change_set["history"]] == ["merge"]
+    assert [decision["kind"] for decision in merged.json()["decisions"]] == ["merge"]
     content = client.get(f"/projects/{project_id}/content", headers=reader).json()
     items = client.get(f"/projects/{project_id}/content/items", headers=reader).json()
     assert items["version"] == content["latest_version"]
@@ -198,7 +201,11 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     opened = client.get(f"/content/items/{reference}", headers=reader)
     assert opened.json()["rdf"]["inference"] == "none"
     _assert_problem(
-        client.post(f"{change_set}/scrap", json={"reason": "Too late."}, headers=administrator),
+        client.post(
+            f"{change_set}/decisions",
+            json={"kind": "scrap", "reviewed_head": view["head"], "comment": "Too late."},
+            headers=administrator,
+        ),
         409,
         "illegal_state_transition",
     )
@@ -215,15 +222,19 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     ).json()
     change_set = f"/content/change-sets/{view['change_set']['change_set_id']}"
     core = next(item for item in view["items"] if item["kind"] == "ontology_module")
-    feedback = {"reason": "Please name persons."}
+    feedback = {
+        "kind": "request_changes",
+        "reviewed_head": view["head"],
+        "comment": "Please name persons.",
+    }
 
     _assert_problem(
-        client.post(f"{change_set}/send-back", json=feedback, headers=reader),
+        client.post(f"{change_set}/decisions", json=feedback, headers=reader),
         403,
         "permission_denied",
     )
-    sent_back = client.post(f"{change_set}/send-back", json=feedback, headers=administrator)
-    assert sent_back.json()["change_set"]["state"] == "sent_back"
+    sent_back = client.post(f"{change_set}/decisions", json=feedback, headers=administrator)
+    assert sent_back.json()["review"]["change_set"]["state"] == "sent_back"
     edit = {
         "operation": "replace",
         "item_id": core["item_id"],
@@ -261,14 +272,16 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
         f"{change_set}/resubmit", json={"reason": "Named."}, headers=administrator
     )
     scrapped = client.post(
-        f"{change_set}/scrap", json={"reason": "Redundant."}, headers=administrator
+        f"{change_set}/decisions",
+        json={"kind": "scrap", "reviewed_head": committed.json()["head"], "comment": "Redundant."},
+        headers=administrator,
     )
     reopened = client.post(
         f"{change_set}/reopen", json={"reason": "Needed after all."}, headers=administrator
     )
 
     assert resubmitted.json()["change_set"]["state"] == "open"
-    assert scrapped.json()["change_set"]["state"] == "scrapped"
+    assert scrapped.json()["review"]["change_set"]["state"] == "scrapped"
     assert reopened.json()["change_set"]["state"] == "open"
     assert reopened.json()["head"] == committed.json()["head"]
     events = [entry["event"] for entry in reopened.json()["change_set"]["history"]]
@@ -296,7 +309,11 @@ def test_change_set_without_changes_cannot_be_merged_but_can_be_scrapped(
     _assert_problem(
         client.post(f"{change_set}/merge", json=merge, headers=administrator), 422, "invalid_value"
     )
-    scrapped = client.post(f"{change_set}/scrap", json={"reason": "Empty."}, headers=administrator)
+    scrapped = client.post(
+        f"{change_set}/decisions",
+        json={"kind": "scrap", "reviewed_head": view["head"], "comment": "Empty."},
+        headers=administrator,
+    )
 
     assert view["checks"] is None
-    assert scrapped.json()["change_set"]["state"] == "scrapped"
+    assert scrapped.json()["review"]["change_set"]["state"] == "scrapped"

@@ -17,6 +17,7 @@ from dmw.threads.connector_hub.protocol.turns import (
     AgentRoute,
     ApiKeyRoute,
     TurnKind,
+    TurnRoute,
     TurnTools,
 )
 from dmw.threads.connector_hub.protocol.values import WEBSOCKET_SUBPROTOCOL
@@ -50,7 +51,10 @@ from dmw.threads.live.messages import (
     LiveErrorMessage,
     ServerToBrowserMessage,
     Subscribe,
+    SubscribeProject,
+    ThreadListing,
     Unsubscribe,
+    UnsubscribeProject,
 )
 from dmw.threads.live.schema_export import write_thread_live_schemas
 from dmw.threads.module import ThreadsModule, build_threads_module
@@ -64,7 +68,9 @@ from dmw.threads.ports import (
     ParticipantDirectory,
     SessionTokens,
 )
+from dmw.threads.preparation.capabilities import Capability, CapabilityGap, RouteCapabilities
 from dmw.threads.preparation.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.service.offers import OpenHostOffer
 from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
 from dmw.threads.service.reads import (
     ConnectorStatus,
@@ -72,8 +78,11 @@ from dmw.threads.service.reads import (
     ThreadOverview,
     TurnProvenance,
 )
+from dmw.threads.service.route_options import RouteOption, TurnFit
 from dmw.threads.service.runner import LoadedThread
 from dmw.threads.service.tool_support import ActiveTurn, AnnotationDraft, ToolCallRecord
+from dmw.threads.workflow_saving.planning import WorkflowPick
+from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
 __all__ = [
     "DMW_TOOLS",
@@ -89,6 +98,8 @@ __all__ = [
     "BinaryFrame",
     "BrowserSocket",
     "BrowserToServerMessage",
+    "Capability",
+    "CapabilityGap",
     "CapabilityReport",
     "ChangeSetResult",
     "CloseCode",
@@ -104,8 +115,13 @@ __all__ = [
     "LoadedThread",
     "Mention",
     "OnlineConnector",
+    "OpenHostOffer",
     "ParticipantDirectory",
     "ReceivedFrame",
+    "RouteCapabilities",
+    "RouteOption",
+    "SavedStep",
+    "SavedWorkflow",
     "SearchHit",
     "ServerToBrowserMessage",
     "SessionTokens",
@@ -114,9 +130,11 @@ __all__ = [
     "StoredHostOffer",
     "StructuredOutput",
     "Subscribe",
+    "SubscribeProject",
     "TextFrame",
     "ThreadBindings",
     "ThreadEntry",
+    "ThreadListing",
     "ThreadOverview",
     "ThreadRecord",
     "ThreadSettings",
@@ -124,14 +142,19 @@ __all__ = [
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolCallRecord",
+    "TurnFit",
     "TurnKind",
     "TurnProvenance",
     "TurnRecord",
+    "TurnRoute",
     "TurnState",
     "TurnTools",
     "Unsubscribe",
+    "UnsubscribeProject",
     "UserMention",
     "WorkflowEventKind",
+    "WorkflowPick",
+    "WorkflowSaving",
     "build_threads_module",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",

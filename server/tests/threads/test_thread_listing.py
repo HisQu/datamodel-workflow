@@ -1,0 +1,197 @@
+"""The Thread list (Q-61) and its project-wide live updates (Q-62): each line's status
+matches the log without folding it, and a project's followers get every change in order
+and the whole list again when they subscribe again. Fictional texts only."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.ids import ThreadId
+from dmw.threads import ThreadListing, ThreadState, TurnState
+from dmw.threads.connector_hub.protocol.turns import TurnOutcome
+from dmw.threads.domain.lifecycles import StepProgressState
+from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
+from tests.support import at
+from tests.threads.fictional_threads import finished_payload
+from tests.threads.hub_support import connected
+from tests.threads.support import MANIFEST, threads_settings_toml
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+    from dmw.kernel.config import DmwSettings
+    from dmw.threads import LoadedThread
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+@pytest.fixture
+def threads_settings(tmp_path: Path) -> DmwSettings:
+    """The `world` fixture over a `test_gaps2_` database."""
+    manifest = tmp_path / "model-capabilities.toml"
+    manifest.write_text(MANIFEST, encoding="utf-8")
+    return mongo_test_settings(
+        tmp_path,
+        database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
+        extra_configuration=threads_settings_toml(manifest.as_posix()),
+    )
+
+
+class FakeBrowser:
+    def __init__(self) -> None:
+        self.messages: list[dict[str, JsonValue]] = []
+
+    async def send(self, text: str) -> None:
+        self.messages.append(json.loads(text))
+
+    def of_type(self, message_type: str) -> list[dict[str, JsonValue]]:
+        return [message for message in self.messages if message["type"] == message_type]
+
+    def lines_of(self, thread_id: ThreadId) -> list[ThreadListing]:
+        return [
+            ThreadListing.model_validate(message["thread"])
+            for message in self.of_type("thread_listed")
+            if at(message, "thread", "thread_id") == str(thread_id)
+        ]
+
+    def listed(self) -> list[ThreadListing]:
+        (first,) = self.of_type("thread_list")
+        threads = first["threads"]
+        assert isinstance(threads, list)
+        return [ThreadListing.model_validate(thread) for thread in threads]
+
+
+async def _start(world: World, key: str) -> LoadedThread:
+    return await world.threads.starts.start(
+        project_id=world.project_id,
+        title=f"Fictional Thread {key}",
+        workflow=world.workflow,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key=key,
+    )
+
+
+async def _append_notes(world: World, thread_id: ThreadId, prefix: str, count: int) -> None:
+    await asyncio.gather(
+        *(
+            world.threads.conversation.append_message(
+                thread_id,
+                text=f"Fictional note {prefix}{index}",
+                mentions=(),
+                client_key=f"{prefix}-{index}",
+                actor=world.host,
+            )
+            for index in range(count)
+        )
+    )
+
+
+async def _listed(world: World, thread_id: ThreadId) -> ThreadListing:
+    listings = await world.threads.reads.list_threads(world.project_id, limit=50)
+    (listed,) = [listing for listing in listings if listing.thread_id == str(thread_id)]
+    return listed
+
+
+async def _assert_matches_log(world: World, listed: ThreadListing) -> None:
+    """The line equals what folding the whole log says."""
+    overview = await world.threads.reads.overview(ThreadId.parse(listed.thread_id))
+    view = overview.loaded.view
+    assert listed.last_entry_number == view.last_number
+    assert listed.state is view.state
+    assert listed.host == view.host
+    open_turn = listed.open_turn
+    assert (open_turn.turn_id if open_turn else None) == (
+        view.open_turn.turn_id if view.open_turn else None
+    )
+    assert (open_turn.state if open_turn else None) == (
+        overview.open_turn.state if overview.open_turn else None
+    )
+    assert listed.open_human_step_entry == (
+        view.open_human_step.request_entry if view.open_human_step else None
+    )
+    assert listed.last_turn_failed == (view.last_turn_outcome is TurnOutcome.FAILED)
+    assert listed.workflow_step_failed == any(
+        progress.state is StepProgressState.FAILED for progress in view.step_progress.values()
+    )
+
+
+async def test_list_status_matches_the_log_under_concurrent_appends(world: World) -> None:
+    first = (await _start(world, "first")).thread.thread_id
+    second = (await _start(world, "second")).thread.thread_id
+    await asyncio.gather(_append_notes(world, first, "a", 12), _append_notes(world, second, "b", 7))
+    for thread_id, notes in ((first, 12), (second, 7)):
+        listed = await _listed(world, thread_id)
+        assert listed.last_entry_number == 1 + notes
+        await _assert_matches_log(world, listed)
+
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(first, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+        socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+        await _append_notes(world, first, "c", 3)
+        await asyncio.sleep(0.2)
+        working = await _listed(world, first)
+        assert working.state is ThreadState.LIVE
+        assert working.open_turn is not None
+        assert working.open_turn.state is TurnState.RUNNING
+        await _assert_matches_log(world, working)
+
+        socket.push(
+            "turn.finished",
+            finished_payload(turn_id, outcome="failed", provider_contact="possible"),
+        )
+        await socket.wait_for("turn.finished.ack")
+        await asyncio.sleep(0.2)  # the runner writes the projection after the ack
+        failed = await _listed(world, first)
+        assert failed.open_turn is None
+        assert failed.last_turn_failed
+        assert failed.workflow_step_failed
+        await _assert_matches_log(world, failed)
+
+
+async def test_project_followers_get_each_change_in_order_and_the_list_on_resubscribe(
+    world: World,
+) -> None:
+    live = world.threads.live
+    thread_id = (await _start(world, "followed")).thread.thread_id
+    browser = FakeBrowser()
+    connection = live.open(browser, world.host)
+    await live.subscribe_project(connection, world.project_id, 50)
+    assert [line.thread_id for line in browser.listed()] == [str(thread_id)]
+
+    await _append_notes(world, thread_id, "n", 10)
+    lines = browser.lines_of(thread_id)
+    numbers = [line.last_entry_number for line in lines]
+    assert numbers == sorted(numbers), "a later line never carries an older entry"
+    assert numbers[-1] == 11
+    assert len(lines) == len({line.model_dump_json() for line in lines}), "no line twice"
+    await _assert_matches_log(world, lines[-1])
+
+    started = (await _start(world, "started-meanwhile")).thread.thread_id
+    assert browser.lines_of(started), "a new Thread of the project is announced"
+
+    live.close(connection)
+    await _append_notes(world, thread_id, "m", 2)
+    again = FakeBrowser()
+    resumed = live.open(again, world.host)
+    await live.subscribe_project(resumed, world.project_id, 50)
+    listed = {line.thread_id: line for line in again.listed()}
+    assert set(listed) == {str(thread_id), str(started)}
+    assert listed[str(thread_id)].last_entry_number == 13, "missed changes are in the list"
+
+    live.unsubscribe_project(resumed, world.project_id)
+    await _append_notes(world, thread_id, "u", 1)
+    assert not again.of_type("thread_listed"), "nothing after unsubscribing"
+    assert len(browser.messages) == len(browser.of_type("thread_list")) + len(
+        browser.of_type("thread_listed")
+    )

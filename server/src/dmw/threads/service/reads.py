@@ -16,6 +16,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.service.listings import listings_of
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.service.context import ServiceContext
@@ -38,6 +40,8 @@ class ThreadOverview:
     loaded: LoadedThread
     connector_online: bool
     open_turn: TurnRecord | None
+    agent_mention: str
+    """`[threads] agent_mention`: text that addresses the agent (T-6, Q-64)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +49,8 @@ class ConnectorStatus:
     """Presence and the latest capability report of one connector (GET /connectors)."""
 
     online: bool
+    last_seen_at: datetime | None
+    """While online, its last message; else when its last connection ended (Q-57)."""
     report: CapabilityReport | None
     report_received_at: datetime | None
 
@@ -99,12 +105,22 @@ class ThreadReads:
                 and self._context.presence.is_online(ConnectorId.parse(attached))
             ),
             open_turn=open_turn,
+            agent_mention=self._context.policy.agent_mention,
         )
 
     async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:
         stored = await self._context.storage.reports.find(connector_id)
+        presence = self._context.presence
+        online = presence.is_online(connector_id)
         return ConnectorStatus(
-            online=self._context.presence.is_online(connector_id),
+            online=online,
+            last_seen_at=(
+                presence.last_seen_at(connector_id)
+                if online
+                else stored.last_seen_at
+                if stored is not None
+                else None
+            ),
             report=stored.capability_report() if stored is not None else None,
             report_received_at=stored.received_at if stored is not None else None,
         )
@@ -126,12 +142,25 @@ class ThreadReads:
             await self.record(thread_id), after=max(after, 0), limit=page
         )
 
-    async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadRecord]:
+    async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:
+        """The project's Threads, most recently active first, as the list shows them."""
+        storage = self._context.storage
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await self._context.storage.threads.list_of_project(project_id, limit=page)
+        return await listings_of(
+            storage, await storage.threads.list_of_project(project_id, limit=page)
+        )
 
-    async def forks_of(self, thread_id: ThreadId) -> list[ThreadRecord]:
-        return await self._context.storage.threads.list_forks_of(thread_id)
+    async def listing(self, thread_id: ThreadId) -> ThreadListing | None:
+        """One Thread's list line; `None` while its start is still being written."""
+        record = await self._context.storage.threads.find(thread_id)
+        if record is None:
+            return None
+        (listed,) = await listings_of(self._context.storage, [record])
+        return listed
+
+    async def forks_of(self, thread_id: ThreadId) -> list[ThreadListing]:
+        storage = self._context.storage
+        return await listings_of(storage, await storage.threads.list_forks_of(thread_id))
 
     async def search(
         self, project_ids: Sequence[ProjectId], query: str, *, limit: int

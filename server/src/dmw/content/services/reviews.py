@@ -1,0 +1,335 @@
+"""Reviews of project change sets: decisions, the merge rule and the review list
+(reviews.md R-1 to R-4, R-9).
+
+Who curates which touched item is module A's answer; the API passes it in as covered
+items, and this service never checks permissions. Every decision names the exact head it
+was made on, and a head that moved makes it stale before anything is written. State
+transitions go through `ChangeSetService`, so the change-set history and the decisions
+always agree.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.project.item_kinds import ItemLocation
+from dmw.content.reviews.model import (
+    MergeAcknowledgement,
+    ReviewDecision,
+    ReviewDecisionId,
+    ReviewDecisionKind,
+    ReviewListEntry,
+    ReviewListView,
+    ReviewView,
+)
+from dmw.content.reviews.rules import open_findings, review_summary, uncovered_items
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
+
+    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings
+    from dmw.content.services.change_sets import ChangeSetService
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.project_change_sets import ProjectChangeSetService
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+type CoverageOf = Callable[[ProjectId, Sequence[ItemLocation]], Awaitable[frozenset[ItemLocation]]]
+"""Which of these items the caller curates: module A's answer, asked by the API."""
+
+_STATES_OF_VIEW: Final = {
+    ReviewListView.OPEN: (ChangeSetState.OPEN, ChangeSetState.SENT_BACK),
+    ReviewListView.TO_REVIEW: (ChangeSetState.OPEN,),
+    ReviewListView.MERGED: (ChangeSetState.MERGED,),
+}
+
+
+@final
+class ReviewService:
+    __slots__ = ("_change_sets", "_context", "_project_change_sets")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        *,
+        change_sets: ChangeSetService,
+        project_change_sets: ProjectChangeSetService,
+    ) -> None:
+        self._context = context
+        self._change_sets = change_sets
+        self._project_change_sets = project_change_sets
+
+    async def review_view(
+        self, change_set_id: ChangeSetId, *, caller_covered: frozenset[ItemLocation]
+    ) -> ReviewView:
+        view = await self._project_change_sets.change_set_view(change_set_id)
+        head = view.diff.head
+        records = self._context.records
+        conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
+        decisions = await records.review_decisions.list_for(change_set_id)
+        touched = [ItemLocation(kind=item.kind, item_id=item.item_id) for item in view.diff.items]
+        return ReviewView(
+            change_set=view,
+            conflict_check=conflict_check,
+            decisions=tuple(reversed(decisions)),
+            summary=review_summary(touched, decisions, head, caller_covered=caller_covered),
+            open_findings=open_findings(view.check_run, conflict_check),
+        )
+
+    async def decide(  # noqa: PLR0913 - one decision, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        kind: ReviewDecisionKind,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        comment: str,
+        actor: UserId,
+    ) -> ReviewView:
+        """Approve, request changes (send back) or scrap, on exactly `reviewed_head`."""
+        if kind is ReviewDecisionKind.MERGE:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A merge is decided with the merge operation, which checks approvals.",
+                details={"field": "kind"},
+            )
+        record = await self._current(change_set_id, reviewed_head)
+        self._check_comment(kind, comment)
+        if kind is ReviewDecisionKind.APPROVE and record.state is not ChangeSetState.OPEN:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                f"A change set that is {record.state.value} cannot be approved.",
+                details={"state_machine": "change_set", "state": record.state.value},
+            )
+        if kind is ReviewDecisionKind.REQUEST_CHANGES:
+            await self._change_sets.send_back_change_set(change_set_id, actor=actor, reason=comment)
+        elif kind is ReviewDecisionKind.SCRAP:
+            await self._change_sets.scrap_change_set(change_set_id, actor=actor, reason=comment)
+        await self._record(
+            change_set_id,
+            kind=kind,
+            head=reviewed_head,
+            covered_items=covered_items,
+            comment=comment,
+            actor=actor,
+            acknowledgement=None,
+        )
+        return await self.review_view(change_set_id, caller_covered=covered_items)
+
+    async def merge(  # noqa: PLR0913 - one merge, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        acknowledgement: AcknowledgementRequest | None,
+        reason: str,
+        actor: UserId,
+    ) -> ReviewView:
+        """Merge exactly `reviewed_head` if every touched item is covered (R-2), with an
+        acknowledgement of whatever is open there (R-3). Nothing is written otherwise."""
+        record = await self._change_sets.change_set(change_set_id)
+        if record.state is ChangeSetState.MERGED:
+            return await self.review_view(change_set_id, caller_covered=covered_items)
+        await self._current(change_set_id, reviewed_head)
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        decisions = await self._context.records.review_decisions.list_for(change_set_id)
+        uncovered = uncovered_items(touched, decisions, reviewed_head, merger_covered=covered_items)
+        if uncovered:
+            raise DmwError(
+                ErrorCode.REVIEW_APPROVALS_MISSING,
+                "Every touched item needs an approval by one of its curators on this head.",
+                details={
+                    "uncovered_items": [
+                        {"kind": item.kind.value, "item_id": str(item.item_id)}
+                        for item in uncovered
+                    ]
+                },
+            )
+        acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
+        await self._change_sets.merge_change_set(
+            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
+        )
+        await self._record(
+            change_set_id,
+            kind=ReviewDecisionKind.MERGE,
+            head=reviewed_head,
+            covered_items=covered_items,
+            comment=reason,
+            actor=actor,
+            acknowledgement=acknowledged,
+        )
+        return await self.review_view(change_set_id, caller_covered=covered_items)
+
+    async def list_reviews(
+        self,
+        project_id: ProjectId,
+        *,
+        view: ReviewListView,
+        caller: UserId,
+        coverage_of: CoverageOf,
+        limit: int,
+    ) -> list[ReviewListEntry]:
+        """The project's change sets for one view of the review list, newest first."""
+        records: list[ChangeSetRecord] = []
+        for state in _STATES_OF_VIEW[view]:
+            records.extend(
+                await self._project_change_sets.list_change_sets(
+                    project_id, state=state, limit=limit
+                )
+            )
+        records.sort(key=lambda record: record.opened_at, reverse=True)
+        entries: list[ReviewListEntry] = []
+        for record in records[:limit]:
+            entry = await self._list_entry(project_id, record, caller, coverage_of)
+            if view is not ReviewListView.TO_REVIEW or (
+                entry.caller_covered and not entry.caller_approved_head
+            ):
+                entries.append(entry)
+        return entries
+
+    async def _list_entry(
+        self,
+        project_id: ProjectId,
+        record: ChangeSetRecord,
+        caller: UserId,
+        coverage_of: CoverageOf,
+    ) -> ReviewListEntry:
+        change_set_id = record.change_set_id
+        _, collection = await self._project_change_sets.project_change_set(change_set_id)
+        head = await self._project_change_sets.displayed_head(record, collection)
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        records = self._context.records
+        decisions = await records.review_decisions.list_for(change_set_id)
+        check_run = await records.check_runs.latest_for(change_set_id, head)
+        conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
+        return ReviewListEntry(
+            record=record,
+            head=head,
+            touched_count=len(touched),
+            uncovered_count=len(
+                uncovered_items(touched, decisions, head, merger_covered=frozenset())
+            ),
+            check_status=check_run.report.status if check_run is not None else None,
+            conflict_counts=conflict_check.outcome.counts if conflict_check is not None else None,
+            caller_covered=await coverage_of(project_id, touched),
+            caller_approved_head=any(
+                decision.reviewer == caller
+                and decision.kind is ReviewDecisionKind.APPROVE
+                and decision.reviewed_head == head
+                for decision in decisions
+            ),
+            last_decision_at=decisions[-1].at if decisions else None,
+        )
+
+    async def _current(
+        self, change_set_id: ChangeSetId, reviewed_head: GitObjectId
+    ) -> ChangeSetRecord:
+        """The change set, if `reviewed_head` is its head; `REVIEW_DECISION_STALE` if not."""
+        record, collection = await self._project_change_sets.project_change_set(change_set_id)
+        head = await self._project_change_sets.displayed_head(record, collection)
+        if head != reviewed_head:
+            raise DmwError(
+                ErrorCode.REVIEW_DECISION_STALE,
+                "The change set has another head than the one reviewed; read it again.",
+                details={"change_set_id": str(change_set_id), "current_head": str(head)},
+            )
+        return record
+
+    def _check_comment(self, kind: ReviewDecisionKind, comment: str) -> None:
+        maximum = self._context.maximum_comment_characters
+        if len(comment) > maximum or (kind.needs_comment and not comment.strip()):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"Requesting changes and scrapping need a comment; a comment has at most "
+                f"{maximum} characters.",
+                details={"field": "comment", "setting": "content.maximum_comment_characters"},
+            )
+
+    async def _acknowledged(
+        self,
+        change_set_id: ChangeSetId,
+        head: GitObjectId,
+        acknowledgement: AcknowledgementRequest | None,
+    ) -> MergeAcknowledgement | None:
+        """The acknowledgement to record, after checking it names the latest runs."""
+        records = self._context.records
+        check_run = await records.check_runs.latest_for(change_set_id, head)
+        conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
+        findings = open_findings(check_run, conflict_check)
+        if acknowledgement is None:
+            if findings.any:
+                raise _acknowledgement_required(findings)
+            return None
+        latest_check_run = check_run.check_run_id if check_run is not None else None
+        latest_conflict_check = (
+            conflict_check.conflict_check_id if conflict_check is not None else None
+        )
+        if (
+            acknowledgement.check_run_id != latest_check_run
+            or acknowledgement.conflict_check_id != latest_conflict_check
+        ):
+            raise DmwError(
+                ErrorCode.REVIEW_DECISION_STALE,
+                "The acknowledgement names other check runs than the latest on this head.",
+                details={
+                    "check_run_id": str(latest_check_run) if latest_check_run else None,
+                    "conflict_check_id": (
+                        str(latest_conflict_check) if latest_conflict_check else None
+                    ),
+                },
+            )
+        if not acknowledgement.note.strip():
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "An acknowledgement needs a note.",
+                details={"field": "acknowledgement.note"},
+            )
+        return MergeAcknowledgement(
+            check_run_id=latest_check_run,
+            conflict_check_id=latest_conflict_check,
+            note=acknowledgement.note,
+            open_findings=findings,
+        )
+
+    async def _record(  # noqa: PLR0913 - one decision record, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        kind: ReviewDecisionKind,
+        head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        comment: str,
+        actor: UserId,
+        acknowledgement: MergeAcknowledgement | None,
+    ) -> None:
+        await self._context.records.review_decisions.insert(
+            ReviewDecision(
+                decision_id=ReviewDecisionId.generate(),
+                change_set_id=change_set_id,
+                reviewed_head=head,
+                reviewer=actor,
+                kind=kind,
+                covered_items=covered_items,
+                comment=comment,
+                acknowledgement=acknowledgement,
+                at=self._context.now(),
+            )
+        )
+
+
+def _acknowledgement_required(findings: OpenFindings) -> DmwError:
+    return DmwError(
+        ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED,
+        "Checks fail, did not run or found conflicts on this head; acknowledge them to merge.",
+        details={
+            "check_run_missing": findings.check_run_missing,
+            "failing_check_ids": list(findings.failing_check_ids),
+            "not_runnable_check_ids": list(findings.not_runnable_check_ids),
+            "conflict_check_missing": findings.conflict_check_missing,
+            "conflict_finding_count": findings.conflict_finding_count,
+        },
+    )

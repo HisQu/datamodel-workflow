@@ -19,7 +19,12 @@ from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenancePar
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.settings import AnsweringPolicy
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
-from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged, TurnProgressed
+from dmw.threads.events import (
+    ThreadEntryAppended,
+    ThreadListingChanged,
+    ThreadStateChanged,
+    TurnProgressed,
+)
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.capabilities import load_capability_manifest
@@ -35,11 +40,13 @@ from dmw.threads.service.offers import Offers
 from dmw.threads.service.outlines import OutlineReader
 from dmw.threads.service.presence import ConnectorPresence
 from dmw.threads.service.reads import ThreadReads
+from dmw.threads.service.route_options import RouteOptions
 from dmw.threads.service.runner import Runner, RunnerParts
 from dmw.threads.service.sessions import SessionPolicy
 from dmw.threads.service.thread_starts import ThreadStarts
 from dmw.threads.service.tool_support import ToolSupport
 from dmw.threads.service.turn_results import TurnResults, turn_finished_key
+from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,6 +81,7 @@ class ThreadsModule:
     hosting: Hosting
     offers: Offers
     reads: ThreadReads
+    route_options: RouteOptions
     tool_support: ToolSupport
     connector_hub: ConnectorHub
     live: LiveHub
@@ -81,6 +89,7 @@ class ThreadsModule:
     maintenance: HubMaintenance
     runner: Runner
     results: TurnResults
+    workflow_saving: WorkflowSaving
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
@@ -119,6 +128,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     storage = ThreadsStorage(connection)
     log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     screening = SecretScreening(settings.secret_patterns)
+    manifest = load_capability_manifest(settings.model_capability_manifest_file)
     outlines = OutlineReader(content)
     runner = Runner(
         RunnerParts(
@@ -137,12 +147,13 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
                 ),
             ),
             content=content,
-            manifest=load_capability_manifest(settings.model_capability_manifest_file),
+            manifest=manifest,
             participants=participants,
             session_policy=SessionPolicy(
                 token_lifetime=timedelta(minutes=mcp.token_lifetime_minutes),
                 turn_margin=timedelta(seconds=settings.default_turn_timeout_seconds) + TURN_MARGIN,
             ),
+            events=events,
             now=now,
         )
     )
@@ -221,6 +232,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     )
     events.subscribe(ThreadEntryAppended, live.on_entry_appended)
     events.subscribe(ThreadStateChanged, live.on_state_changed)
+    events.subscribe(ThreadListingChanged, live.on_listing_changed)
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     return ThreadsModule(
@@ -231,6 +243,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
+        route_options=RouteOptions(context, manifest),
         tool_support=ToolSupport(
             context,
             maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,
@@ -253,4 +266,5 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ),
         runner=runner,
         results=results,
+        workflow_saving=WorkflowSaving(context),
     )

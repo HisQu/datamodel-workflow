@@ -104,6 +104,34 @@ class RdfItemCodec:
         text = turtle_text(graph, header_lines=_header_lines(header), prefixes=parsed.prefixes)
         return SerialisedRdfItem(content=text.encode(), triple_count=len(graph.triples))
 
+    def canonical_turtle(self, turtle: str) -> str:
+        """An RDF snippet in canonical Turtle without a header (a few-shot example's
+        output, reviews.md R-6), within the item limits."""
+        encoded = turtle.encode()
+        if len(encoded) > self.limits.maximum_item_bytes:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"An RDF item may have at most {self.limits.maximum_item_bytes} bytes.",
+                details={"setting": "content.maximum_item_bytes"},
+            )
+        parsed = self.syntax.parse_turtle(encoded, maximum_triples=self.limits.maximum_item_triples)
+        graph = canonical_graph(parsed.triples, self.syntax)
+        return turtle_text(graph, header_lines=(), prefixes=parsed.prefixes)
+
+    def graph_of_turtle(self, turtle: str) -> CanonicalGraph:
+        """The canonical graph of stored canonical Turtle; `STORED_CONTENT_INVALID` if it
+        does not parse."""
+        try:
+            parsed = self.syntax.parse_turtle(
+                turtle.encode(), maximum_triples=self.limits.maximum_item_triples
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.RDF_SYNTAX_INVALID:
+                raise
+            message = "Stored Turtle does not parse."
+            raise _stored_invalid(message, cause=error) from error
+        return canonical_graph(parsed.triples, self.syntax)
+
     def parse(self, content: bytes) -> StoredRdfItem:
         """A stored file; `STORED_CONTENT_INVALID` if it is not one."""
         header = read_rdf_item_header(content)

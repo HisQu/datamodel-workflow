@@ -1,13 +1,13 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedModel } from "../../../api/connectorStatus";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+import type { CapabilityGap, RouteOption } from "../../../api/threads/routeOptions";
 
 /**
  * What a host can run a Thread on, from a connector's latest capability report
  * (connector.md CN-4): each agent and API route with its models, and whether it is usable
- * now. Model capabilities are matched by the server per step (T-4: a mismatch becomes a
- * `capability_mismatch` problem entry naming what is missing), so only readiness is
- * filtered here.
+ * now. Whether a model has what the Thread's turns require comes from the server's route
+ * options (Q-63, `routeFitOf`), which apply the same rule as preparing a turn (T-4).
  */
 export interface RouteChoice {
   /** Unique within the connector: `agent:<id>` or `api:<id>`. */
@@ -61,4 +61,30 @@ export function routeOf(choice: RouteChoice, modelId: string | null): AgentRoute
 
 export function sameRoute(left: AgentRoute | ApiKeyRoute | null, right: AgentRoute | ApiKeyRoute | null): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** A capability one kind of turn lacks (`no`) or may lack (`unknown`) on a route. */
+export interface TurnGap extends CapabilityGap {
+  /** `null` stands for reply turns. */
+  readonly stepKey: string | null;
+}
+
+/**
+ * How a route fits the Thread's turns: `unchecked` before the server's answer or for a
+ * route it does not know; `lacks` names each turn's gaps, unknown ones too (Q-45).
+ */
+export type RouteFit =
+  | { readonly kind: "unchecked" }
+  | { readonly kind: "fits" }
+  | { readonly kind: "lacks"; readonly gaps: readonly TurnGap[] };
+
+export function routeFitOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteFit {
+  const option = route === null ? undefined : options?.find((candidate) => sameRoute(candidate.route, route));
+  if (option === undefined) {
+    return { kind: "unchecked" };
+  }
+  if (option.runsEveryTurn) {
+    return { kind: "fits" };
+  }
+  return { kind: "lacks", gaps: option.fits.flatMap((fit) => fit.gaps.map((gap) => ({ ...gap, stepKey: fit.stepKey }))) };
 }

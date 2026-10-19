@@ -46,8 +46,8 @@ describe("describeUiError", () => {
   });
 
   it("passes the milestone to the text of a feature that is not available yet", () => {
-    expect(describeUiError({ kind: "featureUnavailable", feature: "reviews", schedule: "M5" }).messageValues).toEqual({
-      milestone: "M5",
+    expect(describeUiError({ kind: "featureUnavailable", feature: "annotations", schedule: "M3" }).messageValues).toEqual({
+      milestone: "M3",
     });
   });
 });

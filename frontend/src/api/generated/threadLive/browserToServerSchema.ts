@@ -33,6 +33,35 @@ export const browserToServerSchema: object = {
       "title": "Subscribe",
       "type": "object"
     },
+    "SubscribeProject": {
+      "additionalProperties": false,
+      "description": "Follow a project's Thread list: the list first, then each changed line.",
+      "properties": {
+        "type": {
+          "const": "subscribe_project",
+          "title": "Type",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "limit": {
+          "description": "How many of the most recently active Threads the first list holds.",
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "project_id",
+        "limit"
+      ],
+      "title": "SubscribeProject",
+      "type": "object"
+    },
     "Unsubscribe": {
       "additionalProperties": false,
       "properties": {
@@ -52,6 +81,26 @@ export const browserToServerSchema: object = {
       ],
       "title": "Unsubscribe",
       "type": "object"
+    },
+    "UnsubscribeProject": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "unsubscribe_project",
+          "title": "Type",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "project_id"
+      ],
+      "title": "UnsubscribeProject",
+      "type": "object"
     }
   },
   "oneOf": [
@@ -60,6 +109,12 @@ export const browserToServerSchema: object = {
     },
     {
       "$ref": "#/$defs/Unsubscribe"
+    },
+    {
+      "$ref": "#/$defs/SubscribeProject"
+    },
+    {
+      "$ref": "#/$defs/UnsubscribeProject"
     }
   ]
 };

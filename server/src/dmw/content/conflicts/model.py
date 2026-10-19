@@ -1,0 +1,136 @@
+"""Values of the conflict check: levels, rules, term changes, findings and runs (R-5)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.kernel.ids import TypedIdentifier
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from datetime import datetime
+
+    from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.kernel.ids import ChangeSetId, ItemId
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+
+
+class ConflictLevel(StrEnum):
+    """Requirements §6.10, most severe first."""
+
+    CONFLICT = "conflict"
+    """Review needed: something the item relies on is gone or now contradicts it."""
+    CHECK = "check"
+    """Look at it: something the item relies on changed meaning, nothing is broken."""
+    INFO = "info"
+    """No action: the change touches nothing the item uses."""
+
+    @property
+    def severity(self) -> int:
+        return _SEVERITY[self]
+
+
+_SEVERITY: Final = {ConflictLevel.CONFLICT: 2, ConflictLevel.CHECK: 1, ConflictLevel.INFO: 0}
+
+
+class TermChangeKind(StrEnum):
+    REMOVED = "removed"
+    RENAMED = "renamed"
+    ADDED = "added"
+    SIGNATURE_CHANGED = "signature_changed"
+    HIERARCHY_CHANGED = "hierarchy_changed"
+    LABEL_CHANGED = "label_changed"
+    DEFINITION_CHANGED = "definition_changed"
+    OTHER_CHANGED = "other_changed"
+
+
+class FindingKind(StrEnum):
+    TERM_USED = "term_used"
+    """A connected item uses a changed term."""
+    UNUSED_TERM_CHANGED = "unused_term_changed"
+    """A changed term no connected item uses."""
+    CHECK_REGRESSED = "check_regressed"
+    """A check passed at the base and fails at the head."""
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictRules:
+    """The levels per finding, from `[content.conflict_rules]` (configuration, not code)."""
+
+    rules_version: str
+    term_levels: Mapping[TermChangeKind, ConflictLevel]
+    check_regressed: ConflictLevel
+    unused_term_changed: ConflictLevel
+
+    def level_of(self, kinds: tuple[TermChangeKind, ...]) -> ConflictLevel:
+        """The most severe level of the term's change kinds."""
+        return max((self.term_levels[kind] for kind in kinds), key=lambda level: level.severity)
+
+
+@dataclass(frozen=True, slots=True)
+class TermChange:
+    """How one term changed between the base and the head model."""
+
+    iri: str
+    kinds: tuple[TermChangeKind, ...]
+    labels: tuple[str, ...]
+    """Its labels at the head, or at the base if it was removed."""
+    renamed_to: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class FindingItem:
+    """The connected item a finding is about, at the head."""
+
+    kind: ProjectItemKind
+    item_id: ItemId
+    name: str
+    reference: VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictFinding:
+    level: ConflictLevel
+    kind: FindingKind
+    item: FindingItem | None
+    term: str | None
+    term_change_kinds: tuple[TermChangeKind, ...]
+    renamed_to: str | None
+    via: VersionRef | None
+    """For steps and Workflows: the pinned prompt or step that connects them."""
+    check_id: str | None
+    """For regressions: the check that now fails."""
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictOutcome:
+    """What the pure check computes; the run adds where and when."""
+
+    term_changes: tuple[TermChange, ...]
+    findings: tuple[ConflictFinding, ...]
+    """Sorted and bounded; the counts are complete."""
+    counts: Mapping[ConflictLevel, int]
+
+
+@final
+class ConflictCheckId(TypedIdentifier):
+    """One run of the conflict check on one change-set head."""
+
+    __slots__ = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictCheckRun:
+    """One conflict check, for exactly one change-set head (reviews.md invariant 4)."""
+
+    conflict_check_id: ConflictCheckId
+    change_set_id: ChangeSetId
+    version: CollectionVersionRef
+    base_commit: GitObjectId
+    ran_at: datetime
+    rules: ConflictRules
+    outcome: ConflictOutcome
+    base_checked: bool
+    """Whether check results of the base were there to find regressions."""

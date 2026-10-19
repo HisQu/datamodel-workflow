@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { offerFork, offerHostRole, withdrawHostOffer } from "../../../api/threads/threadHostingApi";
+import { listThreadHostOffers, offerFork, offerHostRole, withdrawHostOffer } from "../../../api/threads/threadHostingApi";
 import type { HostOffer } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -23,8 +24,9 @@ interface HandOffDialogProps {
 type HandOffKind = "hostRole" | "fork";
 
 /**
- * Hand-off, both ways (FR-THREAD-6, T-9): pass the host role to a participant, who accepts
- * with their own connector, or offer them a fork at the latest entry.
+ * Hand-off, both ways (FR-THREAD-6, T-9): pass the host role to a participant, who finds it
+ * in their Threads inbox (Q-60) and accepts with their own connector, or offer them a fork
+ * at the latest entry. The host's pending offers are listed, so one can be withdrawn later.
  */
 export default function HandOffDialog({ members, lastEntryNumber, onClose }: HandOffDialogProps) {
   const { t, i18n } = useTranslation();
@@ -36,6 +38,9 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
   const [forkOffered, setForkOffered] = useState(false);
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
+  const loadPending = useCallback((signal: AbortSignal) => listThreadHostOffers(threadId, signal), [threadId]);
+  const pending = useLoad(loadPending);
+  const nameOf = (userId: string) => members.find((member) => member.userId === userId)?.displayName ?? userId.slice(-6);
 
   const send = () => {
     submit(async () => {
@@ -50,9 +55,14 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
 
   const withdraw = (current: HostOffer) => {
     submit(async () => {
-      setOffer(await withdrawHostOffer(current.offerId));
+      const withdrawn = await withdrawHostOffer(current.offerId);
+      if (offer?.offerId === current.offerId) {
+        setOffer(withdrawn);
+      }
+      pending.refresh();
     });
   };
+  const earlierOffers = pending.state.status === "loaded" ? pending.state.value.filter((pendingOffer) => pendingOffer.offerId !== offer?.offerId) : [];
 
   const offerLink = offer === null ? null : new URL(appPaths.threadHostOffer(threadId, offer.offerId), window.location.origin).toString();
 
@@ -90,7 +100,7 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
         {forkOffered ? <StatusMessage tone="success" title={t("threads.handOff.forkOfferedTitle")}>{t("threads.handOff.forkOfferedBody")}</StatusMessage> : null}
         {offer !== null && offerLink !== null ? (
           <StatusMessage tone={offer.state === "pending" ? "info" : "warning"} title={t(`threads.handOff.offerStates.${offer.state}`)}>
-            <p>{t("threads.handOff.offerLinkHint", { expires: formatDateTime(offer.expiresAt, i18n.resolvedLanguage) })}</p>
+            <p>{t("threads.handOff.offerLinkHint", { recipient: nameOf(offer.toUser), expires: formatDateTime(offer.expiresAt, i18n.resolvedLanguage) })}</p>
             <code className="app-code-line mt-2 block break-all px-2 py-1 font-mono text-xs">{offerLink}</code>
             <div className="mt-2 flex gap-2">
               <AppButton variant="secondary" size="xs" onClick={() => { void navigator.clipboard.writeText(offerLink); }}>{t("threads.handOff.copyLink")}</AppButton>
@@ -100,6 +110,22 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
             </div>
           </StatusMessage>
         ) : null}
+        {earlierOffers.length === 0 ? null : (
+          <section className="space-y-2" aria-label={t("threads.handOff.pendingTitle")}>
+            <h3 className="app-title text-sm font-semibold">{t("threads.handOff.pendingTitle")}</h3>
+            <ul className="space-y-1.5">
+              {earlierOffers.map((pendingOffer) => (
+                <li key={pendingOffer.offerId} className="flex items-center gap-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">
+                    {t("threads.handOff.pendingOffer", { recipient: nameOf(pendingOffer.toUser), expires: formatDateTime(pendingOffer.expiresAt, i18n.resolvedLanguage) })}
+                  </span>
+                  <AppButton variant="danger" size="xs" disabled={busy} onClick={() => { withdraw(pendingOffer); }}>{t("threads.handOff.withdraw")}</AppButton>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {pending.state.status === "failed" ? <ErrorNotice error={pending.state.error} onRetry={pending.reload} compact={true} /> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       </div>
     </ModalShell>,

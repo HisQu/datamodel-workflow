@@ -59,18 +59,24 @@ class OutlineReader:
         steps: list[OutlineStep] = []
         for workflow_step in content.steps:
             step_reference = VersionRef.parse(workflow_step.step)
-            step = await self._content.process_items.open_step(step_reference)
+            definition = (await self._content.process_items.open_step(step_reference)).definition
+            agent_step = isinstance(definition, AgentStepDefinition)
             steps.append(
                 OutlineStep(
                     key=workflow_step.key,
                     step=step_reference,
                     start=workflow_step.start,
-                    kind="agent" if isinstance(step.definition, AgentStepDefinition) else "human",
+                    kind="agent" if agent_step else "human",
                     input_bindings=MappingProxyType(
                         {
                             slot: (binding.from_step, binding.part)
                             for slot, binding in workflow_step.input_bindings.items()
                         }
+                    ),
+                    required_capabilities=(
+                        definition.required_capabilities
+                        if isinstance(definition, AgentStepDefinition)
+                        else None
                     ),
                 )
             )

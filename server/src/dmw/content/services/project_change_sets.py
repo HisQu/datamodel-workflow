@@ -3,7 +3,8 @@ with the triple-level diff and the checks of the head, and run the checks (D-11 
 
 State transitions themselves are `ChangeSetService`'s (D-5); this service adds what the
 project content needs around them. Checks run after every commit that changes something,
-and on resubmit, through the check contract; each run is stored for the head it checked.
+and on resubmit, through the check contract; each run is stored for the head it checked,
+and the conflict check (reviews.md R-5) follows each run on the same head.
 """
 
 from __future__ import annotations
@@ -12,11 +13,11 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
-from dmw.content.model.project_items import ChangeSetDiff, ChangeSetView, CheckRun, CheckRunId
-from dmw.content.project.check_requests import check_request_for
+from dmw.content.model.project_items import ChangeSetDiff, ChangeSetView
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import item_location_of_path
+from dmw.content.services.check_runs import run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
@@ -26,13 +27,15 @@ from dmw.content.versioning.repository_layout import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.conflicts.conflict_checker import ConflictChecker
+    from dmw.content.conflicts.model import ConflictCheckRun
+    from dmw.content.model.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.model.collections import CollectionRecord
+    from dmw.content.model.project_items import CheckRun
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
@@ -40,14 +43,13 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_content import ProjectContentService
     from dmw.content.versioning.ports import ReferenceName, VersionStore
-    from dmw.kernel.checks import CheckRequest
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
 @final
 class ProjectChangeSetService:
-    __slots__ = ("_change_sets", "_context", "_project_content")
+    __slots__ = ("_change_sets", "_conflicts", "_context", "_project_content")
 
     def __init__(
         self,
@@ -55,13 +57,21 @@ class ProjectChangeSetService:
         *,
         change_sets: ChangeSetService,
         project_content: ProjectContentService,
+        conflicts: ConflictChecker,
     ) -> None:
         self._context = context
         self._change_sets = change_sets
         self._project_content = project_content
+        self._conflicts = conflicts
 
     async def propose_change_set(
-        self, *, project_id: ProjectId, title: str, edits: Sequence[ItemEdit], actor: UserId
+        self,
+        *,
+        project_id: ProjectId,
+        title: str,
+        edits: Sequence[ItemEdit],
+        actor: UserId,
+        origin: ChangeSetOrigin | None = None,
     ) -> ChangeSetView:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -72,7 +82,7 @@ class ProjectChangeSetService:
         main_head = await self._project_content.latest_version(project_id)
         plan = await self._planned(collection.collection_id, main_head.commit, edits)
         record = await self._change_sets.open_change_set(
-            collection_id=collection.collection_id, title=title, actor=actor
+            collection_id=collection.collection_id, title=title, actor=actor, origin=origin
         )
         if record.base_commit != main_head.commit:
             plan = await self._planned(collection.collection_id, record.base_commit, edits)
@@ -112,25 +122,55 @@ class ProjectChangeSetService:
         return await self.change_set_view(change_set_id)
 
     async def run_checks(self, change_set_id: ChangeSetId) -> CheckRun:
-        """Check the whole model at the change set's head and store the report for it."""
+        """Check the whole model at the change set's head and store the report for it;
+        then run the conflict check on the same head."""
         record, collection = await self.project_change_set(change_set_id)
-
-        def build_request() -> tuple[GitObjectId, CheckRequest]:
-            store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
-            return head, check_request_for(store, head)
-
-        head, request = await in_worker_thread(build_request)
-        report = await self._context.check_engine.run_checks(request)
-        run = CheckRun(
-            check_run_id=CheckRunId.generate(),
+        head = await self.displayed_head(record, collection)
+        run = await run_checks_at(
+            self._context,
             change_set_id=change_set_id,
-            version=CollectionVersionRef(collection_id=collection.collection_id, commit=head),
-            ran_at=self._context.now(),
-            report=report,
+            collection_id=collection.collection_id,
+            commit=head,
         )
-        await self._context.records.check_runs.insert(run)
+        await self._run_conflict_check(record, collection, head, run)
         return run
+
+    async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
+        """The conflict check on the change set's head, with its latest check run."""
+        record, collection = await self.project_change_set(change_set_id)
+        head = await self.displayed_head(record, collection)
+        check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
+        return await self._run_conflict_check(record, collection, head, check_run)
+
+    async def displayed_head(
+        self, record: ChangeSetRecord, collection: CollectionRecord
+    ) -> GitObjectId:
+        """The head the change set shows: its branch, or the archive ref it closed under."""
+        return await in_worker_thread(
+            lambda: _displayed_head(self._context.open_store(collection.collection_id), record)
+        )
+
+    async def _run_conflict_check(
+        self,
+        record: ChangeSetRecord,
+        collection: CollectionRecord,
+        head: GitObjectId,
+        check_run: CheckRun | None,
+    ) -> ConflictCheckRun:
+        def read_base_and_touched() -> tuple[GitObjectId, tuple[ItemLocation, ...]]:
+            store = self._context.open_store(collection.collection_id)
+            base = self._diff_base(store, record, head)
+            return base, _touched(store, base, head)
+
+        base, touched = await in_worker_thread(read_base_and_touched)
+        return await self._conflicts.check(
+            change_set_id=record.change_set_id,
+            collection_id=collection.collection_id,
+            base=base,
+            head=head,
+            touched=touched,
+            head_check_run=check_run,
+        )
 
     async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
         record, collection = await self.project_change_set(change_set_id)
@@ -175,9 +215,7 @@ class ProjectChangeSetService:
         def read_touched() -> tuple[ItemLocation, ...]:
             store = self._context.open_store(collection.collection_id)
             head = _displayed_head(store, record)
-            changes = store.changed_files(self._diff_base(store, record, head), head)
-            locations = (item_location_of_path(change.path) for change in changes)
-            return tuple(location for location in locations if location is not None)
+            return _touched(store, self._diff_base(store, record, head), head)
 
         return await in_worker_thread(read_touched)
 
@@ -248,6 +286,11 @@ class ProjectChangeSetService:
         else:
             target = store.read_reference(self._context.main_branch) or record.base_commit
         return store.merge_base(target, head) or record.base_commit
+
+
+def _touched(store: VersionStore, base: GitObjectId, head: GitObjectId) -> tuple[ItemLocation, ...]:
+    locations = (item_location_of_path(change.path) for change in store.changed_files(base, head))
+    return tuple(location for location in locations if location is not None)
 
 
 def _displayed_head(store: VersionStore, record: ChangeSetRecord) -> GitObjectId:

@@ -1,0 +1,159 @@
+"""Save as Workflow (reviews.md R-8, FR-WF-3): a Thread path becomes pinned, valid
+definitions in one change set, linked to the entries they came from. The Thread log is
+synthetic; the content module is real. Fictional texts only."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, cast
+
+import pytest
+
+from dmw.content import (
+    CreateItem,
+    HumanStepDefinition,
+    ProjectItemKind,
+    StepContent,
+    StepStart,
+    TextResponse,
+)
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.refs import VersionRef
+from dmw.threads import WorkflowPick, WorkflowSaving
+from tests.threads.log_builder import LogBuilder
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from dmw.threads.domain.entries import ThreadEntry
+
+AUTHOR: Final = UserId.generate()
+REVIEW_STEP: Final = StepContent(
+    kind="step",
+    definition=HumanStepDefinition(
+        kind="human",
+        name="Check the list",
+        description="A participant checks the agent's list.",
+        instructions="Check the fictional list and comment.",
+        inputs={},
+        response=TextResponse(kind="text"),
+    ),
+)
+MESSAGE: Final = '@agent List the monks of Sonstwo with their {tags}, as JSON {"name": …}.'
+
+
+@dataclass
+class _ThreadRecord:
+    thread_id: ThreadId
+    project_id: ProjectId
+
+
+class _Threads:
+    def __init__(self, record: _ThreadRecord) -> None:
+        self._record = record
+
+    async def find(self, thread_id: ThreadId) -> _ThreadRecord | None:
+        return self._record if thread_id == self._record.thread_id else None
+
+
+@dataclass
+class _Storage:
+    threads: _Threads
+
+
+class _Log:
+    def __init__(self, entries: list[ThreadEntry]) -> None:
+        self._entries = entries
+
+    async def read_path(
+        self, _thread: object, *, after: int = 0, limit: int | None = None
+    ) -> list[ThreadEntry]:
+        later = [entry for entry in self._entries if entry.number > after]
+        return later if limit is None else later[:limit]
+
+
+@dataclass
+class _Context:
+    """The part of module C's service context that saving reads."""
+
+    storage: _Storage
+    log: _Log
+    content: ContentModule
+
+
+async def _pinned_review_step(content: ContentModule, project: ProjectId) -> str:
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project, title="A review step", edits=[CreateItem(REVIEW_STEP)], actor=AUTHOR
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
+    )
+    (item,) = view.diff.items
+    return str(item.new)
+
+
+@pytest.mark.asyncio
+async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
+    content_module: ContentModule,
+) -> None:
+    project = ProjectId.generate()
+    review_step = await _pinned_review_step(content_module, project)
+    log = LogBuilder()
+    log.started(workflow=False)
+    message = log.message(MESSAGE, mention=True)
+    turn = TurnId.generate()
+    reply = log.requested(turn, step_key=None, covers=(message,))
+    log.finished(turn, reply)
+    human = log.human_step("check")
+    log.entries[-1] = log.entries[-1].model_copy(
+        update={"payload": log.entries[-1].payload.model_copy(update={"step": review_step})}
+    )
+    saved_at = log.answered(human)
+    saving = WorkflowSaving(
+        cast(
+            "object",
+            _Context(
+                storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
+                log=_Log(log.entries),
+                content=content_module,
+            ),
+        )  # type: ignore[arg-type]
+    )
+
+    saved = await saving.save_as_workflow(
+        log.thread_id,
+        saved_at=saved_at,
+        picks=[
+            WorkflowPick(entry_number=reply, key=None, start=StepStart.ON_REQUEST),
+            WorkflowPick(entry_number=human, key=None, start=StepStart.AUTOMATIC),
+        ],
+        name="List and check monks",
+        description="Saved from a fictional Thread.",
+        actor=AUTHOR,
+    )
+
+    view = saved.change_set
+    assert {item.kind for item in view.diff.items} == {
+        ProjectItemKind.PROMPT,
+        ProjectItemKind.STEP,
+        ProjectItemKind.WORKFLOW,
+    }
+    assert view.record.origin is not None
+    assert [str(entry) for entry in view.record.origin.thread_entries] == [
+        f"{log.thread_id}#{reply}",
+        f"{log.thread_id}#{human}",
+    ]
+    workflow_item = next(i for i in view.diff.items if i.kind is ProjectItemKind.WORKFLOW)
+    assert workflow_item.new is not None
+    workflow = await content_module.process_items.open_workflow(workflow_item.new)
+    assert workflow.derived_from == f"{log.thread_id}#{saved_at}"
+    assert [step.key for step in workflow.steps] == [f"reply_{reply}", "check"]
+    assert [step.start for step in workflow.steps] == [StepStart.ON_REQUEST, StepStart.AUTOMATIC]
+    assert workflow.steps[1].step == review_step
+    new_step = await content_module.process_items.open_step(
+        VersionRef.parse(workflow.steps[0].step)
+    )
+    prompt = await content_module.process_items.open_prompt(
+        VersionRef.parse(new_step.definition.prompt)  # type: ignore[union-attr]
+    )
+    assert prompt.template().render({}) == MESSAGE
+    assert [step.created_step is not None for step in saved.steps] == [True, False]

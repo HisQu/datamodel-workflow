@@ -58,11 +58,14 @@ class ContentCaller:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
 
-    async def require_review_of(self, project_id: ProjectId, items: Sequence[ItemLocation]) -> None:
-        """Return if the caller curates every item (FR-ACCESS-3); otherwise
-        `PERMISSION_DENIED`. Module B names the item kinds; module A only compares them."""
+    async def coverage_of(
+        self, project_id: ProjectId, items: Sequence[ItemLocation]
+    ) -> frozenset[ItemLocation]:
+        """The items the caller curates (FR-ACCESS-3). Module B names the item kinds;
+        module A only compares them."""
+        covered: set[ItemLocation] = set()
         for item in items:
-            await self.accounts.access.require(
+            if await self.accounts.access.can(
                 self.principal,
                 Action.REVIEW_CHANGE,
                 ItemResource(
@@ -70,7 +73,9 @@ class ContentCaller:
                     item_kind=ItemKindName(item.kind.value),
                     item_id=item.item_id,
                 ),
-            )
+            ):
+                covered.add(item)
+        return frozenset(covered)
 
 
 async def content_caller(

@@ -23,10 +23,6 @@ export const PLANNED_FEATURE_SCHEDULES = {
   annotations: "M3",
   /** Workflows and their steps (FR-WF-1 to 6). */
   workflows: "M3",
-  /** Whether a connector is online, and the agents and models it reports (FR-CONN-1, 6). */
-  connectorStatus: "M3",
-  /** Change-set review with conflict check and curators (FR-VERSION-3 to 5). */
-  reviews: "M5",
 } as const satisfies Record<string, FeatureSchedule>;
 
 export type PlannedFeature = keyof typeof PLANNED_FEATURE_SCHEDULES;

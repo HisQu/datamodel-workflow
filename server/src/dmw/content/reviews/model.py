@@ -1,0 +1,163 @@
+"""Review decisions: one record per curator and exact change-set head (reviews.md R-1)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.model.change_sets import ChangeSetEvent
+from dmw.kernel.ids import TypedIdentifier
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from datetime import datetime
+
+    from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun, ConflictLevel
+    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.model.project_items import ChangeSetView, CheckRunId
+    from dmw.content.project.item_kinds import ItemLocation
+    from dmw.kernel.checks import CheckStatus
+    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+@final
+class ReviewDecisionId(TypedIdentifier):
+    __slots__ = ()
+
+
+class ReviewDecisionKind(StrEnum):
+    APPROVE = "approve"
+    REQUEST_CHANGES = "request_changes"
+    SCRAP = "scrap"
+    MERGE = "merge"
+
+    @property
+    def change_set_event(self) -> ChangeSetEvent | None:
+        """The change-set transition the decision makes; `None` for an approval."""
+        return _EVENT_OF_DECISION.get(self)
+
+    @property
+    def needs_comment(self) -> bool:
+        return self in {ReviewDecisionKind.REQUEST_CHANGES, ReviewDecisionKind.SCRAP}
+
+
+_EVENT_OF_DECISION: Final[Mapping[ReviewDecisionKind, ChangeSetEvent]] = MappingProxyType(
+    {
+        ReviewDecisionKind.REQUEST_CHANGES: ChangeSetEvent.SEND_BACK,
+        ReviewDecisionKind.SCRAP: ChangeSetEvent.SCRAP,
+        ReviewDecisionKind.MERGE: ChangeSetEvent.MERGE,
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class OpenFindings:
+    """What at a head is not fine: missing runs, failing checks, conflicts (R-3)."""
+
+    check_run_missing: bool
+    failing_check_ids: tuple[str, ...]
+    not_runnable_check_ids: tuple[str, ...]
+    conflict_check_missing: bool
+    conflict_finding_count: int
+
+    @property
+    def any(self) -> bool:
+        return (
+            self.check_run_missing
+            or self.conflict_check_missing
+            or bool(self.failing_check_ids)
+            or bool(self.not_runnable_check_ids)
+            or self.conflict_finding_count > 0
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MergeAcknowledgement:
+    """What the merging curator accepted knowingly: the exact runs, and what was open."""
+
+    check_run_id: CheckRunId | None
+    conflict_check_id: ConflictCheckId | None
+    note: str
+    open_findings: OpenFindings
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewDecision:
+    decision_id: ReviewDecisionId
+    change_set_id: ChangeSetId
+    reviewed_head: GitObjectId
+    reviewer: UserId
+    kind: ReviewDecisionKind
+    covered_items: frozenset[ItemLocation]
+    """The touched items the reviewer curated when deciding."""
+    comment: str
+    acknowledgement: MergeAcknowledgement | None
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ItemCoverage:
+    """Who approved one touched item on the current head."""
+
+    item: ItemLocation
+    approved_by: tuple[UserId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewSummary:
+    """Derived from the decisions, never stored (R-4)."""
+
+    head: GitObjectId
+    coverage: tuple[ItemCoverage, ...]
+    uncovered: tuple[ItemLocation, ...]
+    latest_by_reviewer: tuple[ReviewDecision, ...]
+    """Each reviewer's newest decision, newest first."""
+    caller_covered: frozenset[ItemLocation]
+    caller_can_merge: bool
+    """The caller curates a touched item, and with their coverage every item is covered."""
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewView:
+    """A change set as its review page shows it (reviews.md R-1 to R-5)."""
+
+    change_set: ChangeSetView
+    conflict_check: ConflictCheckRun | None
+    """The latest conflict check on the head; `None` if it has not run."""
+    decisions: tuple[ReviewDecision, ...]
+    """Every decision, newest first."""
+    summary: ReviewSummary
+    open_findings: OpenFindings
+
+
+@dataclass(frozen=True, slots=True)
+class AcknowledgementRequest:
+    """What a merging curator says they saw (R-3)."""
+
+    check_run_id: CheckRunId | None
+    conflict_check_id: ConflictCheckId | None
+    note: str
+
+
+class ReviewListView(StrEnum):
+    OPEN = "open"
+    TO_REVIEW = "to_review"
+    MERGED = "merged"
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewListEntry:
+    """One row of the review list (R-9)."""
+
+    record: ChangeSetRecord
+    head: GitObjectId
+    touched_count: int
+    uncovered_count: int
+    check_status: CheckStatus | None
+    conflict_counts: Mapping[ConflictLevel, int] | None
+    caller_covered: frozenset[ItemLocation]
+    caller_approved_head: bool
+    last_decision_at: datetime | None

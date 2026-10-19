@@ -13,14 +13,12 @@ interface ThreadListRowProps {
   summary: ThreadSummary;
   hostName: string;
   selected: boolean;
-  /** Follow the Thread live for its status and unread marker. */
-  follow: boolean;
 }
 
 /** One Thread in the sidebar, T3 Code-style: title, status, host, last activity, unread. */
-export default function ThreadListRow({ summary, hostName, selected, follow }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
-  const facts = useThreadRowFacts(summary, follow);
+  const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
 
   return (

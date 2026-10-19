@@ -4,11 +4,17 @@ Exported as JSON Schema to `schema/thread-live/` by `dmw-export-schemas`. The br
 only subscribes and unsubscribes here; every write is HTTP. Entries arrive contiguous and
 in order after the number the browser named; a reconnect is the same `subscribe` with the
 last number seen.
+
+A project subscription (Q-62) answers with the project's Thread list, then pushes each
+Thread's new list line whenever it changes, in order; a reconnect is the same
+`subscribe_project`, which sends the list again. The list line is the same model as
+`GET /projects/{p}/threads` returns (Q-61).
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +22,8 @@ from dmw.kernel.errors import ProblemDetails
 from dmw.threads.connector_hub.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
+
+MAXIMUM_LISTED_THREADS: Final = 200
 
 
 class LiveModel(BaseModel):
@@ -37,7 +45,24 @@ class Unsubscribe(LiveModel):
     thread_id: str
 
 
-type BrowserToServerMessage = Annotated[Subscribe | Unsubscribe, Field(discriminator="type")]
+class SubscribeProject(LiveModel):
+    """Follow a project's Thread list: the list first, then each changed line."""
+
+    type: Literal["subscribe_project"]
+    project_id: str
+    limit: Annotated[int, Field(ge=1, le=MAXIMUM_LISTED_THREADS)]
+    """How many of the most recently active Threads the first list holds."""
+
+
+class UnsubscribeProject(LiveModel):
+    type: Literal["unsubscribe_project"]
+    project_id: str
+
+
+type BrowserToServerMessage = Annotated[
+    Subscribe | Unsubscribe | SubscribeProject | UnsubscribeProject,
+    Field(discriminator="type"),
+]
 
 
 # ---------------------------------------------------------------- server to browser
@@ -108,9 +133,53 @@ class TurnSnapshotMessage(LiveModel):
     tool_calls: list[ToolCallSnapshot]
 
 
+class ListedOpenTurn(LiveModel):
+    turn_id: str
+    state: TurnState | None
+    """`None` while the turn's record is being written."""
+
+
+class ThreadListing(LiveModel):
+    """One Thread's line in its project's list: enough for its status and unread marker
+    without reading the Thread (Q-61)."""
+
+    thread_id: str
+    project_id: str
+    title: str
+    parent: str | None
+    """The fork point `<thread id>#<number>`, or `None` for a started Thread."""
+    state: ThreadState
+    host: str
+    last_entry_number: int
+    last_entry_at: datetime
+    open_turn: ListedOpenTurn | None
+    open_human_step_entry: int | None
+    last_turn_failed: bool
+    """The last finished turn failed, and no turn was requested since."""
+    workflow_step_failed: bool
+
+
+class ThreadListMessage(LiveModel):
+    """The answer to `subscribe_project`: the most recently active Threads first."""
+
+    type: Literal["thread_list"]
+    project_id: str
+    threads: list[ThreadListing]
+
+
+class ThreadListedMessage(LiveModel):
+    """A Thread of a followed project was started, forked or changed."""
+
+    type: Literal["thread_listed"]
+    project_id: str
+    thread: ThreadListing
+
+
 class LiveErrorMessage(LiveModel):
     type: Literal["error"]
     thread_id: str | None
+    project_id: str | None = None
+    """Set when a project subscription failed."""
     problem: ProblemDetails
 
 
@@ -120,6 +189,8 @@ type ServerToBrowserMessage = Annotated[
     | ThreadStateMessage
     | TurnProgressMessage
     | TurnSnapshotMessage
+    | ThreadListMessage
+    | ThreadListedMessage
     | LiveErrorMessage,
     Field(discriminator="type"),
 ]

@@ -6,7 +6,7 @@ If the server stops between the two, the record lags behind Git; repeating the c
 Git's state and completes the record, so nothing stays half done.
 
 Who may do what is decided by module A before these calls; they receive the actor only.
-Review decisions with comments and the conflict check follow in M5.
+Review decisions call the transitions here (reviews.md R-1).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from dmw.content.model.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
+    ChangeSetOrigin,
     ChangeSetRecord,
     ChangeSetState,
 )
@@ -58,7 +59,12 @@ class ChangeSetService:
         self._context = context
 
     async def open_change_set(
-        self, *, collection_id: CollectionId, title: str, actor: UserId
+        self,
+        *,
+        collection_id: CollectionId,
+        title: str,
+        actor: UserId,
+        origin: ChangeSetOrigin | None = None,
     ) -> ChangeSetRecord:
         """Start a change set on the collection's main branch, at its current head."""
         await self._context.collection(collection_id)
@@ -82,6 +88,7 @@ class ChangeSetService:
             opened_at=self._context.now(),
             merge=None,
             history=(),
+            origin=origin,
         )
         await self._context.records.change_sets.insert(record)
         return record

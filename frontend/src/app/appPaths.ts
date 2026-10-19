@@ -46,6 +46,7 @@ export const ROUTE_PATTERNS = {
   workflow: "/workflows/:workflowAddress",
   reviews: "/reviews",
   review: "/reviews/:changeSetId",
+  item: "/items/:itemReference",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -97,6 +98,10 @@ export const appPaths = {
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
   workflows: () => ROUTE_PATTERNS.workflows,
   reviews: () => ROUTE_PATTERNS.reviews,
+  /** The full-page review of one change set. */
+  review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
+  /** Any project item at one exact version: `<item id>@<version>`. */
+  item: (reference: string) => `/items/${encodePathSegment(reference)}`,
 } as const;
 
 /** The entry number in a Thread page's fragment (`#12`), or `null`. */

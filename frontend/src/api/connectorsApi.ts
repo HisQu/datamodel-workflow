@@ -102,6 +102,19 @@ export function listConnectors(signal?: AbortSignal): Promise<readonly ListedCon
   });
 }
 
+/**
+ * The address connectors pair with (`threads.connector_hub.public_origin`, Q-65), for
+ * `dmw-connector pair <address>`; `null` while the server has none configured.
+ */
+export function readConnectorServerAddress(signal?: AbortSignal): Promise<string | null> {
+  return requestJson({
+    method: "GET",
+    path: "/connectors/server-address",
+    signal,
+    decodeResponse: (body) => readNullableString(readObject(body, "server address"), "origin"),
+  });
+}
+
 /** Revoke a connector: it can no longer connect. Its record stays, marked revoked. */
 export function revokeConnector(connectorId: string): Promise<Connector> {
   return requestJson({

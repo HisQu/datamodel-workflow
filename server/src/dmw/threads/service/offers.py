@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -36,9 +37,18 @@ from dmw.threads.service.log import EntryDraft
 if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.runner import LoadedThread
     from dmw.threads.service.thread_starts import ThreadStarts
+
+
+@dataclass(frozen=True, slots=True)
+class OpenHostOffer:
+    """A pending host offer and the Thread it is about."""
+
+    offer: StoredHostOffer
+    thread: ThreadRecord
 
 
 @final
@@ -122,6 +132,33 @@ class Offers:
         )
         await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
+
+    async def open_offers_to(self, actor: UserId) -> list[OpenHostOffer]:
+        """Offers made to `actor` that can still be accepted, with their Threads; the
+        API drops those in projects the actor can no longer read (Q-60)."""
+        context = self._context
+        offers = await context.storage.offers.pending_to(actor, context.now())
+        threads = {
+            record.thread_id: record
+            for record in await context.storage.threads.find_many(
+                list({self._thread_of(offer) for offer in offers})
+            )
+        }
+        return [
+            OpenHostOffer(offer=offer, thread=threads[self._thread_of(offer)])
+            for offer in offers
+            if self._thread_of(offer) in threads
+        ]
+
+    async def open_offers_of_thread(
+        self, thread_id: ThreadId, actor: UserId
+    ) -> list[StoredHostOffer]:
+        """The pending offers `actor` made in this Thread, so the host can withdraw one
+        after a reload; none for anyone else."""
+        offers = await self._context.storage.offers.pending_of_thread(
+            thread_id, self._context.now()
+        )
+        return [offer for offer in offers if offer.from_user == actor.value]
 
     async def offer_for(self, offer_id: HostOfferId, actor: UserId) -> StoredHostOffer:
         """An offer made to `actor`; not found for anyone else."""

@@ -172,6 +172,14 @@ class HostOfferRepository:
         await self._collection.ensure_indexes(
             [
                 IndexDefinition(name="thread", keys=(("thread_id", SortDirection.ASCENDING),)),
+                IndexDefinition(
+                    name="recipient_pending",
+                    keys=(
+                        ("to_user", SortDirection.ASCENDING),
+                        ("stored_state", SortDirection.ASCENDING),
+                        ("expires_at", SortDirection.ASCENDING),
+                    ),
+                ),
             ]
         )
 
@@ -206,6 +214,19 @@ class HostOfferRepository:
             },
         )
 
+    async def pending_to(self, to_user: UserId, now: datetime) -> list[StoredHostOffer]:
+        """Offers made to `to_user` that can still be accepted, oldest first."""
+        found = await self._collection.find_many(
+            {
+                "to_user": to_user.value,
+                "stored_state": HostOfferState.PENDING.value,
+                "expires_at": {"$gt": now},
+            },
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [StoredHostOffer.from_document(document) for document in found]
+
     async def pending_of_thread(self, thread_id: ThreadId, now: datetime) -> list[StoredHostOffer]:
         found = await self._collection.find_many(
             {
@@ -224,6 +245,8 @@ class StoredConnectorReport(StoredDocument):
     user_id: uuid.UUID
     report: dict[str, JsonValue]
     received_at: datetime
+    last_seen_at: datetime
+    """When the connector last sent a message, as of its last report or disconnect (Q-57)."""
 
     def capability_report(self) -> CapabilityReport:
         return CapabilityReport.model_validate(self.report)
@@ -259,12 +282,23 @@ class ConnectorReportRepository:
             user_id=user_id.value,
             report=report.model_dump(mode="json"),
             received_at=now,
+            last_seen_at=now,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             await self._collection.update_one(
                 {"_id": connector_id.value},
-                {"$set": {"report": stored.report, "received_at": now}},
+                {
+                    "$set": {"report": stored.report, "received_at": now},
+                    "$max": {"last_seen_at": now},
+                },
             )
+
+    async def mark_seen(self, connector_id: ConnectorId, at: datetime) -> None:
+        """Keep when the connector was last heard from, for when it is offline; a
+        connector that never reported has no record and stays unseen."""
+        await self._collection.update_one(
+            {"_id": connector_id.value}, {"$max": {"last_seen_at": at}}
+        )
 
     async def find(self, connector_id: ConnectorId) -> StoredConnectorReport | None:
         found = await self._collection.find_one({"_id": connector_id.value})

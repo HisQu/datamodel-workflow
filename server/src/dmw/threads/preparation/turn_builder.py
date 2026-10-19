@@ -73,6 +73,11 @@ REPLY_CAPABILITIES: Final = RequiredCapabilities(
 )
 
 
+def reply_capabilities(tools: TurnTools) -> RequiredCapabilities:
+    """What a `reply` turn requires: text, and tools when it may call DMW's."""
+    return REPLY_CAPABILITIES.model_copy(update={"tools": bool(tools.dmw)})
+
+
 @dataclass(frozen=True, slots=True)
 class PreparationPolicy:
     maximum_turn_input_bytes: int
@@ -292,7 +297,7 @@ class TurnBuilder:
                 timeout_seconds=self._policy.default_timeout_seconds,
                 maximum_tool_rounds=self._policy.default_maximum_tool_rounds,
             ),
-            required=REPLY_CAPABILITIES.model_copy(update={"tools": bool(tools.dmw)}),
+            required=reply_capabilities(tools),
             isolated=False,
         )
 

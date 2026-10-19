@@ -1,0 +1,149 @@
+"""Run the conflict check on one change-set head and store it (reviews.md R-5).
+
+Gathers the five inputs (term changes between the base and head models, connected items'
+usages, check regressions, the rules, the limit), calls the pure functions, and stores the
+run. The base is checked once per change set, and only when the change set touches what
+the model consists of.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.conflicts.findings import check_regressions, conflict_outcome
+from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
+from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun
+from dmw.content.conflicts.term_changes import term_changes
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import read_item_version
+from dmw.content.rdf.canonical_graphs import CanonicalGraph
+from dmw.content.rdf.triple_diff import diff_graphs
+from dmw.content.services.check_runs import run_checks_at
+from dmw.content.services.context import in_worker_thread
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.conflicts.findings import CheckRegression
+    from dmw.content.conflicts.model import FindingItem
+    from dmw.content.model.project_items import CheckRun
+    from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.ontology import OntologyService
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
+    from dmw.kernel.refs import GitObjectId
+
+MODEL_ITEM_KINDS: Final = frozenset(
+    {ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.SHAPES, ProjectItemKind.FEW_SHOT_EXAMPLE}
+)
+"""Kinds whose change can make a check regress, so the base is checked too."""
+_EMPTY_GRAPH: Final = CanonicalGraph(frozenset())
+
+
+@final
+class ConflictChecker:
+    __slots__ = ("_context", "_ontology")
+
+    def __init__(self, context: ContentContext, ontology: OntologyService) -> None:
+        self._context = context
+        self._ontology = ontology
+
+    async def check(  # noqa: PLR0913 - what one run is about, by keyword
+        self,
+        *,
+        change_set_id: ChangeSetId,
+        collection_id: CollectionId,
+        base: GitObjectId,
+        head: GitObjectId,
+        touched: Sequence[ItemLocation],
+        head_check_run: CheckRun | None,
+    ) -> ConflictCheckRun:
+        base_model = await self._ontology.model_graph(
+            CollectionVersionRef(collection_id=collection_id, commit=base)
+        )
+        head_model = await self._ontology.model_graph(
+            CollectionVersionRef(collection_id=collection_id, commit=head)
+        )
+        changes = term_changes(base_model, head_model)
+        changed_terms = frozenset(change.iri for change in changes)
+        own_changes = _own_changes(base_model, head_model)
+        context = self._context
+        store = context.open_store(collection_id)
+        usages = await in_worker_thread(
+            lambda: connected_item_usages(
+                store,
+                head,
+                codec=context.item_files,
+                changed_terms=changed_terms,
+                own_changes=own_changes,
+            )
+        )
+        regressions, base_checked = await self._regressions(
+            change_set_id, collection_id, base, touched, head_check_run
+        )
+        outcome = conflict_outcome(
+            changes,
+            usages,
+            regressions,
+            rules=context.conflict_rules,
+            maximum_listed=context.maximum_listed_conflict_findings,
+        )
+        run = ConflictCheckRun(
+            conflict_check_id=ConflictCheckId.generate(),
+            change_set_id=change_set_id,
+            version=CollectionVersionRef(collection_id=collection_id, commit=head),
+            base_commit=base,
+            ran_at=context.now(),
+            rules=context.conflict_rules,
+            outcome=outcome,
+            base_checked=base_checked,
+        )
+        await context.records.conflict_checks.insert(run)
+        return run
+
+    async def _regressions(
+        self,
+        change_set_id: ChangeSetId,
+        collection_id: CollectionId,
+        base: GitObjectId,
+        touched: Sequence[ItemLocation],
+        head_check_run: CheckRun | None,
+    ) -> tuple[tuple[CheckRegression, ...], bool]:
+        if head_check_run is None or not any(item.kind in MODEL_ITEM_KINDS for item in touched):
+            return (), False
+        base_run = await self._context.records.check_runs.latest_for(change_set_id, base)
+        if base_run is None:
+            base_run = await run_checks_at(
+                self._context, change_set_id=change_set_id, collection_id=collection_id, commit=base
+            )
+        store = self._context.open_store(collection_id)
+        codec = self._context.item_files
+
+        def item_of(check_id: str) -> FindingItem | None:
+            try:
+                reference = VersionRef.parse(check_id)
+            except DmwError:
+                return None
+            version = read_item_version(store, reference, codec)
+            return finding_item_of(version) if version is not None else None
+
+        regressions = await in_worker_thread(
+            lambda: check_regressions(base_run.report, head_check_run.report, item_of)
+        )
+        return regressions, True
+
+
+def _own_changes(base: ModelGraph, head: ModelGraph) -> dict[ItemId, frozenset[str]]:
+    """Per ontology module, the terms its own diff touches (all of it if added or removed)."""
+    base_modules = {module.reference.item_id: module.graph for module in base.modules}
+    head_modules = {module.reference.item_id: module.graph for module in head.modules}
+    own: dict[ItemId, frozenset[str]] = {}
+    for item_id in base_modules.keys() | head_modules.keys():
+        old = base_modules.get(item_id, _EMPTY_GRAPH)
+        new = head_modules.get(item_id, _EMPTY_GRAPH)
+        if old != new:
+            own[item_id] = frozenset(term.value for term in diff_graphs(old, new).touched_terms)
+    return own

@@ -131,6 +131,9 @@ class ConnectorStatusBody(_Body):
     """Presence and the latest capability report (connector-protocol.md, Pairing)."""
 
     online: bool
+    last_seen_at: datetime | None = Field(
+        description="While online, its last message; else when its last connection ended."
+    )
     report_received_at: datetime | None
     report: CapabilityReport | None
 
@@ -138,6 +141,7 @@ class ConnectorStatusBody(_Body):
     def of(cls, status: ConnectorStatus) -> Self:
         return cls(
             online=status.online,
+            last_seen_at=status.last_seen_at,
             report_received_at=status.report_received_at,
             report=status.report,
         )
@@ -145,3 +149,14 @@ class ConnectorStatusBody(_Body):
 
 class ConnectorListItemBody(ConnectorBody):
     status: ConnectorStatusBody
+
+
+class ConnectorServerAddressBody(_Body):
+    """The address connectors pair with and connect to (Q-65)."""
+
+    origin: str | None = Field(
+        description=(
+            "`threads.connector_hub.public_origin`, for `dmw-connector pair <origin>`; "
+            "`null` while it is not configured, and then connectors cannot pair."
+        )
+    )

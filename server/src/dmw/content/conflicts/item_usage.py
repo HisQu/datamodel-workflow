@@ -1,0 +1,158 @@
+"""Which terms each connected item uses, at a change set's head (reviews.md R-5).
+Synchronous: reads files through the version store and parses them.
+
+Few-shot examples, competency questions, shapes, label lists and other ontology modules use
+terms directly. Prompts use the changed terms whose full IRI their text contains. Steps
+and Workflows are connected through what they pin: a step uses what its pinned prompt
+version uses, a Workflow what its pinned step versions use.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content.conflicts.model import FindingItem
+from dmw.content.conflicts.sparql_terms import sparql_terms
+from dmw.content.model.project_items import (
+    CompetencyQuestionVersion,
+    FewShotExampleVersion,
+    ProcessItemVersion,
+    RdfItemVersion,
+)
+from dmw.content.process.label_lists import LabelListContent
+from dmw.content.process.prompts import PromptContent
+from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import list_item_files, read_item_version
+from dmw.content.rdf.terms import Iri
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.project.item_files import ItemFileCodec
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ItemUsage:
+    """The changed terms one connected item uses, and through what, if indirectly."""
+
+    item: FindingItem
+    terms: frozenset[str]
+    via: Mapping[str, VersionRef]
+    """For steps and Workflows: per term, the pinned version that uses it."""
+
+
+def connected_item_usages(
+    store: VersionStore,
+    head: GitObjectId,
+    *,
+    codec: ItemFileCodec,
+    changed_terms: frozenset[str],
+    own_changes: Mapping[ItemId, frozenset[str]],
+) -> list[ItemUsage]:
+    """Every item at `head` that uses a changed term. `own_changes` are, per ontology
+    module, the terms its own diff changed: a module is not connected to its own change."""
+    reader = _PinnedReader(store, codec, changed_terms)
+    usages: list[ItemUsage] = []
+    for item_file in list_item_files(store, head):
+        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+        version = reader.version(reference)
+        if version is None:
+            continue
+        used, via = reader.terms_of(version)
+        used = used & changed_terms
+        if isinstance(version, RdfItemVersion) and version.kind is ProjectItemKind.ONTOLOGY_MODULE:
+            used -= own_changes.get(reference.item_id, frozenset())
+        if used:
+            usages.append(ItemUsage(item=finding_item_of(version), terms=frozenset(used), via=via))
+    return usages
+
+
+class _PinnedReader:
+    """Reads item versions by reference, so pinned versions are read as pinned."""
+
+    __slots__ = ("_changed_terms", "_codec", "_store")
+
+    def __init__(
+        self, store: VersionStore, codec: ItemFileCodec, changed_terms: frozenset[str]
+    ) -> None:
+        self._store = store
+        self._codec = codec
+        self._changed_terms = changed_terms
+
+    def version(self, reference: VersionRef) -> ProjectItemVersion | None:
+        return read_item_version(self._store, reference, self._codec)
+
+    def terms_of(self, version: ProjectItemVersion) -> tuple[frozenset[str], dict[str, VersionRef]]:
+        """The terms the version uses, and for indirect uses the pinned version per term."""
+        match version:
+            case RdfItemVersion(turtle=turtle):
+                return _graph_iris(self._codec.rdf.graph_of_turtle(turtle)), {}
+            case FewShotExampleVersion(content=example):
+                return _graph_iris(self._codec.rdf.graph_of_turtle(example.output_turtle)), {}
+            case CompetencyQuestionVersion(content=question):
+                return (sparql_terms(question.sparql) if question.sparql else frozenset()), {}
+            case ProcessItemVersion(content=content):
+                return self._process_terms(content)
+
+    def _process_terms(
+        self, content: ProcessContent
+    ) -> tuple[frozenset[str], dict[str, VersionRef]]:
+        match content:
+            case PromptContent(text=text):
+                return frozenset(term for term in self._changed_terms if term in text), {}
+            case LabelListContent(labels=labels):
+                return frozenset(iri for label in labels for iri in label.ontology_terms), {}
+            case StepContent(definition=AgentStepDefinition(prompt=prompt)):
+                return self._through((VersionRef.parse(prompt),))
+            case WorkflowContent(steps=steps):
+                return self._through(VersionRef.parse(step.step) for step in steps)
+            case _:
+                return frozenset(), {}
+
+    def _through(
+        self, pinned: Iterable[VersionRef]
+    ) -> tuple[frozenset[str], dict[str, VersionRef]]:
+        via: dict[str, VersionRef] = {}
+        for reference in pinned:
+            version = self.version(reference)
+            if version is None:
+                continue
+            terms, _ = self.terms_of(version)
+            for term in sorted(terms & self._changed_terms):
+                via.setdefault(term, reference)
+        return frozenset(via), via
+
+
+def _graph_iris(graph: CanonicalGraph) -> frozenset[str]:
+    return frozenset(
+        term.value
+        for triple in graph.triples
+        for term in (triple.subject, triple.predicate, triple.object)
+        if isinstance(term, Iri) and not term.is_w3c_vocabulary_term()
+    )
+
+
+def finding_item_of(version: ProjectItemVersion) -> FindingItem:
+    match version:
+        case RdfItemVersion(name=name):
+            display_name = name
+        case CompetencyQuestionVersion(content=question):
+            display_name = question.question
+        case FewShotExampleVersion(content=example) | ProcessItemVersion(content=example):
+            display_name = example.name
+    return FindingItem(
+        kind=version.kind,
+        item_id=version.reference.item_id,
+        name=display_name,
+        reference=version.reference,
+    )

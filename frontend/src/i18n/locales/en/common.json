@@ -71,10 +71,6 @@
         "summary": "The Workflow library will be here.",
         "details": "A Workflow is a saved sequence of steps, versioned like all project content. A Thread can start from any Workflow version."
       },
-      "reviews": {
-        "summary": "Reviews of proposed changes will be here.",
-        "details": "Curators see each proposed change with its differences, check results and conflicts, comment on it, and then merge it, send it back or discard it."
-      },
       "passwordReset": {
         "summary": "Password reset is not available on this server yet.",
         "details": "Whether and how a forgotten password can be reset is still open (Q-36). Until then, ask the person who runs this DMW installation."
@@ -82,10 +78,6 @@
       "emailVerification": {
         "summary": "Email confirmation is not available on this server yet.",
         "details": "DMW sends no email yet. Accounts come from invitations, so whoever invited you knows the address."
-      },
-      "connectorStatus": {
-        "summary": "Whether each connector is online, and which agents and models it offers, will be shown here.",
-        "details": "A connector reports its agents and models when it connects. The list then shows which connectors can take work right now."
       }
     },
     "notScheduled": "Not scheduled yet"
@@ -334,6 +326,18 @@
       "tool_call_limit_exceeded": {
         "title": "Too many tool calls",
         "message": "The agent called tools more often than this turn allows, and was stopped."
+      },
+      "review_decision_stale": {
+        "title": "The change set has changed",
+        "message": "Someone added to the change set or ran its checks again since you opened it. Reload, look at the new version and decide again."
+      },
+      "review_approvals_missing": {
+        "title": "Approvals are missing",
+        "message": "Every changed item needs an approval by one of its curators on this version before it can be merged."
+      },
+      "review_acknowledgement_required": {
+        "title": "Open findings need your acknowledgement",
+        "message": "Checks fail or conflicts are open on this version. Tick the acknowledgement and say why merging is right."
       }
     },
     "technicalDetail": "Server explanation: {{detail}}"
@@ -726,7 +730,25 @@
       "revokeConfirmTitle": "Revoke “{{label}}”",
       "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
       "revokeConfirm": "Revoke connector",
-      "revoking": "Revoking…"
+      "revoking": "Revoking…",
+      "presence": "Presence",
+      "online": "Online now",
+      "neverSeen": "Not connected yet",
+      "lastSeen": "Last seen {{when}}",
+      "reported": "Agents",
+      "noReport": "No report yet",
+      "noRoutes": "None configured",
+      "reportedRoute_one": "{{name}} ({{status}}, {{count}} model)",
+      "reportedRoute_other": "{{name}} ({{status}}, {{count}} models)"
+    },
+    "pairCommand": {
+      "notConfigured": "This server has no connector address configured (threads.connector_hub.public_origin), so connectors cannot pair yet. Ask its administrator."
+    },
+    "agentStatus": {
+      "ready": "ready",
+      "not_installed": "not installed",
+      "not_logged_in": "not logged in",
+      "failed": "not working"
     }
   },
   "threads": {
@@ -1011,7 +1033,7 @@
     },
     "composer": {
       "label": "Message",
-      "placeholder": "Write a message. @agent asks the agent; @ names a member.",
+      "placeholder": "Write a message. {{mention}} asks the agent; @ names a member.",
       "send": "Send",
       "queue": "Queue for the agent",
       "mentions": "Mentions",
@@ -1026,7 +1048,7 @@
       "outlook": {
         "answersNow": "The agent will answer.",
         "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
-        "notAddressed": "Only people read this. Write @agent to ask the agent.",
+        "notAddressed": "Only people read this. Write {{mention}} to ask the agent.",
         "waitsForHost": "The agent answers once the host's connector is online.",
         "needsRoute": "The host has not chosen an agent yet."
       }
@@ -1093,6 +1115,24 @@
         "not_logged_in": "not logged in",
         "failed": "not working",
         "no_key": "no API key"
+      },
+      "fit": {
+        "fits": "This model has what every turn of this Thread requires.",
+        "notChecked": "DMW could not check the models now; it checks each step when it runs.",
+        "lacksTitle": "This model cannot run every turn of this Thread",
+        "replyTurns": "Replies",
+        "step": "Step {{step}}",
+        "no": "lacks {{capability}}",
+        "unknown": "{{capability}} unknown",
+        "unknownExplained": "Unknown means DMW's model capability list does not know this model. An administrator can add it."
+      },
+      "capabilities": {
+        "text": "text",
+        "reasoning": "reasoning",
+        "tools": "tools",
+        "skills": "skills",
+        "image_input": "image input",
+        "minimum_context_tokens": "context size"
       }
     },
     "handOff": {
@@ -1117,17 +1157,243 @@
         "withdrawn": "Offer withdrawn",
         "expired": "Offer expired"
       },
-      "offerLinkHint": "Send this link to the recipient; it opens the offer for them. It expires {{expires}}.",
+      "offerLinkHint": "{{recipient}} finds the offer in their Threads inbox. You can also send them this link. It expires {{expires}}.",
       "copyLink": "Copy link",
       "withdraw": "Withdraw",
       "forkOfferedTitle": "Fork offered",
-      "forkOfferedBody": "The offer is in the Thread; the recipient can fork there in one step."
+      "forkOfferedBody": "The offer is in the Thread; the recipient can fork there in one step.",
+      "pendingTitle": "Your pending offers",
+      "pendingOffer": "To {{recipient}}, expires {{expires}}"
     },
     "hostOffer": {
       "title": "{{host}} offers you the host role",
       "explanation": "If you accept, the agent runs on your PC through your connector, with your subscription, for everyone in this Thread.",
       "accept": "Accept",
       "decline": "Decline"
+    },
+    "inbox": {
+      "title": "Offers for you",
+      "hostOffer": "{{from}} offers you the host role of “{{title}}”",
+      "expires": "Expires {{expires}}",
+      "badge_one": "{{count}} host offer waiting",
+      "badge_other": "{{count}} host offers waiting"
     }
+  },
+  "reviews": {
+    "index": {
+      "intro": "Every change to versioned content is proposed as a change set. Curators of the changed items decide; DMW shows which earlier decisions a change conflicts with.",
+      "views": {
+        "open": "Open",
+        "to_review": "Waiting for you",
+        "merged": "Recently merged"
+      },
+      "empty": {
+        "open": "No change set is open.",
+        "to_review": "Nothing waits for your decision.",
+        "merged": "Nothing was merged yet."
+      },
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "conflicts_one": "{{count}} conflict",
+      "conflicts_other": "{{count}} conflicts",
+      "yourTurn": "your decision"
+    },
+    "states": {
+      "open": "Open",
+      "sent_back": "Sent back",
+      "merged": "Merged",
+      "scrapped": "Scrapped"
+    },
+    "kinds": {
+      "ontology_module": "Ontology module",
+      "shapes": "Shapes",
+      "competency_question": "Competency question",
+      "few_shot_example": "Few-shot example",
+      "prompt": "Prompt",
+      "label_list": "Label list",
+      "step": "Step",
+      "workflow": "Workflow"
+    },
+    "changes": {
+      "added": "added",
+      "modified": "changed",
+      "removed": "removed"
+    },
+    "levels": {
+      "conflict": "Conflict",
+      "check": "Check",
+      "info": "Info",
+      "conflictExplained_one": "{{count}} needs review: something it relies on is gone or contradicts it",
+      "conflictExplained_other": "{{count}} need review: something they rely on is gone or contradicts them",
+      "checkExplained_one": "{{count}} to look at: something it relies on changed meaning",
+      "checkExplained_other": "{{count}} to look at: something they rely on changed meaning",
+      "infoExplained_one": "{{count}} for information: nothing connected uses it",
+      "infoExplained_other": "{{count}} for information: nothing connected uses them"
+    },
+    "termChanges": {
+      "removed": "removed",
+      "renamed": "renamed",
+      "added": "new",
+      "signature_changed": "domain, range or restriction changed",
+      "hierarchy_changed": "superclass or subclasses changed",
+      "label_changed": "label changed",
+      "definition_changed": "definition changed",
+      "other_changed": "changed"
+    },
+    "predicates": {
+      "type": "is a",
+      "subClassOf": "is a kind of",
+      "subPropertyOf": "is a narrower form of",
+      "label": "is labelled",
+      "comment": "is described as",
+      "domain": "applies to",
+      "range": "points to",
+      "disjointWith": "is never also",
+      "equivalentClass": "is the same as",
+      "inverseOf": "is the inverse of",
+      "onProperty": "restricts",
+      "someValuesFrom": "to some",
+      "allValuesFrom": "to only"
+    },
+    "page": {
+      "back": "All reviews",
+      "proposed": "Proposed by {{name}} {{time}}",
+      "savedFrom": "Saved from Thread",
+      "threadEntry": "entry {{number}}",
+      "changes_one": "{{count}} changed item",
+      "changes_other": "{{count}} changed items",
+      "discussion": "Discussion of the whole change set"
+    },
+    "summary": {
+      "blocking_one": "{{count}} finding needs attention before merging",
+      "blocking_other": "{{count}} findings need attention before merging",
+      "nothingBlocking": "No conflicts and no failing checks",
+      "levels": "{{conflict}} conflicts · {{check}} to check · {{info}} for information",
+      "notConflictChecked": "Not checked for conflicts yet",
+      "approvalsMissing_one": "{{count}} item still needs a curator's approval",
+      "approvalsMissing_other": "{{count}} items still need a curator's approval",
+      "openItems_one": "{{count}} item to look at",
+      "openItems_other": "{{count}} items to look at",
+      "nextOpen": "Next open item",
+      "closed": {
+        "merged": "This change set is merged: its items are new fixed versions. The findings below are as they were on the merged version.",
+        "scrapped": "This change set is scrapped. A contributor can reopen it."
+      }
+    },
+    "item": {
+      "approvedBy": "approved by {{names}}",
+      "notApproved": "not approved yet",
+      "added_one": "{{count}} statement added",
+      "added_other": "{{count}} statements added",
+      "removed_one": "{{count}} statement removed",
+      "removed_other": "{{count}} statements removed",
+      "changedFields": "Changed fields: {{fields}}",
+      "openNew": "Open the proposed version",
+      "openOld": "Open the previous version",
+      "lookedAt": "I have looked at this",
+      "discussion": "Discussion of this item",
+      "axiom": "an axiom"
+    },
+    "conflicts": {
+      "title": "Conflicts with earlier decisions",
+      "rules": "Rules {{version}}",
+      "rerun": "Check again",
+      "notRun": "The conflict check has not run on this version yet.",
+      "none": "This change touches nothing that other items rely on.",
+      "uses": "uses {{term}} ({{changes}}).",
+      "unused": "{{term}}: {{changes}}; nothing connected uses it.",
+      "regressed": "The check {{check}} passed before and fails now.",
+      "renamedTo": "Now probably {{term}}.",
+      "via": "through what it pins"
+    },
+    "checks": {
+      "title": "Checks of this version",
+      "notRun": "This version has not been checked.",
+      "status": {
+        "pass": "Pass",
+        "fail": "Fail",
+        "cannot_run": "Could not run"
+      },
+      "kinds": {
+        "shapes": "Shapes",
+        "competency_question": "Question",
+        "consistency": "Consistency",
+        "unsatisfiable_classes": "Unsatisfiable classes"
+      }
+    },
+    "decisions": {
+      "title": "Decisions",
+      "none": "No curator has decided yet.",
+      "kinds": {
+        "approve": "Approved",
+        "request_changes": "Changes requested",
+        "scrap": "Scrapped",
+        "merge": "Merged"
+      },
+      "by": "by {{name}} {{time}}",
+      "outdated": "on an earlier version",
+      "acknowledged": "acknowledged: {{note}}",
+      "comment": "Your comment (needed to request changes or to scrap)",
+      "actions": {
+        "approve": "Approve",
+        "request_changes": "Request changes",
+        "scrap": "Scrap"
+      },
+      "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
+      "resubmit": "Resubmit for review",
+      "resubmitReason": "Changes made as requested."
+    },
+    "merge": {
+      "title": "Merge",
+      "waiting_one": "{{count}} item still needs its curator's approval before you can merge.",
+      "waiting_other": "{{count}} items still need their curators' approval before you can merge.",
+      "acknowledge": "I have seen the {{conflicts}} open conflicts and {{checks}} failing or missing checks, and merge anyway.",
+      "note": "Why merging is right despite them (recorded with the merge)",
+      "action": "Merge this version",
+      "defaultReason": "Approved by the curators."
+    }
+  },
+  "discussion": {
+    "title": "Comments and issues",
+    "termTitle": "Comments and issues on this term",
+    "empty": "No comments yet.",
+    "placeholder": "Write a comment (Markdown)",
+    "replyPlaceholder": "Reply to this issue",
+    "asIssue": "Open as an issue (first line is the title)",
+    "send": "Comment",
+    "openIssue": "Open issue",
+    "openedBy": "Opened by {{name}}",
+    "issueStates": {
+      "open": "Open",
+      "resolved": "Resolved"
+    },
+    "issueActions": {
+      "resolve": "Resolve",
+      "reopen": "Reopen"
+    },
+    "issueReasons": {
+      "resolve": "Resolved.",
+      "reopen": "Reopened."
+    }
+  },
+  "workflowSaving": {
+    "open": "Save as Workflow",
+    "title": "Save this path as a Workflow",
+    "subtitle": "The steps and replies you pick become a Workflow, proposed for review.",
+    "name": "Name of the Workflow",
+    "description": "Saved from a Thread.",
+    "nothing": "This Thread has no completed step or reply yet.",
+    "pick": "Use entry {{number}}",
+    "start": "How the step starts",
+    "starts": {
+      "on_request": "When someone starts it",
+      "automatic": "Right after the step before"
+    },
+    "kinds": {
+      "step_turn": "Step",
+      "reply_turn": "Reply",
+      "human_step": "Human step"
+    },
+    "save": "Propose Workflow"
   }
 }

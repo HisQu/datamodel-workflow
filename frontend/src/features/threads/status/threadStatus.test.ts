@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { EntryPayload, ThreadEntry } from "../../../api/threads/liveMessages";
-import { lastTurnFailed, openHumanStepEntry, threadDisplayStatus, type ThreadStatusFacts } from "./threadStatus";
+import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import { lastTurnFailed, listedStatusFacts, openHumanStepEntry, threadDisplayStatus, type ThreadStatusFacts } from "./threadStatus";
 
 const IDLE_LIVE: ThreadStatusFacts = {
   state: "live",
   openTurnState: undefined,
   openHumanStepEntry: null,
   lastTurnFailed: false,
-  workflowProgress: {},
+  stepFailed: false,
 };
 
 function entry(number: number, payload: EntryPayload): ThreadEntry {
@@ -57,7 +58,7 @@ describe("thread display status", () => {
   it("shows a waiting human step before a failure", () => {
     expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("waitingForHuman");
     expect(threadDisplayStatus({ ...IDLE_LIVE, lastTurnFailed: true })).toBe("failed");
-    expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", workflowProgress: { annotate: "failed" } })).toBe("failed");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", stepFailed: true })).toBe("failed");
   });
 
   it("folds human steps over entries in order", () => {
@@ -73,5 +74,25 @@ describe("thread display status", () => {
     expect(lastTurnFailed([finished(3, "failed"), later(4)])).toBe(true);
     expect(lastTurnFailed([finished(3, "failed"), finished(5, "completed")])).toBe(false);
     expect(lastTurnFailed([])).toBe(false);
+  });
+
+  it("reads the same status from a Thread list line as from the Thread (Q-61)", () => {
+    const listed: ThreadSummary = {
+      threadId: "0192f0c6-0000-7000-8000-00000000000a",
+      projectId: "0192f0c6-0000-7000-8000-0000000000p1",
+      title: "Fictional Thread",
+      parent: null,
+      state: "live",
+      host: "0192f0c6-0000-7000-8000-0000000000a1",
+      lastEntryNumber: 7,
+      lastEntryAt: "2026-10-19T12:00:00Z",
+      openTurn: { turnId: "turn-1", state: null },
+      openHumanStepEntry: null,
+      lastTurnFailed: false,
+      workflowStepFailed: true,
+    };
+    expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("waitingForHuman");
   });
 });

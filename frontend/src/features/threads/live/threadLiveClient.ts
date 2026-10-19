@@ -5,7 +5,7 @@ import {
   type ServerToBrowserMessage,
   type ThreadStateMessage,
 } from "../../../api/threads/liveMessages";
-import type { EntriesPage } from "../../../api/threads/threadDecoders";
+import { threadSummaryOf, type EntriesPage } from "../../../api/threads/threadDecoders";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import {
   INITIAL_LIVE_CONNECTION_STATE,
@@ -14,6 +14,12 @@ import {
   type LiveConnectionEvent,
   type LiveConnectionState,
 } from "./liveConnection";
+import {
+  receivedThreadLine,
+  receivedThreadList,
+  subscribingProjectList,
+  type ProjectThreadList,
+} from "../list/projectThreads";
 import { appendEntries, emptyThreadLog, lastNumberOf, prependEntries, type LogUpdate, type ThreadLog } from "./threadLog";
 import { applyTurnProgress, applyTurnSnapshot, type TurnProgressView } from "./turnProgress";
 
@@ -45,14 +51,26 @@ interface WatchedThread {
   snapshot: LiveThreadSnapshot;
 }
 
+type ProjectMessage = Extract<ServerToBrowserMessage, { type: "thread_list" | "thread_listed" | "error" }>;
+
+interface WatchedProject {
+  watchers: number;
+  /** How many of the most recently active Threads the list holds. */
+  limit: number;
+  list: ProjectThreadList;
+}
+
 /**
- * The browser's one live socket, multiplexed over every watched Thread (threads.md T-15).
- * Each Thread keeps a gap-free log (`threadLog.ts`); a subscription always resumes after
- * the last entry held. Writes never go here: they are HTTP calls with idempotency keys.
+ * The browser's one live socket, multiplexed over every watched Thread (threads.md T-15)
+ * and every followed project's Thread list (Q-62). Each Thread keeps a gap-free log
+ * (`threadLog.ts`); a subscription always resumes after the last entry held, and a project
+ * subscription gets the whole list again. Writes never go here: they are HTTP calls with
+ * idempotency keys.
  * React reads it through `useSyncExternalStore` (`threadLiveContext.ts`).
  */
 export class ThreadLiveClient {
   private readonly threads = new Map<string, WatchedThread>();
+  private readonly projects = new Map<string, WatchedProject>();
   private readonly listeners = new Set<() => void>();
   private connection: LiveConnectionState = INITIAL_LIVE_CONNECTION_STATE;
   private socket: WebSocket | null = null;
@@ -85,6 +103,30 @@ export class ThreadLiveClient {
 
   thread(threadId: string): LiveThreadSnapshot | undefined {
     return this.threads.get(threadId)?.snapshot;
+  }
+
+  /** Follow a project's Thread list; returns the matching unwatch. */
+  watchProject(projectId: string, limit: number): () => void {
+    const existing = this.projects.get(projectId);
+    if (existing !== undefined) {
+      existing.watchers += 1;
+    } else {
+      this.projects.set(projectId, { watchers: 1, limit, list: subscribingProjectList(projectId) });
+      this.sendProjectSubscribe(projectId);
+      this.notify();
+    }
+    this.dispatch({ type: "wanted" });
+    let released = false;
+    return () => {
+      if (!released) {
+        released = true;
+        this.releaseProject(projectId);
+      }
+    };
+  }
+
+  project(projectId: string): ProjectThreadList | undefined {
+    return this.projects.get(projectId)?.list;
   }
 
   connectionState(): LiveConnectionState {
@@ -128,6 +170,7 @@ export class ThreadLiveClient {
   /** Close the socket and forget every Thread, for example on sign-out. */
   dispose(): void {
     this.threads.clear();
+    this.projects.clear();
     this.dispatch({ type: "unwanted" });
   }
 
@@ -144,10 +187,36 @@ export class ThreadLiveClient {
     }
     this.threads.delete(threadId);
     this.send({ type: "unsubscribe", thread_id: threadId });
-    if (this.threads.size === 0) {
+    this.releaseSocketIfUnused();
+    this.notify();
+  }
+
+  private releaseProject(projectId: string): void {
+    const watched = this.projects.get(projectId);
+    if (watched === undefined) {
+      return;
+    }
+    watched.watchers -= 1;
+    if (watched.watchers > 0) {
+      return;
+    }
+    this.projects.delete(projectId);
+    this.send({ type: "unsubscribe_project", project_id: projectId });
+    this.releaseSocketIfUnused();
+    this.notify();
+  }
+
+  private releaseSocketIfUnused(): void {
+    if (this.threads.size === 0 && this.projects.size === 0) {
       this.dispatch({ type: "unwanted" });
     }
-    this.notify();
+  }
+
+  private sendProjectSubscribe(projectId: string): void {
+    const watched = this.projects.get(projectId);
+    if (watched !== undefined && this.send({ type: "subscribe_project", project_id: projectId, limit: watched.limit })) {
+      this.updateProject(projectId, subscribingProjectList(projectId, watched.list));
+    }
   }
 
   private sendSubscribe(threadId: string): void {
@@ -172,6 +241,10 @@ export class ThreadLiveClient {
         return;
       }
       throw caught;
+    }
+    if (message.type === "thread_list" || message.type === "thread_listed" || (message.type === "error" && typeof message.project_id === "string")) {
+      this.receiveProjectMessage(message);
+      return;
     }
     if (message.thread_id === null) {
       console.error(`The live socket reported ${message.type === "error" ? message.problem.code : message.type}.`);
@@ -217,6 +290,26 @@ export class ThreadLiveClient {
         this.update(threadId, { delivery: "failed", error });
         return;
       }
+    }
+  }
+
+  private receiveProjectMessage(message: ProjectMessage): void {
+    const projectId = message.project_id;
+    const watched = typeof projectId === "string" ? this.projects.get(projectId) : undefined;
+    if (watched === undefined || typeof projectId !== "string") {
+      return; // Unfollowed meanwhile.
+    }
+    switch (message.type) {
+      case "thread_list":
+        this.updateProject(projectId, receivedThreadList(watched.list, message.threads.map(threadSummaryOf)));
+        return;
+      case "thread_listed":
+        this.updateProject(projectId, receivedThreadLine(watched.list, threadSummaryOf(message.thread)));
+        return;
+      case "error":
+        reportUiError({ kind: "problem", problem: problemOf(message.problem) });
+        this.updateProject(projectId, { ...watched.list, delivery: "failed" });
+        return;
     }
   }
 
@@ -303,6 +396,9 @@ export class ThreadLiveClient {
       for (const threadId of this.threads.keys()) {
         this.sendSubscribe(threadId);
       }
+      for (const projectId of this.projects.keys()) {
+        this.sendProjectSubscribe(projectId);
+      }
     });
     socket.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (this.socket === socket && typeof event.data === "string") {
@@ -312,6 +408,10 @@ export class ThreadLiveClient {
     socket.addEventListener("close", (event) => {
       if (this.socket !== socket) return;
       this.socket = null;
+      for (const [projectId, watched] of this.projects) {
+        // Changes are missed until the list arrives again after the reconnect.
+        this.updateProject(projectId, subscribingProjectList(projectId, watched.list));
+      }
       this.dispatch({ type: "closed", code: event.code });
     });
   }
@@ -345,6 +445,15 @@ export class ThreadLiveClient {
       return;
     }
     watched.snapshot = { ...watched.snapshot, ...changes };
+    this.notify();
+  }
+
+  private updateProject(projectId: string, list: ProjectThreadList): void {
+    const watched = this.projects.get(projectId);
+    if (watched === undefined) {
+      return;
+    }
+    watched.list = list;
     this.notify();
   }
 

@@ -1,0 +1,240 @@
+"""Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
+
+Comments are written once. Issues change state only through their state machine and only
+on the revision the caller read. Whether the caller may write, and whether a subject
+belongs to the project, is checked by the API before these calls (a Thread entry's project
+is module C's to say).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.content.discussions.model import (
+    Comment,
+    CommentId,
+    Discussion,
+    DiscussionSubject,
+    Issue,
+    IssueEvent,
+    IssueHistoryEntry,
+    IssueId,
+    IssueState,
+    SubjectKind,
+)
+from dmw.content.model.project_items import ListedTripleDiff
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId, ItemId
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.model.project_items import ChangeSetView
+    from dmw.content.services.context import ContentContext
+    from dmw.kernel.ids import ProjectId, UserId
+
+MAXIMUM_ISSUE_TITLE_CHARACTERS = 200
+
+
+@final
+class DiscussionService:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ContentContext) -> None:
+        self._context = context
+
+    async def comment(  # noqa: PLR0913 - one comment, by keyword
+        self,
+        *,
+        project_id: ProjectId,
+        subject: DiscussionSubject,
+        body: str,
+        issue_id: IssueId | None,
+        at_version: str | None,
+        change_set_id: ChangeSetId | None,
+        actor: UserId,
+    ) -> Comment:
+        """Add a comment; on an issue, the issue must be on the same subject."""
+        self._check_text(body, self._context.maximum_comment_characters, "body")
+        await self._context.records.ensure_ready()
+        if issue_id is not None:
+            issue = await self.issue(issue_id)
+            if issue.project_id != project_id or issue.subject != subject:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "A comment on an issue has the issue's subject.",
+                    details={"field": "issue_id"},
+                )
+        comment = Comment(
+            comment_id=CommentId.generate(),
+            project_id=project_id,
+            subject=subject,
+            issue_id=issue_id,
+            at_version=at_version,
+            change_set_id=change_set_id,
+            author=actor,
+            at=self._context.now(),
+            body=body,
+        )
+        await self._context.records.comments.insert(comment)
+        return comment
+
+    async def open_issue(  # noqa: PLR0913 - one issue, by keyword
+        self,
+        *,
+        project_id: ProjectId,
+        subject: DiscussionSubject,
+        title: str,
+        body: str,
+        change_set_id: ChangeSetId | None,
+        actor: UserId,
+    ) -> tuple[Issue, Comment | None]:
+        """Open an issue, with `body` as its first comment if it is not empty."""
+        self._check_text(title, MAXIMUM_ISSUE_TITLE_CHARACTERS, "title")
+        await self._context.records.ensure_ready()
+        issue = Issue(
+            issue_id=IssueId.generate(),
+            project_id=project_id,
+            subject=subject,
+            title=title.strip(),
+            state=IssueState.OPEN,
+            revision=1,
+            opened_by=actor,
+            opened_at=self._context.now(),
+            change_set_id=change_set_id,
+            history=(),
+        )
+        await self._context.records.issues.insert(issue)
+        first = (
+            await self.comment(
+                project_id=project_id,
+                subject=subject,
+                body=body,
+                issue_id=issue.issue_id,
+                at_version=None,
+                change_set_id=change_set_id,
+                actor=actor,
+            )
+            if body.strip()
+            else None
+        )
+        return issue, first
+
+    async def issue(self, issue_id: IssueId) -> Issue:
+        await self._context.records.ensure_ready()
+        issue = await self._context.records.issues.find(issue_id)
+        if issue is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No issue has this ID.",
+                details={"resource_kind": "issue", "issue_id": str(issue_id)},
+            )
+        return issue
+
+    async def change_issue(
+        self,
+        issue_id: IssueId,
+        *,
+        event: IssueEvent,
+        expected_revision: int,
+        reason: str,
+        actor: UserId,
+    ) -> Issue:
+        """Resolve or reopen, on exactly the revision the caller read."""
+        issue = await self.issue(issue_id)
+        if issue.revision != expected_revision:
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "The issue has changed since it was read; read it again.",
+                details={"issue_id": str(issue_id), "revision": issue.revision},
+            )
+        self._check_text(reason, self._context.maximum_comment_characters, "reason")
+        updated = issue.after(
+            IssueHistoryEntry(event=event, actor=actor, at=self._context.now(), reason=reason)
+        )
+        await self._context.records.issues.replace(updated)
+        return updated
+
+    async def owning_project(self, subject: DiscussionSubject) -> ProjectId | None:
+        """The project a content subject belongs to; `None` for terms (they belong to every
+        project that uses them) and Thread entries (module C's to say). Not found if the
+        change set, item or version does not exist."""
+        records = self._context.records
+        await records.ensure_ready()
+        match subject.kind:
+            case SubjectKind.CHANGE_SET:
+                record = await records.change_sets.find(ChangeSetId.parse(subject.value))
+                collection_id = record.collection_id if record is not None else None
+            case SubjectKind.ITEM:
+                collection_id = await records.item_locations.collection_of(
+                    ItemId.parse(subject.value)
+                )
+            case SubjectKind.COLLECTION_VERSION:
+                collection_id = CollectionVersionRef.parse(subject.value).collection_id
+            case SubjectKind.ONTOLOGY_TERM | SubjectKind.THREAD_ENTRY:
+                return None
+        collection = (
+            await records.collections.find(collection_id) if collection_id is not None else None
+        )
+        if collection is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "Nothing in DMW has this reference.",
+                details={"resource_kind": subject.kind.value, "subject": subject.value},
+            )
+        return collection.project_id
+
+    async def discussion_of(
+        self, project_id: ProjectId, subjects: Sequence[DiscussionSubject]
+    ) -> Discussion:
+        """Comments and issues on any of the subjects, oldest first."""
+        await self._context.records.ensure_ready()
+        limit = self._context.maximum_listed_discussion_entries
+        unique = tuple(dict.fromkeys(subjects))
+        records = self._context.records
+        return Discussion(
+            comments=tuple(await records.comments.list_for(project_id, unique, limit)),
+            issues=tuple(await records.issues.list_for(project_id, unique, None, limit)),
+        )
+
+    @staticmethod
+    def _check_text(text: str, maximum: int, field: str) -> None:
+        if not text.strip() or len(text) > maximum:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"The {field} must have 1 to {maximum} characters.",
+                details={"field": field},
+            )
+
+    async def issues_of_project(
+        self, project_id: ProjectId, *, state: IssueState | None
+    ) -> list[Issue]:
+        await self._context.records.ensure_ready()
+        return await self._context.records.issues.list_for(
+            project_id, None, state, self._context.maximum_listed_discussion_entries
+        )
+
+
+def review_subjects(view: ChangeSetView) -> tuple[DiscussionSubject, ...]:
+    """The subjects a review's discussion gathers (R-7): the change set, its touched items
+    and terms, and the Thread entries it was saved from."""
+    record = view.record
+    terms = sorted(
+        {
+            term
+            for item in view.diff.items
+            if isinstance(item.content, ListedTripleDiff)
+            for term in item.content.touched_terms
+        }
+    )
+    origin = record.origin.thread_entries if record.origin is not None else ()
+    return (
+        DiscussionSubject(kind=SubjectKind.CHANGE_SET, value=str(record.change_set_id)),
+        *(
+            DiscussionSubject(kind=SubjectKind.ITEM, value=str(item.item_id))
+            for item in view.diff.items
+        ),
+        *(DiscussionSubject(kind=SubjectKind.ONTOLOGY_TERM, value=term) for term in terms),
+        *(DiscussionSubject(kind=SubjectKind.THREAD_ENTRY, value=str(entry)) for entry in origin),
+    )

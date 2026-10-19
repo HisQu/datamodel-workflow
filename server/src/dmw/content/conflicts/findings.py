@@ -1,0 +1,158 @@
+"""Findings and their levels, from term changes, item usages and check results (R-5). Pure.
+
+One finding per connected item and changed term it uses; one per changed term nobody uses;
+one per check that passed at the base and fails at the head. Levels come from the rules
+only. Findings are sorted by level, item kind (examples first), item name and term.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.conflicts.model import (
+    ConflictFinding,
+    ConflictLevel,
+    ConflictOutcome,
+    FindingKind,
+)
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.checks import CheckStatus
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from dmw.content.conflicts.item_usage import ItemUsage
+    from dmw.content.conflicts.model import ConflictRules, FindingItem, TermChange
+    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.ids import ItemId
+
+_ITEM_KIND_ORDER: Final = (
+    ProjectItemKind.FEW_SHOT_EXAMPLE,
+    ProjectItemKind.COMPETENCY_QUESTION,
+    ProjectItemKind.SHAPES,
+    ProjectItemKind.LABEL_LIST,
+    ProjectItemKind.ONTOLOGY_MODULE,
+    ProjectItemKind.PROMPT,
+    ProjectItemKind.STEP,
+    ProjectItemKind.WORKFLOW,
+)
+"""Requirements FR-VERSION-5: few-shot examples first."""
+
+
+@dataclass(frozen=True, slots=True)
+class CheckRegression:
+    check_id: str
+    item: FindingItem | None
+    """The checked item at the head; `None` for the consistency checks."""
+
+
+def check_regressions(
+    base: CheckReport, head: CheckReport, item_of: Callable[[str], FindingItem | None]
+) -> tuple[CheckRegression, ...]:
+    """Checks that passed at the base and fail at the head, matched by item ID (a check ID
+    is the checked item's `VersionRef`) or by the consistency checks' fixed IDs. `item_of`
+    gives the item a head check ID names."""
+    passed_at_base = {
+        _check_key(result.check_id)
+        for result in base.results
+        if result.status is CheckStatus.PASSED
+    }
+    regressions: list[CheckRegression] = []
+    for result in head.results:
+        if result.status is not CheckStatus.FAILED:
+            continue
+        key = _check_key(result.check_id)
+        if key in passed_at_base:
+            item = item_of(result.check_id) if not isinstance(key, str) else None
+            regressions.append(CheckRegression(check_id=result.check_id, item=item))
+    return tuple(regressions)
+
+
+def conflict_outcome(
+    term_changes: Sequence[TermChange],
+    usages: Sequence[ItemUsage],
+    regressions: Sequence[CheckRegression],
+    *,
+    rules: ConflictRules,
+    maximum_listed: int,
+) -> ConflictOutcome:
+    findings: list[ConflictFinding] = []
+    changes = {change.iri: change for change in term_changes}
+    used: set[str] = set()
+    for usage in usages:
+        for term in sorted(usage.terms):
+            change = changes.get(term)
+            if change is None:
+                continue
+            used.add(term)
+            findings.append(
+                ConflictFinding(
+                    level=rules.level_of(change.kinds),
+                    kind=FindingKind.TERM_USED,
+                    item=usage.item,
+                    term=term,
+                    term_change_kinds=change.kinds,
+                    renamed_to=change.renamed_to,
+                    via=usage.via.get(term),
+                    check_id=None,
+                )
+            )
+    findings.extend(
+        ConflictFinding(
+            level=rules.unused_term_changed,
+            kind=FindingKind.UNUSED_TERM_CHANGED,
+            item=None,
+            term=change.iri,
+            term_change_kinds=change.kinds,
+            renamed_to=change.renamed_to,
+            via=None,
+            check_id=None,
+        )
+        for change in term_changes
+        if change.iri not in used
+    )
+    findings.extend(
+        ConflictFinding(
+            level=rules.check_regressed,
+            kind=FindingKind.CHECK_REGRESSED,
+            item=regression.item,
+            term=None,
+            term_change_kinds=(),
+            renamed_to=None,
+            via=None,
+            check_id=regression.check_id,
+        )
+        for regression in regressions
+    )
+    findings.sort(key=_finding_sort_key)
+    counts = {
+        level: sum(1 for finding in findings if finding.level is level) for level in ConflictLevel
+    }
+    return ConflictOutcome(
+        term_changes=tuple(term_changes),
+        findings=tuple(findings[:maximum_listed]),
+        counts=counts,
+    )
+
+
+def _finding_sort_key(finding: ConflictFinding) -> tuple[int, int, str, str, str]:
+    item = finding.item
+    kind_rank = _ITEM_KIND_ORDER.index(item.kind) if item is not None else len(_ITEM_KIND_ORDER)
+    return (
+        -finding.level.severity,
+        kind_rank,
+        item.name.casefold() if item is not None else "",
+        finding.term or "",
+        finding.check_id or "",
+    )
+
+
+def _check_key(check_id: str) -> ItemId | str:
+    """The item a check is about, or the check ID itself for the consistency checks."""
+    try:
+        return VersionRef.parse(check_id).item_id
+    except DmwError:
+        return check_id

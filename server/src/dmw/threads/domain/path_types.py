@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content import OutputPartName, StepStart
+    from dmw.content import OutputPartName, RequiredCapabilities, StepStart
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.connector_hub.protocol.turns import TurnKind
+    from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -28,6 +28,8 @@ class OutlineStep:
     kind: StepKind
     input_bindings: Mapping[str, tuple[str, OutputPartName]]
     """Input slot → (earlier step key, output part)."""
+    required_capabilities: RequiredCapabilities | None
+    """What an agent step requires of a model; `None` for a human step."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +101,8 @@ class PathView:
     workflow_completed: bool
     open_turn: OpenTurn | None
     open_human_step: OpenHumanStep | None
+    last_turn_outcome: TurnOutcome | None
+    """The outcome of the last finished turn; `None` before any, or once another is requested."""
     uncovered_messages: tuple[UncoveredMessage, ...]
     step_progress: Mapping[str, StepProgress]
     outputs: Mapping[tuple[str, OutputPartName], PartOutput]

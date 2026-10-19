@@ -1,8 +1,9 @@
 """The diff of a change set, item by item, with a content diff per item kind (D-12).
 
-RDF items get the triple-level diff; competency questions and process definitions the
-names of changed fields. An added item diffs against nothing, a removed one against nothing
-on the other side, so every triple of it is listed as added or removed. Synchronous.
+RDF items get the triple-level diff; competency questions, few-shot examples and process
+definitions the names of changed fields. An added item diffs against nothing, a removed
+one against nothing on the other side, so every triple of it is listed as added or
+removed. Synchronous.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from dmw.content.model.project_items import FieldDiff, ItemDiff, ListedTripleDif
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
-from dmw.content.project.item_kinds import item_location_of_path
+from dmw.content.project.few_shot_example_files import parse_few_shot_example
+from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import required_blob
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
@@ -49,9 +51,7 @@ def diff_items(
         if location.kind.is_rdf_graph:
             name, content_diff = _rdf_item_diff(old, new, codec, maximum_listed_triples)
         else:
-            name, content_diff = _field_diff(
-                old, new, is_definition=location.kind.is_process_definition
-            )
+            name, content_diff = _field_diff(old, new, kind=location.kind)
         diffs.append(_item_diff(location, change, name, content_diff))
     return tuple(diffs)
 
@@ -103,9 +103,15 @@ def _rdf_item_diff(
 
 
 def _field_diff(
-    old: bytes | None, new: bytes | None, *, is_definition: bool
+    old: bytes | None, new: bytes | None, *, kind: ProjectItemKind
 ) -> tuple[str, FieldDiff]:
-    fields_of = _definition_fields if is_definition else _question_fields
+    fields_of = (
+        _definition_fields
+        if kind.is_process_definition
+        else _example_fields
+        if kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+        else _question_fields
+    )
     old_fields = fields_of(old)
     new_fields = fields_of(new)
     named = new_fields or old_fields
@@ -114,15 +120,20 @@ def _field_diff(
         for field in set(old_fields) | set(new_fields)
         if old_fields.get(field) != new_fields.get(field)
     )
-    return str(named["question" if not is_definition else "name"]), FieldDiff(
-        changed_fields=tuple(changed)
-    )
+    name_field = "question" if kind is ProjectItemKind.COMPETENCY_QUESTION else "name"
+    return str(named[name_field]), FieldDiff(changed_fields=tuple(changed))
 
 
 def _question_fields(content: bytes | None) -> dict[str, object]:
     if content is None:
         return {}
     return parse_competency_question(content).content.model_dump(exclude={"kind"})
+
+
+def _example_fields(content: bytes | None) -> dict[str, object]:
+    if content is None:
+        return {}
+    return parse_few_shot_example(content).content.model_dump(exclude={"kind"})
 
 
 def _definition_fields(content: bytes | None) -> dict[str, object]:

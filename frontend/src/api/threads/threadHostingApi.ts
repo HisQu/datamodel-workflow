@@ -1,7 +1,15 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
 import { readThreadEntry, type ThreadEntry } from "./liveMessages";
-import { decodeHostOffer, decodeThreadOverview, type HostOffer, type ThreadOverview } from "./threadDecoders";
+import {
+  decodeHostOffer,
+  decodeHostOffers,
+  decodeIncomingHostOffers,
+  decodeThreadOverview,
+  type HostOffer,
+  type IncomingHostOffer,
+  type ThreadOverview,
+} from "./threadDecoders";
 
 /**
  * Hosting a Thread (threads.md T-8, T-9): attach and detach the host's connector, close and
@@ -30,6 +38,16 @@ export const reopenThread = (threadId: string) => hostingAction(threadId, "reope
 export function offerHostRole(threadId: string, toUser: string): Promise<HostOffer> {
   const body = { to_user: toUser } satisfies ApiSchema<"HostOfferRequestBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/host-offers"), body: jsonBody(body), decodeResponse: decodeHostOffer });
+}
+
+/** Host offers made to the signed-in user that can still be accepted, oldest first. */
+export function listIncomingHostOffers(signal?: AbortSignal): Promise<readonly IncomingHostOffer[]> {
+  return requestJson({ method: "GET", path: "/host-offers", signal, decodeResponse: decodeIncomingHostOffers });
+}
+
+/** The host's own pending offers in a Thread, to withdraw one after a reload. */
+export function listThreadHostOffers(threadId: string, signal?: AbortSignal): Promise<readonly HostOffer[]> {
+  return requestJson({ method: "GET", path: threadPath(threadId, "/host-offers"), signal, decodeResponse: decodeHostOffers });
 }
 
 /** Take the host role with one of the user's online connectors; conditional on the log. */

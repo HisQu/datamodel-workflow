@@ -14,7 +14,19 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ChangeSetRecord, ChangeSetState, CheckRun, CollectionRecord
+    from dmw.content import (
+        ChangeSetRecord,
+        ChangeSetState,
+        CheckRun,
+        CollectionRecord,
+        Comment,
+        ConflictCheckRun,
+        DiscussionSubject,
+        Issue,
+        IssueId,
+        IssueState,
+        ReviewDecision,
+    )
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -105,12 +117,94 @@ class InMemoryCheckRunRecords:
         return matching[-1] if matching else None
 
 
+class InMemoryConflictCheckRecords:
+    def __init__(self) -> None:
+        self.runs: list[ConflictCheckRun] = []
+
+    async def insert(self, run: ConflictCheckRun) -> None:
+        self.runs.append(run)
+
+    async def latest_for(
+        self, change_set_id: ChangeSetId, commit: GitObjectId
+    ) -> ConflictCheckRun | None:
+        matching = [
+            run
+            for run in self.runs
+            if run.change_set_id == change_set_id and run.version.commit == commit
+        ]
+        return matching[-1] if matching else None
+
+
+class InMemoryReviewDecisionRecords:
+    def __init__(self) -> None:
+        self.decisions: list[ReviewDecision] = []
+
+    async def insert(self, decision: ReviewDecision) -> None:
+        self.decisions.append(decision)
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
+        return [decision for decision in self.decisions if decision.change_set_id == change_set_id]
+
+
+class InMemoryCommentRecords:
+    def __init__(self) -> None:
+        self.comments: list[Comment] = []
+
+    async def insert(self, comment: Comment) -> None:
+        self.comments.append(comment)
+
+    async def list_for(
+        self, project_id: ProjectId, subjects: Sequence[DiscussionSubject], limit: int
+    ) -> list[Comment]:
+        return [
+            comment
+            for comment in self.comments
+            if comment.project_id == project_id and comment.subject in subjects
+        ][:limit]
+
+
+class InMemoryIssueRecords:
+    def __init__(self) -> None:
+        self.issues: dict[IssueId, Issue] = {}
+
+    async def insert(self, issue: Issue) -> None:
+        self.issues[issue.issue_id] = issue
+
+    async def find(self, issue_id: IssueId) -> Issue | None:
+        return self.issues.get(issue_id)
+
+    async def list_for(
+        self,
+        project_id: ProjectId,
+        subjects: Sequence[DiscussionSubject] | None,
+        state: IssueState | None,
+        limit: int,
+    ) -> list[Issue]:
+        return [
+            issue
+            for issue in self.issues.values()
+            if issue.project_id == project_id
+            and (subjects is None or issue.subject in subjects)
+            and (state is None or issue.state is state)
+        ][:limit]
+
+    async def replace(self, issue: Issue) -> None:
+        stored = self.issues.get(issue.issue_id)
+        if stored is None or stored.revision != issue.revision - 1:
+            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
+        self.issues[issue.issue_id] = issue
+
+
 class InMemoryContentRecords:
     def __init__(self) -> None:
         self._collections = InMemoryCollectionRecords()
         self._item_locations = InMemoryItemLocations()
         self._change_sets = InMemoryChangeSetRecords()
         self._check_runs = InMemoryCheckRunRecords()
+        self._conflict_checks = InMemoryConflictCheckRecords()
+        self._review_decisions = InMemoryReviewDecisionRecords()
+        self._comments = InMemoryCommentRecords()
+        self._issues = InMemoryIssueRecords()
 
     @property
     def collections(self) -> InMemoryCollectionRecords:
@@ -127,6 +221,22 @@ class InMemoryContentRecords:
     @property
     def check_runs(self) -> InMemoryCheckRunRecords:
         return self._check_runs
+
+    @property
+    def conflict_checks(self) -> InMemoryConflictCheckRecords:
+        return self._conflict_checks
+
+    @property
+    def review_decisions(self) -> InMemoryReviewDecisionRecords:
+        return self._review_decisions
+
+    @property
+    def comments(self) -> InMemoryCommentRecords:
+        return self._comments
+
+    @property
+    def issues(self) -> InMemoryIssueRecords:
+        return self._issues
 
     async def ensure_ready(self) -> None:
         return None

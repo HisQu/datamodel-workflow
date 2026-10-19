@@ -151,8 +151,29 @@ class AccountsSettings(SettingsSection):
         return self
 
 
+type ConflictLevelName = Literal["conflict", "check", "info"]
+
+
+class ConflictRuleSettings(SettingsSection):
+    """The levels of the conflict check (requirements §6.10). See
+    docs/components/reviews.md, R-5."""
+
+    rules_version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,99}$")
+    term_removed: ConflictLevelName
+    term_renamed: ConflictLevelName
+    term_signature_changed: ConflictLevelName
+    term_hierarchy_changed: ConflictLevelName
+    term_label_changed: ConflictLevelName
+    term_definition_changed: ConflictLevelName
+    term_other_changed: ConflictLevelName
+    term_added: ConflictLevelName
+    check_regressed: ConflictLevelName
+    unused_term_changed: ConflictLevelName
+
+
 class ContentSettings(SettingsSection):
-    """Project content (module B). See docs/components/content.md, Configuration."""
+    """Project content (module B). See docs/components/content.md and reviews.md,
+    Configuration."""
 
     repositories_root_directory: pathlib.Path
     main_branch_name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
@@ -174,6 +195,10 @@ class ContentSettings(SettingsSection):
     maximum_workflow_steps: PositiveInt
     search_index_directory: pathlib.Path
     maximum_search_query_characters: PositiveInt
+    maximum_listed_conflict_findings: PositiveInt
+    maximum_comment_characters: PositiveInt
+    maximum_listed_discussion_entries: PositiveInt
+    conflict_rules: ConflictRuleSettings
 
 
 class ConnectorHubSettings(SettingsSection):

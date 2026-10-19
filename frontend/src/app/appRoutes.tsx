@@ -9,7 +9,10 @@ import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
+import ItemPage from "../features/items/ItemPage";
 import ProfilePage from "../features/profile/ProfilePage";
+import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
+import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
@@ -24,7 +27,6 @@ import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
 
 const workflowsPage = <PlannedSectionPage section="workflows" feature="workflows" />;
-const reviewsPage = <PlannedSectionPage section="reviews" feature="reviews" />;
 
 /** The route tree. Paths come from `ROUTE_PATTERNS` only. */
 export const APP_ROUTES: RouteObject[] = [
@@ -56,8 +58,9 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.workflows, element: workflowsPage },
               { path: ROUTE_PATTERNS.workflow, element: workflowsPage },
-              { path: ROUTE_PATTERNS.reviews, element: reviewsPage },
-              { path: ROUTE_PATTERNS.review, element: reviewsPage },
+              { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },
+              { path: ROUTE_PATTERNS.review, element: <ReviewPage /> },
+              { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
               {
                 element: <ProfileLayout />,
                 children: [

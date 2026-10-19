@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from dmw.content.conflicts.conflict_checker import ConflictChecker
+from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
 from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.model.segmentation import SegmentationLimits
 from dmw.content.process.definition_files import DefinitionLimits
@@ -18,10 +20,12 @@ from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService
 from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
+from dmw.content.services.discussions import DiscussionService
 from dmw.content.services.ontology import OntologyService
 from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
+from dmw.content.services.reviews import ReviewService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 
@@ -33,7 +37,7 @@ if TYPE_CHECKING:
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
-    from dmw.kernel.config import ContentSettings
+    from dmw.kernel.config import ConflictRuleSettings, ContentSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 _MONGO_DATETIME_MICROSECONDS_PER_MILLISECOND = 1000
@@ -50,6 +54,8 @@ class ContentModule:
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
     ontology: OntologyService
+    reviews: ReviewService
+    discussions: DiscussionService
 
 
 def build_content_module(
@@ -126,20 +132,52 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         maximum_listed_items=settings.maximum_listed_items,
         maximum_edits_per_commit=settings.maximum_edits_per_commit,
         maximum_listed_diff_triples=settings.maximum_listed_diff_triples,
+        conflict_rules=conflict_rules_of(settings.conflict_rules),
+        maximum_listed_conflict_findings=settings.maximum_listed_conflict_findings,
+        maximum_comment_characters=settings.maximum_comment_characters,
+        maximum_listed_discussion_entries=settings.maximum_listed_discussion_entries,
         now=now,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
+    ontology = OntologyService(context)
+    project_change_sets = ProjectChangeSetService(
+        context,
+        change_sets=change_sets,
+        project_content=project_content,
+        conflicts=ConflictChecker(context, ontology),
+    )
     return ContentModule(
         corpora=CorpusService(context),
         collection_versions=CollectionVersionService(context),
         change_sets=change_sets,
         project_content=project_content,
-        project_change_sets=ProjectChangeSetService(
-            context, change_sets=change_sets, project_content=project_content
-        ),
+        project_change_sets=project_change_sets,
         process_items=ProcessItemService(context, project_content),
-        ontology=OntologyService(context),
+        ontology=ontology,
+        reviews=ReviewService(
+            context, change_sets=change_sets, project_change_sets=project_change_sets
+        ),
+        discussions=DiscussionService(context),
+    )
+
+
+def conflict_rules_of(settings: ConflictRuleSettings) -> ConflictRules:
+    """The rules of `[content.conflict_rules]` as the conflict check's values."""
+    return ConflictRules(
+        rules_version=settings.rules_version,
+        term_levels={
+            TermChangeKind.REMOVED: ConflictLevel(settings.term_removed),
+            TermChangeKind.RENAMED: ConflictLevel(settings.term_renamed),
+            TermChangeKind.SIGNATURE_CHANGED: ConflictLevel(settings.term_signature_changed),
+            TermChangeKind.HIERARCHY_CHANGED: ConflictLevel(settings.term_hierarchy_changed),
+            TermChangeKind.LABEL_CHANGED: ConflictLevel(settings.term_label_changed),
+            TermChangeKind.DEFINITION_CHANGED: ConflictLevel(settings.term_definition_changed),
+            TermChangeKind.OTHER_CHANGED: ConflictLevel(settings.term_other_changed),
+            TermChangeKind.ADDED: ConflictLevel(settings.term_added),
+        },
+        check_regressed=ConflictLevel(settings.check_regressed),
+        unused_term_changed=ConflictLevel(settings.unused_term_changed),
     )
 
 

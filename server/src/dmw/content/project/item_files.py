@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import (
     CompetencyQuestionVersion,
+    FewShotExampleVersion,
     ProcessItemVersion,
     RdfItemVersion,
 )
@@ -24,8 +25,14 @@ from dmw.content.project.competency_question_files import (
     parse_competency_question,
     serialise_competency_question,
 )
+from dmw.content.project.few_shot_example_files import (
+    is_few_shot_example_file,
+    parse_few_shot_example,
+    serialise_few_shot_example,
+)
 from dmw.content.project.item_contents import (
     CompetencyQuestionContent,
+    FewShotExampleContent,
     OntologyModuleContent,
     ShapesContent,
 )
@@ -53,8 +60,12 @@ class ItemFileCodec:
         """The canonical file of `content` for item `item_id`, within the limits."""
         if isinstance(content, OntologyModuleContent | ShapesContent):
             return self.rdf.serialise(item_id, content).content
-        if isinstance(content, CompetencyQuestionContent):
-            file_content = serialise_competency_question(item_id, content)
+        if isinstance(content, CompetencyQuestionContent | FewShotExampleContent):
+            file_content = (
+                serialise_competency_question(item_id, content)
+                if isinstance(content, CompetencyQuestionContent)
+                else serialise_few_shot_example(item_id, content, self.rdf)
+            )
             maximum = self.rdf.limits.maximum_item_bytes
             if len(file_content) > maximum:
                 message = f"An item may have at most {maximum} bytes."
@@ -73,6 +84,10 @@ class ItemFileCodec:
             definition = parse_definition(content)
             _require_same_item(definition.item_id, reference)
             return ProcessItemVersion(reference=reference, content=definition.content)
+        if is_few_shot_example_file(content):
+            stored_example = parse_few_shot_example(content)
+            _require_same_item(stored_example.item_id, reference)
+            return FewShotExampleVersion(reference=reference, content=stored_example.content)
         if content.startswith(_JSON_OBJECT_START):
             stored_question = parse_competency_question(content)
             _require_same_item(stored_question.item_id, reference)
@@ -93,6 +108,8 @@ def display_name(kind: ProjectItemKind, content: bytes) -> str:
     """An item's name for listings, read as cheaply as its format allows."""
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         return parse_competency_question(content).content.question
+    if kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
+        return parse_few_shot_example(content).content.name
     if kind.is_process_definition:
         return parse_definition(content).content.name
     return read_rdf_item_header(content).name

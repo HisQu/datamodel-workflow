@@ -25,7 +25,8 @@ import {
 
 /** At most this many entries per page (`threads.maximum_entries_per_page`). */
 export const ENTRIES_PAGE_LIMIT = 200;
-const THREAD_LIST_LIMIT = 100;
+/** The most recently active Threads the list shows. */
+export const THREAD_LIST_LIMIT = 100;
 const SEARCH_LIMIT = 30;
 
 /** A new idempotency key for one write the user asked for. */

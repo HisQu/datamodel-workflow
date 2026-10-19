@@ -1,0 +1,389 @@
+# C-B3 · Reviews, discussion and the conflict check
+
+Status: draft for M5 · Owner: module B (`dmw.content.reviews`, `dmw.content.conflicts`,
+`dmw.content.discussions`); "save as Workflow" in module C (`dmw.threads.workflow_saving`)
+· Container: DMW server · Language: Python 3.13
+
+The part of project content ([content.md](content.md)) that turns a change set into a
+review: curators decide, everyone discusses, and DMW shows which earlier decisions the
+change now conflicts with. Johannes calls this the main selling point: no single ontology
+designer is the bottleneck; a change is applied at once, DMW shows what it conflicts
+with, the team decides or discusses, someone approves, and admins decide who
+([how to notice DMW does better](../sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim)).
+
+## Responsibility
+
+Record who decided what on which exact change-set head; attach comments and issues to any
+item; compute, for every head, which connected items a model change affects and how much;
+and save a Thread's path as a Workflow proposal.
+
+## Satisfies
+
+FR-VERSION-3 (outcomes with reviewer, time and reason), FR-VERSION-4 (each curator approves
+their own items of one change set), FR-VERSION-5 and §6.10 (conflict check, default rules
+as configuration), FR-VERSION-6 (comments and issues on any item), FR-ACCESS-3 (per-process
+curators), FR-WF-3 (save as Workflow); NFR-1 (one review page, UX-7, UX-25), NFR-13 (rules
+in configuration), NFR-16 (every decision, finding and comment names exact versions).
+
+## Owns
+
+- Review decisions (`content_review_decisions`), conflict check runs
+  (`content_conflict_checks`), comments and issues (`content_comments`,
+  `content_issues`), all in MongoDB.
+- The item kind `few_shot_example` and its format `dmw-few-shot-example/1` (R-6).
+- The configuration section `[content.conflict_rules]` (R-5).
+
+Not owned: who curates what (module A, Q-29), how checks run (module D), the Thread log
+(module C).
+
+## Decisions
+
+### R-1 · A review decision is a record per curator and exact head
+
+| Field | Meaning |
+|---|---|
+| `decision_id` | UUIDv7 |
+| `change_set_id`, `reviewed_head` | the change set and the exact head the curator saw |
+| `reviewer` | user ID |
+| `kind` | `approve`, `request_changes`, `scrap` or `merge` |
+| `covered_items` | the touched items (kind, ID) the reviewer curates, fixed when the decision is made |
+| `comment` | Markdown, up to 10000 characters; required for `request_changes` and `scrap` |
+| `acknowledgement` | `merge` only: what the merging curator accepted knowingly (R-3) |
+| `at` | server time |
+
+- Decisions are append-only. They are the reviewer records FR-VERSION-3 asks for; the
+  change-set history (D-5) keeps the state transitions with the same reason.
+- `request_changes` is the `send_back` event and `scrap` the `scrap` event of the
+  change-set state machine; `merge` is `merge`. `approve` changes no state. So there is one
+  way to send back, scrap or merge: through a decision. The old `/send-back` and `/scrap`
+  routes are replaced by `POST …/decisions`.
+- **Who decides:** a member who curates at least one touched item (FR-ACCESS-3). The API asks
+  module A item by item and hands module B the covered items; B never checks permissions
+  (architecture §4.3). A change set that touches nothing is still scrapped by any
+  contributor (as in M2), recorded as a `scrap` decision with no covered items.
+- **Stale decisions are rejected.** `reviewed_head` must be the change set's current head;
+  otherwise nothing is written and the caller gets `review_decision_stale` (409) with the
+  current head. A later commit makes earlier approvals *outdated*: they stay in the record
+  and are shown as "approved an earlier head", but count for nothing.
+
+### R-2 · Merge needs every touched item's curator
+
+A change set merges only if, at `reviewed_head`, every touched item is covered by an
+approval of one of its curators. The merging curator's own coverage counts: merging is
+their approval. Formally: the union of `covered_items` of `approve` decisions on
+`reviewed_head`, plus the merger's covered items, contains every touched item. Otherwise
+`review_approvals_missing` (409) lists the uncovered items, and nothing is written.
+
+With per-item curators (Q-29), a change set touching two Workflows with different curators
+needs both (FR-ACCESS-3's criterion), and a change set with an ontology module and its
+label list waits for both curators while staying one all-or-nothing merge (FR-VERSION-4,
+Q-22).
+
+Coverage is fixed at decision time. If an assignment is removed later, earlier approvals
+still count; the decision names who approved and what they covered then (Q-67).
+
+### R-3 · Failing checks and open conflicts need an acknowledgement, not a block (Q-40)
+
+Q-40 is open; this builds its least committal option that still keeps anything from being
+merged silently:
+
+- **Open findings at `reviewed_head`** are: no check run; a check run with any `fail` or
+  `cannot_run` result; no conflict check run; any finding at level `conflict`.
+- If there are any, the merge body must carry `acknowledgement: {check_run_id,
+  conflict_check_id, note}` naming the exact runs the curator saw (`null` where the run is
+  missing) and a note of 1 to 2000 characters. Without it: `review_acknowledgement_required`
+  (409) with the open findings in `details`. With runs other than the latest at the head:
+  `review_decision_stale`.
+- The `merge` decision records the acknowledgement with the counts it covered: failing and
+  not-runnable check IDs, conflict findings, and whether a run was missing. Nothing blocks.
+- If Johannes chooses another Q-40 option, only the pure rule `open_findings` and the
+  acknowledgement check change.
+
+### R-4 · Review state is derived, never stored twice
+
+`review_summary(touched items, decisions, head)` is a pure function. It gives, for each
+touched item, the reviewers whose current-head approvals (or merge) cover it, the uncovered items,
+each reviewer's latest decision and whether it is outdated, and whether the caller could
+merge now (their coverage plus approvals covers everything). The review page and the list
+show this; nothing stores it.
+
+### R-5 · The conflict check (FR-VERSION-5, requirements §6.10)
+
+Runs on every change-set head right after its check run (same triggers as D-13), and on
+request. It is a pure function of five inputs, gathered by the service:
+
+1. **Term changes.** For every term in a triple that differs between the model graphs (all
+   ontology modules, so a triple that only moved between modules is no change) at the diff
+   base and at the head, outside the W3C vocabularies (D-12's touched terms, model-wide):
+   - `removed`: declared at the base, not at the head; `renamed` when a term declared only
+     at the head has the same label (ignoring case) — reported with `renamed_to`.
+   - `added`: declared at the head only.
+   - otherwise one or more of: `signature_changed` (a changed triple about the term with
+     `rdf:type`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:propertyChainAxiom`,
+     `owl:equivalentProperty`, `owl:disjointWith`, or any triple of a restriction or other
+     blank-node axiom the term appears in: cardinality, value and datatype restrictions),
+     `hierarchy_changed` (`rdfs:subClassOf` or `rdfs:subPropertyOf` to a named term,
+     `owl:equivalentClass` to a named term, either direction: a parent or child added or
+     removed, so splits and merges show), `label_changed` (`rdfs:label`, `skos:prefLabel`,
+     `skos:altLabel`), `definition_changed` (`skos:definition`, IAO definition,
+     `rdfs:comment`), `other_changed`.
+2. **Connected items** at the head and the terms each uses (IRIs outside the W3C
+   vocabularies):
+
+   | Kind | Terms it uses |
+   |---|---|
+   | `few_shot_example` (first, FR-VERSION-5) | every IRI of its output graph |
+   | `competency_question` | every IRI of its SPARQL: `<…>` and prefixed names of declared prefixes, outside strings and comments |
+   | `shapes` | every IRI of the shapes graph |
+   | `label_list` | the labels' `ontology_terms` |
+   | `ontology_module` | every IRI of its graph, except for terms whose change happened in this module's own diff |
+   | `prompt` | touched terms whose full IRI occurs in its text |
+   | `step`, `workflow` | connected *through* what they pin: a step whose prompt is connected, a Workflow whose step is; reported with `via` |
+
+   Annotations join when they are items (Q-43).
+3. **Check regressions.** A check that passed at the base and fails at the head (by the
+   item ID of its check ID, or the consistency IDs). The base is checked once per change
+   set and stored as a check run of the change set at the base commit, only when the
+   change set touches an ontology module, shapes or a few-shot example.
+4. **The rules** from configuration (below).
+5. **Limits:** at most `maximum_listed_conflict_findings`; counts stay complete.
+
+**Findings.** One per (connected item, touched term it uses), with the term's change kinds,
+the level (the most severe of its kinds' levels), the item's `VersionRef` at the head and,
+for steps and Workflows, `via`. A touched term no item uses gets one finding with the
+`unused_term_changed` level and no item. A regression gets one finding of kind
+`check_regressed` with the check ID. Findings are sorted by level, then item kind in the
+table's order, then name.
+
+**Rules as configuration** (§6.10: "configuration, not code"). Section
+`[content.conflict_rules]`; each run stores the rules it used (`rules_version` and every
+level), so a run says what produced it (NFR-4):
+
+| Setting | Default | §6.10 example |
+|---|---|---|
+| `rules_version` | `default@1` | a name teams change when they tune the levels |
+| `term_removed`, `term_renamed` | `conflict` | a used class removed or renamed |
+| `term_signature_changed` | `conflict` | a domain, range, cardinality or datatype changed |
+| `check_regressed` | `conflict` | an item that passed SHACL or a question before now fails |
+| `term_hierarchy_changed` | `check` | the superclass of a used class changed; split or merged |
+| `term_label_changed`, `term_definition_changed` | `check` | a label or definition of a used term changed |
+| `term_other_changed` | `check` | any other change to a used term |
+| `term_added` | `info` | a new term an item already uses |
+| `unused_term_changed` | `info` | new terms nobody uses; comment changes on unused terms |
+
+Levels are `conflict` (review needed), `check` (look at it), `info` (no action). Per-project,
+versioned rule items are a later option (Q-68).
+
+**Record** (`content_conflict_checks`): ID, change set, head (`CollectionVersionRef`),
+base commit, time, rules, term changes, findings (bounded), counts per level, whether a
+base check run was available. The review shows the latest run for the head; a run never
+moves to another head.
+
+### R-6 · Few-shot examples become an item kind
+
+Content D-8 left their slot open "until their milestone needs them"; M5 does, because
+examples are what a model change conflicts with first (FR-VERSION-5, Johannes's review:
+"that mostly applies for the fewshot examples").
+
+```
+few-shot-examples/<shard>/<item id>.json      dmw-few-shot-example/1
+```
+
+```json
+{
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Gerold Erdacht, monk of the fictional abbey of Sonstwo.",
+  "item_id": "0192f0c1-…",
+  "name": "Monk in an abbey",
+  "notes": "",
+  "output_turtle": "@prefix ex: <http://example.invalid/fictional#> .\n\nex:gerold a ex:Monk ;\n    ex:livesIn ex:sonstwo .\n",
+  "source": null,
+  "tags": ["people"]
+}
+```
+
+- `input_text` (1 to 100000 characters) is the text the example shows; `source` optionally
+  names where it came from as a `SegmentRef` or `VersionRef` (NFR-16).
+- `output_turtle` is the expected output graph, stored in canonical Turtle like D-9 (no
+  header), so equal graphs give equal bytes. Rejected like any RDF upload
+  (`rdf_syntax_invalid`).
+- Canonical JSON (D-4). The diff lists changed fields; the conflict check reads the output
+  graph's IRIs.
+- **Checked as data:** every example's output graph joins the check request as data
+  (D-13's "examples join as data when they exist"), so shapes and competency questions see
+  them, and an example that a model change makes fail shows as a regression.
+- Rendering examples into prompts (a selector) is not built yet (Q-69).
+
+### R-7 · Comments and issues on any item (FR-VERSION-6)
+
+A **subject** names what is discussed, in one of five forms:
+
+| Kind | Value | Example |
+|---|---|---|
+| `change_set` | change set ID | the review as a whole |
+| `item` | item ID (any project item or corpus document) | an example, a Workflow, a document |
+| `ontology_term` | IRI | a class, across versions |
+| `thread_entry` | `ThreadEntryRef` | entry 12 of a Thread |
+| `collection_version` | `CollectionVersionRef` | model version 7 |
+
+- **Comment:** ID, project, subject, optional issue, optional `at_version` (the
+  `VersionRef` or head the author looked at), optional context change set (the review it
+  was written in), author, time, Markdown body (1 to 10000 characters). Append-only in the
+  MVP; editing and removal follow Q-47's answer.
+- **Issue:** ID, project, subject, title (1 to 200), state `open` or `resolved` through
+  the state machine below, revision (conditional writes), opened by and at, history of
+  `{event, actor, at, reason}`. Its discussion is the comments carrying its ID.
+- **Who:** writing needs `comment` in the project; reading needs `read_project`. Resolving
+  and reopening need `comment` as well (least committal; Q-70).
+- **Scope check:** a subject must belong to the project: a change set or item by its
+  collection's project, a term trivially, a Thread entry by its Thread's project (asked of
+  module C by the API), a version by its collection.
+- **The review's discussion** is every comment and issue whose subject is the change set,
+  one of its touched items, one of its touched terms, or an entry of its origin (R-8). So
+  "a comment on an ontology class is visible from the class and from the review"
+  (FR-VERSION-6's criterion).
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: open
+  open --> resolved: resolve
+  resolved --> open: reopen
+```
+
+### R-8 · Save as Workflow (FR-WF-3, workflows W-12)
+
+From a Thread, a participant picks entries on its path and DMW proposes a Workflow built
+from them as one change set, for review like any other.
+
+- **Input:** the Thread, `saved_at` (an entry number on its path), a name and description,
+  and the picked entries in path order, each with its `key` (optional) and `start`
+  (`automatic` or `on_request`, required: W-7). An entry is a `turn_requested` that
+  finished `completed`, or a `human_step_requested` that was answered, at or before
+  `saved_at`.
+- **Steps:** a step turn or human step pins the step version it ran (`versions_used.step`,
+  or the request's step). A `reply` turn (free conversation, FR-WF-4) becomes a new
+  `prompt` whose text is the messages the turn covered, in order, with `{` escaped before
+  placeholder names (W-2), and a new agent `step` pinning it: text output, the turn's DMW
+  tools, `session: thread`, compaction `none@1`, capabilities `text`, and `tools` if it
+  had tools; nothing else is assumed. This is W-12's "save as step".
+- **Keys:** the given key, else the step key the turn ran under, else one derived from the
+  step name, made unique.
+- **Input bindings** come from what each turn actually used: a placeholder filled from an
+  input entry (`versions_used.placeholders[].input_entry`) binds the step's slot to the
+  picked step that produced that entry (`step_output` → `result`, `turn_finished` →
+  `answer`, `human_input` → the part the slot accepts). An input from an entry that is not
+  picked stays unbound; if the slot is required, the proposal fails with
+  `definition_invalid` naming it, and nothing is written.
+- **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
+  records its **origin**: the Thread entry refs it was saved from, shown in the review and
+  used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).
+- **Where:** module C collects the path and builds the edits (pure:
+  `saved_workflow_edits(path, picks, step definitions)`); module B proposes them. Permission:
+  `propose_change` in the Thread's project.
+
+### R-9 · The review list
+
+`GET /projects/{project}/reviews?view=` with views `open` (open or sent back),
+`to_review` (open, and the caller curates a touched item without a current-head approval of
+their own) and `merged` (recently merged, newest first). Each row: change set, state,
+head, proposer, opened and last decision time, check status, conflict counts per level, and
+how many touched items still need an approval.
+
+## Provided interface
+
+Additions to `dmw.content` (same conventions as [content.md](content.md#provided-interface)):
+
+| Service · operation | Input | Output | Errors |
+|---|---|---|---|
+| `reviews.review_view` | change set, caller's covered items | `ReviewView`: change-set view, conflict check, decisions, summary, open findings, origin | not found |
+| `reviews.decide` | change set, kind, reviewed head, covered items, comment, actor | `ReviewView` | `review_decision_stale`, `illegal_state_transition`, `invalid_value` |
+| `reviews.merge` | change set, reviewed head, covered items, acknowledgement, actor | `ReviewView` | `review_decision_stale`, `review_approvals_missing`, `review_acknowledgement_required`, `change_set_merge_conflict` |
+| `reviews.list_reviews` | project, view, caller, coverage function | `ReviewListing` | `invalid_value` |
+| `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
+| `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
+| `discussions.discussion_of` | project, subjects | comments and issues, oldest first | `invalid_value` |
+| `threads.workflow_saving.save_as_workflow` (module C) | Thread, picks, name, actor | `SavedWorkflow`: change-set view, steps with keys and pins, created items | `invalid_value`, `definition_invalid`, not found |
+
+HTTP, all behind module A's session:
+
+| Route | Needs |
+|---|---|
+| `GET /content/change-sets/{id}/review` | `read_project` |
+| `POST /content/change-sets/{id}/decisions` `{kind, reviewed_head, comment}` | `review_change` on at least one touched item |
+| `POST /content/change-sets/{id}/merge` `{reviewed_head, reason, acknowledgement}` | as above; R-2 decides |
+| `POST /content/change-sets/{id}/conflict-checks` | `propose_change` |
+| `GET /projects/{project}/reviews?view=&limit=` | `read_project` |
+| `GET /projects/{project}/discussion?subject_kind=&subject=` · `GET /content/change-sets/{id}/discussion` | `read_project` |
+| `POST /projects/{project}/comments` · `POST /projects/{project}/issues` | `comment` |
+| `POST /issues/{id}/resolve` · `/reopen` `{expected_revision, reason}` | `comment` |
+| `POST /threads/{thread}/workflow-saves` | `propose_change` |
+
+## Required interfaces (ports)
+
+| Port | Provider | Smallest interface |
+|---|---|---|
+| `ReviewDecisionRecords`, `ConflictCheckRecords`, `CommentRecords`, `IssueRecords` | MongoDB adapters over the kernel's `DocumentCollection` | insert; list by change set or subject; latest for a head; conditional replace on revision |
+| Curator coverage | module A, through the API | `can(principal, review_change, item)` per touched item |
+| Thread path | module C's reads, inside module C | the path's entries up to an entry |
+
+## Invariants
+
+1. A decision names the exact head it was made on; only decisions on the merged head
+   count for the merge.
+2. A merged change set has, for every touched item, an approval or the merge by one of its
+   curators, both on the merged head.
+3. A merge with open findings at its head carries an acknowledgement naming the exact runs.
+4. A conflict check run names its head, base and rules; it never moves to another head.
+5. Comments, decisions and conflict check runs are never changed; issues change state only
+   through their state machine, conditionally on their revision.
+
+## Configuration
+
+`[content]`: `maximum_listed_conflict_findings` (2000), `maximum_comment_characters`
+(10000), `maximum_listed_discussion_entries` (500). `[content.conflict_rules]`: the
+table in R-5.
+
+## Testing
+
+Offline: term-change classification and levels for §6.10's examples (a renamed class used by
+an example and a question → conflict; a changed superclass → check; an unused new class →
+info); the SPARQL term scanner; `review_summary` and the merge rule; the few-shot example
+format. With MongoDB (`test_m5_*`): merge needs every touched item's curator; stale
+decisions are rejected; the acknowledgement is required and recorded; comments on a term
+show in the review; save as Workflow produces pinned, valid definitions linked to entry
+refs.
+
+## Open points
+
+Q-40 and Q-41 stay open (R-3 builds Q-40's least committal option; merges stay item-level).
+New: Q-67 (coverage when assignments change), Q-68 (per-project conflict rules), Q-69
+(a few-shot example selector), Q-70 (who resolves issues).
+
+## As built in M5
+
+- **Server:** `dmw.content.reviews` (model, pure rules), `dmw.content.conflicts` (model,
+  term changes, SPARQL term scan, item usage, findings, the checker),
+  `dmw.content.discussions` (model), services `reviews.py`, `discussions.py`,
+  `check_runs.py`; MongoDB adapters in `dmw.content.records`; few-shot examples in
+  `dmw.content.project.few_shot_example_files`; save as Workflow in
+  `dmw.threads.workflow_saving` (pure `planning.py`, `service.py`). Routes:
+  `dmw.api.routes.content.reviews`, `discussions`, `workflow_saves`. The M2 routes
+  `/send-back` and `/scrap` are gone; decisions replace them (R-1).
+- **Web app:** `/reviews` (open, waiting for you, recently merged; the Reviews sidebar lists
+  what waits for the user), `/reviews/<change set>` (cards per changed item with triples in
+  plain language, conflicts by level with links to the items, checks, discussions per change
+  set and per item, decisions, merge with acknowledgement), `/items/<item>@<version>` (any
+  item with its discussion), the discussion panel on the ontology term route, and "Save as
+  Workflow" in a Thread's actions. Page state is a pure reducer
+  (`features/reviews/state/reviewPageState.ts`).
+- **End to end (2026-10-19, fictional data):** Bo proposed renaming a class that a few-shot
+  example and a competency question use; the review showed both as conflicts; Ada requested
+  changes, Bo fixed the question and resubmitted, Ada merged with an acknowledgement of the
+  remaining example conflict; a Thread's reply turn (answered by a fake connector) was saved
+  as a Workflow, reviewed and merged into the library.
+
+## Carry-over
+
+None. The v1 merge review (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`:
+per-entity cards, an open-decisions counter, "next unresolved", blocking conflicts) is the
+design evidence for the review page (UX-25); no code is carried (Q-38 stays open).

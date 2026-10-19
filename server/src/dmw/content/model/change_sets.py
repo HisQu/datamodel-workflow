@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
-    from dmw.kernel.refs import GitObjectId
+    from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 
 class ChangeSetState(StrEnum):
@@ -72,6 +72,13 @@ class ChangeSetMergeFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class ChangeSetOrigin:
+    """Where a proposal came from: the Thread entries it was saved from (reviews.md R-8)."""
+
+    thread_entries: tuple[ThreadEntryRef, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeSetRecord:
     """A change set as stored. `revision` counts writes; each write expects the last one."""
 
@@ -86,6 +93,7 @@ class ChangeSetRecord:
     opened_at: datetime
     merge: ChangeSetMergeFacts | None
     history: tuple[ChangeSetHistoryEntry, ...]
+    origin: ChangeSetOrigin | None = None
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None

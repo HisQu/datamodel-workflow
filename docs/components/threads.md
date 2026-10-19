@@ -654,3 +654,33 @@ open, or differs, it is listed here.
 - **Background work.** The server recovers (finishes turn records whose result exists,
   runs `decide` for every open Thread) and then sweeps every two seconds: grace, orphans,
   re-sends and queued turns.
+
+## As built for the web app's gaps (Q-57, Q-60 to Q-65)
+
+- **Thread list (Q-61).** `GET /projects/{p}/threads` and `…/forks` return `ThreadListing`,
+  the same model the live socket sends: title, parent, state, host, last entry number and
+  time, the open turn with its record's state, the open human step, whether the last
+  finished turn failed and whether a Workflow step failed. It comes from the projection in
+  `threads_threads` and one read of the open turns' records, never from folding a log.
+  Every append moves `last_entry_number` and `last_entry_at` forward (`$max`); the status
+  fields change only through entries after which the runner writes the projection.
+- **Project feed (Q-62).** On `GET /threads/live`, `subscribe_project {project_id, limit}`
+  (needs `read_project`) answers with `thread_list`, then sends `thread_listed` with one
+  line whenever an entry is appended, the projection moves (event `ThreadListingChanged`)
+  or the open turn's delivery state changes. Sends per project are serialised and read
+  inside that order, so lines never go back; an unchanged line is not sent again. A
+  reconnect subscribes again and gets the list again. Project subscriptions count towards
+  `maximum_subscriptions_per_connection`. An error names the `project_id`.
+- **Host offers (Q-60).** `GET /host-offers` lists the pending, unexpired offers made to
+  the caller, with the Thread's title, project and the offerer's display name, leaving out
+  projects the caller cannot read. `GET /threads/{t}/host-offers` lists the caller's own
+  pending offers in that Thread, to withdraw one after a reload. No entry is appended for an
+  offer: T-2 has no host-offer kind, so that part of Q-60 waits for Johannes.
+- **Route options (Q-63).** `GET /threads/{t}/route-options?connector_id=` takes each
+  route the caller's connector reported (each agent with its default model and each listed
+  model; each API route's models), resolves it against the capability manifest, and names
+  per turn of the default route (replies, and each agent step without its own route) the
+  capabilities it lacks (`no`) or may lack (`unknown`). It is the same rule as T-4's
+  check; unknown counts as missing (Q-45 option (a)).
+- **Agent mention (Q-64).** `GET /threads/{t}` names `agent_mention`.
+- **Connectors (Q-57, Q-65).** See [connector-protocol.md](connector-protocol.md#as-built-in-m3-server).

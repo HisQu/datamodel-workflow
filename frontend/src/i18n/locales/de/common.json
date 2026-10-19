@@ -71,10 +71,6 @@
         "summary": "Hier entsteht die Workflow-Bibliothek.",
         "details": "Ein Workflow ist eine gespeicherte Folge von Schritten, versioniert wie alle Projektinhalte. Ein Thread kann mit jeder Workflow-Version beginnen."
       },
-      "reviews": {
-        "summary": "Hier werden vorgeschlagene Änderungen geprüft.",
-        "details": "Kuratorinnen und Kuratoren sehen jede vorgeschlagene Änderung mit ihren Unterschieden, Prüfergebnissen und Konflikten, kommentieren sie und übernehmen sie, schicken sie zurück oder verwerfen sie."
-      },
       "passwordReset": {
         "summary": "Passwort zurücksetzen ist auf diesem Server noch nicht möglich.",
         "details": "Ob und wie ein vergessenes Passwort zurückgesetzt werden kann, ist noch offen (Q-36). Bis dahin hilft die Person, die diese DMW-Installation betreibt."
@@ -82,10 +78,6 @@
       "emailVerification": {
         "summary": "E-Mail-Bestätigung ist auf diesem Server noch nicht möglich.",
         "details": "DMW verschickt noch keine E-Mails. Konten entstehen über Einladungen, die Adresse ist also der einladenden Person bekannt."
-      },
-      "connectorStatus": {
-        "summary": "Hier wird angezeigt, ob jeder Connector online ist und welche Agenten und Modelle er anbietet.",
-        "details": "Ein Connector meldet beim Verbinden seine Agenten und Modelle. Die Liste zeigt dann, welche Connectors gerade Arbeit übernehmen können."
       }
     },
     "notScheduled": "Noch nicht eingeplant"
@@ -334,6 +326,18 @@
       "tool_call_limit_exceeded": {
         "title": "Zu viele Werkzeugaufrufe",
         "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt."
+      },
+      "review_decision_stale": {
+        "title": "Der Änderungssatz hat sich geändert",
+        "message": "Seit du ihn geöffnet hast, wurde etwas hinzugefügt oder neu geprüft. Lade neu, sieh dir die neue Version an und entscheide erneut."
+      },
+      "review_approvals_missing": {
+        "title": "Freigaben fehlen",
+        "message": "Jedes geänderte Element braucht in dieser Version die Freigabe einer seiner Kuratorinnen oder Kuratoren, bevor es übernommen werden kann."
+      },
+      "review_acknowledgement_required": {
+        "title": "Offene Befunde brauchen deine Bestätigung",
+        "message": "In dieser Version schlagen Prüfungen fehl oder Konflikte sind offen. Setze die Bestätigung und begründe, warum das Übernehmen richtig ist."
       }
     },
     "technicalDetail": "Erklärung des Servers: {{detail}}"
@@ -726,7 +730,25 @@
       "revokeConfirmTitle": "„{{label}}“ widerrufen",
       "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
       "revokeConfirm": "Connector widerrufen",
-      "revoking": "Wird widerrufen …"
+      "revoking": "Wird widerrufen …",
+      "presence": "Erreichbarkeit",
+      "online": "Jetzt online",
+      "neverSeen": "Noch nicht verbunden",
+      "lastSeen": "Zuletzt gesehen {{when}}",
+      "reported": "Agenten",
+      "noReport": "Noch kein Bericht",
+      "noRoutes": "Keine eingerichtet",
+      "reportedRoute_one": "{{name}} ({{status}}, {{count}} Modell)",
+      "reportedRoute_other": "{{name}} ({{status}}, {{count}} Modelle)"
+    },
+    "pairCommand": {
+      "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
+    },
+    "agentStatus": {
+      "ready": "bereit",
+      "not_installed": "nicht installiert",
+      "not_logged_in": "nicht angemeldet",
+      "failed": "funktioniert nicht"
     }
   },
   "threads": {
@@ -1011,7 +1033,7 @@
     },
     "composer": {
       "label": "Nachricht",
-      "placeholder": "Nachricht schreiben. @agent fragt den Agenten; @ nennt ein Mitglied.",
+      "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ nennt ein Mitglied.",
       "send": "Senden",
       "queue": "Für den Agenten einreihen",
       "mentions": "Erwähnungen",
@@ -1026,7 +1048,7 @@
       "outlook": {
         "answersNow": "Der Agent wird antworten.",
         "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
-        "notAddressed": "Das lesen nur Menschen. Schreiben Sie @agent, um den Agenten zu fragen.",
+        "notAddressed": "Nur Menschen lesen das. Schreiben Sie {{mention}}, um den Agenten zu fragen.",
         "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist.",
         "needsRoute": "Der Host hat noch keinen Agenten gewählt."
       }
@@ -1093,6 +1115,24 @@
         "not_logged_in": "nicht angemeldet",
         "failed": "funktioniert nicht",
         "no_key": "kein API-Schlüssel"
+      },
+      "fit": {
+        "fits": "Dieses Modell kann, was jeder Turn dieses Threads verlangt.",
+        "notChecked": "DMW konnte die Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft.",
+        "lacksTitle": "Dieses Modell kann nicht jeden Turn dieses Threads ausführen",
+        "replyTurns": "Antworten",
+        "step": "Schritt {{step}}",
+        "no": "kein {{capability}}",
+        "unknown": "{{capability}} unbekannt",
+        "unknownExplained": "Unbekannt heißt: DMWs Liste der Modellfähigkeiten kennt dieses Modell nicht. Die Administration kann es eintragen."
+      },
+      "capabilities": {
+        "text": "Text",
+        "reasoning": "Reasoning",
+        "tools": "Tools",
+        "skills": "Skills",
+        "image_input": "Bildeingabe",
+        "minimum_context_tokens": "Kontextgröße"
       }
     },
     "handOff": {
@@ -1117,17 +1157,243 @@
         "withdrawn": "Angebot zurückgezogen",
         "expired": "Angebot abgelaufen"
       },
-      "offerLinkHint": "Schicken Sie diesen Link an die Person; er öffnet das Angebot für sie. Er läuft am {{expires}} ab.",
+      "offerLinkHint": "{{recipient}} findet das Angebot im Threads-Eingang. Sie können auch diesen Link schicken. Er läuft ab {{expires}}.",
       "copyLink": "Link kopieren",
       "withdraw": "Zurückziehen",
       "forkOfferedTitle": "Abzweigung angeboten",
-      "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt abzweigen."
+      "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt abzweigen.",
+      "pendingTitle": "Ihre offenen Angebote",
+      "pendingOffer": "An {{recipient}}, läuft ab {{expires}}"
     },
     "hostOffer": {
       "title": "{{host}} bietet Ihnen die Host-Rolle an",
       "explanation": "Wenn Sie annehmen, läuft der Agent auf Ihrem PC über Ihren Connector, mit Ihrem Abonnement, für alle in diesem Thread.",
       "accept": "Annehmen",
       "decline": "Ablehnen"
+    },
+    "inbox": {
+      "title": "Angebote für Sie",
+      "hostOffer": "{{from}} bietet Ihnen die Host-Rolle in „{{title}}“ an",
+      "expires": "Läuft ab {{expires}}",
+      "badge_one": "{{count}} Host-Angebot wartet",
+      "badge_other": "{{count}} Host-Angebote warten"
     }
+  },
+  "reviews": {
+    "index": {
+      "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
+      "views": {
+        "open": "Offen",
+        "to_review": "Wartet auf dich",
+        "merged": "Zuletzt übernommen"
+      },
+      "empty": {
+        "open": "Kein Änderungssatz ist offen.",
+        "to_review": "Nichts wartet auf deine Entscheidung.",
+        "merged": "Noch nichts wurde übernommen."
+      },
+      "items_one": "{{count}} Element",
+      "items_other": "{{count}} Elemente",
+      "conflicts_one": "{{count}} Konflikt",
+      "conflicts_other": "{{count}} Konflikte",
+      "yourTurn": "deine Entscheidung"
+    },
+    "states": {
+      "open": "Offen",
+      "sent_back": "Zurückgeschickt",
+      "merged": "Übernommen",
+      "scrapped": "Verworfen"
+    },
+    "kinds": {
+      "ontology_module": "Ontologiemodul",
+      "shapes": "Shapes",
+      "competency_question": "Kompetenzfrage",
+      "few_shot_example": "Few-Shot-Beispiel",
+      "prompt": "Prompt",
+      "label_list": "Labelliste",
+      "step": "Schritt",
+      "workflow": "Workflow"
+    },
+    "changes": {
+      "added": "neu",
+      "modified": "geändert",
+      "removed": "entfernt"
+    },
+    "levels": {
+      "conflict": "Konflikt",
+      "check": "Prüfen",
+      "info": "Info",
+      "conflictExplained_one": "{{count}} braucht eine Prüfung: etwas, worauf es sich stützt, fehlt oder widerspricht",
+      "conflictExplained_other": "{{count}} brauchen eine Prüfung: etwas, worauf sie sich stützen, fehlt oder widerspricht",
+      "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
+      "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
+      "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
+      "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie"
+    },
+    "termChanges": {
+      "removed": "entfernt",
+      "renamed": "umbenannt",
+      "added": "neu",
+      "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert",
+      "hierarchy_changed": "Ober- oder Unterklassen geändert",
+      "label_changed": "Bezeichnung geändert",
+      "definition_changed": "Definition geändert",
+      "other_changed": "geändert"
+    },
+    "predicates": {
+      "type": "ist ein",
+      "subClassOf": "ist eine Art von",
+      "subPropertyOf": "ist eine engere Form von",
+      "label": "heißt",
+      "comment": "wird beschrieben als",
+      "domain": "gilt für",
+      "range": "verweist auf",
+      "disjointWith": "ist nie zugleich",
+      "equivalentClass": "ist dasselbe wie",
+      "inverseOf": "ist die Umkehrung von",
+      "onProperty": "schränkt ein",
+      "someValuesFrom": "auf mindestens ein",
+      "allValuesFrom": "auf nur"
+    },
+    "page": {
+      "back": "Alle Reviews",
+      "proposed": "Vorgeschlagen von {{name}} {{time}}",
+      "savedFrom": "Gespeichert aus Thread",
+      "threadEntry": "Eintrag {{number}}",
+      "changes_one": "{{count}} geändertes Element",
+      "changes_other": "{{count}} geänderte Elemente",
+      "discussion": "Diskussion des ganzen Änderungssatzes"
+    },
+    "summary": {
+      "blocking_one": "{{count}} Befund braucht Aufmerksamkeit vor dem Übernehmen",
+      "blocking_other": "{{count}} Befunde brauchen Aufmerksamkeit vor dem Übernehmen",
+      "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
+      "levels": "{{conflict}} Konflikte · {{check}} zu prüfen · {{info}} zur Information",
+      "notConflictChecked": "Noch nicht auf Konflikte geprüft",
+      "approvalsMissing_one": "{{count}} Element braucht noch die Freigabe einer Kuratorin oder eines Kurators",
+      "approvalsMissing_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren",
+      "openItems_one": "{{count}} Element zum Ansehen",
+      "openItems_other": "{{count}} Elemente zum Ansehen",
+      "nextOpen": "Nächstes offenes Element",
+      "closed": {
+        "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
+        "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
+      }
+    },
+    "item": {
+      "approvedBy": "freigegeben von {{names}}",
+      "notApproved": "noch nicht freigegeben",
+      "added_one": "{{count}} Aussage hinzugefügt",
+      "added_other": "{{count}} Aussagen hinzugefügt",
+      "removed_one": "{{count}} Aussage entfernt",
+      "removed_other": "{{count}} Aussagen entfernt",
+      "changedFields": "Geänderte Felder: {{fields}}",
+      "openNew": "Vorgeschlagene Version öffnen",
+      "openOld": "Vorherige Version öffnen",
+      "lookedAt": "Habe ich angesehen",
+      "discussion": "Diskussion dieses Elements",
+      "axiom": "ein Axiom"
+    },
+    "conflicts": {
+      "title": "Konflikte mit früheren Entscheidungen",
+      "rules": "Regeln {{version}}",
+      "rerun": "Erneut prüfen",
+      "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
+      "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
+      "uses": "verwendet {{term}} ({{changes}}).",
+      "unused": "{{term}}: {{changes}}; nichts Verbundenes verwendet es.",
+      "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
+      "renamedTo": "Jetzt vermutlich {{term}}.",
+      "via": "über das, was es festlegt"
+    },
+    "checks": {
+      "title": "Prüfungen dieser Version",
+      "notRun": "Diese Version wurde nicht geprüft.",
+      "status": {
+        "pass": "Bestanden",
+        "fail": "Fehlgeschlagen",
+        "cannot_run": "Nicht ausführbar"
+      },
+      "kinds": {
+        "shapes": "Shapes",
+        "competency_question": "Frage",
+        "consistency": "Konsistenz",
+        "unsatisfiable_classes": "Unerfüllbare Klassen"
+      }
+    },
+    "decisions": {
+      "title": "Entscheidungen",
+      "none": "Noch hat niemand entschieden.",
+      "kinds": {
+        "approve": "Freigegeben",
+        "request_changes": "Änderungen erbeten",
+        "scrap": "Verworfen",
+        "merge": "Übernommen"
+      },
+      "by": "von {{name}} {{time}}",
+      "outdated": "zu einer früheren Version",
+      "acknowledged": "bestätigt: {{note}}",
+      "comment": "Dein Kommentar (nötig, um Änderungen zu erbitten oder zu verwerfen)",
+      "actions": {
+        "approve": "Freigeben",
+        "request_changes": "Änderungen erbitten",
+        "scrap": "Verwerfen"
+      },
+      "notCurator": "Du kuratierst keines der geänderten Elemente: Du kannst mitdiskutieren, aber nicht entscheiden.",
+      "resubmit": "Erneut zur Prüfung einreichen",
+      "resubmitReason": "Änderungen wie erbeten vorgenommen."
+    },
+    "merge": {
+      "title": "Übernehmen",
+      "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
+      "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren.",
+      "acknowledge": "Ich habe die {{conflicts}} offenen Konflikte und {{checks}} fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
+      "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
+      "action": "Diese Version übernehmen",
+      "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben."
+    }
+  },
+  "discussion": {
+    "title": "Kommentare und Issues",
+    "termTitle": "Kommentare und Issues zu diesem Begriff",
+    "empty": "Noch keine Kommentare.",
+    "placeholder": "Kommentar schreiben (Markdown)",
+    "replyPlaceholder": "Auf dieses Issue antworten",
+    "asIssue": "Als Issue eröffnen (erste Zeile ist der Titel)",
+    "send": "Kommentieren",
+    "openIssue": "Issue eröffnen",
+    "openedBy": "Eröffnet von {{name}}",
+    "issueStates": {
+      "open": "Offen",
+      "resolved": "Gelöst"
+    },
+    "issueActions": {
+      "resolve": "Als gelöst markieren",
+      "reopen": "Wieder öffnen"
+    },
+    "issueReasons": {
+      "resolve": "Gelöst.",
+      "reopen": "Wieder geöffnet."
+    }
+  },
+  "workflowSaving": {
+    "open": "Als Workflow speichern",
+    "title": "Diesen Pfad als Workflow speichern",
+    "subtitle": "Die gewählten Schritte und Antworten werden ein Workflow, der zur Prüfung vorgeschlagen wird.",
+    "name": "Name des Workflows",
+    "description": "Aus einem Thread gespeichert.",
+    "nothing": "Dieser Thread hat noch keinen abgeschlossenen Schritt und keine Antwort.",
+    "pick": "Eintrag {{number}} verwenden",
+    "start": "Wie der Schritt startet",
+    "starts": {
+      "on_request": "Wenn ihn jemand startet",
+      "automatic": "Direkt nach dem vorigen Schritt"
+    },
+    "kinds": {
+      "step_turn": "Schritt",
+      "reply_turn": "Antwort",
+      "human_step": "Menschlicher Schritt"
+    },
+    "save": "Workflow vorschlagen"
   }
 }

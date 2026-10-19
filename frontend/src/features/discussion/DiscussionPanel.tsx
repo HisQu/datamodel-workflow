@@ -1,0 +1,250 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  addComment,
+  changeIssue,
+  getDiscussion,
+  openIssue,
+  type Discussion,
+  type DiscussionSubject,
+  type Issue,
+} from "../../api/content/discussionsApi";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
+import { useLoad } from "../../shared/loading/useLoad";
+import { useSubmission } from "../../shared/state/useSubmission";
+import AppButton from "../../ui/buttons/AppButton";
+import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
+import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
+import { useMemberNames } from "../threads/data/useMemberNames";
+
+interface DiscussionPanelProps {
+  readonly projectId: string;
+  readonly subject: DiscussionSubject;
+  /** The review the comments are written in, if any; recorded with each comment. */
+  readonly changeSetId?: string | null;
+  /** A discussion already loaded by the page (a review loads all its subjects at once). */
+  readonly preloaded?: Discussion | null;
+  readonly onChanged?: () => void;
+}
+
+/**
+ * Comments and issues on one subject: an item, a term, a change set, a Thread entry or a
+ * version (FR-VERSION-6). Usable on any item page. Writing needs `comment` in the project.
+ */
+export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged }: DiscussionPanelProps) {
+  const { t } = useTranslation();
+  const { kind, value } = subject;
+  // Keyed by the subject's parts, so a subject written inline does not reload on every render.
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      preloaded !== null ? Promise.resolve(preloaded) : getDiscussion(projectId, { kind, value }, signal),
+    [projectId, kind, value, preloaded],
+  );
+  const { state, refresh } = useLoad(load);
+  const changed = () => {
+    refresh();
+    onChanged?.();
+  };
+
+  return (
+    <section className="space-y-2" aria-label={t("discussion.title")}>
+      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={refresh} compact={true} /> : null}
+      {state.status === "loaded" ? (
+        <DiscussionEntries
+          projectId={projectId}
+          subject={subject}
+          changeSetId={changeSetId}
+          discussion={filtered(state.value, subject)}
+          onChanged={changed}
+        />
+      ) : null}
+      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} />
+    </section>
+  );
+}
+
+function filtered(discussion: Discussion, subject: DiscussionSubject): Discussion {
+  const same = (other: DiscussionSubject) => other.kind === subject.kind && other.value === subject.value;
+  return {
+    comments: discussion.comments.filter((comment) => same(comment.subject)),
+    issues: discussion.issues.filter((issue) => same(issue.subject)),
+  };
+}
+
+function DiscussionEntries({
+  projectId,
+  subject,
+  changeSetId,
+  discussion,
+  onChanged,
+}: {
+  projectId: string;
+  subject: DiscussionSubject;
+  changeSetId: string | null;
+  discussion: Discussion;
+  onChanged: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const people = useMemberNames(projectId);
+  const loose = discussion.comments.filter((comment) => comment.issueId === null);
+  if (discussion.comments.length === 0 && discussion.issues.length === 0) {
+    return <p className="app-text-muted text-xs">{t("discussion.empty")}</p>;
+  }
+  return (
+    <div className="space-y-2">
+      {discussion.issues.map((issue) => (
+        <IssueBlock
+          key={issue.issueId}
+          issue={issue}
+          context={{ projectId, subject, changeSetId }}
+          discussion={discussion}
+          onChanged={onChanged}
+        />
+      ))}
+      <ul className="space-y-1.5">
+        {loose.map((comment) => (
+          <li key={comment.commentId} className="app-surface rounded border px-2 py-1.5">
+            <p className="app-text-muted text-xs">
+              {people.nameOf(comment.author)} · {formatTimeAgo(comment.at, i18n.resolvedLanguage)}
+            </p>
+            <MarkdownRenderer content={comment.body} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface DiscussionContext {
+  readonly projectId: string;
+  readonly subject: DiscussionSubject;
+  readonly changeSetId: string | null;
+}
+
+function IssueBlock({
+  issue,
+  context,
+  discussion,
+  onChanged,
+}: {
+  issue: Issue;
+  context: DiscussionContext;
+  discussion: Discussion;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const { projectId, subject, changeSetId } = context;
+  const people = useMemberNames(projectId);
+  const submission = useSubmission();
+  const projects = useProjects();
+  const comments = discussion.comments.filter((comment) => comment.issueId === issue.issueId);
+  const event = issue.state === "open" ? "resolve" : "reopen";
+  return (
+    <div className="app-card space-y-1 p-2">
+      <p className="flex items-center gap-2 text-sm">
+        <span className="app-chip px-1.5 py-0.5 text-xs">{t(`discussion.issueStates.${issue.state}`)}</span>
+        <span className="app-title flex-1 font-semibold">{issue.title}</span>
+        {chosenProjectPermits(projects, "comment") ? (
+          <AppButton
+            size="xs"
+            variant="ghost"
+            disabled={submission.state.status === "submitting"}
+            onClick={() => {
+              submission.submit(async () => {
+                await changeIssue(issue, { event, reason: t(`discussion.issueReasons.${event}`) });
+                onChanged();
+              });
+            }}
+          >
+            {t(`discussion.issueActions.${event}`)}
+          </AppButton>
+        ) : null}
+      </p>
+      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: people.nameOf(issue.openedBy) })}</p>
+      {comments.map((comment) => (
+        <div key={comment.commentId} className="border-l-2 pl-2 text-sm">
+          <MarkdownRenderer content={comment.body} />
+        </div>
+      ))}
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} issueId={issue.issueId} onChanged={onChanged} />
+    </div>
+  );
+}
+
+function CommentForm({
+  projectId,
+  subject,
+  changeSetId,
+  issueId = null,
+  onChanged,
+}: {
+  projectId: string;
+  subject: DiscussionSubject;
+  changeSetId: string | null;
+  issueId?: string | null;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const projects = useProjects();
+  const submission = useSubmission();
+  const [text, setText] = useState("");
+  const [asIssue, setAsIssue] = useState(false);
+  if (!chosenProjectPermits(projects, "comment")) {
+    return null;
+  }
+  const send = () => {
+    const body = text.trim();
+    if (body === "") {
+      return;
+    }
+    submission.submit(async () => {
+      if (asIssue && issueId === null) {
+        const [title = body, ...rest] = body.split("\n");
+        await openIssue(projectId, { subject, title: title.slice(0, 200), body: rest.join("\n").trim(), changeSetId });
+      } else {
+        await addComment(projectId, { subject, body, issueId, changeSetId });
+      }
+      setText("");
+      setAsIssue(false);
+      onChanged();
+    });
+  };
+  return (
+    <div className="space-y-1">
+      <textarea
+        className={FORM_COMPACT_CONTROL_CLASS}
+        rows={2}
+        value={text}
+        placeholder={t(issueId === null ? "discussion.placeholder" : "discussion.replyPlaceholder")}
+        aria-label={t(issueId === null ? "discussion.placeholder" : "discussion.replyPlaceholder")}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+      />
+      <div className="flex items-center gap-2">
+        {issueId === null ? (
+          <label className="app-text-muted flex items-center gap-1 text-xs">
+            <input
+              type="checkbox"
+              checked={asIssue}
+              onChange={(event) => {
+                setAsIssue(event.target.checked);
+              }}
+            />
+            {t("discussion.asIssue")}
+          </label>
+        ) : null}
+        <span className="flex-1" />
+        <AppButton size="xs" variant="primary" disabled={text.trim() === "" || submission.state.status === "submitting"} onClick={send}>
+          {t(asIssue ? "discussion.openIssue" : "discussion.send")}
+        </AppButton>
+      </div>
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+    </div>
+  );
+}

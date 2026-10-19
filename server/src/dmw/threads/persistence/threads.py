@@ -4,6 +4,12 @@ The insert of an entry is the commit point (T-1). Fields derived from the log ar
 projection written afterwards and tagged with the entry number they reflect
 (`projected_through`); a write only moves it forward, so a crash leaves it behind, never
 ahead, and a reader who needs it current folds the missing entries.
+
+`last_entry_number` and `last_entry_at` move forward with every append (`note_appended`),
+so the Thread list knows the newest entry without folding (Q-61). The status fields
+(state, open turn, open human step, last turn failed, a failed step) change only through
+entries after which the runner writes the projection (messages, turns, human steps,
+hosting, Workflow events); tool calls, step outputs and fork offers change none of them.
 """
 
 from __future__ import annotations
@@ -24,7 +30,8 @@ from dmw.kernel.persistence.documents import (
 )
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.connector_hub.protocol.turns import TurnOutcome
+from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -54,6 +61,12 @@ class StoredThread(StoredDocument):
     attached_connector: uuid.UUID | None
     workflow: str | None
     open_turn_id: uuid.UUID | None
+    open_human_step_entry: int | None
+    last_turn_failed: bool
+    """The last finished turn failed, and no turn was requested since."""
+    workflow_step_failed: bool
+    last_entry_number: int
+    """The newest entry's number on the path, whether or not projected yet."""
     last_entry_at: datetime
 
 
@@ -72,6 +85,10 @@ class ThreadRecord:
     attached_connector: ConnectorId | None
     workflow: str | None
     open_turn_id: uuid.UUID | None
+    open_human_step_entry: int | None
+    last_turn_failed: bool
+    workflow_step_failed: bool
+    last_entry_number: int
     last_entry_at: datetime
 
     @classmethod
@@ -94,6 +111,10 @@ class ThreadRecord:
             ),
             workflow=stored.workflow,
             open_turn_id=stored.open_turn_id,
+            open_human_step_entry=stored.open_human_step_entry,
+            last_turn_failed=stored.last_turn_failed,
+            workflow_step_failed=stored.workflow_step_failed,
+            last_entry_number=max(stored.last_entry_number, stored.projected_through),
             last_entry_at=stored.last_entry_at,
         )
 
@@ -148,15 +169,34 @@ class ThreadRepository:
         found = await self._collection.find_one({"_id": thread_id.value})
         return ThreadRecord.of(StoredThread.from_document(found)) if found is not None else None
 
+    async def find_many(self, thread_ids: Sequence[ThreadId]) -> list[ThreadRecord]:
+        """The records of these Threads that exist, in one read."""
+        if not thread_ids:
+            return []
+        found = await self._collection.find_many(
+            {"_id": {"$in": [thread_id.value for thread_id in thread_ids]}},
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
     async def find_by_creation_key(self, created_by: UserId, key: str) -> ThreadRecord | None:
         found = await self._collection.find_one(
             {"created_by": created_by.value, "creation_key": key}
         )
         return ThreadRecord.of(StoredThread.from_document(found)) if found is not None else None
 
-    async def project(self, view: PathView, *, last_entry_at: datetime) -> None:
-        """Write the projection of `view`, unless a newer one is stored already."""
+    async def note_appended(self, thread_id: ThreadId, number: int, at: datetime) -> None:
+        """Move the newest entry's number and time forward; never back."""
         await self._collection.update_one(
+            {"_id": thread_id.value},
+            {"$max": {"last_entry_number": number, "last_entry_at": at}},
+        )
+
+    async def project(self, view: PathView, *, last_entry_at: datetime) -> bool:
+        """Write the projection of `view`, unless a newer one is stored already; True if
+        this write moved it forward."""
+        return await self._collection.update_one(
             {
                 "_id": uuid.UUID(view.thread_id),
                 "projected_through": {"$lt": view.last_number},
@@ -175,8 +215,18 @@ class ThreadRepository:
                     "open_turn_id": (
                         uuid.UUID(view.open_turn.turn_id) if view.open_turn is not None else None
                     ),
-                    "last_entry_at": last_entry_at,
-                }
+                    "open_human_step_entry": (
+                        view.open_human_step.request_entry
+                        if view.open_human_step is not None
+                        else None
+                    ),
+                    "last_turn_failed": view.last_turn_outcome is TurnOutcome.FAILED,
+                    "workflow_step_failed": any(
+                        progress.state is StepProgressState.FAILED
+                        for progress in view.step_progress.values()
+                    ),
+                },
+                "$max": {"last_entry_number": view.last_number, "last_entry_at": last_entry_at},
             },
         )
 

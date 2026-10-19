@@ -142,12 +142,20 @@ def route_capabilities(  # noqa: PLR0911 - each observed fact can rule a route o
             return _known(api_route.base_url_host, entry, images_observed=None)
 
 
-def missing_capabilities(
+@dataclass(frozen=True, slots=True)
+class CapabilityGap:
+    """A capability a step requires that a route lacks (`no`) or may lack (`unknown`)."""
+
+    capability: str
+    known: Literal[Capability.NO, Capability.UNKNOWN]
+
+
+def capability_gaps(
     required: RequiredCapabilities, capabilities: RouteCapabilities
-) -> list[str]:
-    """The required capabilities that are not `yes`, by name."""
-    missing = [
-        name
+) -> list[CapabilityGap]:
+    """The required capabilities that are not `yes`; unknown stays unknown (Q-45)."""
+    gaps = [
+        CapabilityGap(name, known)
         for name, needed, known in (
             ("text", required.text, capabilities.text),
             ("reasoning", required.reasoning, capabilities.reasoning),
@@ -157,12 +165,38 @@ def missing_capabilities(
         )
         if needed and known is not Capability.YES
     ]
-    if required.minimum_context_tokens is not None and (
-        capabilities.context_tokens is None
-        or capabilities.context_tokens < required.minimum_context_tokens
-    ):
-        missing.append("minimum_context_tokens")
-    return missing
+    minimum = required.minimum_context_tokens
+    if minimum is not None:
+        if capabilities.context_tokens is None:
+            gaps.append(CapabilityGap("minimum_context_tokens", Capability.UNKNOWN))
+        elif capabilities.context_tokens < minimum:
+            gaps.append(CapabilityGap("minimum_context_tokens", Capability.NO))
+    return gaps
+
+
+def missing_capabilities(
+    required: RequiredCapabilities, capabilities: RouteCapabilities
+) -> list[str]:
+    """The required capabilities that are not `yes`, by name."""
+    return [gap.capability for gap in capability_gaps(required, capabilities)]
+
+
+def offered_routes(report: CapabilityReport) -> list[TurnRoute]:
+    """Every route a report offers: each agent with its default model and each model it
+    listed, and each API route with each model it listed."""
+    routes: list[TurnRoute] = []
+    for agent in report.agents:
+        routes.append(AgentRoute(kind="agent", agent_id=agent.agent_id, model_id=None))
+        routes.extend(
+            AgentRoute(kind="agent", agent_id=agent.agent_id, model_id=model.model_id)
+            for model in agent.models
+        )
+    for api_route in report.api_routes:
+        routes.extend(
+            ApiKeyRoute(kind="api_key", route_id=api_route.route_id, model_id=model.model_id)
+            for model in api_route.models
+        )
+    return routes
 
 
 def _unavailable(reason: str) -> RouteCapabilities:

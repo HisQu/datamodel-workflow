@@ -28,6 +28,7 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.connectors.bodies import (
     ConnectorBody,
     ConnectorListItemBody,
+    ConnectorServerAddressBody,
     ConnectorStatusBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
@@ -136,6 +137,18 @@ async def deny_device_authorization(
     code = UserCode.parse(user_code)
     authorization = await accounts.connector_pairing.deny(principal, code)
     return DeviceAuthorizationBody.of(authorization, code, accounts.clock.now())
+
+
+@connectors_router.get(
+    "/server-address",
+    summary="The address a connector pairs with: dmw-connector pair <origin>",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def read_server_address(
+    accounts: Accounts, _principal: CurrentPrincipal
+) -> ConnectorServerAddressBody:
+    origin = accounts.connector_policy.server_origin
+    return ConnectorServerAddressBody(origin=origin or None)
 
 
 @connectors_router.get(

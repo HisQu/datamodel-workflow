@@ -6,6 +6,7 @@ import type {
   ServerToBrowserMessage,
   ThreadBindings,
   ThreadEntry,
+  ThreadListing,
   ThreadSettings,
 } from "../generated/threadLive/serverToBrowser";
 import { JsonContractError } from "../http/jsonDecoding";
@@ -30,6 +31,7 @@ export type {
   HostingChangedPayload,
   HumanInputPayload,
   HumanStepRequestedPayload,
+  ListedOpenTurn,
   LiveErrorMessage,
   LocalToolCall,
   Mention,
@@ -46,6 +48,9 @@ export type {
   StructuredOutput,
   ThreadBindings,
   ThreadEntry,
+  ThreadListedMessage,
+  ThreadListing,
+  ThreadListMessage,
   ThreadSettings,
   ThreadStartedPayload,
   ThreadStateMessage,
@@ -85,6 +90,7 @@ const validateServerMessage = compiled(SERVER_TO_BROWSER_ID);
 const validateEntry = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadEntry`);
 const validateSettings = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadSettings`);
 const validateBindings = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadBindings`);
+const validateListing = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadListing`);
 
 function violation(validate: ValidateFunction, context: string): JsonContractError {
   const first = validate.errors?.[0];
@@ -131,4 +137,13 @@ export function readThreadBindings(value: unknown): ThreadBindings {
   }
   // Checked against the schema the type is generated from.
   return value as ThreadBindings;
+}
+
+/** One line of the Thread list, as `GET /projects/{p}/threads` and the live socket send it. */
+export function readThreadListing(value: unknown): ThreadListing {
+  if (!validateListing(value)) {
+    throw violation(validateListing, "A Thread list line");
+  }
+  // Checked against the schema the type is generated from.
+  return value as ThreadListing;
 }

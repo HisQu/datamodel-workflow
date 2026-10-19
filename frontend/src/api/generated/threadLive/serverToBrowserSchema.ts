@@ -901,6 +901,32 @@ export const serverToBrowserSchema: object = {
       "type": "string"
     },
     "JsonValue": {},
+    "ListedOpenTurn": {
+      "additionalProperties": false,
+      "properties": {
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TurnState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`None` while the turn's record is being written."
+        }
+      },
+      "required": [
+        "turn_id",
+        "state"
+      ],
+      "title": "ListedOpenTurn",
+      "type": "object"
+    },
     "LiveErrorMessage": {
       "additionalProperties": false,
       "properties": {
@@ -919,6 +945,19 @@ export const serverToBrowserSchema: object = {
             }
           ],
           "title": "Thread Id"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when a project subscription failed.",
+          "title": "Project Id"
         },
         "problem": {
           "$ref": "#/$defs/ProblemDetails"
@@ -1641,6 +1680,152 @@ export const serverToBrowserSchema: object = {
         "payload"
       ],
       "title": "ThreadEntry",
+      "type": "object"
+    },
+    "ThreadListMessage": {
+      "additionalProperties": false,
+      "description": "The answer to `subscribe_project`: the most recently active Threads first.",
+      "properties": {
+        "type": {
+          "const": "thread_list",
+          "title": "Type",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "threads": {
+          "items": {
+            "$ref": "#/$defs/ThreadListing"
+          },
+          "title": "Threads",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "project_id",
+        "threads"
+      ],
+      "title": "ThreadListMessage",
+      "type": "object"
+    },
+    "ThreadListedMessage": {
+      "additionalProperties": false,
+      "description": "A Thread of a followed project was started, forked or changed.",
+      "properties": {
+        "type": {
+          "const": "thread_listed",
+          "title": "Type",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "thread": {
+          "$ref": "#/$defs/ThreadListing"
+        }
+      },
+      "required": [
+        "type",
+        "project_id",
+        "thread"
+      ],
+      "title": "ThreadListedMessage",
+      "type": "object"
+    },
+    "ThreadListing": {
+      "additionalProperties": false,
+      "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).",
+      "properties": {
+        "thread_id": {
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.",
+          "title": "Parent"
+        },
+        "state": {
+          "$ref": "#/$defs/ThreadState"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "last_entry_number": {
+          "title": "Last Entry Number",
+          "type": "integer"
+        },
+        "last_entry_at": {
+          "format": "date-time",
+          "title": "Last Entry At",
+          "type": "string"
+        },
+        "open_turn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ListedOpenTurn"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open_human_step_entry": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Open Human Step Entry"
+        },
+        "last_turn_failed": {
+          "description": "The last finished turn failed, and no turn was requested since.",
+          "title": "Last Turn Failed",
+          "type": "boolean"
+        },
+        "workflow_step_failed": {
+          "title": "Workflow Step Failed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "thread_id",
+        "project_id",
+        "title",
+        "parent",
+        "state",
+        "host",
+        "last_entry_number",
+        "last_entry_at",
+        "open_turn",
+        "open_human_step_entry",
+        "last_turn_failed",
+        "workflow_step_failed"
+      ],
+      "title": "ThreadListing",
       "type": "object"
     },
     "ThreadSettings": {
@@ -3017,6 +3202,12 @@ export const serverToBrowserSchema: object = {
     },
     {
       "$ref": "#/$defs/TurnSnapshotMessage"
+    },
+    {
+      "$ref": "#/$defs/ThreadListMessage"
+    },
+    {
+      "$ref": "#/$defs/ThreadListedMessage"
     },
     {
       "$ref": "#/$defs/LiveErrorMessage"

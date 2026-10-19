@@ -91,8 +91,9 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
     plan = _Plan(changes=[], created=[], edited=set(), written={}, definitions=[])
     for index, edit in enumerate(edits):
         match edit:
-            case CreateItem(content=content):
-                item_id = context.new_item_id()
+            case CreateItem(content=content, item_id=given_item_id):
+                item_id = given_item_id if given_item_id is not None else context.new_item_id()
+                _require_new(context, plan, content.item_kind, item_id)
                 plan.created.append(item_id)
                 _write(
                     plan,
@@ -177,6 +178,18 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
     plan.written[blob] = file_content
     plan.changes.append(WriteFile(path, file_content))
     return True
+
+
+def _require_new(
+    context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
+) -> None:
+    if item_id in plan.edited or context.stored_file_at(item_path(kind, item_id)) is not None:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A created item needs a new item ID.",
+            details={"item_id": str(item_id)},
+        )
+    plan.edited.add(item_id)
 
 
 def _existing(

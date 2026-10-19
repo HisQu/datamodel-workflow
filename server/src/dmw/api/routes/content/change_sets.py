@@ -1,10 +1,8 @@
 """Change sets of a project's content (content spec D-5, D-12, D-13).
 
 Proposing, committing, resubmitting, reopening and running checks need `propose_change`
-in the project; reading needs `read_project`. Merge, send back and scrap are review
-outcomes (FR-VERSION-3): they need `review_change` on every item the change set touches
-(FR-ACCESS-3). A change set that touches nothing cannot be merged, and contributors may
-scrap it. Review comments follow in M5.
+in the project; reading needs `read_project`. Review outcomes (approve, request changes,
+scrap, merge) are the review routes' (`reviews.py`, docs/components/reviews.md).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -22,7 +20,6 @@ from dmw.api.routes.content.change_set_bodies import (
     ChangeSetProposalBody,
     ChangeSetViewBody,
     CheckRunBody,
-    MergeBody,
     TransitionBody,
 )
 from dmw.api.routes.content.dependencies import (
@@ -31,8 +28,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content import ChangeSetRecord, ChangeSetState
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.content import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
 
@@ -41,8 +37,8 @@ DEFAULT_PAGE_SIZE: Final = 50
 CHANGE_SET_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **CONTENT_WRITE_RESPONSES,
     409: problem_response_documentation(
-        "`content_version_conflict` (the change set moved; read it again), "
-        "`illegal_state_transition` or `change_set_merge_conflict`."
+        "`content_version_conflict` (the change set moved; read it again) or "
+        "`illegal_state_transition`."
     ),
     422: problem_response_documentation(
         "`request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`."
@@ -161,54 +157,6 @@ async def reopen_change_set(
     return await _view(change_set, caller)
 
 
-@change_sets_router.post(
-    "/content/change-sets/{change_set_id}/send-back",
-    summary="Send a change set back with feedback (review outcome)",
-    responses=CHANGE_SET_WRITE_RESPONSES,
-)
-async def send_back_change_set(
-    change_set_id: str, body: TransitionBody, caller: Caller
-) -> ChangeSetViewBody:
-    change_set = await _reviewed_change_set(change_set_id, caller, allow_empty=False)
-    await caller.content.change_sets.send_back_change_set(
-        change_set, actor=caller.principal.user_id, reason=body.reason
-    )
-    return await _view(change_set, caller)
-
-
-@change_sets_router.post(
-    "/content/change-sets/{change_set_id}/scrap",
-    summary="Scrap a change set as redundant or outdated (review outcome)",
-    responses=CHANGE_SET_WRITE_RESPONSES,
-)
-async def scrap_change_set(
-    change_set_id: str, body: TransitionBody, caller: Caller
-) -> ChangeSetViewBody:
-    change_set = await _reviewed_change_set(change_set_id, caller, allow_empty=True)
-    await caller.content.change_sets.scrap_change_set(
-        change_set, actor=caller.principal.user_id, reason=body.reason
-    )
-    return await _view(change_set, caller)
-
-
-@change_sets_router.post(
-    "/content/change-sets/{change_set_id}/merge",
-    summary="Merge exactly the reviewed head, all items or none (review outcome)",
-    responses=CHANGE_SET_WRITE_RESPONSES,
-)
-async def merge_change_set(
-    change_set_id: str, body: MergeBody, caller: Caller
-) -> ChangeSetViewBody:
-    change_set = await _reviewed_change_set(change_set_id, caller, allow_empty=False)
-    await caller.content.change_sets.merge_change_set(
-        change_set,
-        reviewed_head=GitObjectId.parse(body.reviewed_head),
-        actor=caller.principal.user_id,
-        reason=body.reason,
-    )
-    return await _view(change_set, caller)
-
-
 async def _permitted_change_set(
     change_set_id: str, caller: ContentCaller, action: Action
 ) -> ChangeSetId:
@@ -218,34 +166,7 @@ async def _permitted_change_set(
     return change_set
 
 
-async def _reviewed_change_set(
-    change_set_id: str, caller: ContentCaller, *, allow_empty: bool
-) -> ChangeSetId:
-    """The change set, if the caller curates every item it touches. With nothing touched
-    there is nothing to review: scrapping it needs `propose_change`, merging is refused."""
-    change_set = ChangeSetId.parse(change_set_id)
-    service = caller.content.project_change_sets
-    record, collection = await service.project_change_set(change_set)
-    touched = await service.touched_items(change_set)
-    if touched:
-        await caller.require(Action.READ_PROJECT, collection.project_id)
-        await caller.require_review_of(collection.project_id, touched)
-        return change_set
-    if not allow_empty:
-        raise _nothing_to_review(record)
-    await caller.require(Action.PROPOSE_CHANGE, collection.project_id)
-    return change_set
-
-
 async def _view(change_set: ChangeSetId, caller: ContentCaller) -> ChangeSetViewBody:
     return ChangeSetViewBody.of(
         await caller.content.project_change_sets.change_set_view(change_set)
-    )
-
-
-def _nothing_to_review(record: ChangeSetRecord) -> DmwError:
-    return DmwError(
-        ErrorCode.INVALID_VALUE,
-        "The change set changes no item, so there is nothing to review or merge.",
-        details={"change_set_id": str(record.change_set_id), "field": "change_set"},
     )

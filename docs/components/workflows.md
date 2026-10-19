@@ -405,7 +405,8 @@ participant who may write in the Thread (Q-42); the answer records its author.
   its path; their step versions become `WorkflowStep`s in path order, input bindings are
   read from the entries each turn actually used, and `derived_from` names the Thread entry
   it was saved at. A free message can first become a prompt and a step ("save as step").
-  Talk stays in the Thread (overview §3).
+  Talk stays in the Thread (overview §3). As built:
+  [reviews.md R-8](reviews.md#r-8--save-as-workflow-fr-wf-3-workflows-w-12).
 
 ## Provided interface
 
@@ -448,8 +449,7 @@ version keeps resolving after its steps get newer versions on `main`.
 ## Open points
 
 Q-43 (where accepted annotations live), Q-44 (what a DMW skill is), Q-49 (one subject
-per Thread). Few-shot examples become a further item kind with a selector when their
-milestone needs them.
+per Thread). Few-shot examples are an item kind since M5; their selector is Q-69.
 
 ## Carry-over
 

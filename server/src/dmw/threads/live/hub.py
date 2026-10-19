@@ -8,7 +8,8 @@ entries before it exist, so events that arrive late or out of order never cause 
 a repeat. Deliveries per subscription are serialised.
 
 Progress of running turns is pushed live and kept in memory only (`turn_snapshot` for
-late subscribers); the result is the entry.
+late subscribers); the result is the entry. Project subscriptions, for the Thread list,
+are served by `ProjectFeed` (Q-62).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.threads.connector_hub.protocol.turns import MessageDeltaEvent, ToolCallEvent
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.live.messages import (
@@ -30,14 +32,20 @@ from dmw.threads.live.messages import (
     TurnProgressMessage,
     TurnSnapshotMessage,
 )
+from dmw.threads.live.project_feed import ProjectFeed
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged, TurnProgressed
-    from dmw.threads.live.messages import LiveModel
+    from dmw.threads.events import (
+        ThreadEntryAppended,
+        ThreadListingChanged,
+        ThreadStateChanged,
+        TurnProgressed,
+    )
+    from dmw.threads.live.messages import LiveModel, ThreadListing
     from dmw.threads.service.reads import ThreadReads
 
 _logger: Final = logging.getLogger(__name__)
@@ -60,7 +68,13 @@ class LiveConnection:
     socket: BrowserSocket
     user_id: UserId
     subscriptions: dict[ThreadId, _Subscription] = field(default_factory=dict)
+    projects: dict[ProjectId, dict[str, ThreadListing]] = field(default_factory=dict)
+    """Followed projects, with the list line last sent for each Thread."""
     closed: bool = False
+
+    @property
+    def subscription_count(self) -> int:
+        return len(self.subscriptions) + len(self.projects)
 
 
 @dataclass(slots=True)
@@ -79,13 +93,14 @@ class LivePolicy:
 
 @final
 class LiveHub:
-    __slots__ = ("_connections", "_policy", "_reads", "_snapshots")
+    __slots__ = ("_connections", "_feed", "_policy", "_reads", "_snapshots")
 
     def __init__(self, reads: ThreadReads, policy: LivePolicy) -> None:
         self._reads = reads
         self._policy = policy
         self._connections: set[LiveConnection] = set()
         self._snapshots: dict[str, _TurnSnapshot] = {}
+        self._feed = ProjectFeed(reads, self._send)
 
     def open(self, socket: BrowserSocket, user_id: UserId) -> LiveConnection:
         connection = LiveConnection(socket=socket, user_id=user_id)
@@ -101,15 +116,8 @@ class LiveHub:
     ) -> None:
         """Send what the browser lacks, then keep it current. The API checked that the
         user may read the Thread."""
-        if (
-            thread_id not in connection.subscriptions
-            and len(connection.subscriptions) >= self._policy.maximum_subscriptions_per_connection
-        ):
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                "This socket follows as many Threads as it may.",
-                details={"setting": "threads.live_updates.maximum_subscriptions_per_connection"},
-            )
+        if thread_id not in connection.subscriptions:
+            self._require_room(connection)
         subscription = _Subscription(last_sent=after_entry)
         connection.subscriptions[thread_id] = subscription
         async with subscription.lock:
@@ -136,6 +144,26 @@ class LiveHub:
     def unsubscribe(self, connection: LiveConnection, thread_id: ThreadId) -> None:
         connection.subscriptions.pop(thread_id, None)
 
+    async def subscribe_project(
+        self, connection: LiveConnection, project_id: ProjectId, limit: int
+    ) -> None:
+        """Send the project's Thread list, then each changed line. The API checked that
+        the user may read the project."""
+        if project_id not in connection.projects:
+            self._require_room(connection)
+        await self._feed.subscribe(connection, project_id, limit)
+
+    def unsubscribe_project(self, connection: LiveConnection, project_id: ProjectId) -> None:
+        self._feed.unsubscribe(connection, project_id)
+
+    def _require_room(self, connection: LiveConnection) -> None:
+        if connection.subscription_count >= self._policy.maximum_subscriptions_per_connection:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "This socket follows as many Threads and projects as it may.",
+                details={"setting": "threads.live_updates.maximum_subscriptions_per_connection"},
+            )
+
     # ------------------------------------------------------------ events
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
@@ -153,11 +181,21 @@ class LiveHub:
                 )
                 await self._send_entries(connection, event.thread_id, subscription, entries)
             await self._send_state(connection, event.thread_id)
+        await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
 
     async def on_state_changed(self, event: ThreadStateChanged) -> None:
         for connection in list(self._connections):
             if event.thread_id in connection.subscriptions:
                 await self._send_state(connection, event.thread_id)
+        if any(connection.projects for connection in self._connections):
+            listing = await self._reads.listing(event.thread_id)
+            if listing is not None:
+                await self._feed.thread_changed(
+                    list(self._connections), event.thread_id, ProjectId.parse(listing.project_id)
+                )
+
+    async def on_listing_changed(self, event: ThreadListingChanged) -> None:
+        await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
 
     async def on_turn_progressed(self, event: TurnProgressed) -> None:
         turn_text = str(event.turn_id)

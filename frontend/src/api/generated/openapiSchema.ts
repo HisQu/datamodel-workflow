@@ -625,24 +625,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/send-back": {
+    "/content/change-sets/{change_set_id}/review": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A change set as its review shows it: diff, checks, conflicts, decisions */
+        get: operations["read_review_content_change_sets__change_set_id__review_get"];
         put?: never;
-        /** Send a change set back with feedback (review outcome) */
-        post: operations["send_back_change_set_content_change_sets__change_set_id__send_back_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/content/change-sets/{change_set_id}/scrap": {
+    "/content/change-sets/{change_set_id}/decisions": {
         parameters: {
             query?: never;
             header?: never;
@@ -651,8 +651,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scrap a change set as redundant or outdated (review outcome) */
-        post: operations["scrap_change_set_content_change_sets__change_set_id__scrap_post"];
+        /** Approve, request changes on, or scrap exactly the reviewed head */
+        post: operations["decide_content_change_sets__change_set_id__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -668,8 +668,162 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Merge exactly the reviewed head, all items or none (review outcome) */
-        post: operations["merge_change_set_content_change_sets__change_set_id__merge_post"];
+        /** Merge exactly the reviewed head once every touched item is approved */
+        post: operations["merge_content_change_sets__change_set_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/change-sets/{change_set_id}/conflict-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the conflict check on the change set's head again */
+        post: operations["run_conflict_check_content_change_sets__change_set_id__conflict_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's reviews: open, waiting for the caller, or recently merged */
+        get: operations["list_reviews_projects__project_id__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comments and issues on one subject, oldest first */
+        get: operations["read_discussion_projects__project_id__discussion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/change-sets/{change_set_id}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A review's discussion: on the change set, its items, terms and origin */
+        get: operations["read_review_discussion_content_change_sets__change_set_id__discussion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment on a subject, or on an issue */
+        post: operations["add_comment_projects__project_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's issues, oldest first */
+        get: operations["list_issues_projects__project_id__issues_get"];
+        put?: never;
+        /** Open an issue on a subject */
+        post: operations["open_issue_projects__project_id__issues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{issue_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve an issue, on the revision the caller read */
+        post: operations["resolve_issue_issues__issue_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{issue_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a resolved issue, on the revision the caller read */
+        post: operations["reopen_issue_issues__issue_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/workflow-saves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose a Workflow made from entries of the Thread's path */
+        post: operations["save_as_workflow_threads__thread_id__workflow_saves_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -795,6 +949,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connectors/server-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The address a connector pairs with: dmw-connector pair <origin> */
+        get: operations["read_server_address_connectors_server_address_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connectors": {
         parameters: {
             query?: never;
@@ -836,7 +1007,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A project's Threads, most recently active first */
+        /** A project's Threads, most recently active first, with each one's status */
         get: operations["list_threads_projects__project_id__threads_get"];
         put?: never;
         /** Start a Thread, free or from a Workflow version */
@@ -1109,10 +1280,52 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Your pending host offers in this Thread, to withdraw one */
+        get: operations["list_thread_host_offers_threads__thread_id__host_offers_get"];
         put?: never;
         /** Offer the host role to a participant (host only) */
         post: operations["offer_host_threads__thread_id__host_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/host-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Host offers made to you that you can still accept, oldest first
+         * @description Offers in projects you can no longer read are left out (Q-60).
+         */
+        get: operations["list_incoming_host_offers_host_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/route-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The routes your connector offers, and which turns of this Thread each can run
+         * @description For choosing the Thread's default route before it goes live (Q-63): capabilities
+         *     from the manifest, and per turn what is missing or unknown.
+         */
+        get: operations["list_route_options_threads__thread_id__route_options_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1243,6 +1456,31 @@ export interface components {
          * @enum {string}
          */
         AccountState: "active" | "disabled";
+        /** AcknowledgementBody */
+        AcknowledgementBody: {
+            /**
+             * Check Run Id
+             * @description The latest check run the curator saw.
+             */
+            check_run_id: string | null;
+            /**
+             * Conflict Check Id
+             * @description The latest conflict check they saw.
+             */
+            conflict_check_id: string | null;
+            /** Note */
+            note: string;
+        };
+        /** AcknowledgementRecordBody */
+        AcknowledgementRecordBody: {
+            /** Check Run Id */
+            check_run_id: string | null;
+            /** Conflict Check Id */
+            conflict_check_id: string | null;
+            /** Note */
+            note: string;
+            open_findings: components["schemas"]["OpenFindingsBody"];
+        };
         /**
          * Action
          * @enum {string}
@@ -1516,6 +1754,21 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        /**
+         * Capability
+         * @enum {string}
+         */
+        Capability: "yes" | "no" | "unknown";
+        /** CapabilityGapBody */
+        CapabilityGapBody: {
+            /** Capability */
+            capability: string;
+            /**
+             * Known
+             * @enum {string}
+             */
+            known: "no" | "unknown";
+        };
         /** CapabilityReport */
         CapabilityReport: {
             /** Connector Version */
@@ -1555,6 +1808,11 @@ export interface components {
             merge: components["schemas"]["MergeFactsBody"] | null;
             /** History */
             history: components["schemas"]["HistoryEntryBody"][];
+            /**
+             * Origin Thread Entries
+             * @description The Thread entries the change set was saved from (<thread>#<number>).
+             */
+            origin_thread_entries: string[];
         };
         /** ChangeSetCommitBody */
         ChangeSetCommitBody: {
@@ -1738,6 +1996,58 @@ export interface components {
              */
             committed_at: string;
         };
+        /** CommentBody */
+        CommentBody: {
+            /** Comment Id */
+            comment_id: string;
+            subject_kind: components["schemas"]["SubjectKind"];
+            /** Subject */
+            subject: string;
+            /** Issue Id */
+            issue_id: string | null;
+            /** At Version */
+            at_version: string | null;
+            /** Change Set Id */
+            change_set_id: string | null;
+            /** Author */
+            author: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Body */
+            body: string;
+        };
+        /** CommentRequestBody */
+        CommentRequestBody: {
+            subject_kind: components["schemas"]["SubjectKind"];
+            /**
+             * Subject
+             * @description A change set ID, an item ID, an ontology term's IRI, a Thread entry (<thread>#<number>) or a model or corpus version (<collection>@<commit>), as `subject_kind` says.
+             */
+            subject: string;
+            /**
+             * Body
+             * @description Markdown.
+             */
+            body: string;
+            /**
+             * Issue Id
+             * @description Set to comment on an issue.
+             */
+            issue_id?: string | null;
+            /**
+             * At Version
+             * @description The version the author looked at, if any.
+             */
+            at_version?: string | null;
+            /**
+             * Change Set Id
+             * @description The review the comment was written in, if any.
+             */
+            change_set_id?: string | null;
+        };
         /**
          * CommentRule
          * @enum {string}
@@ -1821,6 +2131,60 @@ export interface components {
             /** Include Sparql */
             include_sparql: boolean;
         };
+        /** ConflictCheckBody */
+        ConflictCheckBody: {
+            /** Conflict Check Id */
+            conflict_check_id: string;
+            /** Version */
+            version: string;
+            /** Base Commit */
+            base_commit: string;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /** Rules Version */
+            rules_version: string;
+            /**
+             * Base Checked
+             * @description Whether regressions against the base were checked.
+             */
+            base_checked: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Term Changes */
+            term_changes: components["schemas"]["TermChangeBody"][];
+            /** Findings */
+            findings: components["schemas"]["ConflictFindingBody"][];
+        };
+        /** ConflictFindingBody */
+        ConflictFindingBody: {
+            level: components["schemas"]["ConflictLevel"];
+            kind: components["schemas"]["FindingKind"];
+            item: components["schemas"]["FindingItemBody"] | null;
+            /** Term */
+            term: string | null;
+            /** Term Change Kinds */
+            term_change_kinds: components["schemas"]["TermChangeKind"][];
+            /** Renamed To */
+            renamed_to: string | null;
+            /**
+             * Via
+             * @description For steps and Workflows: the pinned version used.
+             */
+            via: string | null;
+            /** Check Id */
+            check_id: string | null;
+        };
+        /**
+         * ConflictLevel
+         * @description Requirements §6.10, most severe first.
+         * @enum {string}
+         */
+        ConflictLevel: "conflict" | "check" | "info";
         /** ConnectorBody */
         ConnectorBody: {
             /** Connector Id */
@@ -1860,12 +2224,28 @@ export interface components {
             status: components["schemas"]["ConnectorStatusBody"];
         };
         /**
+         * ConnectorServerAddressBody
+         * @description The address connectors pair with and connect to (Q-65).
+         */
+        ConnectorServerAddressBody: {
+            /**
+             * Origin
+             * @description `threads.connector_hub.public_origin`, for `dmw-connector pair <origin>`; `null` while it is not configured, and then connectors cannot pair.
+             */
+            origin: string | null;
+        };
+        /**
          * ConnectorStatusBody
          * @description Presence and the latest capability report (connector-protocol.md, Pairing).
          */
         ConnectorStatusBody: {
             /** Online */
             online: boolean;
+            /**
+             * Last Seen At
+             * @description While online, its last message; else when its last connection ended.
+             */
+            last_seen_at: string | null;
             /** Report Received At */
             report_received_at: string | null;
             report: components["schemas"]["CapabilityReport"] | null;
@@ -2028,6 +2408,50 @@ export interface components {
              */
             assigned_at: string;
         };
+        /** DecisionBody */
+        DecisionBody: {
+            /** Decision Id */
+            decision_id: string;
+            kind: components["schemas"]["ReviewDecisionKind"];
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewed Head */
+            reviewed_head: string;
+            /**
+             * Outdated
+             * @description True if the change set has another head now.
+             */
+            outdated: boolean;
+            /** Covered Items */
+            covered_items: components["schemas"]["ItemLocationBody"][];
+            /** Comment */
+            comment: string;
+            acknowledgement: components["schemas"]["AcknowledgementRecordBody"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** DecisionRequestBody */
+        DecisionRequestBody: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "approve" | "request_changes" | "scrap";
+            /**
+             * Reviewed Head
+             * @description The head the curator saw; anything newer is stale.
+             */
+            reviewed_head: string;
+            /**
+             * Comment
+             * @description Markdown; required to request changes or to scrap.
+             * @default
+             */
+            comment: string;
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /** User Code */
@@ -2137,6 +2561,19 @@ export interface components {
          * @enum {string}
          */
         DevicePollStatus: "pending" | "slow_down" | "approved" | "denied" | "expired";
+        /** DiscussionBody */
+        DiscussionBody: {
+            /**
+             * Comments
+             * @description Oldest first.
+             */
+            comments: components["schemas"]["CommentBody"][];
+            /**
+             * Issues
+             * @description Oldest first.
+             */
+            issues: components["schemas"]["IssueBody"][];
+        };
         /** DocumentBody */
         DocumentBody: {
             /** Reference */
@@ -2221,10 +2658,59 @@ export interface components {
         };
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
         /**
+         * FewShotExampleContent
+         * @description An input text and the output a step should give for it (reviews.md R-6).
+         */
+        FewShotExampleContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "few_shot_example";
+            name: components["schemas"]["ItemName"];
+            /**
+             * Input Text
+             * @description The text the example shows.
+             */
+            input_text: string;
+            /**
+             * Source
+             * @description Where the input comes from: a SegmentRef or a VersionRef, or null.
+             */
+            source: string | null;
+            /**
+             * Output Turtle
+             * @description The expected output graph as Turtle; stored in canonical form.
+             */
+            output_turtle: string;
+            /**
+             * Notes
+             * @description For people; Markdown, may be empty.
+             */
+            notes: string;
+            /** Tags */
+            tags: components["schemas"]["Tag"][];
+        };
+        /**
          * FileChangeKind
          * @enum {string}
          */
         FileChangeKind: "added" | "modified" | "removed";
+        /** FindingItemBody */
+        FindingItemBody: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+        };
+        /**
+         * FindingKind
+         * @enum {string}
+         */
+        FindingKind: "term_used" | "unused_term_changed" | "check_regressed";
         /**
          * FindingSeverity
          * @enum {string}
@@ -2508,6 +2994,32 @@ export interface components {
          */
         ImportMode: "replace_all" | "upsert";
         /**
+         * IncomingHostOfferBody
+         * @description An offer of the host role made to the signed-in user, with what it is about.
+         */
+        IncomingHostOfferBody: {
+            /** Offer Id */
+            offer_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** From User */
+            from_user: string;
+            /** To User */
+            to_user: string;
+            state: components["schemas"]["HostOfferState"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Project Id */
+            project_id: string;
+            /** Thread Title */
+            thread_title: string;
+            /** From Display Name */
+            from_display_name: string;
+        };
+        /**
          * InferenceMode
          * @enum {string}
          */
@@ -2620,13 +3132,95 @@ export interface components {
              */
             asserted: boolean;
         };
+        /** IssueBody */
+        IssueBody: {
+            /** Issue Id */
+            issue_id: string;
+            subject_kind: components["schemas"]["SubjectKind"];
+            /** Subject */
+            subject: string;
+            /** Title */
+            title: string;
+            state: components["schemas"]["IssueState"];
+            /** Revision */
+            revision: number;
+            /** Opened By */
+            opened_by: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Change Set Id */
+            change_set_id: string | null;
+            /** History */
+            history: components["schemas"]["IssueHistoryEntryBody"][];
+        };
+        /** IssueChangeBody */
+        IssueChangeBody: {
+            /**
+             * Expected Revision
+             * @description The issue revision the caller read.
+             */
+            expected_revision: number;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * IssueEvent
+         * @enum {string}
+         */
+        IssueEvent: "resolve" | "reopen";
+        /** IssueHistoryEntryBody */
+        IssueHistoryEntryBody: {
+            event: components["schemas"]["IssueEvent"];
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** IssueRequestBody */
+        IssueRequestBody: {
+            subject_kind: components["schemas"]["SubjectKind"];
+            /**
+             * Subject
+             * @description A change set ID, an item ID, an ontology term's IRI, a Thread entry (<thread>#<number>) or a model or corpus version (<collection>@<commit>), as `subject_kind` says.
+             */
+            subject: string;
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @description The first comment, Markdown; may be empty.
+             * @default
+             */
+            body: string;
+            /** Change Set Id */
+            change_set_id?: string | null;
+        };
+        /**
+         * IssueState
+         * @enum {string}
+         */
+        IssueState: "open" | "resolved";
         /** IssuedInvitationBody */
         IssuedInvitationBody: {
             invitation: components["schemas"]["InvitationResponseBody"];
             /** Acceptance Token */
             acceptance_token: string;
         };
-        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
+        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"];
+        /** ItemCoverageBody */
+        ItemCoverageBody: {
+            item: components["schemas"]["ItemLocationBody"];
+            /** Approved By */
+            approved_by: string[];
+        };
         /** ItemDiffBody */
         ItemDiffBody: {
             kind: components["schemas"]["ProjectItemKind"];
@@ -2649,11 +3243,17 @@ export interface components {
             triples: components["schemas"]["TripleDiffBody"] | null;
             /**
              * Changed Fields
-             * @description Set for competency questions.
+             * @description Set for competency questions, few-shot examples and definitions.
              */
             changed_fields: string[] | null;
         };
         ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"];
+        /** ItemLocationBody */
+        ItemLocationBody: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item Id */
+            item_id: string;
+        };
         ItemName: string;
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
         /** ItemVersionBody */
@@ -2667,6 +3267,8 @@ export interface components {
             rdf: components["schemas"]["RdfItemBody"] | null;
             /** @description Set for competency questions. */
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
+            /** @description Set for few-shot examples; the output in canonical Turtle. */
+            few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
             /** @description Set for prompts, label lists, steps and Workflows. */
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
         };
@@ -2724,6 +3326,13 @@ export interface components {
              * @description The corpus's latest version, which holds this document version.
              */
             corpus_version: string;
+        };
+        /** ListedOpenTurn */
+        ListedOpenTurn: {
+            /** Turn Id */
+            turn_id: string;
+            /** @description `None` while the turn's record is being written. */
+            state: components["schemas"]["TurnState"] | null;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -2788,22 +3397,24 @@ export interface components {
             display_name: string;
         };
         Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
-        /** MergeBody */
-        MergeBody: {
-            /**
-             * Reviewed Head
-             * @description The head the reviewer saw; anything newer conflicts.
-             */
-            reviewed_head: string;
-            /** Reason */
-            reason: string;
-        };
         /** MergeFactsBody */
         MergeFactsBody: {
             /** Change Set Head */
             change_set_head: string;
             /** Merge Commit */
             merge_commit: string;
+        };
+        /** MergeRequestBody */
+        MergeRequestBody: {
+            /**
+             * Reviewed Head
+             * @description The head the curator saw; anything newer is stale.
+             */
+            reviewed_head: string;
+            /** Reason */
+            reason: string;
+            /** @description Required when checks fail, did not run, or conflicts were found (R-3). */
+            acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
         };
         /** MessagePayload */
         MessagePayload: {
@@ -2824,6 +3435,19 @@ export interface components {
              * @description Computed at append: the agent is mentioned, or the text holds the agent mention.
              */
             addresses_agent: boolean;
+        };
+        /**
+         * ModelCapabilitiesBody
+         * @description What the capability manifest says about a route (connector.md CN-4).
+         */
+        ModelCapabilitiesBody: {
+            text: components["schemas"]["Capability"];
+            reasoning: components["schemas"]["Capability"];
+            tools: components["schemas"]["Capability"];
+            skills: components["schemas"]["Capability"];
+            image_input: components["schemas"]["Capability"];
+            /** Context Tokens */
+            context_tokens: number | null;
         };
         /**
          * ModelListSource
@@ -2885,6 +3509,21 @@ export interface components {
             filter: components["schemas"]["OntologyTermFilter"];
             render: components["schemas"]["OntologyTermRendering"];
         };
+        /** OpenFindingsBody */
+        OpenFindingsBody: {
+            /** Check Run Missing */
+            check_run_missing: boolean;
+            /** Failing Check Ids */
+            failing_check_ids: string[];
+            /** Not Runnable Check Ids */
+            not_runnable_check_ids: string[];
+            /** Conflict Check Missing */
+            conflict_check_missing: boolean;
+            /** Conflict Finding Count */
+            conflict_finding_count: number;
+            /** Needs Acknowledgement */
+            needs_acknowledgement: boolean;
+        };
         /** OpenTurnBody */
         OpenTurnBody: {
             /** Turn Id */
@@ -2895,6 +3534,11 @@ export interface components {
             step_key: string | null;
             /** Request Entry */
             request_entry: number;
+        };
+        /** OpenedIssueBody */
+        OpenedIssueBody: {
+            issue: components["schemas"]["IssueBody"];
+            first_comment: components["schemas"]["CommentBody"] | null;
         };
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["ChangeSetOutput"];
         /**
@@ -3028,7 +3672,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited";
             /** Request Id */
             request_id: string;
             /** Details */
@@ -3175,7 +3819,7 @@ export interface components {
          * ProjectItemKind
          * @enum {string}
          */
-        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "prompt" | "label_list" | "step" | "workflow";
+        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow";
         /** ProjectItemListingBody */
         ProjectItemListingBody: {
             /** Version */
@@ -3329,6 +3973,37 @@ export interface components {
             minimum_context_tokens: number | null;
         };
         /**
+         * ReviewDecisionKind
+         * @enum {string}
+         */
+        ReviewDecisionKind: "approve" | "request_changes" | "scrap" | "merge";
+        /** ReviewListEntryBody */
+        ReviewListEntryBody: {
+            change_set: components["schemas"]["ChangeSetBody"];
+            /** Head */
+            head: string;
+            /** Touched Count */
+            touched_count: number;
+            /** Uncovered Count */
+            uncovered_count: number;
+            check_status: components["schemas"]["CheckStatus"] | null;
+            /** Conflict Counts */
+            conflict_counts: {
+                [key: string]: number;
+            } | null;
+            /** Caller Can Decide */
+            caller_can_decide: boolean;
+            /** Caller Approved Head */
+            caller_approved_head: boolean;
+            /** Last Decision At */
+            last_decision_at: string | null;
+        };
+        /**
+         * ReviewListView
+         * @enum {string}
+         */
+        ReviewListView: "open" | "to_review" | "merged";
+        /**
          * ReviewOutputResponse
          * @description The participant confirms or edits the structured input `input`.
          */
@@ -3342,11 +4017,76 @@ export interface components {
             input: string;
             comment: components["schemas"]["CommentRule"];
         };
+        /** ReviewSummaryBody */
+        ReviewSummaryBody: {
+            /** Coverage */
+            coverage: components["schemas"]["ItemCoverageBody"][];
+            /** Uncovered */
+            uncovered: components["schemas"]["ItemLocationBody"][];
+            /**
+             * Caller Covered
+             * @description The touched items the caller curates; empty: the caller cannot decide.
+             */
+            caller_covered: components["schemas"]["ItemLocationBody"][];
+            /** Caller Can Merge */
+            caller_can_merge: boolean;
+        };
+        /** ReviewViewBody */
+        ReviewViewBody: {
+            review: components["schemas"]["ChangeSetViewBody"];
+            conflict_check: components["schemas"]["ConflictCheckBody"] | null;
+            /**
+             * Decisions
+             * @description Newest first.
+             */
+            decisions: components["schemas"]["DecisionBody"][];
+            summary: components["schemas"]["ReviewSummaryBody"];
+            open_findings: components["schemas"]["OpenFindingsBody"];
+        };
         /**
          * RouteKind
          * @enum {string}
          */
         RouteKind: "agent" | "api_key";
+        /**
+         * RouteOptionBody
+         * @description One route a connector offers, as a Thread's default route (Q-63).
+         */
+        RouteOptionBody: {
+            /** Route */
+            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            /** Available */
+            available: boolean;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
+            capabilities: components["schemas"]["ModelCapabilitiesBody"];
+            /** Fits */
+            fits: components["schemas"]["TurnFitBody"][];
+            /** Runs Every Turn */
+            runs_every_turn: boolean;
+        };
+        /** SavedStepBody */
+        SavedStepBody: {
+            /** Key */
+            key: string;
+            /** Entry */
+            entry: number;
+            /**
+             * Step
+             * @description The pinned step version.
+             */
+            step: string;
+            /** Created Prompt */
+            created_prompt: string | null;
+            /** Created Step */
+            created_step: string | null;
+        };
+        /** SavedWorkflowBody */
+        SavedWorkflowBody: {
+            change_set: components["schemas"]["ChangeSetViewBody"];
+            /** Steps */
+            steps: components["schemas"]["SavedStepBody"][];
+        };
         /** SearchHitBody */
         SearchHitBody: {
             /** Entry */
@@ -3632,6 +4372,11 @@ export interface components {
         StopReason: "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
         StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["ChangeSetResult"];
         /**
+         * SubjectKind
+         * @enum {string}
+         */
+        SubjectKind: "change_set" | "item" | "ontology_term" | "thread_entry" | "collection_version";
+        /**
          * SubjectRendering
          * @enum {string}
          */
@@ -3661,6 +4406,22 @@ export interface components {
             kind: "system";
         };
         Tag: string;
+        /** TermChangeBody */
+        TermChangeBody: {
+            /** Iri */
+            iri: string;
+            /** Kinds */
+            kinds: components["schemas"]["TermChangeKind"][];
+            /** Labels */
+            labels: string[];
+            /** Renamed To */
+            renamed_to: string | null;
+        };
+        /**
+         * TermChangeKind
+         * @enum {string}
+         */
+        TermChangeKind: "removed" | "renamed" | "added" | "signature_changed" | "hierarchy_changed" | "label_changed" | "definition_changed" | "other_changed";
         /** TextOutput */
         TextOutput: {
             /**
@@ -3731,6 +4492,8 @@ export interface components {
             open_turn: components["schemas"]["OpenTurnBody"] | null;
             /** Open Human Step Entry */
             open_human_step_entry: number | null;
+            /** Agent Mention */
+            agent_mention: string;
         };
         /**
          * ThreadEntry
@@ -3749,22 +4512,43 @@ export interface components {
             author: components["schemas"]["Author"];
             payload: components["schemas"]["EntryPayload"];
         };
-        /** ThreadListItemBody */
-        ThreadListItemBody: {
+        /**
+         * ThreadListing
+         * @description One Thread's line in its project's list: enough for its status and unread marker
+         *     without reading the Thread (Q-61).
+         */
+        ThreadListing: {
             /** Thread Id */
             thread_id: string;
+            /** Project Id */
+            project_id: string;
             /** Title */
             title: string;
-            /** Parent */
+            /**
+             * Parent
+             * @description The fork point `<thread id>#<number>`, or `None` for a started Thread.
+             */
             parent: string | null;
             state: components["schemas"]["ThreadState"];
             /** Host */
             host: string;
+            /** Last Entry Number */
+            last_entry_number: number;
             /**
              * Last Entry At
              * Format: date-time
              */
             last_entry_at: string;
+            open_turn: components["schemas"]["ListedOpenTurn"] | null;
+            /** Open Human Step Entry */
+            open_human_step_entry: number | null;
+            /**
+             * Last Turn Failed
+             * @description The last finished turn failed, and no turn was requested since.
+             */
+            last_turn_failed: boolean;
+            /** Workflow Step Failed */
+            workflow_step_failed: boolean;
         };
         /**
          * ThreadSettings
@@ -3977,6 +4761,13 @@ export interface components {
              * @enum {string}
              */
             reported_by: "connector" | "server";
+        };
+        /** TurnFitBody */
+        TurnFitBody: {
+            /** Step Key */
+            step_key: string | null;
+            /** Gaps */
+            gaps: components["schemas"]["CapabilityGapBody"][];
         };
         /**
          * TurnKind
@@ -4254,6 +5045,44 @@ export interface components {
             description: string;
             /** Step Count */
             step_count: number;
+        };
+        /** WorkflowPickBody */
+        WorkflowPickBody: {
+            /**
+             * Entry
+             * @description A turn request or human step entry on the path.
+             */
+            entry: number;
+            /**
+             * Key
+             * @description The step's key; derived if null.
+             */
+            key?: string | null;
+            /**
+             * Start
+             * @enum {string}
+             */
+            start: "automatic" | "on_request";
+        };
+        /** WorkflowSaveBody */
+        WorkflowSaveBody: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Saved At
+             * @description The entry the Workflow is saved at (derived_from).
+             */
+            saved_at: number;
+            /**
+             * Steps
+             * @description In path order.
+             */
+            steps: components["schemas"]["WorkflowPickBody"][];
         };
         /** WorkflowStep */
         WorkflowStep: {
@@ -7193,7 +8022,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7380,7 +8209,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7482,7 +8311,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7588,7 +8417,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7694,7 +8523,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7736,7 +8565,7 @@ export interface operations {
             };
         };
     };
-    send_back_change_set_content_change_sets__change_set_id__send_back_post: {
+    read_review_content_change_sets__change_set_id__review_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7745,11 +8574,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransitionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -7757,7 +8582,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChangeSetViewBody"];
+                    "application/json": components["schemas"]["ReviewViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -7800,34 +8625,13 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description `request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`. */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -7842,7 +8646,7 @@ export interface operations {
             };
         };
     };
-    scrap_change_set_content_change_sets__change_set_id__scrap_post: {
+    decide_content_change_sets__change_set_id__decisions_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7853,7 +8657,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TransitionBody"];
+                "application/json": components["schemas"]["DecisionRequestBody"];
             };
         };
         responses: {
@@ -7863,7 +8667,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChangeSetViewBody"];
+                    "application/json": components["schemas"]["ReviewViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -7906,7 +8710,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7926,7 +8730,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`. */
+            /** @description `request_validation_failed` or `invalid_value`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7948,7 +8752,7 @@ export interface operations {
             };
         };
     };
-    merge_change_set_content_change_sets__change_set_id__merge_post: {
+    merge_content_change_sets__change_set_id__merge_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7959,7 +8763,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MergeBody"];
+                "application/json": components["schemas"]["MergeRequestBody"];
             };
         };
         responses: {
@@ -7969,7 +8773,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChangeSetViewBody"];
+                    "application/json": components["schemas"]["ReviewViewBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -8012,7 +8816,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `content_version_conflict` (the change set moved; read it again), `illegal_state_transition` or `change_set_merge_conflict`. */
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8032,7 +8836,971 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`. */
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    run_conflict_check_content_change_sets__change_set_id__conflict_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCheckBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_reviews_projects__project_id__reviews_get: {
+        parameters: {
+            query?: {
+                view?: components["schemas"]["ReviewListView"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewListEntryBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_discussion_projects__project_id__discussion_get: {
+        parameters: {
+            query: {
+                subject_kind: components["schemas"]["SubjectKind"];
+                subject: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscussionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_review_discussion_content_change_sets__change_set_id__discussion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscussionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    add_comment_projects__project_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_issues_projects__project_id__issues_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["IssueState"] | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    open_issue_projects__project_id__issues_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedIssueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resolve_issue_issues__issue_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueChangeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reopen_issue_issues__issue_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueChangeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    save_as_workflow_threads__thread_id__workflow_saves_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSaveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedWorkflowBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a required input no picked step produced). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8570,6 +10338,56 @@ export interface operations {
             };
         };
     };
+    read_server_address_connectors_server_address_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorServerAddressBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_connectors_connectors_get: {
         parameters: {
             query?: never;
@@ -8720,7 +10538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ThreadListItemBody"][];
+                    "application/json": components["schemas"]["ThreadListing"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -9032,7 +10850,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ThreadListItemBody"][];
+                    "application/json": components["schemas"]["ThreadListing"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -10199,6 +12017,77 @@ export interface operations {
             };
         };
     };
+    list_thread_host_offers_threads__thread_id__host_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOfferBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     offer_host_threads__thread_id__host_offers_post: {
         parameters: {
             query?: never;
@@ -10281,6 +12170,129 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_incoming_host_offers_host_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingHostOfferBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_route_options_threads__thread_id__route_options_get: {
+        parameters: {
+            query: {
+                connector_id: string;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOptionBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

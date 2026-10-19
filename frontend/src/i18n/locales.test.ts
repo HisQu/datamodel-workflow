@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountRole } from "../api/accountsApi";
 import type { ConnectorState } from "../api/connectorsApi";
+import type { AgentStatus, ApiRouteStatus } from "../api/connectorStatus";
 import type { ImportMode } from "../api/content/corporaApi";
 import type { ServerConnectionStatus } from "../connection/serverConnection";
 import {
@@ -65,6 +66,7 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
 const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 const CONNECTOR_STATES: Record<ConnectorState, true> = { active: true, revoked: true };
+const AGENT_STATUSES: Record<AgentStatus | ApiRouteStatus, true> = { ready: true, not_installed: true, not_logged_in: true, failed: true };
 const CLOSED_AUTHORIZATION_STATES: Record<ClosedAuthorizationState, true> = { approved: true, denied: true, expired: true };
 
 const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
@@ -102,6 +104,8 @@ const THREAD_KEY_GROUPS: Record<string, readonly string[]> = {
   "threads.events.workflow": ["started", "skipped", "left", "resumed", "completed"],
   "threads.handOff.offerStates": ["pending", "accepted", "declined", "withdrawn", "expired"],
   "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
+  "threads.hosting.fit": ["no", "unknown"],
+  "threads.hosting.capabilities": ["text", "reasoning", "tools", "skills", "image_input", "minimum_context_tokens"],
   "threads.list.empty": ["all", "mine", "shared"],
   "threads.list.filters": ["all", "mine", "shared"],
   "threads.progress.planStatus": ["pending", "in_progress", "completed"],
@@ -148,6 +152,7 @@ function keysBuiltAtRunTime(): string[] {
     ...ACCOUNT_ROLES.map((role) => `profile.accountRoles.${role}`),
     ...IMPORT_MODES.map((mode) => `sources.import.modes.${mode}`),
     ...Object.keys(CONNECTOR_STATES).map((state) => `connectors.states.${state}`),
+    ...Object.keys(AGENT_STATUSES).map((status) => `connectors.agentStatus.${status}`),
     ...Object.keys(CLOSED_AUTHORIZATION_STATES).flatMap((state) => [
       `connectors.pairing.closed.${state}.title`,
       `connectors.pairing.closed.${state}.message`,

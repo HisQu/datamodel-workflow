@@ -1,0 +1,159 @@
+"""The conflict check's levels for requirements §6.10's examples (reviews.md R-5), and the
+pure parts it rests on. Fictional ontologies, examples and questions only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import (
+    CompetencyQuestionContent,
+    ConflictLevel,
+    CreateItem,
+    FewShotExampleContent,
+    FindingKind,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ReplaceItem,
+    TermChangeKind,
+)
+from dmw.content.conflicts.sparql_terms import sparql_terms
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+
+if TYPE_CHECKING:
+    from dmw.content import ConflictCheckRun, ConflictFinding, ContentModule
+    from tests.content.in_memory_records import InMemoryContentRecords
+
+AUTHOR: Final = UserId.generate()
+EX: Final = FICTIONAL_NAMESPACE
+CORE: Final = (
+    PREFIXES
+    + """
+ex:Person a owl:Class ; rdfs:label "Person"@en .
+ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
+"""
+)
+MONK_QUERY: Final = (
+    f"PREFIX ex: <{EX}> # monks and where they live\n"
+    "SELECT ?monk ?place WHERE { ?monk a ex:Monk ; ex:livesIn ?place . "
+    'FILTER(?place != "ex:NotATerm") }'
+)
+
+
+def _core(turtle: str) -> OntologyModuleContent:
+    return OntologyModuleContent(kind="ontology_module", name="Fictional core", turtle=turtle)
+
+
+async def _merged_base(content: ContentModule) -> tuple[ProjectId, ItemId]:
+    """A merged model: the core, an example using ex:Monk and a question asking for monks."""
+    project = ProjectId.generate()
+    example = FewShotExampleContent(
+        kind="few_shot_example",
+        name="Monk in an abbey",
+        input_text="Gerold Erdacht, monk of the fictional abbey of Sonstwo.",
+        source=None,
+        output_turtle=PREFIXES + "ex:gerold a ex:Monk ; ex:livesIn ex:sonstwo .",
+        notes="",
+        tags=("people",),
+    )
+    question = CompetencyQuestionContent(
+        kind="competency_question",
+        question="Which monks lived where?",
+        sparql=MONK_QUERY,
+        example_answer=None,
+        expected_result=None,
+        tags=(),
+    )
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="The fictional base",
+        edits=[CreateItem(_core(CORE)), CreateItem(example), CreateItem(question)],
+        actor=AUTHOR,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
+    )
+    core = next(item for item in view.diff.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE)
+    return project, core.item_id
+
+
+async def _conflicts_of(
+    content: ContentModule, records: InMemoryContentRecords, turtle: str
+) -> ConflictCheckRun:
+    project, core = await _merged_base(content)
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Change the core",
+        edits=[ReplaceItem(item_id=core, content=_core(turtle))],
+        actor=AUTHOR,
+    )
+    run = await records.conflict_checks.latest_for(view.record.change_set_id, view.diff.head)
+    assert run is not None
+    return run
+
+
+def _used(run: ConflictCheckRun, term: str) -> dict[ProjectItemKind, ConflictFinding]:
+    return {
+        finding.item.kind: finding
+        for finding in run.outcome.findings
+        if finding.item is not None and finding.term == term
+    }
+
+
+@pytest.mark.asyncio
+async def test_renaming_a_class_used_by_an_example_and_a_question_is_a_conflict(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    run = await _conflicts_of(
+        content_module, content_records, CORE.replace("ex:Monk", "ex:Monastic")
+    )
+
+    used = _used(run, f"{EX}Monk")
+    assert set(used) == {ProjectItemKind.FEW_SHOT_EXAMPLE, ProjectItemKind.COMPETENCY_QUESTION}
+    assert {finding.level for finding in used.values()} == {ConflictLevel.CONFLICT}
+    assert used[ProjectItemKind.FEW_SHOT_EXAMPLE].renamed_to == f"{EX}Monastic"
+    assert TermChangeKind.RENAMED in used[ProjectItemKind.FEW_SHOT_EXAMPLE].term_change_kinds
+    assert run.outcome.findings[0].item is not None
+    assert run.outcome.findings[0].item.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+    assert run.outcome.counts[ConflictLevel.CONFLICT] == len(used)
+    assert run.rules.rules_version == "default@1"
+
+
+@pytest.mark.asyncio
+async def test_a_changed_superclass_of_a_used_class_is_a_check(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    changed = CORE.replace(
+        "rdfs:subClassOf ex:Person .", "rdfs:subClassOf ex:Agent .\nex:Agent a owl:Class ."
+    )
+
+    run = await _conflicts_of(content_module, content_records, changed)
+
+    used = _used(run, f"{EX}Monk")
+    assert set(used) == {ProjectItemKind.FEW_SHOT_EXAMPLE, ProjectItemKind.COMPETENCY_QUESTION}
+    assert {finding.level for finding in used.values()} == {ConflictLevel.CHECK}
+    assert run.outcome.counts[ConflictLevel.CONFLICT] == 0
+
+
+@pytest.mark.asyncio
+async def test_a_new_class_nobody_uses_is_info(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    run = await _conflicts_of(
+        content_module, content_records, CORE + 'ex:Abbey a owl:Class ; rdfs:label "Abbey"@en .\n'
+    )
+
+    assert [(finding.kind, finding.level, finding.term) for finding in run.outcome.findings] == [
+        (FindingKind.UNUSED_TERM_CHANGED, ConflictLevel.INFO, f"{EX}Abbey")
+    ]
+
+
+def test_sparql_terms_are_iris_and_declared_prefixed_names_outside_strings_and_comments() -> None:
+    assert sparql_terms(MONK_QUERY) == {f"{EX}Monk", f"{EX}livesIn"}
+    assert sparql_terms(
+        "SELECT * WHERE { ?s <http://www.w3.org/2000/01/rdf-schema#label> ?o }"
+    ) == (frozenset())

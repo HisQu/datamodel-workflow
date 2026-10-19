@@ -11,19 +11,43 @@ M2: the project content repository with ontology modules, SHACL shapes and compe
 questions in canonical form, the triple-level diff, and checks on change sets through the
 kernel's check contract. Built in M3: prompts, label lists, steps and Workflows as
 pinned, validated definitions; ontology term and slice reads; full-text corpus search;
-version-checked replacements and triple patches.
+version-checked replacements and triple patches. Built in M5 (docs/components/reviews.md):
+review decisions and the merge rule, the conflict check, comments and issues, and few-shot
+examples.
 
 Imports only the kernel. Other modules and the API use only what this package exports:
 build the module with `build_content_module`, then call its services.
 """
 
+from dmw.content.conflicts.model import (
+    ConflictCheckId,
+    ConflictCheckRun,
+    ConflictFinding,
+    ConflictLevel,
+    FindingItem,
+    FindingKind,
+    TermChange,
+    TermChangeKind,
+)
 from dmw.content.corpus.import_input import CorpusImportRecord, ImportMode
 from dmw.content.corpus.import_planning import CorpusImportRequest
+from dmw.content.discussions.model import (
+    Comment,
+    CommentId,
+    Discussion,
+    DiscussionSubject,
+    Issue,
+    IssueEvent,
+    IssueId,
+    IssueState,
+    SubjectKind,
+)
 from dmw.content.model.change_sets import (
     CHANGE_SET_STATE_MACHINE,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
+    ChangeSetOrigin,
     ChangeSetRecord,
     ChangeSetState,
 )
@@ -49,6 +73,7 @@ from dmw.content.model.project_items import (
     CheckRun,
     CheckRunId,
     CompetencyQuestionVersion,
+    FewShotExampleVersion,
     FieldDiff,
     ItemDiff,
     ListedTripleDiff,
@@ -105,6 +130,7 @@ from dmw.content.process.steps import (
     ReviewOutputResponse,
     SelectorSource,
     SessionMode,
+    SessionPolicy,
     StepContent,
     StepDefinition,
     StepLimits,
@@ -114,6 +140,7 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.workflows import (
     InputBinding,
+    SequenceStructure,
     StepStart,
     WorkflowContent,
     WorkflowStep,
@@ -129,15 +156,29 @@ from dmw.content.project.item_contents import (
     AtLeastOneSolutionExpectedResult,
     BooleanExpectedResult,
     CompetencyQuestionContent,
+    FewShotExampleContent,
     ItemContent,
     OntologyModuleContent,
     ShapesContent,
     SolutionsExpectedResult,
 )
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
+from dmw.content.reviews.model import (
+    AcknowledgementRequest,
+    ItemCoverage,
+    MergeAcknowledgement,
+    OpenFindings,
+    ReviewDecision,
+    ReviewDecisionKind,
+    ReviewListEntry,
+    ReviewListView,
+    ReviewSummary,
+    ReviewView,
+)
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
 from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
+from dmw.content.services.discussions import DiscussionService, review_subjects
 from dmw.content.services.module import (
     ContentModule,
     build_content_module,
@@ -156,6 +197,7 @@ from dmw.content.services.process_items import (
 )
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
+from dmw.content.services.reviews import CoverageOf, ReviewService
 from dmw.content.versioning.ports import (
     CommitDescription,
     FileChangeKind,
@@ -167,6 +209,7 @@ from dmw.content.versioning.ports import (
 __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "SEGMENTATION_FORMAT",
+    "AcknowledgementRequest",
     "AgentStepDefinition",
     "AnnotationsOutput",
     "AtLeastOneSolutionExpectedResult",
@@ -176,6 +219,7 @@ __all__ = [
     "ChangeSetEvent",
     "ChangeSetHistoryEntry",
     "ChangeSetMergeFacts",
+    "ChangeSetOrigin",
     "ChangeSetOutput",
     "ChangeSetRecord",
     "ChangeSetService",
@@ -188,11 +232,17 @@ __all__ = [
     "CollectionRecord",
     "CollectionVersion",
     "CollectionVersionService",
+    "Comment",
+    "CommentId",
     "CommitDescription",
     "CompactionMethod",
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CompetencyQuestionsSelector",
+    "ConflictCheckId",
+    "ConflictCheckRun",
+    "ConflictFinding",
+    "ConflictLevel",
     "ContentModule",
     "CorpusDocument",
     "CorpusImportRecord",
@@ -202,21 +252,34 @@ __all__ = [
     "CorpusSearchHit",
     "CorpusSearchResult",
     "CorpusService",
+    "CoverageOf",
     "CreateItem",
+    "Discussion",
+    "DiscussionService",
+    "DiscussionSubject",
     "DocumentListing",
     "DocumentListingEntry",
     "DocumentVersion",
     "ExampleInclusion",
+    "FewShotExampleContent",
+    "FewShotExampleVersion",
     "FieldDiff",
     "FileChangeKind",
+    "FindingItem",
+    "FindingKind",
     "FloatingItemSelector",
     "HumanStepDefinition",
     "ImportMode",
     "InputBinding",
     "InputSlot",
     "InputSource",
+    "Issue",
+    "IssueEvent",
+    "IssueId",
+    "IssueState",
     "ItemChange",
     "ItemContent",
+    "ItemCoverage",
     "ItemDiff",
     "ItemEdit",
     "ItemLocation",
@@ -227,6 +290,7 @@ __all__ = [
     "LatestDocumentVersion",
     "ListedTripleDiff",
     "LiteralText",
+    "MergeAcknowledgement",
     "OntologyModuleContent",
     "OntologyService",
     "OntologySlice",
@@ -236,6 +300,7 @@ __all__ = [
     "OntologyTermListing",
     "OntologyTermRendering",
     "OntologyTermsSelector",
+    "OpenFindings",
     "OutputPartName",
     "PartKind",
     "PatchRdfItem",
@@ -258,7 +323,14 @@ __all__ = [
     "ReplaceItem",
     "RepositoryPath",
     "RequiredCapabilities",
+    "ReviewDecision",
+    "ReviewDecisionKind",
+    "ReviewListEntry",
+    "ReviewListView",
     "ReviewOutputResponse",
+    "ReviewService",
+    "ReviewSummary",
+    "ReviewView",
     "Segment",
     "SegmentTypeScope",
     "SegmentVersion",
@@ -266,7 +338,9 @@ __all__ = [
     "Selector",
     "SelectorKind",
     "SelectorSource",
+    "SequenceStructure",
     "SessionMode",
+    "SessionPolicy",
     "ShapesContent",
     "SliceContent",
     "SolutionsExpectedResult",
@@ -276,9 +350,12 @@ __all__ = [
     "StepDefinition",
     "StepLimits",
     "StepStart",
+    "SubjectKind",
     "SubjectRendering",
     "SubjectTextSelector",
     "TemplatePart",
+    "TermChange",
+    "TermChangeKind",
     "TermLabel",
     "TermSearchResult",
     "TextOutput",
@@ -291,4 +368,5 @@ __all__ = [
     "WriteFile",
     "build_content_module",
     "build_content_module_from_parts",
+    "review_subjects",
 ]

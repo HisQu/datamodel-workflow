@@ -122,6 +122,7 @@ class ThreadLog:
                 )
             )
             if outcome is InsertOutcome.INSERTED:
+                await self._storage.threads.note_appended(thread.thread_id, entry.number, entry.at)
                 await self._events.publish(
                     ThreadEntryAppended(
                         thread_id=thread.thread_id,

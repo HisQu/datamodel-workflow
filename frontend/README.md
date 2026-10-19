@@ -48,9 +48,10 @@ src/
   projects/     the chosen project (kept in the browser), the project picker and projects page
   connection/   server readiness check and the top bar indicator
   layout/       app shell: top bar with sections, sidebar
-  features/     auth, profile, connectors, sources, ontology, annotation, threads: one folder per
-                feature; threads/ is split by concern (live/ socket and log, list/, page/, entries/,
-                composer/, hosting/, start/, beside/, status/, data/)
+  features/     auth, profile, connectors, sources, ontology, annotation, threads, reviews,
+                discussion, items, workflowSaving: one folder per feature; threads/ is split by
+                concern (live/ socket and log, list/, page/, entries/, composer/, hosting/, start/,
+                beside/, status/, data/); reviews/ into list/, page/, state/ and diff/
   shared/       state machines, loading, storage helpers, date formatting, content references,
                 version sorting
   ui/           shared primitives, by kind (buttons, feedback, overlays, layout, content, controls)
@@ -63,9 +64,11 @@ src/
 - **Routes.** Every item kind has its own route, built only through `app/appPaths.ts`.
   Versioned items use the server's form `<id>@<version>` in one path segment. Query
   parameters hold view state only (`beside=ontology`, `display=raw`).
-- **Live updates.** One WebSocket per browser tab, shared by every watched Thread
-  (`features/threads/live/`). Each Thread keeps a gap-free log; a subscription resumes after
-  the last entry held; an out-of-order delivery is reported and repaired over HTTP.
+- **Live updates.** One WebSocket per browser tab, shared by every watched Thread and the
+  followed project's Thread list (`features/threads/live/`). Each Thread keeps a gap-free
+  log; a subscription resumes after the last entry held; an out-of-order delivery is
+  reported and repaired over HTTP. A project subscription gets the whole list on every
+  (re)subscribe, then each changed line (`features/threads/list/projectThreads.ts`).
 - **Data.** Pages call typed functions in `src/api/`. Wire types come from the generated
   OpenAPI schema (`ApiSchema<"…">`), never written by hand. A response is checked against the
   contract before it is used. Each pane loads on its own (`useLoad`) and fails on its own.

@@ -1,19 +1,18 @@
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
-import { listThreads } from "../../../api/threads/threadsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths, ROUTE_PATTERNS } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { onThreadListChanged } from "../data/threadListEvents";
 import { useMemberNames } from "../data/useMemberNames";
+import { useProjectThreads } from "../data/useProjectThreads";
+import HostOfferInbox from "../hosting/HostOfferInbox";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
@@ -21,8 +20,6 @@ import ThreadSearchResults from "./ThreadSearchResults";
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
 
-/** Rows followed live for status and unread; the live socket allows 50 Threads in all. */
-const FOLLOWED_ROWS = 30;
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
 
@@ -75,6 +72,7 @@ export default function ThreadsSidebar() {
           className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
         />
       </label>
+      <HostOfferInbox />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
@@ -112,17 +110,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
-  const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
-  const { state, reload, refresh } = useLoad(load);
-
-  useEffect(() => {
-    const unsubscribe = onThreadListChanged(refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      unsubscribe();
-      window.removeEventListener("focus", refresh);
-    };
-  }, [refresh]);
+  const { state, reload } = useProjectThreads(projectId);
 
   if (state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} />;
@@ -137,14 +125,8 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   return (
     <nav aria-label={t("threads.list.title")}>
       <ul className="space-y-0.5">
-        {shown.map((summary, index) => (
-          <ThreadListRow
-            key={summary.threadId}
-            summary={summary}
-            hostName={nameOf(summary.host)}
-            selected={summary.threadId === selectedThreadId}
-            follow={index < FOLLOWED_ROWS}
-          />
+        {shown.map((summary) => (
+          <ThreadListRow key={summary.threadId} summary={summary} hostName={nameOf(summary.host)} selected={summary.threadId === selectedThreadId} />
         ))}
       </ul>
     </nav>
