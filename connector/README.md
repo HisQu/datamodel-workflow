@@ -10,7 +10,7 @@ ADR-0009, ADR-0011.
 ## Commands
 
 ```text
-dmw-connector pair <server-url> [--label <name>]   pair this PC (device approval in the browser)
+dmw-connector pair <server-url> [--label <name>]   pair this PC (device approval in the browser; prints the code and the key fingerprint)
 dmw-connector run [--server <url>]                  serve turns until Ctrl+C
 dmw-connector status                                pairings, agents, routes, journal
 dmw-connector keys set <name> | list | remove <name>
@@ -29,6 +29,13 @@ or `$XDG_CONFIG_HOME/dmw/connector/`, checked against
 every default. Nothing in it is secret: keys are named, never written. Without a file, the
 connector runs with defaults and the built-in profile `dmw_tools_only` (DMW's tools only, an
 empty folder per session, every local permission denied).
+
+An agent's `command` (an adapter you installed, instead of a pinned `adapter`) starts in an
+empty working folder: a new folder per session, or a probe folder when the connector checks
+the agent. Relative paths in it do not resolve against where you ran the connector, so name
+programs and scripts by absolute path, for example
+`command = ["node", "C:/tools/my-adapter/index.mjs"]`. A program on `PATH`, such as `node`,
+is found as usual.
 
 ## Layout
 

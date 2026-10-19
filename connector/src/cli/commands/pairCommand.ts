@@ -22,9 +22,10 @@ export async function pairCommand(serverUrl: string | undefined, flags: CommonFl
     connectorVersion,
     label: flags.label ?? `${os.hostname()} connector`.slice(0, 80),
     interaction: {
-      showUserCode: (authorization) => {
+      showUserCode: (authorization, keyFingerprint) => {
         printLine(`Approve this PC in the browser where you are logged in to ${origin}.`);
         printLine(`Code: ${authorization.user_code}`);
+        printLine(`Key fingerprint: ${keyFingerprint} (the page shows the same)`);
         printLine(`Page: ${authorization.verification_uri_complete}`);
         printLine("Approve only a code you started yourself.");
         // Only a page of the server being paired is opened; anything else is just shown.

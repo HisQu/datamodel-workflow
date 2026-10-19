@@ -9,8 +9,11 @@ import type { SecretStore } from "../secrets/secretStore.js";
 import type { DeviceAuthorization, DeviceAuthorizationClient } from "./deviceAuthorizationClient.js";
 
 export interface PairingInteraction {
-  /** Show the user code and open the verification page. */
-  showUserCode(authorization: DeviceAuthorization): void;
+  /**
+   * Show the user code and open the verification page. `keyFingerprint` is what the page
+   * shows for this device, so the user can check that they approve this PC (Q-59).
+   */
+  showUserCode(authorization: DeviceAuthorization, keyFingerprint: string): void;
 }
 
 export type PairingOutcome =
@@ -41,7 +44,7 @@ export async function pairDevice(input: {
     platform: { os: process.platform, arch: os.arch() },
     connector_version: input.connectorVersion,
   });
-  input.interaction.showUserCode(authorization);
+  input.interaction.showUserCode(authorization, identity.keyFingerprint());
 
   let intervalSeconds = authorization.interval;
   const deadline = Date.now() + authorization.expires_in * 1000;

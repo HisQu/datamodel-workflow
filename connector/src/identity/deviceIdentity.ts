@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 
 import type { SecretStore } from "../secrets/secretStore.js";
 
@@ -32,9 +32,27 @@ export class DeviceIdentity {
     return jwk.x;
   }
 
+  /** What the pairing page shows for this device, to compare before approving (Q-59). */
+  keyFingerprint(): string {
+    return keyFingerprint(this.publicKeyBase64Url());
+  }
+
   signBase64Url(message: string): string {
     return sign(null, Buffer.from(message, "utf8"), this.privateKey).toString("base64url");
   }
+}
+
+const fingerprintBytes = 16;
+const fingerprintGroupLength = 4;
+
+/**
+ * The server's fingerprint of a device key: the first 16 bytes of the SHA-256 of the raw
+ * public key, hexadecimal in groups of four, joined by colons
+ * (`server/src/dmw/accounts/domain/connectors.py`, `DevicePublicKey.fingerprint`).
+ */
+export function keyFingerprint(publicKeyBase64Url: string): string {
+  const digest = createHash("sha256").update(Buffer.from(publicKeyBase64Url, "base64url")).digest("hex").slice(0, fingerprintBytes * 2);
+  return (digest.match(new RegExp(`.{${String(fingerprintGroupLength)}}`, "g")) ?? []).join(":");
 }
 
 /**
