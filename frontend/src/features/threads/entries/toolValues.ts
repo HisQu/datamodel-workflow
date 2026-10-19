@@ -22,6 +22,8 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   term_cards: true,
   check_report: true,
   derived: true,
+  workspace_file: true,
+  corpus_import: true,
 });
 
 /** At most this many units or references are listed; the rest are counted. */
@@ -33,6 +35,7 @@ export type ValuePreview =
   | { readonly kind: "references"; readonly references: readonly string[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
   | { readonly kind: "checks"; readonly run: CheckRun; readonly changeSetId: string | null }
+  | { readonly kind: "documents"; readonly count: number }
   | { readonly kind: "none" };
 
 /** A short view of a value; `none` when only the JSON says it well. */
@@ -57,6 +60,12 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
   }
   if (kind === "check_report") {
     return checksPreview(value);
+  }
+  if (kind === "workspace_file" && isJsonObject(value) && typeof value["path"] === "string") {
+    return { kind: "text", text: value["path"] };
+  }
+  if (kind === "corpus_import" && isJsonObject(value) && typeof value["document_count"] === "number") {
+    return { kind: "documents", count: value["document_count"] };
   }
   return { kind: "none" };
 }

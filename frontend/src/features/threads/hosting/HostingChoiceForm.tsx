@@ -12,9 +12,10 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import PairCommand from "../../connectors/PairCommand";
+import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
-import { onlineConnectors, routeChoicesOf, routeFitOf, routeOf, type HostingChoice } from "./routeChoices";
+import { onlineConnectors, optionOf, routeChoicesOf, routeFitOf, routeOf, type HostingChoice } from "./routeChoices";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
@@ -99,7 +100,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const choices = routeChoicesOf(connector);
   const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
   const { state: optionsState } = useLoad(loadOptions);
-  const options = optionsState.status === "loaded" ? optionsState.value : null;
+  const options = optionsState.status === "loaded" ? optionsState.value.options : null;
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
@@ -153,6 +154,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
         </select>
       </label>
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
+      <RouteCapabilityDetails option={optionOf(options, route)} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton

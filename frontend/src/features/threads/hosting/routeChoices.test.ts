@@ -6,10 +6,11 @@ const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
   available: true,
   unavailableReason: null,
-  contextTokens: 200_000,
+  routeIdentity: "fake-agent",
+  capabilities: [],
   fits: [
-    { stepKey: null, gaps: [] },
-    { stepKey: "annotate", gaps: [] },
+    { stepKey: null, requirements: [], gaps: [] },
+    { stepKey: "annotate", requirements: [], gaps: [] },
   ],
   runsEveryTurn: true,
 };
@@ -18,11 +19,13 @@ const UNLISTED: RouteOption = {
   route: { kind: "agent", agent_id: "unlisted", model_id: null },
   available: true,
   unavailableReason: null,
-  contextTokens: null,
+  routeIdentity: "unlisted-agent",
+  capabilities: [],
   fits: [
-    { stepKey: null, gaps: [{ capability: "text", known: "unknown" }] },
+    { stepKey: null, requirements: [], gaps: [{ capability: "text", known: "unknown" }] },
     {
       stepKey: "annotate",
+      requirements: [],
       gaps: [
         { capability: "tools", known: "unknown" },
         { capability: "reasoning", known: "no" },

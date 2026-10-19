@@ -75,6 +75,18 @@ export const serverToBrowserSchema: object = {
             }
           ],
           "title": "Model Id"
+        },
+        "gta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GtaComponent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "API-key turns: the GTA that called the provider (ADR-0020)."
         }
       },
       "required": [
@@ -303,6 +315,19 @@ export const serverToBrowserSchema: object = {
       "title": "BuiltinToolRoute",
       "type": "object"
     },
+    "CapabilitySource": {
+      "description": "Where a resolved capability came from, in resolution order (CAP-3).",
+      "enum": [
+        "override_project",
+        "override_installation",
+        "override_host",
+        "reported",
+        "probed",
+        "observed"
+      ],
+      "title": "CapabilitySource",
+      "type": "string"
+    },
     "ChangeSetResult": {
       "additionalProperties": false,
       "properties": {
@@ -317,6 +342,16 @@ export const serverToBrowserSchema: object = {
         },
         "head": {
           "title": "Head",
+          "type": "string"
+        },
+        "collection": {
+          "default": "project_content",
+          "description": "Whose change set: the project's content, or the Thread's corpus (a tool step's\ncorpus import, Q-30), which is reviewed on its own page.",
+          "enum": [
+            "project_content",
+            "corpus"
+          ],
+          "title": "Collection",
           "type": "string"
         }
       },
@@ -651,6 +686,56 @@ export const serverToBrowserSchema: object = {
         "offer_entry"
       ],
       "title": "ForkOriginPayload",
+      "type": "object"
+    },
+    "GtaComponent": {
+      "description": "The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,\nGit commit and the digest of its locked environment, so a turn names what ran it.",
+      "properties": {
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The Git commit GTA was installed from; `null` when its metadata names none.",
+          "title": "Revision"
+        },
+        "contract_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "environment_digest": {
+          "description": "`sha256:` of the lock file: every package, its version and its hashes.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Environment Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "revision",
+        "contract_version",
+        "environment_digest"
+      ],
+      "title": "GtaComponent",
       "type": "object"
     },
     "HostChangedPayload": {
@@ -1497,6 +1582,147 @@ export const serverToBrowserSchema: object = {
       "title": "RecordedProblem",
       "type": "object"
     },
+    "RequirementBasis": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Capability",
+          "type": "string"
+        },
+        "equals": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Equals"
+        },
+        "at_least": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "At Least"
+        },
+        "outcome": {
+          "$ref": "#/$defs/RequirementOutcome"
+        },
+        "matched_key": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The key whose value decided: the capability itself, or an alternative the\nvocabulary names (`skills` met by `tools`).",
+          "title": "Matched Key"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapabilitySource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed At"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evidence"
+        },
+        "override": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The `capability_overrides` item version that decided, if a project override did.",
+          "title": "Override"
+        }
+      },
+      "required": [
+        "capability",
+        "equals",
+        "at_least",
+        "outcome",
+        "matched_key",
+        "value",
+        "source",
+        "observed_at",
+        "evidence",
+        "override"
+      ],
+      "title": "RequirementBasis",
+      "type": "object"
+    },
+    "RequirementOutcome": {
+      "enum": [
+        "met",
+        "not_met",
+        "unknown"
+      ],
+      "title": "RequirementOutcome",
+      "type": "string"
+    },
     "ResyncRequired": {
       "additionalProperties": false,
       "description": "The backlog is larger than the server sends on a socket: page over HTTP, then\nsubscribe again with the last number read.",
@@ -1918,6 +2144,23 @@ export const serverToBrowserSchema: object = {
           "title": "Step Routes",
           "type": "object"
         },
+        "fallback_routes": {
+          "default": [],
+          "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AgentRoute"
+              },
+              {
+                "$ref": "#/$defs/ApiKeyRoute"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Fallback Routes",
+          "type": "array"
+        },
         "permission_profile": {
           "description": "A profile name on the host's PC (connector.md CN-8).",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
@@ -2239,6 +2482,35 @@ export const serverToBrowserSchema: object = {
       "title": "ToolCallStatus",
       "type": "string"
     },
+    "ToolInputFile": {
+      "additionalProperties": false,
+      "description": "A file in the host's workspace that a run read for a `workspace_file` input. The\nfile stays on the host's PC; its digest is what the result rests on.",
+      "properties": {
+        "path": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ToolInputFile",
+      "type": "object"
+    },
     "ToolInputUse": {
       "additionalProperties": false,
       "description": "How one tool input was filled: by which selector or input slot, reading what.",
@@ -2443,7 +2715,8 @@ export const serverToBrowserSchema: object = {
     },
     "ToolRuntimeKind": {
       "enum": [
-        "node"
+        "node",
+        "python"
       ],
       "title": "ToolRuntimeKind",
       "type": "string"
@@ -2473,6 +2746,7 @@ export const serverToBrowserSchema: object = {
         "runtime": {
           "enum": [
             "node",
+            "python",
             "built_in"
           ],
           "title": "Runtime",
@@ -2497,6 +2771,20 @@ export const serverToBrowserSchema: object = {
             }
           ],
           "title": "Sdk Version"
+        },
+        "environment_digest": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A Python tool's installed environment: `sha256:` of its lock file.",
+          "title": "Environment Digest"
         }
       },
       "required": [
@@ -2608,6 +2896,16 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Reported By",
           "type": "string"
+        },
+        "input_files": {
+          "description": "Per `workspace_file` input, the file the connector read for it.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/ToolInputFile"
+            }
+          },
+          "title": "Input Files",
+          "type": "object"
         }
       },
       "required": [
@@ -2858,6 +3156,45 @@ export const serverToBrowserSchema: object = {
         "server_version"
       ],
       "title": "ToolVersionsUsed",
+      "type": "object"
+    },
+    "TurnCapabilityBasis": {
+      "additionalProperties": false,
+      "properties": {
+        "report_received_at": {
+          "description": "The connector's capability report the facts came from.",
+          "format": "date-time",
+          "title": "Report Received At",
+          "type": "string"
+        },
+        "overrides_used": {
+          "description": "Every override item version of the bound content that was consulted.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Overrides Used",
+          "type": "array"
+        },
+        "installation_overrides_file": {
+          "description": "Whether the installation's override file was consulted.",
+          "title": "Installation Overrides File",
+          "type": "boolean"
+        },
+        "requirements": {
+          "items": {
+            "$ref": "#/$defs/RequirementBasis"
+          },
+          "title": "Requirements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "report_received_at",
+        "overrides_used",
+        "installation_overrides_file",
+        "requirements"
+      ],
+      "title": "TurnCapabilityBasis",
       "type": "object"
     },
     "TurnFinishedPayload": {
@@ -3243,6 +3580,38 @@ export const serverToBrowserSchema: object = {
           },
           "title": "Skills",
           "type": "array"
+        },
+        "next_route": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/AgentRoute"
+                },
+                {
+                  "$ref": "#/$defs/ApiKeyRoute"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The allowed route after this one, named if this one's credit runs out (Q-93).",
+          "title": "Next Route"
+        },
+        "capabilities": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TurnCapabilityBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the route was matched on (CAP-3); `None` in turns before capability facts."
         }
       },
       "required": [
@@ -3558,6 +3927,20 @@ export const serverToBrowserSchema: object = {
         },
         "source": {
           "$ref": "#/$defs/UsageSource"
+        },
+        "cache_write_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
+          "title": "Cache Write Input Tokens"
         }
       },
       "required": [
@@ -3643,6 +4026,19 @@ export const serverToBrowserSchema: object = {
               "type": "null"
             }
           ]
+        },
+        "cache_write_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cache Write Input Tokens"
         }
       },
       "required": [
@@ -3706,7 +4102,9 @@ export const serverToBrowserSchema: object = {
         "item_refs",
         "term_cards",
         "check_report",
-        "derived"
+        "derived",
+        "workspace_file",
+        "corpus_import"
       ],
       "title": "ValueKind",
       "type": "string"

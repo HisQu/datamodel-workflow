@@ -4,6 +4,7 @@ import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import CheckResultList from "../../reviews/checks/CheckResultList";
@@ -109,6 +110,14 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
         {/* A tool that called no model has nothing to count. */}
         {payload.usage.records.length === 0 ? null : <UsageLine usage={payload.usage} />}
       </div>
+      {runtime?.environment_digest === undefined || runtime.environment_digest === null ? null : (
+        <p className="app-text-muted break-all text-[11px]">{t("threads.toolTurn.environment", { digest: runtime.environment_digest })}</p>
+      )}
+      {Object.entries(payload.input_files ?? {}).map(([input, file]) => (
+        <p key={input} className="app-text-muted break-all text-[11px]">
+          {t("threads.toolTurn.inputFile", { input, path: file.path, sha256: file.sha256 })}
+        </p>
+      ))}
       {payload.output_entries.length === 0 ? null : (
         <p className="text-xs">
           {t("threads.toolTurn.outputs")}{" "}
@@ -145,7 +154,9 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
         {t("threads.toolTurn.output", { part })}{" "}
         <span className="app-chip px-1.5 py-0 text-[10px]">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</span>
       </p>
-      {preview.kind === "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
+      {preview.kind === "text" && output.value_kind === "text" ? <MarkdownRenderer content={preview.text} className="app-markdown text-xs" /> : null}
+      {preview.kind === "text" && output.value_kind !== "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
+      {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
       {preview.kind === "units" ? (
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => (

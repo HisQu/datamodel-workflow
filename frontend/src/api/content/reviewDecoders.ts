@@ -37,6 +37,7 @@ export const ITEM_KINDS = enumMembers<ItemKind>({
   tool: true,
   skill: true,
   artifact: true,
+  capability_overrides: true,
 });
 export const CONFLICT_LEVELS = enumMembers<ConflictLevel>({ conflict: true, check: true, info: true });
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });

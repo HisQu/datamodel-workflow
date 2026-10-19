@@ -167,6 +167,8 @@ export interface HumanInputRequest {
   readonly choice: string | null;
   /** For `review_output` responses: the confirmed result. */
   readonly result: ApiSchema<"HumanInputBody">["result"];
+  /** For `workspace_file` responses: the file's path in the host's workspace (Q-81). */
+  readonly workspaceFile?: string | null;
   readonly clientRequestId: string;
 }
 
@@ -176,6 +178,7 @@ export function answerHumanStep(threadId: string, request: HumanInputRequest): P
     comment: request.comment,
     choice: request.choice,
     result: request.result,
+    workspace_file: request.workspaceFile ?? null,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"HumanInputBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/human-inputs"), body: jsonBody(body), decodeResponse: readThreadEntry });
@@ -190,7 +193,8 @@ export function changeSettings(
 ): Promise<ThreadEntry> {
   const body = {
     expected_last_entry_number: expectedLastEntryNumber,
-    settings,
+    // The live types read a defaulted field as optional; the server always sends it.
+    settings: { ...settings, fallback_routes: settings.fallback_routes ?? [] },
     bindings,
   } satisfies ApiSchema<"ChangeSettingsBody">;
   return requestJson({ method: "PATCH", path: threadPath(threadId, "/settings"), body: jsonBody(body), decodeResponse: readThreadEntry });

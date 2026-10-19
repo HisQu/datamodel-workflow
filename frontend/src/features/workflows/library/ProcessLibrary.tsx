@@ -13,7 +13,11 @@ import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, t
 import WorkflowLibrary from "./WorkflowLibrary";
 
 /** Tabs whose "New …" opens a form; the others are written with the agent (AU-7). */
-const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = { steps: appPaths.newStep, artifacts: appPaths.newArtifact };
+const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
+  steps: appPaths.newStep,
+  artifacts: appPaths.newArtifact,
+  capabilities: () => appPaths.newCapabilityOverrides(null),
+};
 
 /**
  * The process library (authoring-ui.md AU-7): Workflows, steps, prompts, tools, skills and

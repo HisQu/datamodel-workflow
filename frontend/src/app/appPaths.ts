@@ -49,9 +49,11 @@ export const ROUTE_PATTERNS = {
   workflows: "/workflows",
   newStep: "/workflows/new/step",
   newArtifact: "/workflows/new/artifact",
+  newCapabilityOverrides: "/workflows/new/capability-overrides",
   workflow: "/workflows/:workflowAddress",
   reviews: "/reviews",
   review: "/reviews/:changeSetId",
+  importProposal: "/import-proposals/:changeSetId",
   item: "/items/:itemReference",
   itemEdit: "/items/:itemReference/edit",
   data: "/data",
@@ -116,6 +118,9 @@ export const appPaths = {
   newStep: () => ROUTE_PATTERNS.newStep,
   /** The artifact form for a new artifact (AU-5). */
   newArtifact: () => ROUTE_PATTERNS.newArtifact,
+  /** The capability overrides form (capabilities.md CAP-4), optionally with a first entry from its query. */
+  newCapabilityOverrides: (query: string | null) =>
+    query === null ? ROUTE_PATTERNS.newCapabilityOverrides : `${ROUTE_PATTERNS.newCapabilityOverrides}?${query}`,
   /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
   workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
   /** The same Workflow version in edit mode (authoring-ui.md AU-6). */
@@ -124,6 +129,8 @@ export const appPaths = {
   reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
+  /** A corpus import a Workflow proposed, for its curator (Q-30). */
+  importProposal: (changeSetId: string) => `/import-proposals/${encodePathSegment(changeSetId)}`,
   /** Any project item at one exact version: `<item id>@<version>`. */
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
   /** A form for the next version of a step or an artifact, starting from this version. */

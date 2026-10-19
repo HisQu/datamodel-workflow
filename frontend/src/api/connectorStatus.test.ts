@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { decodeConnectorStatus, routeKey } from "./connectorStatus";
+
+const subject = (routeKind: string, routeId: string) => ({ route_kind: routeKind, route_id: routeId, model_id: null });
+
+describe("a connector's reported routes (Q-93)", () => {
+  it("carry GTA's route status, the provider and how many facts came from each source", () => {
+    const status = decodeConnectorStatus({
+      online: true,
+      last_seen_at: null,
+      report_received_at: "2026-10-20T09:00:00.000Z",
+      report: {
+        agents: [],
+        permission_profiles: [],
+        api_routes: [
+          {
+            route_id: "openai",
+            status: "ready",
+            problem: null,
+            base_url_host: "api.openai.com",
+            key_present: true,
+            models: [{ model_id: "fictional-chat-a", display_name: "Fictional chat A" }],
+            api: "openai",
+            provider_status: { state: "insufficient_credits", observed_at: "2026-10-20T09:00:00.000Z", retry_after_seconds: null },
+          },
+          { route_id: "old", status: "ready", problem: null, base_url_host: "chat.example.invalid", key_present: false, models: [] },
+        ],
+        facts: [
+          { subject: subject("api_key", "openai"), key: "tools", value: true, source: "reported" },
+          { subject: subject("api_key", "openai"), key: "native_tool_calls", value: true, source: "probed" },
+          { subject: subject("api_key", "openai"), key: "context_tokens", value: 1000, source: "reported" },
+        ],
+        gta: { version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" },
+      },
+    });
+    expect(status.apiRoutes[0]).toMatchObject({ api: "openai", providerState: "insufficient_credits", problem: null });
+    // A connector that predates GTA reports neither.
+    expect(status.apiRoutes[1]).toMatchObject({ api: null, providerState: null });
+    expect(status.factSources[routeKey("api_key", "openai")]).toEqual({ reported: 2, probed: 1 });
+    expect(status.gta).toEqual({ version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" });
+  });
+});

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
+import { appPaths } from "../../../app/appPaths";
 import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -29,7 +31,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
             {t("threads.humanStep.input", { slot: input.slot })}
             {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
           </summary>
-          <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-xs">{input.text}</pre>
+          <HumanStepInputView input={input} />
         </details>
       ))}
       {open && mayWrite ? <HumanStepAnswer entry={entry} payload={payload} /> : null}
@@ -38,10 +40,32 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   );
 }
 
+type HumanStepInput = HumanStepRequestedPayload["inputs"][number];
+
+/** A tool's text (such as a converter's findings) reads as Markdown; a change set links to
+ * its review; everything else as the text the server rendered. */
+function HumanStepInputView({ input }: { input: HumanStepInput }) {
+  const { t } = useTranslation();
+  const value = input.value;
+  if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
+    return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
+  }
+  if (value?.output_kind === "change_set") {
+    const path = value.collection === "corpus" ? appPaths.importProposal(value.change_set_id) : appPaths.review(value.change_set_id);
+    return (
+      <p className="mt-1 text-sm">
+        <Link to={path} className="app-link underline">{t("threads.output.openReview")}</Link>
+      </p>
+    );
+  }
+  return <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-xs">{input.text}</pre>;
+}
+
 type ResponseDefinition =
   | { readonly kind: "text" }
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
-  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean };
+  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean }
+  | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] };
 
 /** The step's response definition, read leniently: the entry stores it as plain JSON. */
 function responseDefinition(response: HumanStepRequestedPayload["response"]): ResponseDefinition {
@@ -57,6 +81,10 @@ function responseDefinition(response: HumanStepRequestedPayload["response"]): Re
   if (kind === "review_output" && typeof response["input"] === "string") {
     return { kind: "review_output", input: response["input"], commentRequired: response["comment"] === "required" };
   }
+  if (kind === "workspace_file") {
+    const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
+    return { kind: "workspace_file", suffixes };
+  }
   return { kind: "text" };
 }
 
@@ -66,6 +94,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   const definition = responseDefinition(payload.response);
   const [comment, setComment] = useState(() => readFirstMessage(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
+  const [workspaceFile, setWorkspaceFile] = useState("");
   const [clientRequestId] = useState(newClientKey);
   const { state, submit } = useSubmission();
   const reviewedInput: StructuredOutput | null =
@@ -73,7 +102,8 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   // A tool's value is shown for review but not confirmed back: only annotations and change sets are.
   const reviewed = reviewedInput === null || reviewedInput.output_kind === "value" ? null : reviewedInput;
   const commentMissing = (definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired)) && comment.trim() === "";
-  const ready = !commentMissing && (definition.kind !== "choice" || choice !== null);
+  const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
+  const ready = !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const sending = state.status === "submitting";
 
   const send = () => {
@@ -82,7 +112,8 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         answersEntry: entry.number,
         comment: comment.trim() === "" ? null : comment.trim(),
         choice: definition.kind === "choice" ? choice : null,
-        result: reviewed,
+        result: reviewed?.output_kind === "change_set" ? { ...reviewed, collection: reviewed.collection ?? "project_content" } : reviewed,
+        workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
       clearFirstMessage(threadId);
@@ -103,6 +134,13 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         </fieldset>
       ) : null}
       {definition.kind === "review_output" ? <p className="app-text text-xs">{t("threads.humanStep.reviewHint", { input: definition.input })}</p> : null}
+      {definition.kind === "workspace_file" ? (
+        <label className="block text-sm">
+          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })}</span>
+          <input className={FORM_CONTROL_CLASS} value={workspaceFile} placeholder="annual-reports/report.pdf" onChange={(event) => { setWorkspaceFile(event.target.value); }} />
+          <span className="app-help-text text-xs">{t("threads.humanStep.workspaceFileHint")}</span>
+        </label>
+      ) : null}
       <label className="block text-sm">
         <span className={FORM_LABEL_WITH_SPACING_CLASS}>{commentMissing ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}</span>
         <textarea className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
@@ -113,6 +151,14 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
       </AppButton>
     </div>
   );
+}
+
+/** A workspace path the server will take: relative, with `/`, ending with an allowed suffix. */
+function fitsSuffixes(path: string, suffixes: readonly string[]): boolean {
+  if (path === "" || path.startsWith("/") || path.includes("\\") || path.split("/").some((part) => part === "" || part === "." || part === "..")) {
+    return false;
+  }
+  return suffixes.length === 0 || suffixes.some((suffix) => path.toLowerCase().endsWith(suffix));
 }
 
 export function HumanInputBody({ payload }: { payload: HumanInputPayload }) {

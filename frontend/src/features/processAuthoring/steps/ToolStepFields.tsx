@@ -164,6 +164,29 @@ function ParameterControl({ name, parameter, value, onChange }: { name: string; 
   );
 }
 
+type ProposeOutput = NonNullable<ToolStepDefinition["propose"]>;
+type ItemTarget = Exclude<ProposeOutput["as"], { readonly kind: "corpus" }>;
+
+/** Where an item output is proposed: a new artifact or a new version of one. */
+function ItemTargetFields({ propose, artifacts, onChange }: { propose: ProposeOutput & { as: ItemTarget }; artifacts: ReturnType<typeof itemsOfKind>; onChange: (propose: ProposeOutput) => void }) {
+  const { t } = useTranslation();
+  const target = propose.as;
+  return (
+    <>
+      <select
+        className={`${FORM_SELECT_CLASS} w-auto`}
+        aria-label={t("authoring.step.tool.proposedAs")}
+        value={target.item === "new" ? "new" : "item" in target.item ? target.item.item : target.item.version}
+        onChange={(event) => { onChange({ ...propose, as: { ...target, item: event.target.value === "new" ? "new" : { item: event.target.value } } }); }}
+      >
+        <option value="new">{t("authoring.step.tool.newArtifact")}</option>
+        {artifacts.map((artifact) => <option key={artifact.itemId} value={artifact.itemId}>{artifact.name}</option>)}
+      </select>
+      <input className={`${FORM_COMPACT_CONTROL_CLASS} w-56`} aria-label={t("authoring.step.tool.proposedName")} value={target.name} onChange={(event) => { onChange({ ...propose, title: event.target.value, as: { ...target, name: event.target.value } }); }} />
+    </>
+  );
+}
+
 function ProposeFields({ step, outputs, options, onChange }: { step: ToolStepDefinition; outputs: readonly string[]; options: AuthoringOptions; onChange: (step: ToolStepDefinition) => void }) {
   const { t } = useTranslation();
   const propose = step.propose;
@@ -185,16 +208,11 @@ function ProposeFields({ step, outputs, options, onChange }: { step: ToolStepDef
           <select className={`${FORM_SELECT_CLASS} w-auto`} aria-label={t("authoring.step.tool.proposedOutput")} value={propose.output} onChange={(event) => { onChange({ ...step, propose: { ...propose, output: event.target.value } }); }}>
             {outputs.map((output) => <option key={output} value={output}>{output}</option>)}
           </select>
-          <select
-            className={`${FORM_SELECT_CLASS} w-auto`}
-            aria-label={t("authoring.step.tool.proposedAs")}
-            value={propose.as.item === "new" ? "new" : "item" in propose.as.item ? propose.as.item.item : propose.as.item.version}
-            onChange={(event) => { onChange({ ...step, propose: { ...propose, as: { ...propose.as, item: event.target.value === "new" ? "new" : { item: event.target.value } } } }); }}
-          >
-            <option value="new">{t("authoring.step.tool.newArtifact")}</option>
-            {artifacts.map((artifact) => <option key={artifact.itemId} value={artifact.itemId}>{artifact.name}</option>)}
-          </select>
-          <input className={`${FORM_COMPACT_CONTROL_CLASS} w-56`} aria-label={t("authoring.step.tool.proposedName")} value={propose.as.name} onChange={(event) => { onChange({ ...step, propose: { ...propose, title: event.target.value, as: { ...propose.as, name: event.target.value } } }); }} />
+          {propose.as.kind === "corpus" ? (
+            <span>{t("authoring.step.tool.intoBoundCorpus", { mode: propose.as.mode })}</span>
+          ) : (
+            <ItemTargetFields propose={{ ...propose, as: propose.as }} artifacts={artifacts} onChange={(changed) => { onChange({ ...step, propose: changed }); }} />
+          )}
         </div>
       )}
     </div>

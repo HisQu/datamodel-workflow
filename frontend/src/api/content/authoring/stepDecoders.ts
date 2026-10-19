@@ -34,6 +34,7 @@ const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
   tool: true,
   skill: true,
   artifact: true,
+  capability_overrides: true,
 });
 const SESSION_MODES = enumMembers<ApiSchema<"SessionMode">>({ thread: true, isolated: true });
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });

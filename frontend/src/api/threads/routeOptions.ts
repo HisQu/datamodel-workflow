@@ -2,6 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
+  JsonContractError,
   readBoolean,
   readNullableInteger,
   readNullableString,
@@ -14,27 +15,66 @@ import type { AgentRoute, ApiKeyRoute } from "./liveMessages";
 
 /**
  * Which routes of a connector can run a Thread's turns before it goes live (Q-63; route
- * `GET /threads/{t}/route-options`). The server resolves each route against its capability
- * manifest and compares it with what each turn of the Thread's default route requires, by
- * the same rule as when it prepares a turn (T-4). What the manifest does not know stays
- * `unknown` and counts as a gap (Q-45).
+ * `GET /threads/{t}/route-options`). The server resolves every capability of a route from
+ * the connector's facts and the project's reviewed overrides, keeping the source of each
+ * value (capabilities.md CAP-3), and checks each turn of the Thread's default route by the
+ * same rule as when it prepares a turn (T-4). Unknown counts as a gap.
  */
 
-export type ModelCapability = ApiSchema<"Capability">;
-type GapKnowledge = Exclude<ModelCapability, "yes">;
+export type CapabilitySource = ApiSchema<"CapabilitySource">;
+export type RequirementOutcome = ApiSchema<"RequirementOutcome">;
+type CapabilityValue = boolean | number | string;
 
-const GAP_KNOWLEDGE = enumMembers<GapKnowledge>({ no: true, unknown: true });
+const CAPABILITY_SOURCES = enumMembers<CapabilitySource>({
+  override_project: true,
+  override_installation: true,
+  override_host: true,
+  reported: true,
+  probed: true,
+  observed: true,
+});
+const OUTCOMES = enumMembers<RequirementOutcome>({ met: true, not_met: true, unknown: true });
+const GAP_KNOWLEDGE = enumMembers<"no" | "unknown">({ no: true, unknown: true });
 const ROUTE_KINDS = enumMembers<(AgentRoute | ApiKeyRoute)["kind"]>({ agent: true, api_key: true });
 
-export interface CapabilityGap {
-  /** `text`, `reasoning`, `tools`, `skills`, `image_input` or `minimum_context_tokens`. */
+/** One source's say about a capability. */
+export interface CapabilityClaim {
+  readonly value: CapabilityValue;
+  readonly source: CapabilitySource;
+  readonly observedAt: string | null;
+  readonly evidence: string;
+  /** The `capability_overrides` item version, for a project override. */
+  readonly override: string | null;
+}
+
+export interface ResolvedCapability {
+  readonly key: string;
+  /** `null` for a key the provider reported that is not in the vocabulary. */
+  readonly description: string | null;
+  /** `null` when overrides of one source disagree: then it is unknown. */
+  readonly decided: CapabilityClaim | null;
+  readonly disagreeing: readonly CapabilityClaim[];
+}
+
+export interface RequirementBasis {
   readonly capability: string;
-  readonly known: GapKnowledge;
+  readonly equals: CapabilityValue | null;
+  readonly atLeast: number | null;
+  readonly outcome: RequirementOutcome;
+  readonly matchedKey: string | null;
+  readonly source: CapabilitySource | null;
+  readonly evidence: string | null;
+}
+
+export interface CapabilityGap {
+  readonly capability: string;
+  readonly known: "no" | "unknown";
 }
 
 export interface TurnFit {
   /** `null` stands for reply turns. */
   readonly stepKey: string | null;
+  readonly requirements: readonly RequirementBasis[];
   readonly gaps: readonly CapabilityGap[];
 }
 
@@ -43,31 +83,48 @@ export interface RouteOption {
   /** The agent or API route is ready and offers the model. */
   readonly available: boolean;
   readonly unavailableReason: string | null;
-  readonly contextTokens: number | null;
+  /** The agent's own name or the API's host: what an override names the route by. */
+  readonly routeIdentity: string | null;
+  readonly capabilities: readonly ResolvedCapability[];
   readonly fits: readonly TurnFit[];
   readonly runsEveryTurn: boolean;
 }
 
-export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal): Promise<readonly RouteOption[]> {
+export interface RouteOptionListing {
+  readonly reportReceivedAt: string | null;
+  /** The project's override item versions the options consulted. */
+  readonly overridesUsed: readonly string[];
+  readonly options: readonly RouteOption[];
+}
+
+export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal): Promise<RouteOptionListing> {
   return requestJson({
     method: "GET",
     path: withQuery(`/threads/${encodeURIComponent(threadId)}/route-options`, { connector_id: connectorId }),
     signal,
-    decodeResponse: (body) => readArray(body, "route options", (item) => decodeRouteOption(readObject(item, "route option"))),
+    decodeResponse: (body) => {
+      const listing = readObject(body, "route options");
+      return {
+        reportReceivedAt: readNullableString(listing, "report_received_at"),
+        overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
+        options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
+      };
+    },
   });
 }
 
 function decodeRouteOption(option: JsonObject): RouteOption {
-  const capabilities = readObject(option["capabilities"], "capabilities");
   return {
     route: decodeRoute(readObject(option["route"], "route")),
     available: readBoolean(option, "available"),
     unavailableReason: readNullableString(option, "unavailable_reason"),
-    contextTokens: readNullableInteger(capabilities, "context_tokens"),
+    routeIdentity: readNullableString(option, "route_identity"),
+    capabilities: readArray(option["capabilities"], "capabilities", (item) => decodeResolved(readObject(item, "capability"))),
     fits: readArray(option["fits"], "fits", (item) => {
       const fit = readObject(item, "fit");
       return {
         stepKey: readNullableString(fit, "step_key"),
+        requirements: readArray(fit["requirements"], "requirements", (entry) => decodeRequirement(readObject(entry, "requirement"))),
         gaps: readArray(fit["gaps"], "gaps", (gapItem) => {
           const gap = readObject(gapItem, "gap");
           return { capability: readString(gap, "capability"), known: readOneOf(gap, "known", GAP_KNOWLEDGE) };
@@ -76,6 +133,48 @@ function decodeRouteOption(option: JsonObject): RouteOption {
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
   };
+}
+
+function decodeResolved(resolved: JsonObject): ResolvedCapability {
+  const decided = resolved["decided"];
+  return {
+    key: readString(resolved, "key"),
+    description: readNullableString(resolved, "description"),
+    decided: decided === null || decided === undefined ? null : decodeClaim(readObject(decided, "claim")),
+    disagreeing: readArray(resolved["disagreeing"], "disagreeing", (item) => decodeClaim(readObject(item, "claim"))),
+  };
+}
+
+function decodeClaim(claim: JsonObject): CapabilityClaim {
+  return {
+    value: readValue(claim, "value"),
+    source: readOneOf(claim, "source", CAPABILITY_SOURCES),
+    observedAt: readNullableString(claim, "observed_at"),
+    evidence: readString(claim, "evidence"),
+    override: readNullableString(claim, "override"),
+  };
+}
+
+function decodeRequirement(requirement: JsonObject): RequirementBasis {
+  const equals = requirement["equals"];
+  const source = requirement["source"];
+  return {
+    capability: readString(requirement, "capability"),
+    equals: equals === null || equals === undefined ? null : readValue(requirement, "equals"),
+    atLeast: readNullableInteger(requirement, "at_least"),
+    outcome: readOneOf(requirement, "outcome", OUTCOMES),
+    matchedKey: readNullableString(requirement, "matched_key"),
+    source: source === null || source === undefined ? null : readOneOf(requirement, "source", CAPABILITY_SOURCES),
+    evidence: readNullableString(requirement, "evidence"),
+  };
+}
+
+function readValue(object: JsonObject, member: string): CapabilityValue {
+  const value = object[member];
+  if (typeof value === "boolean" || typeof value === "number" || typeof value === "string") {
+    return value;
+  }
+  throw new JsonContractError(`Expected "${member}" to be a boolean, a number or a string.`);
 }
 
 function decodeRoute(route: JsonObject): AgentRoute | ApiKeyRoute {

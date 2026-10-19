@@ -78,8 +78,13 @@ export type RouteFit =
   | { readonly kind: "fits" }
   | { readonly kind: "lacks"; readonly gaps: readonly TurnGap[] };
 
+/** The server's option for a route, or `undefined` before its answer or for a route it does not know. */
+export function optionOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteOption | undefined {
+  return route === null ? undefined : options?.find((candidate) => sameRoute(candidate.route, route));
+}
+
 export function routeFitOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteFit {
-  const option = route === null ? undefined : options?.find((candidate) => sameRoute(candidate.route, route));
+  const option = optionOf(options, route);
   if (option === undefined) {
     return { kind: "unchecked" };
   }

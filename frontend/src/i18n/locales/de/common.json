@@ -894,10 +894,7 @@
       "neverSeen": "Noch nicht verbunden",
       "lastSeen": "Zuletzt gesehen {{when}}",
       "reported": "Agenten",
-      "noReport": "Noch kein Bericht",
-      "noRoutes": "Keine eingerichtet",
-      "reportedRoute_one": "{{name}} ({{status}}, {{count}} Modell)",
-      "reportedRoute_other": "{{name}} ({{status}}, {{count}} Modelle)"
+      "noReport": "Noch kein Bericht"
     },
     "pairCommand": {
       "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
@@ -907,6 +904,34 @@
       "not_installed": "nicht installiert",
       "not_logged_in": "nicht angemeldet",
       "failed": "funktioniert nicht"
+    },
+    "routes": {
+      "title": "Agenten und API-Routen",
+      "none": "Keine eingerichtet",
+      "route": "Route",
+      "kind": "Läuft über",
+      "status": "Status",
+      "models": "Modelle",
+      "sources": "Fähigkeiten",
+      "noFacts": "noch keine",
+      "agent": "Agent (ACP)",
+      "gta": "API-Routen laufen über GTA {{version}} ({{revision}}).",
+      "gtaNotStarted": "GTA, über das die API-Routen laufen, ist noch nicht gestartet.",
+      "apiKinds": {
+        "openai": "OpenAI",
+        "anthropic": "Anthropic",
+        "gemini": "Gemini",
+        "openai_compatible": "OpenAI-kompatibel"
+      },
+      "providerStates": {
+        "ok": "bereit",
+        "invalid_key": "Schlüssel abgelehnt",
+        "insufficient_credits": "kein Guthaben",
+        "rate_limited": "Ratenlimit",
+        "unavailable": "Anbieter nicht erreichbar"
+      },
+      "missingKey": "Schlüssel fehlt",
+      "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Threads."
     }
   },
   "threads": {
@@ -1151,7 +1176,9 @@
       "send": "Antworten",
       "answered": "Antwortet auf #{{entry}}",
       "chose": "hat {{choice}} gewählt",
-      "confirmedResult": "hat das Ergebnis bestätigt"
+      "confirmedResult": "hat das Ergebnis bestätigt",
+      "workspaceFile": "Pfad der Datei in deinem Arbeitsordner ({{suffixes}})",
+      "workspaceFileHint": "Relativ zu dem Arbeitsordner, den dein Connector für Werkzeuge öffnet. Die Datei bleibt auf deinem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
     },
     "events": {
       "started": "„{{title}}“ gestartet, Host: {{host}}.",
@@ -1287,7 +1314,7 @@
         "step": "Schritt {{step}}",
         "no": "kein {{capability}}",
         "unknown": "{{capability}} unbekannt",
-        "unknownExplained": "Unbekannt heißt: DMWs Liste der Modellfähigkeiten kennt dieses Modell nicht. Die Administration kann es eintragen."
+        "unknownExplained": "Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. DMW rät nicht: Halten Sie es in einem Capability-Override fest oder testen Sie es auf Ihrem PC."
       },
       "capabilities": {
         "text": "Text",
@@ -1296,6 +1323,31 @@
         "skills": "Skills",
         "image_input": "Bildeingabe",
         "minimum_context_tokens": "Kontextgröße"
+      },
+      "facts": {
+        "title_one": "Was DMW über dieses Modell weiß ({{count}} Fakt)",
+        "title_other": "Was DMW über dieses Modell weiß ({{count}} Fakten)",
+        "none": "Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses Modell kann.",
+        "capability": "Fähigkeit",
+        "value": "Wert",
+        "source": "Herkunft",
+        "yes": "ja",
+        "no": "nein",
+        "conflict": "unbekannt: Overrides widersprechen sich",
+        "outsideVocabulary": "Vom Anbieter gemeldet; nicht im Fähigkeitsvokabular von DMW, daher kann noch kein Schritt es verlangen.",
+        "disagrees": "auch {{value}} laut",
+        "openOverride": "Override",
+        "assertHint": "Niemand hat gesagt, ob dieses Modell Folgendes kann. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung.",
+        "assert": "{{capability}} für dieses Projekt festhalten…",
+        "probeHint": "Oder testen Sie es auf Ihrem PC (eine kleine Anfrage, die der Anbieter berechnen kann):",
+        "sources": {
+          "override_project": "Projekt-Override",
+          "override_installation": "Installations-Override",
+          "override_host": "connector.toml des Hosts",
+          "reported": "Gemeldet",
+          "probed": "Getestet",
+          "observed": "In Turns gesehen"
+        }
       }
     },
     "handOff": {
@@ -1376,9 +1428,15 @@
         "item_refs": "Elementreferenzen",
         "term_cards": "Begriffskarten",
         "check_report": "Prüfbericht",
-        "derived": "Abgeleitete Daten"
+        "derived": "Abgeleitete Daten",
+        "workspace_file": "Datei im Arbeitsordner",
+        "corpus_import": "Korpusimport"
       },
-      "title": "Werkzeuglauf"
+      "title": "Werkzeuglauf",
+      "environment": "Umgebung {{digest}}",
+      "inputFile": "{{path}} aus dem Arbeitsordner für {{input}} gelesen: {{sha256}}",
+      "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
+      "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen"
     }
   },
   "reviews": {
@@ -1417,7 +1475,8 @@
       "workflow": "Workflow",
       "tool": "Werkzeug",
       "skill": "Skill",
-      "artifact": "Artefakt"
+      "artifact": "Artefakt",
+      "capability_overrides": "Capability-Overrides"
     },
     "changes": {
       "added": "neu",
@@ -1947,7 +2006,8 @@
         "prompts": "Prompts",
         "tools": "Werkzeuge",
         "skills": "Skills",
-        "artifacts": "Artefakte"
+        "artifacts": "Artefakte",
+        "capabilities": "Fähigkeiten"
       },
       "new": {
         "workflows": "Neuer Workflow mit dem Agenten…",
@@ -1955,7 +2015,8 @@
         "prompts": "Neuer Prompt mit dem Agenten…",
         "tools": "Neues Werkzeug mit dem Agenten…",
         "skills": "Neuer Skill mit dem Agenten…",
-        "artifacts": "Neues Artefakt"
+        "artifacts": "Neues Artefakt",
+        "capabilities": "Neue Capability-Overrides"
       }
     },
     "edit": {
@@ -2038,7 +2099,8 @@
         "workflow": "Workflow",
         "tool": "Werkzeug",
         "skill": "Skill",
-        "artifact": "Artefakt"
+        "artifact": "Artefakt",
+        "capability_overrides": "Capability-Overrides"
       }
     },
     "source": {
@@ -2141,7 +2203,8 @@
         "proposedOutput": "Vorzuschlagende Ausgabe",
         "proposedAs": "Vorgeschlagen als",
         "newArtifact": "neues Artefakt",
-        "proposedName": "Name des vorgeschlagenen Artefakts"
+        "proposedName": "Name des vorgeschlagenen Artefakts",
+        "intoBoundCorpus": "in das Korpus des Threads, als Änderungssatz, den eine Kuratorin übernimmt ({{mode}})"
       },
       "parameter": {
         "default": "Standard {{value}}",
@@ -2357,6 +2420,75 @@
       "pinned": "fixiert",
       "via": "über",
       "storedFile": "Gespeicherte Datei"
+    },
+    "capabilities": {
+      "loadingVocabulary": "Fähigkeitsvokabular wird geladen…",
+      "newTitle": "Neue Capability-Overrides",
+      "editPageTitle": "Capability-Overrides bearbeiten: {{name}}",
+      "intro": "Was Ihr Team über Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version fest, auf die er sich stützte.",
+      "about": "Allgemein",
+      "name": "Name",
+      "description": "Beschreibung",
+      "entries": "Festlegungen",
+      "entriesHint": "Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *.",
+      "routeKind": "Route",
+      "routeKinds": {
+        "agent": "Agent (ACP)",
+        "api_key": "API mit Schlüssel"
+      },
+      "agentMatch": "Agentenname (Glob)",
+      "hostMatch": "API-Host (Glob)",
+      "modelMatch": "Modell-ID (Glob)",
+      "key": "Fähigkeit",
+      "chooseKey": "Fähigkeit wählen",
+      "value": "Wert",
+      "yes": "ja",
+      "no": "nein",
+      "note": "Begründung",
+      "notePlaceholder": "Woher das Team das weiß",
+      "addEntry": "Festlegung hinzufügen",
+      "removeEntry": "Entfernen",
+      "addTitle": "Capability-Overrides hinzufügen: {{name}}",
+      "editTitle": "Capability-Overrides bearbeiten: {{name}}",
+      "unnamed": "ohne Namen",
+      "blockedName": "Geben Sie den Overrides zuerst einen Namen.",
+      "blockedEntries": "Fügen Sie mindestens eine Festlegung hinzu.",
+      "reviewNotice": "Nach dem Mergen nutzen Threads, die an die neue Inhaltsversion gebunden sind, diese Overrides."
+    }
+  },
+  "importProposals": {
+    "list": {
+      "title": "Korpusimporte"
+    },
+    "page": {
+      "into": "Import in {{corpus}}",
+      "madeIn": "Erstellt vom Werkzeuglauf in",
+      "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwirf ihn und führe den Import erneut aus.",
+      "provenance": "Woher die Dokumente stammen",
+      "sourceFile": "Quelldatei",
+      "tool": "Werkzeug",
+      "runtime": "Laufzeit",
+      "importFile": "Importdatei",
+      "fileStays": "Die Quelldatei ist auf dem PC des Hosts geblieben; DMW hält ihre SHA-256 fest, damit diese Version genau diese Datei nennt.",
+      "documents_one": "{{count}} Dokument",
+      "documents_other": "{{count}} Dokumente",
+      "segmentationChanged": "Der Import ändert auch die Segmentierung des Korpus.",
+      "columns": {
+        "change": "Änderung",
+        "document": "Dokument",
+        "pages": "Seiten",
+        "characters": "Zeichen",
+        "segments": "Segmente"
+      },
+      "decision": "Deine Entscheidung als Kuratorin oder Kurator des Korpus",
+      "reason": "Begründung",
+      "merge": "Übernehmen: neue Korpusversion",
+      "scrap": "Verwerfen"
+    },
+    "changes": {
+      "added": "neu",
+      "modified": "geändert",
+      "removed": "entfernt"
     }
   }
 }

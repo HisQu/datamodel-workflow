@@ -11,6 +11,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import ImportProposalList from "../../importProposals/ImportProposalList";
 import ReviewStateBadge from "./ReviewStateBadge";
 
 const VIEWS: readonly ReviewListView[] = ["open", "to_review", "merged"];
@@ -43,7 +44,10 @@ export default function ReviewsIndexPage() {
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (
-        <ReviewList projectId={projectId} view={view} />
+        <>
+          <ReviewList projectId={projectId} view={view} />
+          <ImportProposalList projectId={projectId} state={view === "merged" ? "merged" : "open"} />
+        </>
       )}
     </div>
   );

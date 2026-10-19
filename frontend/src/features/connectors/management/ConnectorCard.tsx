@@ -10,6 +10,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
+import ConnectorRoutes from "./ConnectorRoutes";
 
 interface ConnectorCardProps {
   connector: ListedConnector;
@@ -18,7 +19,8 @@ interface ConnectorCardProps {
 
 /**
  * One paired connector: its PC, whether it is online or when it was last seen (Q-57), the
- * agents and API routes it reported, when it was paired (and revoked), and revoking it.
+ * agents and API routes it reported with their status and fact sources (Q-93), when it was
+ * paired (and revoked), and revoking it.
  */
 export default function ConnectorCard({ connector, onRevoked }: ConnectorCardProps) {
   const { t, i18n } = useTranslation();
@@ -49,6 +51,7 @@ export default function ConnectorCard({ connector, onRevoked }: ConnectorCardPro
           </>
         }
       />
+      {active && connector.status.reportReceivedAt !== null ? <ConnectorRoutes status={connector.status} /> : null}
       {active ? <RevokeControl connector={connector} onRevoked={onRevoked} /> : null}
     </li>
   );
@@ -57,10 +60,6 @@ export default function ConnectorCard({ connector, onRevoked }: ConnectorCardPro
 function PresenceRows({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();
   const { status } = connector;
-  const routes = [
-    ...status.agents.map((agent) => t("connectors.list.reportedRoute", { name: agent.title ?? agent.agentId, status: t(`connectors.agentStatus.${agent.status}`), count: agent.models.length })),
-    ...status.apiRoutes.map((route) => t("connectors.list.reportedRoute", { name: route.routeId, status: t(`connectors.agentStatus.${route.status}`), count: route.models.length })),
-  ];
   return (
     <>
       <DefinitionListItem term={t("connectors.list.presence")}>
@@ -74,9 +73,9 @@ function PresenceRows({ connector }: { connector: ListedConnector }) {
                 </time>
               )}
       </DefinitionListItem>
-      <DefinitionListItem term={t("connectors.list.reported")}>
-        {status.reportReceivedAt === null ? t("connectors.list.noReport") : routes.length === 0 ? t("connectors.list.noRoutes") : routes.join(" · ")}
-      </DefinitionListItem>
+      {status.reportReceivedAt === null ? (
+        <DefinitionListItem term={t("connectors.list.reported")}>{t("connectors.list.noReport")}</DefinitionListItem>
+      ) : null}
     </>
   );
 }

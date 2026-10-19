@@ -8,12 +8,13 @@ import { useLoad } from "../../shared/loading/useLoad";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ArtifactForm from "./artifacts/ArtifactForm";
 import AuthoringPage from "./AuthoringPage";
+import CapabilityOverridesForm from "./capabilities/CapabilityOverridesForm";
 import StepForm from "./steps/StepForm";
 
 /**
- * `/items/<item id>@<version>/edit`: a draft of the next version of a step or an artifact,
- * starting from this version (AU-5 "Edit"). Workflows are edited in their graph; other
- * kinds through the agent.
+ * `/items/<item id>@<version>/edit`: a draft of the next version of a step, an artifact or
+ * capability overrides, starting from this version (AU-5 "Edit"). Workflows are edited in
+ * their graph; other kinds through the agent.
  */
 export default function ItemEditPage() {
   const { t } = useTranslation();
@@ -39,6 +40,15 @@ export default function ItemEditPage() {
     return (
       <AuthoringPage key={item.reference} tab="artifacts" title={t("authoring.artifact.editPageTitle", { name: item.name })} intro={t("authoring.artifact.intro")}>
         {(projectId, options) => <ArtifactForm projectId={projectId} options={options} base={{ reference: item.reference, itemId: item.itemId, content: content.definition }} />}
+      </AuthoringPage>
+    );
+  }
+  if (content?.kind === "capability_overrides") {
+    return (
+      <AuthoringPage key={item.reference} tab="capabilities" title={t("authoring.capabilities.editPageTitle", { name: item.name })} intro={t("authoring.capabilities.intro")}>
+        {(projectId) => (
+          <CapabilityOverridesForm projectId={projectId} base={{ reference: item.reference, itemId: item.itemId, content: content.definition }} initial={content.definition} />
+        )}
       </AuthoringPage>
     );
   }

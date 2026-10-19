@@ -136,7 +136,9 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
     return (
       <p className="text-sm">
         {t("threads.output.changeSet", { changeSet: output.change_set_id, head: output.head })}{" "}
-        <Link to={appPaths.review(output.change_set_id)} className="app-link underline">{t("threads.output.openReview")}</Link>
+        <Link to={output.collection === "corpus" ? appPaths.importProposal(output.change_set_id) : appPaths.review(output.change_set_id)} className="app-link underline">
+          {t("threads.output.openReview")}
+        </Link>
       </p>
     );
   }

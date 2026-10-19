@@ -9,9 +9,21 @@ import { readArray, readBoolean, readNullableString, readObject, readOneOf, read
 
 export type AgentStatus = ApiSchema<"AgentStatus">;
 export type ApiRouteStatus = ApiSchema<"ApiRouteStatus">;
+export type ApiKind = ApiSchema<"ApiKind">;
+export type ProviderRouteState = ApiSchema<"ProviderRouteState">;
+export type FactSource = ApiSchema<"FactSource">;
 
 const AGENT_STATUSES = enumMembers<AgentStatus>({ ready: true, not_installed: true, not_logged_in: true, failed: true });
 const API_ROUTE_STATUSES = enumMembers<ApiRouteStatus>({ ready: true, failed: true });
+const API_KINDS = enumMembers<ApiKind>({ openai: true, anthropic: true, gemini: true, openai_compatible: true });
+const PROVIDER_ROUTE_STATES = enumMembers<ProviderRouteState>({
+  ok: true,
+  invalid_key: true,
+  insufficient_credits: true,
+  rate_limited: true,
+  unavailable: true,
+});
+export const FACT_SOURCES = enumMembers<FactSource>({ reported: true, probed: true, observed: true, override_host: true });
 
 export interface OfferedModel {
   readonly modelId: string;
@@ -32,6 +44,21 @@ export interface ReportedApiRoute {
   readonly baseUrlHost: string;
   readonly keyPresent: boolean;
   readonly models: readonly OfferedModel[];
+  /** The provider; `null` from connectors that predate it. */
+  readonly api: ApiKind | null;
+  /** What GTA last saw of the key and account; `null` before any call (Q-93). */
+  readonly providerState: ProviderRouteState | null;
+  /** Why the route does not work, as the connector says. */
+  readonly problem: string | null;
+}
+
+/** How many reported facts of one route came from each source (capabilities.md CAP-1). */
+export type FactSourceCounts = Readonly<Partial<Record<FactSource, number>>>;
+
+/** The pinned GTA that calls the API-key routes' providers (ADR-0020). */
+export interface ReportedGta {
+  readonly version: string | null;
+  readonly revision: string | null;
 }
 
 export interface ConnectorStatus {
@@ -44,6 +71,13 @@ export interface ConnectorStatus {
   readonly apiRoutes: readonly ReportedApiRoute[];
   /** Names of the permission profiles on the PC (connector.md CN-8). */
   readonly permissionProfiles: readonly string[];
+  /** Fact sources per route, keyed `agent:<id>` or `api_key:<id>`. */
+  readonly factSources: Readonly<Record<string, FactSourceCounts>>;
+  readonly gta: ReportedGta | null;
+}
+
+export function routeKey(routeKind: "agent" | "api_key", routeId: string): string {
+  return `${routeKind}:${routeId}`;
 }
 
 export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
@@ -60,7 +94,27 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
       reported === null
         ? []
         : readArray(reported["permission_profiles"], "permission profiles", (item) => readString(readObject(item, "profile"), "name")),
+    factSources: reported === null ? {} : countFactSources(reported["facts"]),
+    gta: reported === null ? null : decodeGta(reported["gta"]),
   };
+}
+
+function countFactSources(facts: unknown): Readonly<Record<string, FactSourceCounts>> {
+  const counts: Record<string, Partial<Record<FactSource, number>>> = {};
+  for (const fact of readArray(facts ?? [], "facts", (item) => readObject(item, "fact"))) {
+    const subject = readObject(fact["subject"], "fact subject");
+    const key = routeKey(readOneOf(subject, "route_kind", ["agent", "api_key"] as const), readString(subject, "route_id"));
+    const source = readOneOf(fact, "source", FACT_SOURCES);
+    const route = (counts[key] ??= {});
+    route[source] = (route[source] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function decodeGta(gta: unknown): ReportedGta | null {
+  if (gta === undefined || gta === null) return null;
+  const described = readObject(gta, "GTA");
+  return { version: readNullableString(described, "version"), revision: readNullableString(described, "revision") };
 }
 
 function decodeAgent(agent: JsonObject): ReportedAgent {
@@ -81,7 +135,15 @@ function decodeApiRoute(route: JsonObject): ReportedApiRoute {
     baseUrlHost: readString(route, "base_url_host"),
     keyPresent: readBoolean(route, "key_present"),
     models: readModels(route),
+    api: route["api"] === undefined || route["api"] === null ? null : readOneOf(route, "api", API_KINDS),
+    providerState: decodeProviderState(route["provider_status"]),
+    problem: route["problem"] === undefined || route["problem"] === null ? null : readString(readObject(route["problem"], "problem"), "detail"),
   };
+}
+
+function decodeProviderState(status: unknown): ProviderRouteState | null {
+  if (status === undefined || status === null) return null;
+  return readOneOf(readObject(status, "provider status"), "state", PROVIDER_ROUTE_STATES);
 }
 
 function readModels(owner: JsonObject): readonly OfferedModel[] {

@@ -41,6 +41,8 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   term_cards: true,
   check_report: true,
   derived: true,
+  workspace_file: true,
+  corpus_import: true,
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });

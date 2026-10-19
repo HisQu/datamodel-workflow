@@ -894,10 +894,7 @@
       "neverSeen": "Not connected yet",
       "lastSeen": "Last seen {{when}}",
       "reported": "Agents",
-      "noReport": "No report yet",
-      "noRoutes": "None configured",
-      "reportedRoute_one": "{{name}} ({{status}}, {{count}} model)",
-      "reportedRoute_other": "{{name}} ({{status}}, {{count}} models)"
+      "noReport": "No report yet"
     },
     "pairCommand": {
       "notConfigured": "This server has no connector address configured (threads.connector_hub.public_origin), so connectors cannot pair yet. Ask its administrator."
@@ -907,6 +904,34 @@
       "not_installed": "not installed",
       "not_logged_in": "not logged in",
       "failed": "not working"
+    },
+    "routes": {
+      "title": "Agents and API routes",
+      "none": "None configured",
+      "route": "Route",
+      "kind": "Runs through",
+      "status": "Status",
+      "models": "Models",
+      "sources": "Capability facts",
+      "noFacts": "none yet",
+      "agent": "Agent (ACP)",
+      "gta": "API routes run through GTA {{version}} ({{revision}}).",
+      "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
+      "apiKinds": {
+        "openai": "OpenAI",
+        "anthropic": "Anthropic",
+        "gemini": "Gemini",
+        "openai_compatible": "OpenAI-compatible"
+      },
+      "providerStates": {
+        "ok": "ready",
+        "invalid_key": "key refused",
+        "insufficient_credits": "out of credit",
+        "rate_limited": "rate limited",
+        "unavailable": "provider unavailable"
+      },
+      "missingKey": "missing key",
+      "skipped": "Turns skip this route and use the Thread's next allowed route."
     }
   },
   "threads": {
@@ -1151,7 +1176,9 @@
       "send": "Answer",
       "answered": "Answers #{{entry}}",
       "chose": "chose {{choice}}",
-      "confirmedResult": "confirmed the result"
+      "confirmedResult": "confirmed the result",
+      "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
+      "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
     },
     "events": {
       "started": "Started “{{title}}”. Host: {{host}}.",
@@ -1287,7 +1314,7 @@
         "step": "Step {{step}}",
         "no": "lacks {{capability}}",
         "unknown": "{{capability}} unknown",
-        "unknownExplained": "Unknown means DMW's model capability list does not know this model. An administrator can add it."
+        "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC."
       },
       "capabilities": {
         "text": "text",
@@ -1296,6 +1323,31 @@
         "skills": "skills",
         "image_input": "image input",
         "minimum_context_tokens": "context size"
+      },
+      "facts": {
+        "title_one": "What DMW knows about this model ({{count}} fact)",
+        "title_other": "What DMW knows about this model ({{count}} facts)",
+        "none": "Nothing yet: neither the agent nor the provider has said what this model can do.",
+        "capability": "Capability",
+        "value": "Value",
+        "source": "Where it comes from",
+        "yes": "yes",
+        "no": "no",
+        "conflict": "unknown: overrides disagree",
+        "outsideVocabulary": "Reported by the provider; not in DMW's capability vocabulary, so no step can require it yet.",
+        "disagrees": "also {{value}} from",
+        "openOverride": "override",
+        "assertHint": "Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.",
+        "assert": "Assert {{capability}} for this project…",
+        "probeHint": "Or test it on your PC (one small request the provider may bill):",
+        "sources": {
+          "override_project": "Project override",
+          "override_installation": "Installation override",
+          "override_host": "Host's connector.toml",
+          "reported": "Reported",
+          "probed": "Probed",
+          "observed": "Seen in turns"
+        }
       }
     },
     "handOff": {
@@ -1376,9 +1428,15 @@
         "item_refs": "Item references",
         "term_cards": "Term cards",
         "check_report": "Check report",
-        "derived": "Derived data"
+        "derived": "Derived data",
+        "workspace_file": "Workspace file",
+        "corpus_import": "Corpus import"
       },
-      "title": "Tool run"
+      "title": "Tool run",
+      "environment": "Environment {{digest}}",
+      "inputFile": "Read {{path}} from the workspace for {{input}}: {{sha256}}",
+      "documents_one": "{{count}} document for the Thread's corpus, uploaded",
+      "documents_other": "{{count}} documents for the Thread's corpus, uploaded"
     }
   },
   "reviews": {
@@ -1417,7 +1475,8 @@
       "workflow": "Workflow",
       "tool": "Tool",
       "skill": "Skill",
-      "artifact": "Artifact"
+      "artifact": "Artifact",
+      "capability_overrides": "Capability overrides"
     },
     "changes": {
       "added": "added",
@@ -1947,7 +2006,8 @@
         "prompts": "Prompts",
         "tools": "Tools",
         "skills": "Skills",
-        "artifacts": "Artifacts"
+        "artifacts": "Artifacts",
+        "capabilities": "Capabilities"
       },
       "new": {
         "workflows": "New Workflow with the agent…",
@@ -1955,7 +2015,8 @@
         "prompts": "New prompt with the agent…",
         "tools": "New tool with the agent…",
         "skills": "New skill with the agent…",
-        "artifacts": "New artifact"
+        "artifacts": "New artifact",
+        "capabilities": "New capability overrides"
       }
     },
     "edit": {
@@ -2038,7 +2099,8 @@
         "workflow": "Workflow",
         "tool": "tool",
         "skill": "skill",
-        "artifact": "artifact"
+        "artifact": "artifact",
+        "capability_overrides": "capability overrides"
       }
     },
     "source": {
@@ -2141,7 +2203,8 @@
         "proposedOutput": "Output to propose",
         "proposedAs": "Proposed as",
         "newArtifact": "a new artifact",
-        "proposedName": "Name of the proposed artifact"
+        "proposedName": "Name of the proposed artifact",
+        "intoBoundCorpus": "into the Thread's corpus, as a change set a curator merges ({{mode}})"
       },
       "parameter": {
         "default": "default {{value}}",
@@ -2357,6 +2420,75 @@
       "pinned": "pinned",
       "via": "via",
       "storedFile": "Stored file"
+    },
+    "capabilities": {
+      "loadingVocabulary": "Loading the capability vocabulary…",
+      "newTitle": "New capability overrides",
+      "editPageTitle": "Edit capability overrides: {{name}}",
+      "intro": "What your team asserts about models: capabilities their providers do not report, or judgements such as \"not good enough for reasoning steps here\". Overrides come first when DMW matches a step to a model, and every Thread records the version it relied on.",
+      "about": "About",
+      "name": "Name",
+      "description": "Description",
+      "entries": "Assertions",
+      "entriesHint": "Each matches agents by their own name, or APIs by their host, and models by ID; * matches anything, and an agent's default model only with *.",
+      "routeKind": "Route",
+      "routeKinds": {
+        "agent": "Agent (ACP)",
+        "api_key": "API with a key"
+      },
+      "agentMatch": "Agent name (glob)",
+      "hostMatch": "API host (glob)",
+      "modelMatch": "Model ID (glob)",
+      "key": "Capability",
+      "chooseKey": "Choose a capability",
+      "value": "Value",
+      "yes": "yes",
+      "no": "no",
+      "note": "Why",
+      "notePlaceholder": "How the team knows this",
+      "addEntry": "Add an assertion",
+      "removeEntry": "Remove",
+      "addTitle": "Add capability overrides: {{name}}",
+      "editTitle": "Edit capability overrides: {{name}}",
+      "unnamed": "unnamed",
+      "blockedName": "Give the overrides a name first.",
+      "blockedEntries": "Add at least one assertion.",
+      "reviewNotice": "Once merged, Threads bound to the new content version use these overrides."
+    }
+  },
+  "importProposals": {
+    "list": {
+      "title": "Corpus imports"
+    },
+    "page": {
+      "into": "Import into {{corpus}}",
+      "madeIn": "Made by the tool run in",
+      "corpusMoved": "The corpus has a newer version than this import was planned on, so it cannot be merged. Scrap it and run the import again.",
+      "provenance": "Where the documents come from",
+      "sourceFile": "Source file",
+      "tool": "Tool",
+      "runtime": "Runtime",
+      "importFile": "Import file",
+      "fileStays": "The source file stayed on the host's PC; DMW keeps its SHA-256, so this version names exactly that file.",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "segmentationChanged": "The import also changes the corpus's segmentation.",
+      "columns": {
+        "change": "Change",
+        "document": "Document",
+        "pages": "Pages",
+        "characters": "Characters",
+        "segments": "Segments"
+      },
+      "decision": "Your decision as curator of the corpus",
+      "reason": "Why",
+      "merge": "Merge: new corpus version",
+      "scrap": "Scrap"
+    },
+    "changes": {
+      "added": "added",
+      "modified": "changed",
+      "removed": "removed"
     }
   }
 }

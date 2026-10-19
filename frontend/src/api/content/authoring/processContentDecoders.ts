@@ -20,6 +20,7 @@ import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
 export type WorkflowContent = ApiSchema<"WorkflowContent">;
 export type ArtifactContent = ApiSchema<"ArtifactContent">;
 export type PromptContent = ApiSchema<"PromptContent">;
+export type CapabilityOverridesContent = ApiSchema<"CapabilityOverridesContent">;
 export type ToolParameter = ApiSchema<"ToolParameter">;
 
 /** What a tool takes and gives (P-3): the step form offers exactly this. */
@@ -43,7 +44,8 @@ export type ProcessItemContent =
   | { readonly kind: "prompt"; readonly definition: PromptContent }
   | { readonly kind: "tool"; readonly definition: ToolInterface }
   | { readonly kind: "skill"; readonly definition: { readonly name: string; readonly description: string } }
-  | { readonly kind: "label_list"; readonly definition: LabelListSummary };
+  | { readonly kind: "label_list"; readonly definition: LabelListSummary }
+  | { readonly kind: "capability_overrides"; readonly definition: CapabilityOverridesContent };
 
 const ROLES = enumMembers<ApiSchema<"WorkflowRole">>({ main: true, input: true });
 const STARTS = enumMembers<ApiSchema<"StepStart">>({ automatic: true, on_request: true });
@@ -68,6 +70,8 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
       return { kind, definition: decodeToolInterface(content) };
     case "skill":
       return { kind, definition: { name: readString(content, "name"), description: readString(content, "description") } };
+    case "capability_overrides":
+      return { kind, definition: decodeCapabilityOverrides(content) };
     case "label_list":
       return {
         kind,
@@ -117,6 +121,31 @@ function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {
 function decodeBinding(value: unknown): ApiSchema<"InputBinding"> {
   const binding = readObject(value, "binding");
   return { from_step: readString(binding, "from_step"), part: readString(binding, "part") };
+}
+
+const OVERRIDE_ROUTE_KINDS = enumMembers<ApiSchema<"OverrideRouteKind">>({ agent: true, api_key: true });
+
+function decodeCapabilityOverrides(content: JsonObject): CapabilityOverridesContent {
+  return {
+    kind: "capability_overrides",
+    name: readString(content, "name"),
+    description: readString(content, "description"),
+    entries: readArray(content["entries"], "entries", (item) => {
+      const entry = readObject(item, "entry");
+      const value = entry["value"];
+      if (typeof value !== "boolean" && typeof value !== "number" && typeof value !== "string") {
+        throw new JsonContractError('Expected "value" to be a boolean, a number or a string.');
+      }
+      return {
+        route_kind: readOneOf(entry, "route_kind", OVERRIDE_ROUTE_KINDS),
+        route_match: readString(entry, "route_match"),
+        model_match: readString(entry, "model_match"),
+        key: readString(entry, "key"),
+        value,
+        note: readString(entry, "note"),
+      };
+    }),
+  };
 }
 
 export function decodeArtifactContent(content: JsonObject): ArtifactContent {

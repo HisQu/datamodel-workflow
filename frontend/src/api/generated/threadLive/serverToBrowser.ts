@@ -73,6 +73,57 @@ export type Kind5 = "api_key";
 export type RouteId = string;
 export type ModelId1 = string;
 /**
+ * Routes a turn may fall back to, in order, when its own route has a refused key or no
+ * credit left (Q-93). Empty: a turn runs on its own route or not at all.
+ *
+ * @maxItems 8
+ */
+export type FallbackRoutes =
+  | []
+  | [AgentRoute | ApiKeyRoute]
+  | [AgentRoute | ApiKeyRoute, AgentRoute | ApiKeyRoute]
+  | [AgentRoute | ApiKeyRoute, AgentRoute | ApiKeyRoute, AgentRoute | ApiKeyRoute]
+  | [
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute
+    ]
+  | [
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute
+    ]
+  | [
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute
+    ]
+  | [
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute
+    ]
+  | [
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute,
+      AgentRoute | ApiKeyRoute
+    ];
+/**
  * A profile name on the host's PC (connector.md CN-8).
  */
 export type PermissionProfile = string;
@@ -209,6 +260,49 @@ export type Use = "offered" | "requested";
  * The step's skills, pinned; empty for replies and turns before skills existed.
  */
 export type Skills = TurnSkill[];
+/**
+ * The allowed route after this one, named if this one's credit runs out (Q-93).
+ */
+export type NextRoute = (AgentRoute | ApiKeyRoute) | null;
+/**
+ * The connector's capability report the facts came from.
+ */
+export type ReportReceivedAt = string;
+/**
+ * Every override item version of the bound content that was consulted.
+ */
+export type OverridesUsed = string[];
+/**
+ * Whether the installation's override file was consulted.
+ */
+export type InstallationOverridesFile = boolean;
+export type Capability = string;
+export type Equals = boolean | number | string | null;
+export type AtLeast = number | null;
+export type RequirementOutcome = "met" | "not_met" | "unknown";
+/**
+ * The key whose value decided: the capability itself, or an alternative the
+ * vocabulary names (`skills` met by `tools`).
+ */
+export type MatchedKey = string | null;
+export type Value = boolean | number | string | null;
+/**
+ * Where a resolved capability came from, in resolution order (CAP-3).
+ */
+export type CapabilitySource =
+  | "override_project"
+  | "override_installation"
+  | "override_host"
+  | "reported"
+  | "probed"
+  | "observed";
+export type ObservedAt = string | null;
+export type Evidence = string | null;
+/**
+ * The `capability_overrides` item version that decided, if a project override did.
+ */
+export type Override = string | null;
+export type Requirements = RequirementBasis[];
 export type Kind12 = "tool_call";
 export type TurnId2 = string;
 export type Tool = string;
@@ -241,6 +335,11 @@ export type Annotations = Annotation[];
 export type OutputKind2 = "change_set";
 export type ChangeSetId = string;
 export type Head = string;
+/**
+ * Whose change set: the project's content, or the Thread's corpus (a tool step's
+ * corpus import, Q-30), which is reviewed on its own page.
+ */
+export type Collection = "project_content" | "corpus";
 export type OutputKind3 = "value";
 /**
  * This interface was referenced by `Outputs`'s JSON-Schema definition
@@ -256,7 +355,9 @@ export type ValueKind =
   | "item_refs"
   | "term_cards"
   | "check_report"
-  | "derived";
+  | "derived"
+  | "workspace_file"
+  | "corpus_import";
 /**
  * `sha256:` of the RFC 8785 form of `value`.
  */
@@ -305,14 +406,30 @@ export type ReasoningTokens = number | null;
 export type Amount = number;
 export type Currency = string;
 export type UsageSource = "provider_reported" | "agent_reported";
+/**
+ * Input tokens written to the provider's prompt cache; optional, added after the first
+ * connectors.
+ */
+export type CacheWriteInputTokens = number | null;
 export type Records = UsageRecord[];
 export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
 export type CachedInputTokens1 = number | null;
 export type ReasoningTokens1 = number | null;
+export type CacheWriteInputTokens1 = number | null;
 export type Name1 = string;
 export type Version1 = string | null;
 export type ModelId3 = string | null;
+export type Version2 = string | null;
+/**
+ * The Git commit GTA was installed from; `null` when its metadata names none.
+ */
+export type Revision = string | null;
+export type ContractVersion = string;
+/**
+ * `sha256:` of the lock file: every package, its version and its hashes.
+ */
+export type EnvironmentDigest = string;
 export type SessionUse = "continued" | "fresh" | "isolated";
 export type AgentCompactedContext = boolean;
 /**
@@ -342,7 +459,7 @@ export type Step2 = string;
 export type BasedOnEntry1 = number;
 export type ToolTurnRoute = ToolRuntimeRoute | BuiltinToolRoute;
 export type Kind16 = "tool_runtime";
-export type ToolRuntimeKind = "node";
+export type ToolRuntimeKind = "node" | "python";
 export type Kind17 = "built_in";
 /**
  * The host's profile for item tools; `None` for a built-in tool.
@@ -400,17 +517,24 @@ export type RequestEntry1 = number;
  * The `step_output` entries of this run, one per output, then the proposal.
  */
 export type OutputEntries = number[];
-export type Runtime = "node" | "built_in";
+export type Runtime = "node" | "python" | "built_in";
 /**
  * The runtime's version, or DMW's server version for a built-in tool.
  */
-export type Version2 = string;
+export type Version3 = string;
 export type SdkVersion = string | null;
+/**
+ * A Python tool's installed environment: `sha256:` of its lock file.
+ */
+export type EnvironmentDigest1 = string | null;
 export type Memoized = boolean;
 export type ConnectorId1 = string | null;
 export type StartedAt2 = string | null;
 export type FinishedAt1 = string | null;
 export type ReportedBy1 = "connector" | "server";
+export type Path = string;
+export type Sha256 = string;
+export type SizeBytes = number;
 export type Kind19 = "human_step_requested";
 export type StepKey2 = string;
 export type Step4 = string;
@@ -614,6 +738,7 @@ export interface ThreadSettings {
   answering_policy: AnsweringPolicy;
   route: Route;
   step_routes: StepRoutes;
+  fallback_routes?: FallbackRoutes;
   permission_profile: PermissionProfile;
   reply_tools: TurnTools;
   reply_item_kinds: ReplyItemKinds;
@@ -708,6 +833,11 @@ export interface TurnRequestedPayload {
   expected_output: ExpectedOutput;
   requested_by: RequestedBy;
   skills?: Skills;
+  next_route?: NextRoute;
+  /**
+   * What the route was matched on (CAP-3); `None` in turns before capability facts.
+   */
+  capabilities?: TurnCapabilityBasis | null;
 }
 export interface InputBlock {
   purpose: InputPurpose;
@@ -798,6 +928,24 @@ export interface TurnSkill {
   description: Description;
   use: Use;
 }
+export interface TurnCapabilityBasis {
+  report_received_at: ReportReceivedAt;
+  overrides_used: OverridesUsed;
+  installation_overrides_file: InstallationOverridesFile;
+  requirements: Requirements;
+}
+export interface RequirementBasis {
+  capability: Capability;
+  equals: Equals;
+  at_least: AtLeast;
+  outcome: RequirementOutcome;
+  matched_key: MatchedKey;
+  value: Value;
+  source: CapabilitySource | null;
+  observed_at: ObservedAt;
+  evidence: Evidence;
+  override: Override;
+}
 /**
  * One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
  * or annotation lists: those are in Git or in the `step_output` entry.
@@ -854,6 +1002,7 @@ export interface ChangeSetResult {
   output_kind: OutputKind2;
   change_set_id: ChangeSetId;
   head: Head;
+  collection?: Collection;
 }
 /**
  * One output of a tool run, inline (processes.md P-7).
@@ -919,6 +1068,7 @@ export interface UsageRecord {
   reasoning_tokens: ReasoningTokens;
   cost: UsageCost | null;
   source: UsageSource;
+  cache_write_input_tokens?: CacheWriteInputTokens;
 }
 export interface UsageCost {
   amount: Amount;
@@ -930,6 +1080,7 @@ export interface UsageTotals {
   cached_input_tokens: CachedInputTokens1;
   reasoning_tokens: ReasoningTokens1;
   cost: UsageCost | null;
+  cache_write_input_tokens?: CacheWriteInputTokens1;
 }
 /**
  * What actually ran.
@@ -938,6 +1089,20 @@ export interface AgentRan {
   name: Name1;
   version: Version1;
   model_id: ModelId3;
+  /**
+   * API-key turns: the GTA that called the provider (ADR-0020).
+   */
+  gta?: GtaComponent | null;
+}
+/**
+ * The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
+ * Git commit and the digest of its locked environment, so a turn names what ran it.
+ */
+export interface GtaComponent {
+  version: Version2;
+  revision: Revision;
+  contract_version: ContractVersion;
+  environment_digest: EnvironmentDigest;
 }
 /**
  * A problem as the log keeps it: the kernel's problem details without the request
@@ -1072,11 +1237,31 @@ export interface ToolTurnFinishedPayload {
   started_at: StartedAt2;
   finished_at: FinishedAt1;
   reported_by: ReportedBy1;
+  input_files?: InputFiles;
 }
 export interface ToolRuntimeUsed {
   runtime: Runtime;
-  version: Version2;
+  version: Version3;
   sdk_version: SdkVersion;
+  environment_digest?: EnvironmentDigest1;
+}
+/**
+ * Per `workspace_file` input, the file the connector read for it.
+ */
+export interface InputFiles {
+  [k: string]: ToolInputFile;
+}
+/**
+ * A file in the host's workspace that a run read for a `workspace_file` input. The
+ * file stays on the host's PC; its digest is what the result rests on.
+ *
+ * This interface was referenced by `InputFiles`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolInputFile {
+  path: Path;
+  sha256: Sha256;
+  size_bytes: SizeBytes;
 }
 export interface HumanStepRequestedPayload {
   kind: Kind19;

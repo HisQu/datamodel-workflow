@@ -6,7 +6,8 @@ import { gapsText } from "./routeFitText";
 
 /**
  * Whether the chosen model can run the Thread's turns (Q-63), as the server checked it
- * against its capability list. Unknown counts as missing until Q-45 is decided.
+ * against the facts and overrides it resolved (capabilities.md CAP-3). Unknown counts as
+ * missing; an override or a probe makes it known.
  */
 export default function RouteFitNotice({ fit, failed }: { fit: RouteFit; failed: boolean }) {
   const { t } = useTranslation();

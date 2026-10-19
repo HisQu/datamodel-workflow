@@ -849,6 +849,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/corpus-change-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proposed imports into the project's corpora, newest first */
+        get: operations["list_corpus_change_sets_api_projects__project_id__corpus_change_sets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A proposed corpus import: its documents, where they came from, and its state */
+        get: operations["read_corpus_change_set_api_content_corpus_change_sets__change_set_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge the reviewed import: a new corpus version (curators of the corpus only) */
+        post: operations["merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}/scrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scrap the proposed import (curators of the corpus only) */
+        post: operations["scrap_corpus_change_set_api_content_corpus_change_sets__change_set_id__scrap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/review": {
         parameters: {
             query?: never;
@@ -1165,6 +1233,26 @@ export interface paths {
         };
         /** What steps may name: selectors, value kinds, compaction methods, DMW tools and built-in tools */
         get: operations["read_step_catalogue_api_projects__project_id__content_step_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/capability-vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The capability keys steps may require and capability overrides may assert
+         * @description The installation's configured vocabulary (capabilities.md CAP-5).
+         */
+        get: operations["read_capability_vocabulary_api_projects__project_id__content_capability_vocabulary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1629,8 +1717,9 @@ export interface paths {
         };
         /**
          * The routes your connector offers, and which turns of this Thread each can run
-         * @description For choosing the Thread's default route before it goes live (Q-63): capabilities
-         *     from the manifest, and per turn what is missing or unknown.
+         * @description For choosing the Thread's default route before it goes live (Q-63): every
+         *     capability with the source of its value, and per turn how each requirement was decided
+         *     and what is missing or unknown (capabilities.md CAP-3).
          */
         get: operations["list_route_options_api_threads__thread_id__route_options_get"];
         put?: never;
@@ -2143,6 +2232,8 @@ export interface components {
             version: string | null;
             /** Model Id */
             model_id: string | null;
+            /** @description API-key turns: the GTA that called the provider (ADR-0020). */
+            gta?: components["schemas"]["GtaComponent"] | null;
         };
         /**
          * AgentReport
@@ -2167,6 +2258,8 @@ export interface components {
              */
             models_observed_at: string | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
+            /** @default acp */
+            runtime: components["schemas"]["AgentRuntime"];
         };
         /**
          * AgentRoute
@@ -2186,6 +2279,12 @@ export interface components {
              */
             model_id: string | null;
         };
+        /**
+         * AgentRuntime
+         * @description How the connector runs the agent (ADR-0019's agent-runtime port).
+         * @enum {string}
+         */
+        AgentRuntime: "acp";
         /**
          * AgentSessionMode
          * @enum {string}
@@ -2296,6 +2395,7 @@ export interface components {
          * @enum {string}
          */
         AnsweringPolicy: "addressed_or_step_due" | "every_message";
+        AnyProposalTarget: components["schemas"]["ProposalTarget"] | components["schemas"]["CorpusProposalTarget"];
         /**
          * ApiKeyRoute
          * @description Run through an OpenAI-compatible API with a key kept on the PC.
@@ -2311,6 +2411,12 @@ export interface components {
             /** Model Id */
             model_id: string;
         };
+        /**
+         * ApiKind
+         * @description The provider of an API-key route; GTA calls its newest native API (ADR-0020).
+         * @enum {string}
+         */
+        ApiKind: "openai" | "anthropic" | "gemini" | "openai_compatible";
         /**
          * ApiRouteReport
          * @description One configured API-key route. Whether the key is present, never the key.
@@ -2329,6 +2435,10 @@ export interface components {
             models_source: components["schemas"]["ModelListSource"];
             /** Models Observed At */
             models_observed_at: string | null;
+            /** @description `null` from connectors that predate it. */
+            api?: components["schemas"]["ApiKind"] | null;
+            /** @description `null` until a call, discovery or probe has shown the route's state. */
+            provider_status?: components["schemas"]["ProviderRouteStatus"] | null;
         };
         /**
          * ApiRouteStatus
@@ -2439,11 +2549,47 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
-        /**
-         * Capability
-         * @enum {string}
-         */
-        Capability: "yes" | "no" | "unknown";
+        /** CapabilityClaimBody */
+        CapabilityClaimBody: {
+            /** Value */
+            value: boolean | number | string;
+            source: components["schemas"]["CapabilitySource"];
+            /** Observed At */
+            observed_at: string | null;
+            /** Evidence */
+            evidence: string;
+            /** Override */
+            override: string | null;
+        };
+        /** CapabilityDefinitionBody */
+        CapabilityDefinitionBody: {
+            /** Key */
+            key: string;
+            type: components["schemas"]["CapabilityValueType"];
+            /** Description */
+            description: string;
+            /** Met By Any */
+            met_by_any: string[];
+        };
+        /** CapabilityFact */
+        CapabilityFact: {
+            subject: components["schemas"]["FactSubject"];
+            /** Key */
+            key: string;
+            value: components["schemas"]["FactValue"];
+            source: components["schemas"]["FactSource"];
+            /**
+             * Observed At
+             * @example 2026-10-19T12:00:00.000Z
+             */
+            observed_at: string;
+            /**
+             * Evidence
+             * @description Which response field, probe or turn said so, such as
+             *     `anthropic_models: capabilities.image_input.supported`. Never a key or a path.
+             */
+            evidence: string;
+        };
         /** CapabilityGapBody */
         CapabilityGapBody: {
             /** Capability */
@@ -2453,6 +2599,33 @@ export interface components {
              * @enum {string}
              */
             known: "no" | "unknown";
+        };
+        /** CapabilityOverrideEntry */
+        CapabilityOverrideEntry: {
+            route_kind: components["schemas"]["OverrideRouteKind"];
+            /** Route Match */
+            route_match: string;
+            /** Model Match */
+            model_match: string;
+            /** Key */
+            key: string;
+            /** Value */
+            value: boolean | number | string;
+            /** Note */
+            note: string;
+        };
+        /** CapabilityOverridesContent */
+        CapabilityOverridesContent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "capability_overrides";
+            name: components["schemas"]["ItemName"];
+            /** Description */
+            description: string;
+            /** Entries */
+            entries: components["schemas"]["CapabilityOverrideEntry"][];
         };
         /** CapabilityReport */
         CapabilityReport: {
@@ -2469,8 +2642,31 @@ export interface components {
             skill_servers: string[];
             /** Maximum Concurrent Turns */
             maximum_concurrent_turns: number;
+            /**
+             * Facts
+             * @description Empty from connectors that predate capability facts.
+             */
+            facts?: components["schemas"]["CapabilityFact"][];
+            /** @description The GTA sidecar of the API-key routes; `null` before it first started. */
+            gta?: components["schemas"]["GtaComponent"] | null;
         };
         CapabilityRequirement: components["schemas"]["EqualsRequirement"] | components["schemas"]["AtLeastRequirement"];
+        /**
+         * CapabilitySource
+         * @description Where a resolved capability came from, in resolution order (CAP-3).
+         * @enum {string}
+         */
+        CapabilitySource: "override_project" | "override_installation" | "override_host" | "reported" | "probed" | "observed";
+        /**
+         * CapabilityValueType
+         * @enum {string}
+         */
+        CapabilityValueType: "boolean" | "integer" | "string";
+        /** CapabilityVocabularyBody */
+        CapabilityVocabularyBody: {
+            /** Capabilities */
+            capabilities: components["schemas"]["CapabilityDefinitionBody"][];
+        };
         /** ChangeSetBody */
         ChangeSetBody: {
             /** Change Set Id */
@@ -2548,6 +2744,14 @@ export interface components {
             change_set_id: string;
             /** Head */
             head: string;
+            /**
+             * Collection
+             * @description Whose change set: the project's content, or the Thread's corpus (a tool step's
+             *     corpus import, Q-30), which is reviewed on its own page.
+             * @default project_content
+             * @enum {string}
+             */
+            collection: "project_content" | "corpus";
         };
         /**
          * ChangeSetState
@@ -3006,11 +3210,55 @@ export interface components {
             /** @description The segmentation configuration of `latest_version`. */
             segmentation: components["schemas"]["SegmentationConfiguration"];
         };
+        /** CorpusChangeSetBody */
+        CorpusChangeSetBody: {
+            change_set: components["schemas"]["ChangeSetBody"];
+            /** Corpus Id */
+            corpus_id: string;
+            /** Corpus Name */
+            corpus_name: string;
+            /**
+             * Head
+             * @description The head a review and a merge name.
+             */
+            head: string;
+            /**
+             * Corpus Moved
+             * @description The corpus has a newer version than the import was planned on; it cannot be merged and must be proposed again.
+             */
+            corpus_moved: boolean;
+            /** Segmentation Changed */
+            segmentation_changed: boolean;
+            provenance: components["schemas"]["CorpusImportProvenanceBody"] | null;
+            /** Documents */
+            documents: components["schemas"]["CorpusDocumentChangeBody"][];
+            /**
+             * May Review
+             * @description The caller curates this corpus: may merge or scrap.
+             */
+            may_review: boolean;
+        };
         /** CorpusCreationBody */
         CorpusCreationBody: {
             /** Name */
             name: string;
             segmentation: components["schemas"]["SegmentationConfiguration"];
+        };
+        /** CorpusDocumentChangeBody */
+        CorpusDocumentChangeBody: {
+            change: components["schemas"]["DocumentChangeKind"];
+            /** Item Id */
+            item_id: string;
+            /** Key */
+            key: string;
+            /** Characters */
+            characters: number;
+            /** Segments */
+            segments: number;
+            /** Metadata */
+            metadata: {
+                [key: string]: string;
+            };
         };
         /** CorpusImportBody */
         CorpusImportBody: {
@@ -3024,6 +3272,23 @@ export interface components {
             segmentation: components["schemas"]["SegmentationConfiguration"] | null;
             /** Documents */
             documents: components["schemas"]["CorpusImportRecord"][];
+        };
+        /** CorpusImportProvenanceBody */
+        CorpusImportProvenanceBody: {
+            /**
+             * Tool
+             * @description The tool's VersionRef.
+             */
+            tool: string;
+            /** Runtime */
+            runtime: string;
+            /** Environment Digest */
+            environment_digest: string | null;
+            /** Source Files */
+            source_files: components["schemas"]["ImportedSourceFileBody"][];
+            /** Import Sha256 */
+            import_sha256: string;
+            mode: components["schemas"]["ImportMode"];
         };
         /**
          * CorpusImportRecord
@@ -3060,6 +3325,34 @@ export interface components {
             unchanged_item_ids: string[];
             /** Segmentation Changed */
             segmentation_changed: boolean;
+        };
+        /** CorpusMergeBody */
+        CorpusMergeBody: {
+            /**
+             * Reviewed Head
+             * @description The head the curator reviewed.
+             */
+            reviewed_head: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * CorpusProposalTarget
+         * @description The corpus the Thread is bound to: the output's documents are imported in a change
+         *     set of that corpus, which a curator merges (Q-30).
+         */
+        CorpusProposalTarget: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "corpus";
+            /**
+             * Corpus
+             * @constant
+             */
+            corpus: "bound";
+            mode: components["schemas"]["ImportMode"];
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
@@ -3553,6 +3846,11 @@ export interface components {
             text: string;
             segments: components["schemas"]["SegmentBody"];
         };
+        /**
+         * DocumentChangeKind
+         * @enum {string}
+         */
+        DocumentChangeKind: "added" | "modified" | "removed";
         /** DocumentListingBody */
         DocumentListingBody: {
             /** Corpus Version */
@@ -3835,6 +4133,28 @@ export interface components {
             recorded_at: string;
         };
         /**
+         * FactSource
+         * @description Where a fact the connector reports comes from (capabilities.md CAP-1). The server
+         *     adds the project's and the installation's overrides.
+         * @enum {string}
+         */
+        FactSource: "reported" | "probed" | "observed" | "override_host";
+        /**
+         * FactSubject
+         * @description What a fact is about: one configured route and, optionally, one model of it.
+         */
+        FactSubject: {
+            route_kind: components["schemas"]["RouteKind"];
+            /** Route Id */
+            route_id: string;
+            /**
+             * Model Id
+             * @description `null`: the route as a whole, so every model of it and the agent's default model.
+             */
+            model_id: string | null;
+        };
+        FactValue: boolean | number | string;
+        /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
          */
@@ -4012,6 +4332,27 @@ export interface components {
              */
             status: number | null;
         };
+        /**
+         * GtaComponent
+         * @description The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
+         *     Git commit and the digest of its locked environment, so a turn names what ran it.
+         */
+        GtaComponent: {
+            /** Version */
+            version: string | null;
+            /**
+             * Revision
+             * @description The Git commit GTA was installed from; `null` when its metadata names none.
+             */
+            revision: string | null;
+            /** Contract Version */
+            contract_version: string;
+            /**
+             * Environment Digest
+             * @description `sha256:` of the lock file: every package, its version and its hashes.
+             */
+            environment_digest: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4146,6 +4487,8 @@ export interface components {
             /** Choice */
             choice?: string | null;
             result?: components["schemas"]["StructuredOutput"] | null;
+            /** Workspace File */
+            workspace_file?: string | null;
             /** Client Request Id */
             client_request_id: string;
         };
@@ -4165,7 +4508,7 @@ export interface components {
             /** @description For `review_output`: the confirmed or edited result. */
             result: components["schemas"]["StructuredOutput"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /**
@@ -4231,6 +4574,20 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "replace_all" | "upsert";
+        /** ImportedSourceFileBody */
+        ImportedSourceFileBody: {
+            /** Input */
+            input: string;
+            /**
+             * Path
+             * @description Relative to the host's workspace; the file stays there.
+             */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /**
          * IncomingHostOfferBody
          * @description An offer of the host role made to the signed-in user, with what it is about.
@@ -4523,7 +4880,7 @@ export interface components {
             /** Acceptance Token */
             acceptance_token: string;
         };
-        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"];
+        ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /** ItemCoverageBody */
         ItemCoverageBody: {
             item: components["schemas"]["ItemLocationBody"];
@@ -4865,19 +5222,6 @@ export interface components {
             addresses_agent: boolean;
         };
         /**
-         * ModelCapabilitiesBody
-         * @description What the capability manifest says about a route (connector.md CN-4).
-         */
-        ModelCapabilitiesBody: {
-            text: components["schemas"]["Capability"];
-            reasoning: components["schemas"]["Capability"];
-            tools: components["schemas"]["Capability"];
-            skills: components["schemas"]["Capability"];
-            image_input: components["schemas"]["Capability"];
-            /** Context Tokens */
-            context_tokens: number | null;
-        };
-        /**
          * ModelListSource
          * @enum {string}
          */
@@ -5029,6 +5373,11 @@ export interface components {
          * @enum {string}
          */
         OutputKind: "text" | "annotations" | "change_set";
+        /**
+         * OverrideRouteKind
+         * @enum {string}
+         */
+        OverrideRouteKind: "agent" | "api_key";
         /**
          * PackageFormat
          * @enum {string}
@@ -5203,7 +5552,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_request_failed" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
             /** Request Id */
             request_id: string;
             /** Details */
@@ -5288,7 +5637,7 @@ export interface components {
             problem: components["schemas"]["RecordedProblem"];
             concerns: components["schemas"]["ProblemConcern"];
         };
-        ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"];
+        ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /**
          * ProfileReport
          * @description A permission profile by name and access levels (connector.md CN-8).
@@ -5350,7 +5699,7 @@ export interface components {
          * ProjectItemKind
          * @enum {string}
          */
-        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow" | "tool" | "skill" | "artifact";
+        ProjectItemKind: "ontology_module" | "shapes" | "competency_question" | "few_shot_example" | "prompt" | "label_list" | "step" | "workflow" | "tool" | "skill" | "artifact" | "capability_overrides";
         /** ProjectItemListingBody */
         ProjectItemListingBody: {
             /** Version */
@@ -5413,7 +5762,10 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** ProposalTarget */
+        /**
+         * ProposalTarget
+         * @description An item of project content: a new one, or a new version of a named one.
+         */
         ProposalTarget: {
             kind: components["schemas"]["ProjectItemKind"];
             /** Item */
@@ -5422,12 +5774,12 @@ export interface components {
         };
         /**
          * ProposeOutput
-         * @description Propose output `output` as an item edit in a change set when the run completes.
+         * @description Propose output `output` in a change set when the run completes.
          */
         ProposeOutput: {
             /** Output */
             output: string;
-            as: components["schemas"]["ProposalTarget"];
+            as: components["schemas"]["AnyProposalTarget"];
             title: components["schemas"]["ItemName"];
         };
         /** ProvenanceMapping */
@@ -5443,6 +5795,26 @@ export interface components {
          * @enum {string}
          */
         ProviderContact: "none" | "possible" | "confirmed";
+        /**
+         * ProviderRouteState
+         * @description What GTA last saw of a route's key and account (`routes.status`, ADR-0020).
+         * @enum {string}
+         */
+        ProviderRouteState: "ok" | "invalid_key" | "insufficient_credits" | "rate_limited" | "unavailable";
+        /** ProviderRouteStatus */
+        ProviderRouteStatus: {
+            state: components["schemas"]["ProviderRouteState"];
+            /**
+             * Observed At
+             * @example 2026-10-19T12:00:00.000Z
+             */
+            observed_at: string;
+            /**
+             * Retry After Seconds
+             * @description The provider's wait, for `rate_limited` and some `insufficient_credits`.
+             */
+            retry_after_seconds: number | null;
+        };
         QuestionText: string;
         /** RdfItemBody */
         RdfItemBody: {
@@ -5611,6 +5983,49 @@ export interface components {
             /** Client Request Id */
             client_request_id: string;
         };
+        /** RequirementBasis */
+        RequirementBasis: {
+            /** Capability */
+            capability: string;
+            /** Equals */
+            equals: boolean | number | string | null;
+            /** At Least */
+            at_least: number | null;
+            outcome: components["schemas"]["RequirementOutcome"];
+            /**
+             * Matched Key
+             * @description The key whose value decided: the capability itself, or an alternative the
+             *     vocabulary names (`skills` met by `tools`).
+             */
+            matched_key: string | null;
+            /** Value */
+            value: boolean | number | string | null;
+            source: components["schemas"]["CapabilitySource"] | null;
+            /** Observed At */
+            observed_at: string | null;
+            /** Evidence */
+            evidence: string | null;
+            /**
+             * Override
+             * @description The `capability_overrides` item version that decided, if a project override did.
+             */
+            override: string | null;
+        };
+        /**
+         * RequirementOutcome
+         * @enum {string}
+         */
+        RequirementOutcome: "met" | "not_met" | "unknown";
+        /** ResolvedCapabilityBody */
+        ResolvedCapabilityBody: {
+            /** Key */
+            key: string;
+            /** Description */
+            description: string | null;
+            decided: components["schemas"]["CapabilityClaimBody"] | null;
+            /** Disagreeing */
+            disagreeing: components["schemas"]["CapabilityClaimBody"][];
+        };
         /**
          * RestrictionAxiom
          * @description How a restriction relates to the term.
@@ -5709,11 +6124,23 @@ export interface components {
             available: boolean;
             /** Unavailable Reason */
             unavailable_reason: string | null;
-            capabilities: components["schemas"]["ModelCapabilitiesBody"];
+            /** Route Identity */
+            route_identity: string | null;
+            /** Capabilities */
+            capabilities: components["schemas"]["ResolvedCapabilityBody"][];
             /** Fits */
             fits: components["schemas"]["TurnFitBody"][];
             /** Runs Every Turn */
             runs_every_turn: boolean;
+        };
+        /** RouteOptionsBody */
+        RouteOptionsBody: {
+            /** Report Received At */
+            report_received_at: string | null;
+            /** Overrides Used */
+            overrides_used: string[];
+            /** Options */
+            options: components["schemas"]["RouteOptionBody"][];
         };
         /** SavedStepBody */
         SavedStepBody: {
@@ -6530,6 +6957,13 @@ export interface components {
                 [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             };
             /**
+             * Fallback Routes
+             * @description Routes a turn may fall back to, in order, when its own route has a refused key or no
+             *     credit left (Q-93). Empty: a turn runs on its own route or not at all.
+             * @default []
+             */
+            fallback_routes: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"])[];
+            /**
              * Permission Profile
              * @description A profile name on the host's PC (connector.md CN-8).
              */
@@ -6658,6 +7092,19 @@ export interface components {
             required: boolean;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * ToolInputFile
+         * @description A file in the host's workspace that a run read for a `workspace_file` input. The
+         *     file stays on the host's PC; its digest is what the result rests on.
+         */
+        ToolInputFile: {
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
         };
         /**
          * ToolInputUse
@@ -6791,12 +7238,12 @@ export interface components {
          * ToolRuntime
          * @enum {string}
          */
-        ToolRuntime: "node";
+        ToolRuntime: "node" | "python";
         /**
          * ToolRuntimeKind
          * @enum {string}
          */
-        ToolRuntimeKind: "node";
+        ToolRuntimeKind: "node" | "python";
         /**
          * ToolRuntimeRoute
          * @description Run an item tool in a runtime of the connector, not through an agent.
@@ -6815,7 +7262,7 @@ export interface components {
              * Runtime
              * @enum {string}
              */
-            runtime: "node" | "built_in";
+            runtime: "node" | "python" | "built_in";
             /**
              * Version
              * @description The runtime's version, or DMW's server version for a built-in tool.
@@ -6823,6 +7270,11 @@ export interface components {
             version: string;
             /** Sdk Version */
             sdk_version: string | null;
+            /**
+             * Environment Digest
+             * @description A Python tool's installed environment: `sha256:` of its lock file.
+             */
+            environment_digest?: string | null;
         };
         /** ToolStepDefinition */
         ToolStepDefinition: {
@@ -6903,6 +7355,13 @@ export interface components {
              * @enum {string}
              */
             reported_by: "connector" | "server";
+            /**
+             * Input Files
+             * @description Per `workspace_file` input, the file the connector read for it.
+             */
+            input_files?: {
+                [key: string]: components["schemas"]["ToolInputFile"];
+            };
         };
         /**
          * ToolTurnRequestedPayload
@@ -7027,6 +7486,27 @@ export interface components {
             /** Finished Entry */
             finished_entry: number | null;
         };
+        /** TurnCapabilityBasis */
+        TurnCapabilityBasis: {
+            /**
+             * Report Received At
+             * Format: date-time
+             * @description The connector's capability report the facts came from.
+             */
+            report_received_at: string;
+            /**
+             * Overrides Used
+             * @description Every override item version of the bound content that was consulted.
+             */
+            overrides_used: string[];
+            /**
+             * Installation Overrides File
+             * @description Whether the installation's override file was consulted.
+             */
+            installation_overrides_file: boolean;
+            /** Requirements */
+            requirements: components["schemas"]["RequirementBasis"][];
+        };
         /**
          * TurnFinishedPayload
          * @description The result of a turn, appended once (key `turn-finished:<turn id>`).
@@ -7086,6 +7566,8 @@ export interface components {
         TurnFitBody: {
             /** Step Key */
             step_key: string | null;
+            /** Requirements */
+            requirements: components["schemas"]["RequirementBasis"][];
             /** Gaps */
             gaps: components["schemas"]["CapabilityGapBody"][];
         };
@@ -7154,6 +7636,13 @@ export interface components {
              * @default []
              */
             skills: components["schemas"]["TurnSkill"][];
+            /**
+             * Next Route
+             * @description The allowed route after this one, named if this one's credit runs out (Q-93).
+             */
+            next_route?: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
+            /** @description What the route was matched on (CAP-3); `None` in turns before capability facts. */
+            capabilities?: components["schemas"]["TurnCapabilityBasis"] | null;
         };
         /**
          * TurnSkill
@@ -7224,6 +7713,12 @@ export interface components {
             reasoning_tokens: number | null;
             cost: components["schemas"]["UsageCost"] | null;
             source: components["schemas"]["UsageSource"];
+            /**
+             * Cache Write Input Tokens
+             * @description Input tokens written to the provider's prompt cache; optional, added after the first
+             *     connectors.
+             */
+            cache_write_input_tokens?: number | null;
         };
         /**
          * UsageSource
@@ -7241,6 +7736,8 @@ export interface components {
             /** Reasoning Tokens */
             reasoning_tokens: number | null;
             cost: components["schemas"]["UsageCost"] | null;
+            /** Cache Write Input Tokens */
+            cache_write_input_tokens?: number | null;
         };
         /** UserAuthor */
         UserAuthor: {
@@ -7295,7 +7792,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived";
+        ValueKind: "text" | "choice" | "annotations" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import";
         VariableName: string;
         /** VersionRequestBody */
         VersionRequestBody: {
@@ -7456,6 +7953,21 @@ export interface components {
             steps: components["schemas"]["WorkflowPickBody"][];
         };
         WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
+        /**
+         * WorkspaceFileResponse
+         * @description The participant names one file in the host's workspace by its relative path (Q-81).
+         *     The part `result` is a `workspace_file` value; the file itself stays on the host's PC,
+         *     where a tool step reads it.
+         */
+        WorkspaceFileResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "workspace_file";
+            /** Suffixes */
+            suffixes: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -11763,6 +12275,383 @@ export interface operations {
             };
         };
     };
+    list_corpus_change_sets_api_projects__project_id__corpus_change_sets_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ChangeSetState"] | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_corpus_change_set_api_content_corpus_change_sets__change_set_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusChangeSetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorpusMergeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusChangeSetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    scrap_corpus_change_set_api_content_corpus_change_sets__change_set_id__scrap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusChangeSetBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     read_review_api_content_change_sets__change_set_id__review_get: {
         parameters: {
             query?: never;
@@ -13556,6 +14445,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepCatalogueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_capability_vocabulary_api_projects__project_id__content_capability_vocabulary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityVocabularyBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -15875,7 +16845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RouteOptionBody"][];
+                    "application/json": components["schemas"]["RouteOptionsBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

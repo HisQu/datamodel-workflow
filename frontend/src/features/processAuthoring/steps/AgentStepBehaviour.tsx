@@ -24,6 +24,7 @@ const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
   tool: true,
   skill: true,
   artifact: true,
+  capability_overrides: true,
 });
 
 interface AgentStepBehaviourProps {
