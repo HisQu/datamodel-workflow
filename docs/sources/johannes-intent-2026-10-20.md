@@ -147,3 +147,7 @@ Yes acceptable!
 Quoting the questions on Bayer's note 34 and on sharing one import client with the RG tool:
 
 Well we can buidl the dataset but the idea was, that we can make the demo about how to use the plattform to then put a dataset in it too, so maybe we can even build a small workflow / process there to do that for us
+
+## What "MVP 2 ready" includes, same day, verbatim
+
+i ll wait until we get the full mvp 2 coverage and no kisski or openai stuff commented out for connection
