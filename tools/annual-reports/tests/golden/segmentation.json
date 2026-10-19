@@ -1,0 +1,18 @@
+{
+  "document_segment_type": "section",
+  "format": "dmw-segmentation/1",
+  "rules": {
+    "block": {
+      "boundary_pattern": "(?m)^(?P<start>\\| )",
+      "leading_segment_type": null,
+      "repeated_segment_type": "row",
+      "trim_whitespace": true
+    },
+    "section": {
+      "boundary_pattern": "\\n\\n(?P<start>[^\\n])",
+      "leading_segment_type": "heading",
+      "repeated_segment_type": "block",
+      "trim_whitespace": true
+    }
+  }
+}

@@ -1,0 +1,80 @@
+# Annual-report corpus converter (see README.md). Its own small project, not the server's:
+# the server never reads PDFs, so its environment stays free of a PDF stack. The converter
+# needs pdfplumber only; it is pinned, and uv.lock pins pdfminer.six beneath it, because
+# the output bytes depend on how they read a page. The dev group adds the server package
+# (editable) for the dry run test, and the checks:
+#
+#   uv run pytest
+#   uv run ruff check
+#   uv run ruff format --check
+#   uv run mypy
+#
+# The dry run itself imports no PDF code, so it also runs in the server's own environment:
+#   uv run --project ../../server python -m dmw_annual_reports.dry_run …
+
+[project]
+name = "dmw-annual-reports"
+version = "1.0.0"
+description = "Converts annual reports (PDF) into DMW corpus import input."
+requires-python = ">=3.13,<3.14"
+dependencies = ["pdfplumber==0.11.10"]
+
+[dependency-groups]
+dev = [
+    "dmw",
+    "mypy>=2.4,<3",
+    "pytest>=9.1,<10",
+    "reportlab>=4.4,<5",
+    "ruff>=0.17,<0.18",
+    "types-reportlab>=5.0.0.20261008",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dmw = { path = "../../server", editable = true }
+
+# ---------------------------------------------------------------- ruff
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A", "ANN", "ARG", "B", "BLE", "C4", "DTZ", "E", "EM", "ERA", "F", "FBT", "FURB", "I",
+    "N", "PERF", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF", "S", "SIM", "SLF", "T20",
+    "TC", "TRY", "UP", "W",
+]
+ignore = [
+    "PLR2004", # magic values in comparisons: tests compare against literal counts
+    "TRY003",  # long messages in exceptions: messages are written at the raise site
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",    # assert is how pytest checks
+    "RUF001",  # test texts hold the look-alike characters the converter must handle
+]
+
+# ---------------------------------------------------------------- mypy
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["dmw_ar", "tests"]
+# The dry run imports the server package; its stubs for google-re2 live there.
+mypy_path = "../../server/typings"
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "explicit-override"]
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+filterwarnings = ["error"]

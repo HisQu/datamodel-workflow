@@ -1,0 +1,7 @@
+{"code":"rotated_text_left_out","detail":{"characters":11},"pages":[3],"report":"fabelwerk-2025-de","severity":"warning"}
+{"code":"columns_detected","detail":{},"pages":[3],"report":"fabelwerk-2025-de","severity":"info"}
+{"code":"page_furniture_removed","detail":{"distinct_texts":2,"lines_removed":12,"pages_by_text":{"#":6,"fabelwerk ag geschäftsbericht #":6}},"pages":[],"report":"fabelwerk-2025-de","severity":"info"}
+{"code":"heading_not_found_on_start_page","detail":{"level":1,"title":"Glossar"},"pages":[6],"report":"fabelwerk-2025-de","severity":"warning"}
+{"code":"pipe_in_cell","detail":{"pipes":1},"pages":[],"report":"fabelwerk-2025-de","severity":"info"}
+{"code":"table_continues_on_next_page","detail":{},"pages":[4],"report":"fabelwerk-2025-de","severity":"info"}
+{"code":"section_excluded","detail":{"outline_path":"3","title":"C Vergütungsbericht"},"pages":[6],"report":"fabelwerk-2025-de","severity":"info"}

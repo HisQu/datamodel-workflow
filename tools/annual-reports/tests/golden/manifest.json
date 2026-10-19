@@ -1,0 +1,122 @@
+{
+  "converter": {
+    "name": "dmw-annual-reports-converter",
+    "version": "1.0.0"
+  },
+  "counts": {
+    "bookmarks": 9,
+    "characters": 2298,
+    "documents": 6,
+    "documents_excluded": 1,
+    "findings_info": 5,
+    "findings_warning": 2,
+    "furniture_lines_removed": 12,
+    "headings_from_bookmark_titles": 1,
+    "headings_from_bookmarks": 8,
+    "headings_from_layout": 0,
+    "hyphen_joins": 1,
+    "multi_column_pages": 1,
+    "outline_depth": 3,
+    "pages": 6,
+    "segments_aside": 1,
+    "segments_caption": 2,
+    "segments_footnote": 1,
+    "segments_header": 2,
+    "segments_heading": 7,
+    "segments_item": 3,
+    "segments_list": 1,
+    "segments_paragraph": 8,
+    "segments_row": 8,
+    "segments_subsection": 2,
+    "segments_table": 3,
+    "tables": 3
+  },
+  "findings": {
+    "bytes": 929,
+    "lines": 7,
+    "path": "findings.jsonl",
+    "sha256": "5b0cf20e53ef62c862590ac6d2b3da0f1eed61c0af217aeda70cfd61faace314"
+  },
+  "format": "dmw-annual-reports-conversion/1",
+  "pdf_libraries": {
+    "pdfminer.six": "20260107",
+    "pdfplumber": "0.11.10"
+  },
+  "reports": [
+    {
+      "counts": {
+        "bookmarks": 9,
+        "characters": 2298,
+        "documents": 6,
+        "documents_excluded": 1,
+        "furniture_lines_removed": 12,
+        "headings_from_bookmark_titles": 1,
+        "headings_from_bookmarks": 8,
+        "headings_from_layout": 0,
+        "hyphen_joins": 1,
+        "multi_column_pages": 1,
+        "outline_depth": 3,
+        "pages": 6,
+        "segments_aside": 1,
+        "segments_caption": 2,
+        "segments_footnote": 1,
+        "segments_header": 2,
+        "segments_heading": 7,
+        "segments_item": 3,
+        "segments_list": 1,
+        "segments_paragraph": 8,
+        "segments_row": 8,
+        "segments_subsection": 2,
+        "segments_table": 3,
+        "tables": 3
+      },
+      "files": {
+        "documents": {
+          "bytes": 6335,
+          "lines": 6,
+          "path": "documents/fabelwerk-2025-de.jsonl",
+          "sha256": "c9d60d39e4b93ea5bd97d088713fa705cfcdc08c44f6b7e358683dee9d39ef13"
+        },
+        "segments": {
+          "bytes": 6977,
+          "lines": 6,
+          "path": "segments/fabelwerk-2025-de.jsonl",
+          "sha256": "2f9de97f55d52c4910cac41c087a2e0879f6d6ccd47d9805b8555b9aa995e1ab"
+        },
+        "tables": {
+          "bytes": 882,
+          "lines": 3,
+          "path": "tables/fabelwerk-2025-de.jsonl",
+          "sha256": "96c2c2009013dc14d0b78cbfb22c2304a7fd11947c4ec9e4d062ee6dd4568e1c"
+        }
+      },
+      "findings_by_code": {
+        "columns_detected": 1,
+        "heading_not_found_on_start_page": 1,
+        "page_furniture_removed": 1,
+        "pipe_in_cell": 1,
+        "rotated_text_left_out": 1,
+        "section_excluded": 1,
+        "table_continues_on_next_page": 1
+      },
+      "findings_by_severity": {
+        "info": 5,
+        "warning": 2
+      },
+      "id": "fabelwerk-2025-de",
+      "source": {
+        "file": "fabelwerk-2025-de.pdf",
+        "official_url": null,
+        "pages": 6,
+        "sha256": "4616da2ad9a450656fe97d70d35ca064004fb5ebabbdf38ffe0847fa0adbb419",
+        "url": "https://example.invalid/fabelwerk-geschaeftsbericht-2025.pdf"
+      }
+    }
+  ],
+  "segmentation": {
+    "bytes": 456,
+    "lines": 18,
+    "path": "segmentation.json",
+    "sha256": "9aceda53317d251107414521f60a05bc2bc564ea77e72414ddf266048f48976a"
+  }
+}

@@ -1,0 +1,93 @@
+# The MVP 2 demo reports (ingestion IN-7, IN-9; open question Q-89). PDFs and converted
+# text are never committed: `python -m dmw_ar.fetch` downloads them into .local/ and checks
+# each against its pinned SHA-256. Where a company's own server refuses scripted downloads,
+# `url` is the copy the company filed in the Bundestag lobby register, and `official_url`
+# names the company's address.
+
+format = "dmw-annual-reports/1"
+
+[defaults]
+document_outline_level = 2
+maximum_document_characters = 400000
+header_footer_band = 0.07
+repeat_minimum_pages = 3
+hyphenation_keep_before = ["und", "oder", "bzw.", "sowie", "and", "or"]
+exclude_sections = [
+  # ingestion IN-8: chapters about named persons
+  "(?i)vergütungsbericht", "(?i)remuneration report",
+  "(?i)(mitglieder|organe).*(vorstand|aufsichtsrat)", "(?i)board members", "(?i)mandate",
+  "(?i)versicherung der gesetzlichen vertreter", "(?i)responsibility statement",
+  "(?i)an unsere aktionär", "(?i)letter to (the )?shareholders",
+  # added for the demo reports' own titles (A6)
+  "(?i)^brief (an|des|der) ",
+  "(?i)^(der )?([\\w-]+-)?vorstand$", "(?i)^(der )?aufsichtsrat$",
+  "(?i)organe der gesellschaft", "(?i)bericht des aufsichtsrats",
+]
+part_types = [
+  ["(?i)(bestätigungsvermerk|prüfungsvermerk|vermerke? des unabhängigen)", "auditor_report"],
+  ["(?i)nachhaltigkeit", "sustainability_statement"],
+  ["(?i)(anhang|^erläuterungen zu)", "notes"],
+  # SAP numbers its notes "(D.3) …" in sections "Abschnitt D: …", all at the outline's top
+  ['^\((IN|[A-H])\.\d+\) ', "notes"],
+  ["^Abschnitt [A-H]: ", "notes"],
+  ["(?i)(bilanz|gewinn- und verlust|gesamtergebnis|kapitalfluss|eigenkapital)", "primary_statements"],
+  ["(?i)lagebericht", "management_report"],
+]
+
+[[reports]]
+id = "bayer-2025-de"
+company = "Bayer AG"
+fiscal_year = 2025
+language = "de"
+title = "Geschäftsbericht 2025"
+url = "https://reports.bayer.com/geschaeftsbericht-2025/de/_assets/downloads/entire-bayer-gb25.pdf"
+official_url = "https://www.bayer.com/sites/default/files/2026-03/bayer-geschaeftsbericht-2025.pdf"
+sha256 = "124f9fd6a308e15ea87922efe0c74e5c76a05a3975a38431434efebc26862248"
+
+[[reports]]
+id = "bayer-2024-de"
+company = "Bayer AG"
+fiscal_year = 2024
+language = "de"
+title = "Geschäftsbericht 2024"
+url = "https://www.lobbyregister.bundestag.de/media/38/58/571285/bayer-geschaeftsbericht-2024.pdf"
+official_url = "https://www.bayer.com/sites/default/files/2025-03/bayer-geschaeftsbericht-2024.pdf"
+sha256 = "7c89a81a0801f81a3cbe09f7033c1de779cb0cb50fa9f1bed119ef903955f96c"
+
+[[reports]]
+id = "mercedes-benz-2025-de"
+company = "Mercedes-Benz Group AG"
+fiscal_year = 2025
+language = "de"
+title = "Geschäftsbericht 2025"
+url = "https://www.lobbyregister.bundestag.de/media/fe/da/802078/mercedes-benz-geschaeftsbericht-2025-inkl-zusammengefasster-lagebericht-mbg-ag-1.pdf"
+official_url = "https://group.mercedes-benz.com/dokumente/investoren/berichte/geschaeftsberichte/mercedes-benz/mercedes-benz-geschaeftsbericht-2025-inkl-zusammengefasster-lagebericht-mbg-ag.pdf"
+sha256 = "ddbfbe069b1e35acad9dd839c044eee6dd5f48b9833060c0a0bd4c6a5edf2338"
+
+[[reports]]
+id = "mercedes-benz-2024-de"
+company = "Mercedes-Benz Group AG"
+fiscal_year = 2024
+language = "de"
+title = "Geschäftsbericht 2024"
+url = "https://www.lobbyregister.bundestag.de/media/47/ba/646186/mercedes-benz-geschaeftsbericht-2024-inkl-zusammengefasster-lagebericht-mbg-ag.pdf"
+official_url = "https://group.mercedes-benz.com/dokumente/investoren/berichte/geschaeftsberichte/mercedes-benz/mercedes-benz-geschaeftsbericht-2024-inkl-zusammengefasster-lagebericht-mbg-ag.pdf"
+sha256 = "9436b0384886b76e427823b99d1a73216aa8768d4c019c116ee31ebe5c35c97e"
+
+[[reports]]
+id = "sap-2025-de"
+company = "SAP SE"
+fiscal_year = 2025
+language = "de"
+title = "Integrierter Bericht 2025"
+url = "https://www.sap.com/docs/download/investors/2025/sap-2025-integrierter-bericht.pdf"
+sha256 = "4e477dfbd587d3fd3f541707d799db2719dcaa4f4697174f9842c8e0724f1187"
+
+[[reports]]
+id = "sap-2024-de"
+company = "SAP SE"
+fiscal_year = 2024
+language = "de"
+title = "Integrierter Bericht 2024"
+url = "https://www.sap.com/docs/download/investors/2024/sap-2024-integrierter-bericht.pdf"
+sha256 = "d9c2ac8616e1b8c9b9c3c3ee2f150baeab792ea3811c2a584d60a2f3ea6d9dcc"
