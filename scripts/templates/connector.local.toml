@@ -1,0 +1,68 @@
+# DMW connector, local development (connector/README.md). Written by
+# `just configure-local` from scripts/templates/connector.local.toml.
+# Nothing in it is secret: API keys live in the OS keychain, by the names below.
+# `just connector-status` says for each agent and route: ready, not installed, not logged
+# in or missing its key, and what to do next.
+
+[[servers]]
+origin = "{origin}"
+
+# ---------------------------------------------------------------- agents (ACP)
+# Agents run with your own login on this PC. `profile = "user"` uses the login you
+# already have; `profile = "dedicated"` gives an agent a separate configuration folder
+# under the connector's data folder (log in there with `dmw-connector agents login <agent>`).
+# What each model can do is reported by the agent itself (capabilities.md CAP-2).
+
+[agents.claude-code]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+restrictive_mode = "default"
+install_hint = "the adapter is part of the connector; run `just install`"
+login_hint = "run `claude` once and log in"
+
+[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+restrictive_mode = "read-only"
+install_hint = "the adapter is part of the connector; run `just install`"
+login_hint = "run `codex login` once"
+
+[agents.gemini-cli]
+command = ["gemini", "--experimental-acp"]
+profile = "user"
+install_hint = "npm install -g @google/gemini-cli, then run `gemini` once and log in"
+login_hint = "run `gemini` once and log in"
+
+# ---------------------------------------------------------------- API keys
+# API-key routes go through GTA, HisQu's provider layer, which the connector installs from
+# the pinned commit below and runs as a local sidecar (ADR-0020). Installing it needs SSH
+# access to the private HisQu/GTA repository; check with
+# `git ls-remote git@github.com:HisQu/GTA.git`.
+# GTA calls each provider's newest native API with its full prompt caching, and reports
+# the models and what they can do (capabilities.md CAP-2). Store a key with
+# `just connector-key <key>`: it is checked with the provider first (free) and stored only
+# if it works. A route without its key shows "missing key" and is never contacted.
+
+[gta]
+requirement = "{gta_requirement}"
+
+# OpenAI's Responses API, stateless (`store: false`).
+[api_routes.openai]
+api = "openai"
+key = "openai"
+
+# Anthropic's Messages API with automatic prompt caching.
+[api_routes.anthropic]
+api = "anthropic"
+key = "anthropic"
+
+# Gemini's native generateContent API.
+[api_routes.gemini]
+api = "gemini"
+key = "gemini"
+
+# KISSKI (GWDG Academic Cloud): chat completions, the only chat API it offers.
+[api_routes.kisski]
+api = "openai_compatible"
+base_url = "https://chat-ai.academiccloud.de/v1"
+key = "kisski"

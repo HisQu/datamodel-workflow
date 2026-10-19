@@ -90,8 +90,17 @@ seed-mvp2 email project="reports" *flags:
 connector-build:
     npm --prefix connector run build
 
-# Show the connector's pairings and whether its agents are ready.
+# Show the connector's pairings, and each agent and API route: ready, not installed, not logged in or missing its key.
 connector-status: connector-build (_connector "status")
+
+# Check an API key with its provider through GTA (free), then store it in the OS keychain, e.g. `just connector-key openai`.
+connector-key name: connector-build (_connector "keys set " + name)
+
+# What each agent and API model can do, with the source of every fact.
+connector-capabilities: connector-build (_connector "capabilities list")
+
+# Refresh one route by hand: an agent opens one session; an API route lists again, or probes one model (may be billed).
+connector-probe route model="": connector-build (_connector "capabilities probe " + route + " " + model)
 
 # Pair this PC's connector with the app; approve it in the browser.
 connector-pair: connector-build (_connector "pair " + origin + " --label dmw-local")

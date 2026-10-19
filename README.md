@@ -90,6 +90,18 @@ Each tool shows its version and `ok`. On a fresh PC the first run of a recipe al
 download Python 3.13; that is expected. You can check a single tool by hand with
 `git --version`, `uv --version`, `node --version` (24 or newer), `just --version`.
 
+**API-key routes only:** the connector calls model APIs through GTA, HisQu's provider
+layer, which lives in a private GitHub repository ([ADR-0020](docs/adr/0020-llm-api-access-through-gta.md)).
+Installing it needs your GitHub account's SSH access to `HisQu/GTA`. `just check-prerequisites`
+shows it as `GTA access`; by hand:
+
+```sh
+git ls-remote git@github.com:HisQu/GTA.git
+```
+
+It prints a list of commits when your SSH key has access. Agents (Claude Code, Codex) work
+without it.
+
 #### A2. Get the code
 
 The repository is private. You need access to the HisQu organisation on GitHub; Git
@@ -110,7 +122,7 @@ just install
 
 This installs the server's Python packages (`uv sync`) and the npm packages of the web
 app and the connector. The connector brings the Claude Code and Codex adapters, which take
-several hundred MB.
+several hundred MB. Gemini CLI is optional and installed separately.
 
 #### A4. Write the local configuration [`just configure-local`]
 
@@ -279,15 +291,17 @@ change sets. For the starter alone, run the command without `--with-prepared`, f
 
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 
-The connector runs agent turns on your PC, with your own login. Install
-[Claude Code](https://docs.anthropic.com/en/docs/claude-code/setup) and log in to it once
-(`claude`, then follow the prompts). The connector uses that login.
+The connector runs agent turns on your PC, with your own login or your own API keys. Log
+in to at least one agent once: Claude Code (`claude`, then follow the prompts) or Codex
+(`codex login`). The connector uses that login.
 
 ```sh
 just connector-status
 ```
 
-It must show `claude-code (user profile): ready`. Then pair this PC with the app:
+It lists every agent and API route of [Providers](#providers) as `ready`, `not installed`,
+`not logged in` or `missing key`, each with the next step. At least one must be `ready`.
+Then pair this PC with the app:
 
 ```sh
 just connector-pair
@@ -304,11 +318,66 @@ just connector-run
 Leave it running. The app's top bar shows "Server connected", and **Go live…** in a Thread
 lists your connector as online.
 
-Other agents and API keys: the connector settings are in `.local/dmw/connector.toml`
-([connector/README.md](connector/README.md)). Codex is prepared there but commented out:
-the server's model list (`server/src/dmw/kernel/model-capabilities.toml`) does not name it
-yet, so a Thread cannot go live on it. API keys go into the OS keychain with
-`node connector/dist/cli/main.js keys set <name>`, never into a file.
+#### Providers
+
+`just configure-local` writes every provider in scope into `.local/dmw/connector.toml`
+([connector/README.md](connector/README.md)); none is commented out. A provider without
+its login or key is simply not ready, and nothing contacts it.
+
+| Name in the settings | What it is | How turns run | Where DMW learns what each model can do |
+|---|---|---|---|
+| `claude-code` | Claude Code, your subscription | ACP (adapter in the connector) | the agent's `initialize` and session options |
+| `codex` | Codex, your subscription | ACP (adapter in the connector) | the agent's `initialize` and session options |
+| `gemini-cli` | Gemini CLI, if installed (`npm install -g @google/gemini-cli`) | ACP (`gemini --experimental-acp`) | the agent's `initialize` and session options |
+| `openai` | OpenAI API, key `openai` | GTA: Responses API | GTA: the model listing (model IDs only) |
+| `anthropic` | Anthropic API, key `anthropic` | GTA: Messages API | GTA: the model listing (limits, thinking) |
+| `gemini` | Gemini API, key `gemini` | GTA: native `generateContent` | GTA: the model listing (limits, thinking) |
+| `kisski` | KISSKI / GWDG Academic Cloud, key `kisski` | GTA: chat completions | GTA: the model listing (model IDs only) |
+
+API-key routes go through GTA, which the connector installs once from the pinned commit
+(`[gta]` in the settings; it takes a minute the first time) and runs beside itself. GTA
+calls each provider's newest native API with its prompt caching, streams, retries, and
+reports usage and each route's status: `ok`, `invalid_key`, `insufficient_credits`,
+`rate_limited` or `unavailable`.
+
+API keys go into the OS keychain, never into a file. `just connector-key openai` asks for
+the key without showing it, checks it with the provider through GTA (the model listing,
+which costs nothing), and stores it only if the provider accepts it. It prints each
+route's status and how many models it lists.
+
+DMW hardcodes nothing about models. What a provider does not report stays unknown. A model
+is probed automatically, once, before its first turn with tools: one small request with a
+test tool (the provider may bill it). GTA keeps the answer, so the model is not probed
+again. Native tool calls are used where the probe saw one; otherwise GTA emulates them.
+
+- `just connector-capabilities` lists every fact with its source;
+- `just connector-probe <route> [model]` refreshes by hand: the route's model listing, or
+  one model's probe;
+- in the app, **Profile → Connectors** shows each route's status and where its facts came
+  from; **Go live…** shows what DMW knows about the chosen model and offers to assert an
+  unknown capability for the project in a reviewed change set (a `capability_overrides`
+  item, [capabilities.md](docs/components/capabilities.md#as-built)).
+
+A route whose key was refused or whose credit is used up is skipped: the Thread's turns
+run on its next allowed route (its fallback routes, in order). A turn whose credit runs out
+mid-way fails and names that next route.
+
+#### Check an API key route with your key
+
+The API routes are tested against the real, pinned GTA and a local fake of an
+OpenAI-compatible provider; no key was used to build them. To check one with your own key:
+
+1. `just connector-key kisski` (or `openai`, `anthropic`, `gemini`): it prints
+   `kisski: ok, N model(s)`, or `invalid_key` and does not store the key.
+2. `just connector-status`: the route shows `ready, N model(s) listed by the provider,
+   status ok` and the GTA version it runs.
+3. With `just connector-run` running, start a Thread, choose the route and a model under
+   **Go live…**, and send two messages in the same Thread, so the second turn continues
+   the first one's session.
+4. Open the second turn's details: its usage shows **cached input** tokens, the part of the
+   prompt the provider read from its cache. A first turn shows none; OpenAI and Gemini
+   cache only prompts above about 1,000 tokens, so a very short Thread may show none.
+5. Remove the key again with `node connector/dist/cli/main.js keys remove kisski`.
 
 ### 5. Run a first Thread
 

@@ -11,6 +11,7 @@ values only; the setup token is made here and never committed.
 from __future__ import annotations
 
 import argparse
+import json
 import platform
 import re
 import secrets
@@ -38,6 +39,12 @@ COMPOSE_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "compose.env"
 JUST_SETTINGS_FILE: Final = LOCAL_DIRECTORY / "settings.env"
 DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "data"
 CONNECTOR_DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "connector-data"
+CONNECTOR_TEMPLATE_FILE: Final = REPOSITORY_ROOT / "scripts" / "templates" / "connector.local.toml"
+ORIGIN_PLACEHOLDER: Final = "{origin}"
+CONNECTOR_CONFIGURATION_SCHEMA: Final = (
+    REPOSITORY_ROOT / "connector" / "schema" / "connector-config.schema.json"
+)
+GTA_REQUIREMENT_PLACEHOLDER: Final = "{gta_requirement}"
 
 DOCKER_WEB_PORT: Final = 8080
 DATABASE_NAME: Final = "dmw"
@@ -85,6 +92,7 @@ def check_prerequisites(mode: RunMode, mongo_port: int) -> int:
         elif problem is not None:
             status += " (optional on this path)"
         _say(f"  {prerequisite.name:<12} {version or '-':<40} {status}")
+    _say(f"  {'GTA access':<12} {gta_repository():<40} {_gta_access()}")
     if mode == "native":
         mongo_status = _mongo_status(mongo_port)
         _say(f"  {'MongoDB':<12} {'127.0.0.1:' + str(mongo_port):<40} {mongo_status}")
@@ -95,6 +103,26 @@ def check_prerequisites(mode: RunMode, mongo_port: int) -> int:
         return 1
     _say("\nEverything needed is installed.")
     return 0
+
+
+def _gta_access() -> str:
+    """Whether Git reaches the private GTA repository over SSH. API-key routes need it to
+    install GTA (ADR-0020); agents and everything else work without it."""
+    git = shutil.which("git")
+    if git is None:
+        return "unknown (no Git)"
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed command, no user input
+            [git, "ls-remote", gta_repository(), "HEAD"],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "not reachable (optional: needed for API-key routes)"
+    if completed.returncode != 0:
+        return "no SSH access (optional: needed for API-key routes)"
+    return "ok"
 
 
 def _version_of(command: Sequence[str]) -> str | None:
@@ -145,7 +173,7 @@ def configure_local(mode: RunMode, ports: LocalPorts) -> int:
     origin = _app_origin(mode, ports)
     _write(SERVER_CONFIGURATION_FILE, _server_configuration(ports, setup_token))
     _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token))
-    _write(CONNECTOR_CONFIGURATION_FILE, _connector_configuration(origin))
+    _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin))
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin))
     _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
     for written in (
@@ -224,29 +252,29 @@ DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
 """
 
 
-def _connector_configuration(origin: str) -> str:
-    return f"""\
-# DMW connector, local development (connector/README.md). Written by
-# `just configure-local`. Nothing in it is secret: API keys live in the OS keychain.
+def connector_configuration(origin: str) -> str:
+    """The connector's settings with every agent and API route in scope (ADR-0019), none
+    commented out; keys are named, never written (connector.md CN-3, CN-9)."""
+    template = CONNECTOR_TEMPLATE_FILE.read_text(encoding="utf-8")
+    return template.replace(ORIGIN_PLACEHOLDER, origin).replace(
+        GTA_REQUIREMENT_PLACEHOLDER, gta_requirement()
+    )
 
-[[servers]]
-origin = "{origin}"
 
-# Claude Code as you are logged in on this PC. `profile = "dedicated"` gives it a
-# separate configuration folder instead; log in there with
-# `node connector/dist/cli/main.js agents login claude-code`.
-[agents.claude-code]
-adapter = "@agentclientprotocol/claude-agent-acp"
-profile = "user"
-restrictive_mode = "default"
+def gta_requirement() -> str:
+    """The pinned GTA, read from the connector configuration's defaults, the one place
+    that names its commit (ADR-0020)."""
+    schema = json.loads(CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8"))
+    requirement: str = schema["$defs"]["GtaConfiguration"]["properties"]["requirement"]["default"]
+    return requirement
 
-# Codex works the same way, but the server's model list
-# (server/src/dmw/kernel/model-capabilities.toml) does not name it yet, so a Thread
-# cannot go live on it until it does.
-# [agents.codex]
-# adapter = "@agentclientprotocol/codex-acp"
-# profile = "user"
-"""
+
+def gta_repository() -> str:
+    """The SSH address of the pinned requirement's repository, for `git ls-remote`:
+    `… @ git+ssh://git@github.com/HisQu/GTA.git@<commit>` gives `git@github.com:HisQu/GTA.git`."""
+    url = gta_requirement().split(" @ git+ssh://", 1)[1].rsplit("@", 1)[0]
+    host, _, path = url.partition("/")
+    return f"{host}:{path}"
 
 
 def _just_settings(mode: RunMode, ports: LocalPorts, origin: str) -> str:
