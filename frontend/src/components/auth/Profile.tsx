@@ -12,12 +12,10 @@ import {
   API_PROVIDERS,
   ApiKeyValidationStatus,
   ApiProvider,
+  clearLegacyApiKeyStorage,
   emptyApiKeyStatuses,
   emptySessionProviderKeys,
-  getApiKeyStatusStorageKey,
-  getApiKeyStorageKey,
   notifySessionApiKeysChanged,
-  readApiKeyStatus,
 } from "../../utils/sessionApiKeys";
 import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
@@ -107,15 +105,9 @@ const Profile: React.FC<ProfileProps> = ({
   }, [fetchJSON, isAuthenticated, authInitialized]);
 
   useEffect(() => {
-    const storedKeys = emptySessionProviderKeys();
-    const storedStatuses = emptyApiKeyStatuses();
-    API_PROVIDERS.forEach((provider) => {
-      storedKeys[provider.value] =
-        window.sessionStorage.getItem(getApiKeyStorageKey(provider.value)) || "";
-      storedStatuses[provider.value] = readApiKeyStatus(provider.value);
-    });
-    setSessionProviderKeys(storedKeys);
-    setApiKeyStatuses(storedStatuses);
+    // The browser must not retain user-supplied API keys or their status.
+    // This also removes values from earlier releases that used Session Storage.
+    clearLegacyApiKeyStorage();
   }, []);
 
   const handleResend = async () => {
@@ -201,8 +193,8 @@ const Profile: React.FC<ProfileProps> = ({
       ? selectedProvider
       : availableProviders[0]?.value;
 
-  // Speichert den Key bewusst nur im Browser-Session-Storage, nicht auf dem Server.
-  // Dadurch bleibt er nach einem Reload im selben Tab verfuegbar und verschwindet mit der Session.
+  // The key exists only in this handler and the validation request body. It is
+  // deliberately discarded afterwards; it is neither cached nor persisted.
   const handleApiKeySave = async () => {
     if (!providerForNewKey) {
       return;
@@ -259,32 +251,9 @@ const Profile: React.FC<ProfileProps> = ({
       setApiKeyValidationState("idle");
     }
 
-    window.sessionStorage.setItem(
-      getApiKeyStorageKey(providerForNewKey),
-      trimmedApiKey,
-    );
-    window.sessionStorage.setItem(
-      getApiKeyStatusStorageKey(providerForNewKey),
-      "valid",
-    );
+    clearLegacyApiKeyStorage();
     notifySessionApiKeysChanged();
-
-    setSessionProviderKeys((previous) => ({
-      ...previous,
-      [providerForNewKey]: trimmedApiKey,
-    }));
-    setApiKeyStatuses((previous) => ({
-      ...previous,
-      [providerForNewKey]: "valid",
-    }));
     setApiKeyInput("");
-
-    const nextProvider = availableProviders.find(
-      (provider) => provider.value !== providerForNewKey,
-    );
-    if (nextProvider) {
-      setSelectedProvider(nextProvider.value);
-    }
     setApiKeyMessage(t("profile.apiKeys.validationValid"));
     setApiKeyMessageTone("success");
   };
@@ -292,8 +261,7 @@ const Profile: React.FC<ProfileProps> = ({
   // Entfernt den Sitzungsstatus fuer einen Provider. Falls der Provider spaeter
   // erneut genutzt werden soll, erscheint er dadurch wieder im Eingabeformular.
   const handleApiKeyRemove = (provider: ApiProvider) => {
-    window.sessionStorage.removeItem(getApiKeyStorageKey(provider));
-    window.sessionStorage.removeItem(getApiKeyStatusStorageKey(provider));
+    clearLegacyApiKeyStorage();
     notifySessionApiKeysChanged();
     setSessionProviderKeys((previous) => ({
       ...previous,

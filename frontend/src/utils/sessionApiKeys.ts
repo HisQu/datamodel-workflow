@@ -33,11 +33,17 @@ export function getApiKeyStatusStorageKey(provider: ApiProvider): string {
 }
 
 export function readApiKeyStatus(provider: ApiProvider): ApiKeyValidationStatus {
-  const storedStatus = window.sessionStorage.getItem(getApiKeyStatusStorageKey(provider));
-  if (storedStatus === "valid" || storedStatus === "invalid") {
-    return storedStatus;
-  }
+  // API keys and validation state must not survive the submit request. Clear
+  // values created by older frontend versions, too.
+  clearLegacyApiKeyStorage();
   return "not_checked";
+}
+
+export function clearLegacyApiKeyStorage(): void {
+  API_PROVIDERS.forEach((provider) => {
+    window.sessionStorage.removeItem(getApiKeyStorageKey(provider.value));
+    window.sessionStorage.removeItem(getApiKeyStatusStorageKey(provider.value));
+  });
 }
 
 export function notifySessionApiKeysChanged(): void {
@@ -45,22 +51,6 @@ export function notifySessionApiKeysChanged(): void {
 }
 
 export function hasValidSessionApiKeyState(): boolean {
-  let hasValidKey = false;
-  let hasInvalidOrUncheckedKey = false;
-
-  API_PROVIDERS.forEach((provider) => {
-    const apiKey = window.sessionStorage.getItem(getApiKeyStorageKey(provider.value))?.trim();
-    if (!apiKey) {
-      return;
-    }
-
-    const status = readApiKeyStatus(provider.value);
-    if (status === "valid") {
-      hasValidKey = true;
-    } else {
-      hasInvalidOrUncheckedKey = true;
-    }
-  });
-
-  return hasValidKey && !hasInvalidOrUncheckedKey;
+  clearLegacyApiKeyStorage();
+  return false;
 }

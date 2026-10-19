@@ -1,0 +1,24 @@
+# Deliberately separate from docker-compose.yml: never use this for DMW runtime.
+name: dmw-vault-local-proof
+
+services:
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - dmw_vault_local_proof_mongo_data:/data/db
+
+  vault:
+    image: hashicorp/vault:1.20
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${DMW_VAULT_PROOF_VAULT_TOKEN:-dev-only-token}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    command: server -dev
+    ports:
+      - "127.0.0.1:18200:8200"
+
+volumes:
+  dmw_vault_local_proof_mongo_data:

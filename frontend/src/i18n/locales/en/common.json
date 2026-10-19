@@ -334,7 +334,7 @@
     "issueReportFailed": "Could not create issue.",
     "apiKeys": {
       "title": "API Keys",
-      "hint": "API keys are stored in Session Storage for this browser session. Server configuration from the .env is shown separately as available.",
+      "hint": "API keys are used only for validation and then discarded. They are not stored in browser storage or in DMW. Configure runtime keys privately through .env.",
       "provider": "Provider",
       "apiKey": "API key",
       "apiKeyPlaceholder": "Enter API key",
@@ -347,11 +347,11 @@
       "noneStored": "No API key stored for this session yet.",
       "allProvidersStored": "All providers have an API key stored for this session.",
       "enterKeyFirst": "Please enter an API key first.",
-      "sessionSaved": "API key marked for this session.",
-      "validationValid": "API key is valid and was stored for this session.",
+      "sessionSaved": "API key is not retained.",
+      "validationValid": "API key is valid and has been discarded after validation.",
       "validationInvalid": "API key could not be validated: {{reason}}",
       "validationUnknownReason": "unknown error",
-      "sessionRemoved": "API key removed for this session.",
+      "sessionRemoved": "Legacy browser-stored API key data was removed.",
       "removeProvider": "Remove API key for {{provider}}"
     }
   },

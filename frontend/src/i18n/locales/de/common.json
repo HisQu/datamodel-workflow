@@ -329,7 +329,7 @@
     "issueReportFailed": "Issue konnte nicht erstellt werden.",
     "apiKeys": {
       "title": "API Keys",
-      "hint": "API Keys werden nur für diese Browser-Sitzung gespeichert.",
+      "hint": "API Keys werden nur zur Validierung verwendet und danach verworfen. Sie werden weder im Browser noch in DMW gespeichert. Laufzeit-Keys bitte privat über .env konfigurieren.",
       "provider": "Provider",
       "apiKey": "API Key",
       "apiKeyPlaceholder": "API Key eingeben",
@@ -341,11 +341,11 @@
       "noneStored": "Noch kein API Key für diese Sitzung hinterlegt.",
       "allProvidersStored": "Für alle Provider ist in dieser Sitzung ein API Key hinterlegt.",
       "enterKeyFirst": "Bitte zuerst einen API Key eingeben.",
-      "sessionSaved": "API Key für diese Sitzung vorgemerkt.",
-      "validationValid": "API Key ist gültig und wurde für diese Sitzung gespeichert.",
+      "sessionSaved": "API Key wird nicht gespeichert.",
+      "validationValid": "API Key ist gültig und wurde nach der Validierung verworfen.",
       "validationInvalid": "API Key konnte nicht validiert werden: {{reason}}",
       "validationUnknownReason": "unbekannter Fehler",
-      "sessionRemoved": "API Key für diese Sitzung entfernt.",
+      "sessionRemoved": "Alte im Browser gespeicherte API-Key-Daten wurden entfernt.",
       "removeProvider": "API Key für {{provider}} entfernen"
     }
   },

@@ -61,6 +61,7 @@ yarn-error.log*
 
 # dotenv: commit env.shared and .env.example; keep private overrides local.
 .env
+.env.vault-local-proof
 
 # Vectorstores
 vector_stores/
