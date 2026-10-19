@@ -79,8 +79,9 @@ annotate and model** → **Start** → **Go live…** with Claude Code → **Put
 
    Leave this change set open; it is the curator's decision.
 
-(The check results also appear in the Thread as the step's output
-([16](16-check-step-in-thread.png)), as raw JSON for now; the review page shows them best.)
+(The check results also appear in the Thread as the step's output, as the same list the
+review page shows, with a link to the review. Screenshot [16](16-check-step-in-thread.png)
+predates this and still shows the raw value.)
 
 ## 4. Talk about the process and change it (6 min)
 
@@ -100,7 +101,8 @@ and label list, validates its edits, and proposes them as one change set
 > set. The step pins the new prompt version; the Workflow pins the new step version."
 
 Open the review ([11](11-review-office-label.png), [13](13-review-step-change.png)): label
-list, prompt, step and Workflow changed, all checks pass. **Merge this version**.
+list, prompt, step and Workflow changed, all checks pass. Expand the prompt: its text shows
+as a line diff, the new instruction in green. **Merge this version**.
 
 In the rehearsal the request came in two rounds: asked generally ("change the process so
 that annotating marks offices"), the agent added only the Office label, reasoning that the
@@ -152,11 +154,12 @@ user's own Claude Code login.
 
 ## Known rough edges (avoid on stage)
 
-- **Run again** on a human step (for example `describe`) shows an error; start a new Thread
-  instead.
-- The check report in the Thread is raw JSON; show the review page.
-- The document page still says "Segments and annotations: coming in milestone M3".
 - An `@agent` message gives a reply without DMW tools (by design); process changes go
   through the "Improve this process" Workflow or a Workflow's assistant step.
-- The review lists "definition: changed" and "example: changed" as information findings
-  (SKOS properties counted as terms).
+
+Fixed since the rehearsal: **Run again** on a human step asks the participants again; the
+check report in the Thread reads like the review's checks; the document page no longer
+announces annotations for milestone M3 (annotations show in the Threads that made them);
+SKOS annotations (`skos:definition`, `skos:example`, `skos:prefLabel`) no longer show as
+information findings of their own; prompt, skill and artifact texts show a line diff in the
+review. Screenshots were not retaken.
