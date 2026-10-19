@@ -79,3 +79,7 @@ The workflow modtly exists in v1 so we can confidently say we ll be able to ship
 
 Ah and the haiu part might be big so we can probably for now replace that with a skill for ontoloty look up for the llm where it can request data ro look up from the ontology property and tbox graph based on needs until it has enough context.
 If you want you can give me a couple of research prompts that stand for themselves entirely so i can spin off some research agents how to do this part properly, if you want that give me them in markdown codeblocks
+
+## On GTA's capability work, same day, verbatim
+
+capabilities discovered from providers might be already in some shape implemented in a GTA branch maybe you won'T need to do that from scaratch or can at least checlk if that makes sense

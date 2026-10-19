@@ -157,3 +157,22 @@ further source, `measured`.
 ## Carry-over
 
 None. GTA and T3 Code are evidence for the source ladder and the discovery rules.
+
+## Reuse from GTA (checked 2026-10-20)
+
+Johannes pointed to existing work in GTA
+([statement](../sources/johannes-intent-2026-10-20.md#on-gtas-capability-work-same-day-verbatim)).
+The branch `refactor/completion-contract` of GTA (commit `c7667e1`, 2026-10-02; the same
+code is on `claude/provider-policy` and `claude/shared-limiter`) already has most of the
+ideas this spec needs. Evidence, all read-only in `legacy/deps/GTA-refactor`:
+
+| GTA file (on that branch) | What it does | Use in DMW |
+|---|---|---|
+| `src/gta/capabilities.py` | `ModelCapabilities` with context window, maximum output, tool support and a `source` of `live`, `static` or `unknown`. Live discovery for Gemini (limits from the models API) and KISSKI (model IDs from `/models`); OpenAI and KISSKI limits filled from a static table because those APIs don't report them. | Port the shape and the source labels. Keep live-first. Turn the static table into reviewed `capability_overrides` data instead of code. |
+| `src/gta/completion/capabilities.py` | `ConnectionCapabilities` per provider and connection mode (API or local CLI): temperature, output cap, retained sessions; `None` means no evidence. | Port as connection facts on the route, with the same "no evidence is unknown" rule. |
+| `src/gta/completion/local/probe.py`, `local/codex/probe.py`, `local/gemini/probe.py`, `local/claude.py` | Bounded probes of the Codex, Gemini and Claude Code CLIs: installed, version, signed in or not, subscription or API key, model catalogue; no sign-in, no model request, output and time limits. | The connector's capability report follows the same rules; Claude Code's probe reports exact model IDs and labels without a prompt. |
+| `docs/completion.md`; tests `test_capabilities_light.py`, `test_connection_capabilities.py`, `test_dynamic_models.py`, `test_explicit_catalog.py`, `test_text_generation_filter.py`, `test_completion_local_probe.py` | Usage and the rules as tests (a listed model doesn't prove tool support; unknown stays `None`; text-generation filtering of model lists). | Carry the rules as test cases. |
+
+The code is Python, while discovery in DMW runs in the TypeScript connector (C-3), so it
+is ported, not imported. It enters v2 through a carry-over row when the capability work
+package is built.
