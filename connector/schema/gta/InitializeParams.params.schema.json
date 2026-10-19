@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "gta-contract/1.0.0/InitializeParams.params.schema.json",
+  "$id": "gta-contract/1.1.0/InitializeParams.params.schema.json",
   "$defs": {
     "CallCredentials": {
       "additionalProperties": false,

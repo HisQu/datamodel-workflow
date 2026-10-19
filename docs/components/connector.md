@@ -516,14 +516,14 @@ contract types in `src/gta/generated/` are generated from `schema/gta/`, which
 
 **The boundary is checked.** `connector/scripts/check-provider-boundary.mjs`, part of `npm run check` and so of `just check`, fails when a provider SDK (`openai`, `@anthropic-ai/sdk`, `@google/genai`, …) is a direct dependency, or when a file in `src/` outside `src/gta/` and the generated folders names a provider host or a provider's request field (`cache_control`, `prompt_cache_key`, `thought_signature`, `generationConfig`). The lists are in `scripts/provider-boundary.mjs`; ACP adapters are allowed. The request with its prompt cache key is built in `src/gta/gtaRequests.ts` for that reason.
 
-**OpenAI Responses and strict tool schemas.** GTA sends function tools without `strict`.
-The Responses API then normalizes a schema into strict mode when it can, which makes every
-optional property required, and falls back to non-strict otherwise
-([function calling](https://developers.openai.com/api/docs/guides/function-calling)).
-16 of DMW's 18 MCP tools have optional properties, so on OpenAI the model would have to
-fill them. GTA's `ToolDefinition` has no `strict` field (`extra="forbid"`), so the
-connector cannot ask for `strict: false`; a GTA change is proposed (Q-96). Nothing is
-dropped meanwhile. KISSKI, Anthropic and Gemini are not affected.
+**OpenAI Responses and strict tool schemas.** Without `strict`, the Responses API
+normalizes a function schema into strict mode when it can, which makes every optional
+property required ([function calling](https://developers.openai.com/api/docs/guides/function-calling)).
+16 of DMW's 18 MCP tools have optional properties. GTA's contract 1.1.0 has an optional
+`strict` on `ToolDefinition` (Q-96), and `src/gta/gtaRequests.ts` sends every tool with
+`strict: false`: OpenAI Responses and KISSKI pass it on, Anthropic and Gemini ignore it.
+GTA's OpenAI adapter is `openai-responses/3` from that commit on, so a cached OpenAI tool
+probe runs once more.
 
 **Codex and MCP tool approval (Q-54).** codex-acp 2.2.2 does not use elicitation for an MCP
 tool call: it sends `session/request_permission` with the call's ID only, `kind: "execute"`

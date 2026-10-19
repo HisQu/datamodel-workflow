@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "gta-contract/1.0.0/CompletionStreamParams.params.schema.json",
+  "$id": "gta-contract/1.1.0/CompletionStreamParams.params.schema.json",
   "$defs": {
     "CallCredentials": {
       "additionalProperties": false,
@@ -377,6 +377,7 @@
     },
     "ToolDefinition": {
       "additionalProperties": false,
+      "description": "A tool the model may call; ``parameters`` is its JSON Schema.\n\n``strict`` asks the provider to enforce the schema exactly when it generates\narguments. Strict schemas must list every property as required and set\n``additionalProperties: false`` on every object.\n\n- OpenAI Responses sends ``strict`` as given, and ``false`` when it is ``None``.\n  Omitted, the API turns schemas into strict ones where it can, and the model\n  must then fill every optional argument.\n- KISSKI (Chat Completions) sends it inside the function object only when it\n  is set; omitted, that API is non-strict.\n- Anthropic, Gemini and emulated tools ignore it.",
       "properties": {
         "name": {
           "minLength": 1,
@@ -393,6 +394,18 @@
           },
           "title": "Parameters",
           "type": "object"
+        },
+        "strict": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strict"
         }
       },
       "required": [

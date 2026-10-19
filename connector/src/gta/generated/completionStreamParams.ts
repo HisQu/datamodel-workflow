@@ -26,6 +26,7 @@ export type ConnectionMode = "api" | "local" | "mock";
 export type ConnectionMode1 = "api" | "local" | "mock";
 export type Name1 = string;
 export type Description = string;
+export type Strict = boolean | null;
 export type Tools = ToolDefinition[];
 export type ToolMode = "native" | "emulated";
 export type Retention = "provider";
@@ -109,6 +110,19 @@ export interface Data {
   [k: string]: JsonValue | undefined;
 }
 /**
+ * A tool the model may call; ``parameters`` is its JSON Schema.
+ *
+ * ``strict`` asks the provider to enforce the schema exactly when it generates
+ * arguments. Strict schemas must list every property as required and set
+ * ``additionalProperties: false`` on every object.
+ *
+ * - OpenAI Responses sends ``strict`` as given, and ``false`` when it is ``None``.
+ *   Omitted, the API turns schemas into strict ones where it can, and the model
+ *   must then fill every optional argument.
+ * - KISSKI (Chat Completions) sends it inside the function object only when it
+ *   is set; omitted, that API is non-strict.
+ * - Anthropic, Gemini and emulated tools ignore it.
+ *
  * This interface was referenced by `CompletionStreamParamsParams`'s JSON-Schema
  * via the `definition` "ToolDefinition".
  */
@@ -116,6 +130,7 @@ export interface ToolDefinition {
   name: Name1;
   description: Description;
   parameters: Parameters;
+  strict?: Strict;
 }
 export interface Parameters {
   [k: string]: JsonValue | undefined;

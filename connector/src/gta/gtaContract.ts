@@ -17,7 +17,7 @@ import type { ModelFacts, RouteCapabilitiesResult } from "./generated/routeCapab
 import type { RouteStatus } from "./generated/routesStatusResult.js";
 
 /** The contract this connector speaks; `initialize` rejects another major version. */
-export const gtaContractVersion = "1.0.0";
+export const gtaContractVersion = "1.1.0";
 
 export type GtaRouteConfig = RouteConfig;
 export type GtaInitializeResult = InitializeResultResult;

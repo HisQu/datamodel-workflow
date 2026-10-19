@@ -1292,5 +1292,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
      change: an optional `strict: bool | None` on `ToolDefinition` that the OpenAI Responses
      adapter sends as given, and `strict: false` when it is `None`, as the Vercel AI SDK and
      Open WebUI now do. DMW would then send its tools unchanged.
-- **Proposal:** keep 1 and 2; open the GTA pull request for 3 and repin.
+     **Done 2026-10-19:** GTA's [pull request 30](https://github.com/HisQu/GTA/pull/30) added
+     it (contract 1.1.0); DMW pins that commit and sends every tool with `strict: false`.
+- **Proposal:** keep 1 and 2.
 - **Status:** open.

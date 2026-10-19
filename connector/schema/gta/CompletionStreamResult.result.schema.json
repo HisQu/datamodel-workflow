@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "gta-contract/1.0.0/CompletionStreamResult.result.schema.json",
+  "$id": "gta-contract/1.1.0/CompletionStreamResult.result.schema.json",
   "$defs": {
     "CompletionResponse": {
       "additionalProperties": false,
