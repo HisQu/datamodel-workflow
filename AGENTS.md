@@ -1,10 +1,17 @@
 # Agent instructions (DMW v2)
 
-## Current phase: design on paper
+## Current phase: building the MVP
 
-DMW v2 is a clean-room redesign. Until Johannes approves the architecture, this branch
-holds **design documents only**. Do not write production code, scaffolding or
-prototypes unless explicitly asked.
+DMW v2 is a clean-room redesign. Johannes approved the requirements and the
+architecture on 2026-10-19 ([requirements](docs/requirements.md),
+[architecture](docs/architecture.md), ADR-0003 to ADR-0006). The MVP is built in the
+milestone order of [architecture §9](docs/architecture.md#9-mvp-build-order).
+
+The MVP completes the architecture and system design properly; it is not the fastest
+thing out. Code is strongly typed and explicitly named. Status changes are explicit
+state machines. Domain logic is stateless where possible. Concerns are separated and
+nothing is duplicated. Tests cover the crucial parts, not trivia. Build only what the
+requirements' MVP rows ask for, and leave room for what comes after.
 
 - **Johannes designs; agents give input.** Johannes writes plain-English notes in
   `docs/notes/`. When asked, sort them into design documents using `docs/outlines/`. Keep
