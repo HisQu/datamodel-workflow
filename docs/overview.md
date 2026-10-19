@@ -68,6 +68,21 @@ From Johannes's answer on what must never happen
 7. **No corset.** Users are never locked into exactly one Workflow. Too much strictness
    and DMW loses to standard LLM chat apps at once ([verbatim](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim)).
 
+## 1b. What DMW is, and is not
+
+From Johannes's answer ([verbatim](sources/johannes-intent-2026-10-19.md#what-dmw-is-not-same-day-verbatim)):
+
+- **It is** a Workflow creator and runner for building datamodels from textual
+  sources: documents that share some similarities.
+- **It is not** a tool that runs processes on everything, for every kind of source.
+- **It overlaps with, connects to, and partly includes** other tools, instead of being
+  cleanly separate from them:
+  - *Ontology editing:* Protégé's main functions should end up in DMW's frontend, so
+    the backend must support them. Protégé stays usable alongside.
+  - *Annotation:* DMW is also an annotation tool if a team wants it to be.
+  - *Querying, chat, document handling:* DMW connects to tools for these and
+    integrates them where its Workflows need them.
+
 ## 2. Nine ideas
 
 | Idea | What it is | From |

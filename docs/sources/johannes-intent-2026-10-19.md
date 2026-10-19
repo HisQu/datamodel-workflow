@@ -201,3 +201,12 @@ Well, they first and foremost can work alongside their own workflows, that the u
 -> this comes naturally when also makign sure they are consistantly doign these with the existing standards and datamodel mopdules already there and set up to be satisfied
 
 But what we need to make sure is, that we don't overdo the corsett type of thing where the users are locked into exactly one workflow, that would be too strict and we would loose to standard LLM Chat Apps immediatly. The main selling point from the designers perspective is the collaborative one, where its now possible to not have One human expert Ontology Designer do everything and be the bottleneck to the scalability of Ontologies, instead the system gives you a proper way to do this process of putting consistant ontologies together, and apply them right away to see if it is actualyl working as intended and also giving feedback over what was already decided that now is conflicting, to desicde and maybe discuss togheter if that is a good design or bad design choice when a change comes in. With ofc someone to review and approve it ultimately, but the permission system needs to be flexible enough that the admins can decide who does that
+
+## What DMW is not, same day, verbatim
+
+Asked with candidates: not a full ontology editor like Protégé; not the place where finished data is browsed and queried; not a general chat app or coding agent; not a document management or OCR system.
+
+well, protege is another thign to use, but hoenstly proteges main fucntionaliteis shoudl all be part of the frontend in the end, so the underlying backend fucntionality ofc needs to be there
+-> the DMW is also an annotation tool if you want it to be
+
+In the end it is hard to differentiate it from any of these that you named, it conencts with all of them and somehow even integrates some of these on some level, what it is not is a tool that can do processes for everythign for every source, its specifically a workflow creator and user for creating datamodels from textual sources that are documents that have some similarities among them
