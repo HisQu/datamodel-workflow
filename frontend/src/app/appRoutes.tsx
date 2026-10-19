@@ -13,6 +13,8 @@ import ProfilePage from "../features/profile/ProfilePage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
+import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
+import ThreadPage from "../features/threads/page/ThreadPage";
 import AppShell from "../layout/AppShell";
 import PlannedSectionPage from "../milestones/PlannedSectionPage";
 import ProjectsPage from "../projects/ProjectsPage";
@@ -21,7 +23,6 @@ import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
 
-const threadsPage = <PlannedSectionPage section="threads" feature="threads" />;
 const workflowsPage = <PlannedSectionPage section="workflows" feature="workflows" />;
 const reviewsPage = <PlannedSectionPage section="reviews" feature="reviews" />;
 
@@ -50,8 +51,9 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage /> },
-              { path: ROUTE_PATTERNS.threads, element: threadsPage },
-              { path: ROUTE_PATTERNS.thread, element: threadsPage },
+              { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage /> },
+              { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
+              { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.workflows, element: workflowsPage },
               { path: ROUTE_PATTERNS.workflow, element: workflowsPage },
               { path: ROUTE_PATTERNS.reviews, element: reviewsPage },

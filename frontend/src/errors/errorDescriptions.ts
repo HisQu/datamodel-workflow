@@ -35,6 +35,31 @@ export const DESCRIBED_PROBLEM_CODES = [
   "stored_content_invalid",
   "content_store_failed",
   "connector_limit_reached",
+  "definition_invalid",
+  "thread_log_conflict",
+  "idempotency_key_conflict",
+  "thread_not_live",
+  "thread_busy",
+  "invalid_fork_point",
+  "capability_mismatch",
+  "context_limit_exceeded",
+  "secret_detected",
+  "output_invalid",
+  "thread_log_invalid",
+  "connector_offline",
+  "connector_lost",
+  "connector_busy",
+  "agent_unavailable",
+  "model_unavailable",
+  "permission_profile_unknown",
+  "agent_session_unavailable",
+  "agent_failed",
+  "turn_interrupted",
+  "turn_timed_out",
+  "provider_rate_limited",
+  "provider_request_failed",
+  "tool_not_allowed",
+  "tool_call_limit_exceeded",
 ] as const;
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
@@ -44,7 +69,7 @@ type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
  * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
  * general one ("check the link") does not say what to do.
  */
-export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector"] as const;
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer"] as const;
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
@@ -57,12 +82,22 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "segmentation_configuration_invalid",
   "content_limit_exceeded",
   "connector_limit_reached",
+  "definition_invalid",
+  "capability_mismatch",
+  "context_limit_exceeded",
+  "secret_detected",
+  "output_invalid",
+  "agent_failed",
+  "provider_request_failed",
 ]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */
 const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
   "internal_error",
   "dependency_unavailable",
+  "thread_log_conflict",
+  "connector_busy",
+  "provider_rate_limited",
 ]);
 
 export interface UiErrorDescription {

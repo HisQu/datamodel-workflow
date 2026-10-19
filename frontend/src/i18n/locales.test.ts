@@ -13,6 +13,9 @@ import type { ClosedAuthorizationState } from "../features/connectors/pairing/pa
 import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport";
 import { APP_SECTIONS } from "../layout/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
+import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
+import type { AgentOutlook } from "../features/threads/composer/answeringState";
+import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
 import de from "./locales/de/common.json";
 import en from "./locales/en/common.json";
 
@@ -72,8 +75,61 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   faulty: true,
 };
 
+const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
+  answersNow: true,
+  joinsNextTurn: true,
+  notAddressed: true,
+  waitsForHost: true,
+  needsRoute: true,
+};
+
+/** Keys the Thread views build from server enums and their own states. */
+const THREAD_KEY_GROUPS: Record<string, readonly string[]> = {
+  "threads.answering.policies": ["addressed_or_step_due", "every_message"],
+  "threads.composer.cannotWrite": ["closed", "savedNotHost"],
+  "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS),
+  "threads.events.hosting": ["went_live", "saved", "closed", "reopened"],
+  "threads.events.hostingReasons": [
+    "attached",
+    "detached",
+    "connector_offline",
+    "connector_returned",
+    "connector_revoked",
+    "hand_off",
+    "closed_by_participant",
+    "reopened_by_host",
+  ],
+  "threads.events.workflow": ["started", "skipped", "left", "resumed", "completed"],
+  "threads.handOff.offerStates": ["pending", "accepted", "declined", "withdrawn", "expired"],
+  "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
+  "threads.list.empty": ["all", "mine", "shared"],
+  "threads.list.filters": ["all", "mine", "shared"],
+  "threads.progress.planStatus": ["pending", "in_progress", "completed"],
+  "threads.progress.toolStatus": ["pending", "in_progress", "completed", "failed"],
+  "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"],
+  "threads.turn.outcomes": ["completed", "failed", "cancelled"],
+  "threads.turn.providerContacts": ["none", "possible", "confirmed"],
+  "threads.turn.sessionModes": ["continue", "fresh", "isolated"],
+  "threads.turnStates": TURN_STATES,
+  "threads.versions": [
+    "workflow",
+    "step",
+    "prompt",
+    "contentVersion",
+    "corpusVersion",
+    "subject",
+    "agentInstructions",
+    "historyPreamble",
+    "serverVersion",
+  ],
+  "threads.workflow.states": STEP_PROGRESS_STATES,
+};
+
 function keysBuiltAtRunTime(): string[] {
   return [
+    ...Object.entries(THREAD_KEY_GROUPS).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
+    ...THREAD_DISPLAY_STATUSES.flatMap((status) => [`threads.status.${status}.label`, `threads.status.${status}.explanation`]),
+    ...(["hostRole", "fork"] as const).flatMap((kind) => [`threads.handOff.kinds.${kind}.title`, `threads.handOff.kinds.${kind}.description`]),
     ...PLANNED_FEATURES.flatMap((feature) => [
       `milestones.features.${feature}.summary`,
       `milestones.features.${feature}.details`,

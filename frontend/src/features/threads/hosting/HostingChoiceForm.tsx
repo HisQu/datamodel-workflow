@@ -1,0 +1,151 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+import { appPaths } from "../../../app/appPaths";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useLoad } from "../../../shared/loading/useLoad";
+import AppButton from "../../../ui/buttons/AppButton";
+import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { onlineConnectors, routeChoicesOf, routeOf, type HostingChoice } from "./routeChoices";
+
+interface HostingChoiceFormProps {
+  /** The route and profile the Thread has now, preselected where the connector offers them. */
+  current: { route: AgentRoute | ApiKeyRoute | null; permissionProfile: string; connectorId: string | null };
+  submitLabel: string;
+  submitting: boolean;
+  onSubmit: (choice: HostingChoice) => void;
+  onCancel: () => void;
+}
+
+/**
+ * Choose the connector a Thread runs on, and the agent or API route, model and permission
+ * profile on it (FR-THREAD-4, FR-CONN-2). Without an online connector it says why nothing
+ * can be chosen and how to pair one.
+ */
+export default function HostingChoiceForm(props: HostingChoiceFormProps) {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
+  const { state, reload } = useLoad(load);
+
+  if (state.status === "loading") {
+    return <LoadingIndicator label={t("threads.hosting.loadingConnectors")} />;
+  }
+  if (state.status === "failed") {
+    return <ErrorNotice error={state.error} onRetry={reload} />;
+  }
+  const online = onlineConnectors(state.value);
+  if (online.length === 0) {
+    const paired = state.value.some((connector) => connector.state === "active");
+    return (
+      <div className="space-y-3">
+        <StatusMessage tone="info" title={t(paired ? "threads.hosting.noneOnlineTitle" : "threads.hosting.nonePairedTitle")}>
+          <p>{t(paired ? "threads.hosting.noneOnlineBody" : "threads.hosting.nonePairedBody")}</p>
+          <code className="app-code-line mt-2 block w-fit px-2 py-1 font-mono text-xs">
+            {paired ? "dmw-connector run" : `dmw-connector pair ${window.location.origin}`}
+          </code>
+        </StatusMessage>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link to={appPaths.connectorPairing()} className="app-action-link font-semibold">{t("threads.hosting.pairLink")}</Link>
+          <Link to={appPaths.profileConnectors()} className="app-action-link">{t("threads.hosting.connectorsLink")}</Link>
+          <AppButton variant="secondary" size="xs" onClick={reload}>{t("threads.hosting.checkAgain")}</AppButton>
+        </div>
+      </div>
+    );
+  }
+  return <ChoiceFields {...props} connectors={online} />;
+}
+
+function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps & { connectors: readonly ListedConnector[] }) {
+  const { t } = useTranslation();
+  const [connectorId, setConnectorId] = useState(
+    connectors.find((connector) => connector.connectorId === current.connectorId)?.connectorId ?? connectors[0]?.connectorId ?? "",
+  );
+  const connector = connectors.find((candidate) => candidate.connectorId === connectorId) ?? connectors[0];
+  if (connector === undefined) {
+    return null;
+  }
+  return (
+    <div className="space-y-4">
+      <label className="block text-sm">
+        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.connector")}</span>
+        <select className={FORM_SELECT_CLASS} value={connector.connectorId} onChange={(event) => { setConnectorId(event.target.value); }}>
+          {connectors.map((candidate) => (
+            <option key={candidate.connectorId} value={candidate.connectorId}>
+              {candidate.device.label} · {t("threads.hosting.online")}
+            </option>
+          ))}
+        </select>
+      </label>
+      <RouteFields key={connector.connectorId} connector={connector} current={current} {...rest} />
+    </div>
+  );
+}
+
+/** Agent or API route, model and profile on one connector; starts over when it changes. */
+function RouteFields({ connector, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
+  const { t } = useTranslation();
+  const choices = routeChoicesOf(connector);
+  const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
+  const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
+  const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
+  const routeChoice = choices.find((choice) => choice.key === routeKey);
+  const [modelId, setModelId] = useState<string | null>(current.route?.model_id ?? null);
+  const model = routeChoice?.models.some((candidate) => candidate.modelId === modelId) ? modelId : routeChoice?.kind === "api_key" ? (routeChoice.models[0]?.modelId ?? null) : null;
+  const profiles = connector.status.permissionProfiles;
+  const [profile, setProfile] = useState(profiles.includes(current.permissionProfile) ? current.permissionProfile : (profiles[0] ?? current.permissionProfile));
+  const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
+
+  return (
+    <>
+      <label className="block text-sm">
+        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.agent")}</span>
+        <select className={FORM_SELECT_CLASS} value={routeKey} onChange={(event) => { setRouteKey(event.target.value); setModelId(null); }}>
+          {choices.length === 0 ? <option value="">{t("threads.hosting.noAgents")}</option> : null}
+          {choices.map((choice) => (
+            <option key={choice.key} value={choice.key} disabled={choice.unavailableBecause !== null}>
+              {choice.title}
+              {choice.unavailableBecause === null ? "" : ` · ${t(`threads.hosting.unavailable.${choice.unavailableBecause}`)}`}
+            </option>
+          ))}
+        </select>
+      </label>
+      {routeChoice === undefined ? null : (
+        <label className="block text-sm">
+          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.model")}</span>
+          <select className={FORM_SELECT_CLASS} value={model ?? ""} onChange={(event) => { setModelId(event.target.value === "" ? null : event.target.value); }}>
+            {routeChoice.kind === "agent" ? <option value="">{t("threads.turn.defaultModel")}</option> : null}
+            {routeChoice.models.map((candidate) => (
+              <option key={candidate.modelId} value={candidate.modelId}>{candidate.displayName}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="block text-sm">
+        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.profile")}</span>
+        <select className={FORM_SELECT_CLASS} value={profile} onChange={(event) => { setProfile(event.target.value); }}>
+          {(profiles.length === 0 ? [profile] : profiles).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </label>
+      <p className={FORM_HELP_TEXT_CLASS}>{t("threads.hosting.capabilityHint")}</p>
+      <div className="flex justify-end gap-2">
+        <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          disabled={submitting || route === null}
+          onClick={() => {
+            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile });
+          }}
+        >
+          {submitLabel}
+        </AppButton>
+      </div>
+    </>
+  );
+}

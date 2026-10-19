@@ -1,0 +1,38 @@
+import { createContext, useContext } from "react";
+import type { ThreadOverview, TurnState } from "../../../api/threads/threadDecoders";
+
+/** The turn the agent works on, from the live state (or the overview before it). */
+export interface OpenTurnView {
+  readonly turnId: string;
+  /** `null` while the server writes the turn's record. */
+  readonly state: TurnState | null;
+  readonly stepKey: string | null;
+}
+
+/** What every entry of a shown Thread needs to know about it and about the viewer. */
+export interface ThreadContextValue {
+  readonly threadId: string;
+  readonly overview: ThreadOverview;
+  readonly nameOf: (userId: string) => string;
+  readonly currentUserId: string | null;
+  readonly viewerIsHost: boolean;
+  /** The entry the address names (`#12`), highlighted. */
+  readonly highlightedEntry: number | null;
+  /** Fork at an entry; `null` when the viewer may not fork in this project. */
+  readonly onForkAt: ((entryNumber: number) => void) | null;
+  /** The human step waiting for an answer. */
+  readonly openHumanStepEntry: number | null;
+  /** Whether the viewer may append now (T-8). */
+  readonly mayWrite: boolean;
+  readonly openTurn: OpenTurnView | null;
+}
+
+export const ThreadContext = createContext<ThreadContextValue | null>(null);
+
+export function useThreadContext(): ThreadContextValue {
+  const value = useContext(ThreadContext);
+  if (value === null) {
+    throw new Error("useThreadContext must be used inside a Thread view.");
+  }
+  return value;
+}

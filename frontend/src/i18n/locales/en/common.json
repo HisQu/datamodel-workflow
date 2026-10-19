@@ -67,10 +67,6 @@
         "summary": "Annotations of this document will be drawn here, over each segment.",
         "details": "Annotations are the results of annotation steps in Threads, so each one records how and with which versions it was made."
       },
-      "threads": {
-        "summary": "Threads will be listed and opened here.",
-        "details": "A Thread is a shared conversation with an agent. It records each step: the prompt, the inputs, the versions used and the result. Several Threads can run at once, and any Thread can be forked or handed over."
-      },
       "workflows": {
         "summary": "The Workflow library will be here.",
         "details": "A Workflow is a saved sequence of steps, versioned like all project content. A Thread can start from any Workflow version."
@@ -168,7 +164,11 @@
         "message": "What you asked for does not exist, or not in this version. Check the link or the reference.",
         "resourceKinds": {
           "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",
-          "connector": "This connector does not exist, or it is not yours. Reload the list of connectors."
+          "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
+          "thread": "No Thread has this ID, or you may not read it. Check the link or the reference.",
+          "entry": "The Thread has no entry with this number.",
+          "turn": "This turn does not exist in the Thread. Reload the Thread.",
+          "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again."
         }
       },
       "resource_already_exists": {
@@ -234,6 +234,106 @@
       "connector_limit_reached": {
         "title": "Too many connectors",
         "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connectors, then approve again."
+      },
+      "definition_invalid": {
+        "title": "Definition not valid",
+        "message": "The Workflow, step or prompt does not fit its format. The details say what to fix."
+      },
+      "thread_log_conflict": {
+        "title": "The Thread moved on",
+        "message": "Someone wrote in the Thread while you were changing it. Look at the latest entries and try again."
+      },
+      "idempotency_key_conflict": {
+        "title": "Sent twice with changes",
+        "message": "This action was already sent with other content. Reload the Thread and do it again."
+      },
+      "thread_not_live": {
+        "title": "The Thread is not live",
+        "message": "The host's connector is offline, so only the host can write now. Fork the Thread to continue on your own."
+      },
+      "thread_busy": {
+        "title": "The agent is working",
+        "message": "Wait until the agent's turn has finished, or cancel it, and try again."
+      },
+      "invalid_fork_point": {
+        "title": "Cannot fork here",
+        "message": "A fork cannot start inside a running turn. Fork at a message or at a finished result."
+      },
+      "capability_mismatch": {
+        "title": "The model cannot do this step",
+        "message": "The chosen model lacks what the step needs. Choose another agent or model for this Thread."
+      },
+      "context_limit_exceeded": {
+        "title": "Too much input",
+        "message": "The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context."
+      },
+      "secret_detected": {
+        "title": "Looks like a secret",
+        "message": "The text contains something that looks like a key, a token or a password. Remove it and send again; secrets never enter a Thread."
+      },
+      "output_invalid": {
+        "title": "Result not valid",
+        "message": "The result does not fit the step's output format. The details say what is wrong."
+      },
+      "thread_log_invalid": {
+        "title": "Thread log damaged",
+        "message": "The server found entries that do not fit together. Please report this with the request reference."
+      },
+      "connector_offline": {
+        "title": "Connector offline",
+        "message": "That connector is not running. Start it on your PC, then try again."
+      },
+      "connector_lost": {
+        "title": "Connector lost",
+        "message": "The connector stopped answering during the turn. The turn may have reached the provider, so it is not repeated by itself."
+      },
+      "connector_busy": {
+        "title": "Connector busy",
+        "message": "The connector runs as many turns as it may. The turn is sent again when one finishes."
+      },
+      "agent_unavailable": {
+        "title": "Agent not available",
+        "message": "The chosen agent is not installed, not logged in or not working on the host's PC."
+      },
+      "model_unavailable": {
+        "title": "Model not available",
+        "message": "The agent or API on the host's PC does not offer the chosen model. The host can choose another."
+      },
+      "permission_profile_unknown": {
+        "title": "Unknown permission profile",
+        "message": "The host's connector has no permission profile of that name. The host can choose one it reports."
+      },
+      "agent_session_unavailable": {
+        "title": "Agent session ended",
+        "message": "The agent's session on the host's PC is gone. The turn runs again in a fresh session; nothing was paid."
+      },
+      "agent_failed": {
+        "title": "The agent failed",
+        "message": "The agent stopped with an error. The details say what it reported."
+      },
+      "turn_interrupted": {
+        "title": "Turn interrupted",
+        "message": "The connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed."
+      },
+      "turn_timed_out": {
+        "title": "Turn took too long",
+        "message": "The turn ran longer than allowed and was stopped."
+      },
+      "provider_rate_limited": {
+        "title": "Provider limit reached",
+        "message": "The model provider asks to slow down. Try again in a moment."
+      },
+      "provider_request_failed": {
+        "title": "Provider request failed",
+        "message": "The model provider answered with an error. The details say what it reported."
+      },
+      "tool_not_allowed": {
+        "title": "Tool not allowed",
+        "message": "The agent asked for a DMW tool this turn may not use."
+      },
+      "tool_call_limit_exceeded": {
+        "title": "Too many tool calls",
+        "message": "The agent called tools more often than this turn allows, and was stopped."
       }
     },
     "technicalDetail": "Server explanation: {{detail}}"
@@ -275,13 +375,13 @@
       "segment": "Segment {{segmentPath}}",
       "loadingAnnotations": "Loading annotations…",
       "startThread": "Start a Thread with this document",
-      "startThreadLater": "Threads arrive with milestone {{milestone}}. Then a Thread can start right here, with this document already chosen.",
       "openOntologyBeside": "Open ontology beside",
       "closeOntologyBeside": "Close ontology",
-      "resizeBeside": "Resize document and ontology",
+      "resizeBeside": "Resize the document and the pane beside it",
       "metadata": "Metadata",
       "noSegments": "This document is not split into segments.",
-      "findingLatest": "Finding the latest version…"
+      "findingLatest": "Finding the latest version…",
+      "closeThreadBeside": "Close Thread"
     },
     "corpus": {
       "label": "Corpus",
@@ -627,6 +727,407 @@
       "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
       "revokeConfirm": "Revoke connector",
       "revoking": "Revoking…"
+    }
+  },
+  "threads": {
+    "people": {
+      "you": "You",
+      "unknown": "Someone (…{{id}})"
+    },
+    "index": {
+      "intro": "Shared conversations with an agent. Each card shows a Thread's status: live, working, waiting for someone, failed or saved. Open one to read along, write, fork or hand it over."
+    },
+    "list": {
+      "title": "Threads",
+      "chooseProject": "Choose a project to see its Threads.",
+      "filterLabel": "Show Threads",
+      "filters": {
+        "all": "All",
+        "mine": "Mine",
+        "shared": "Shared"
+      },
+      "empty": {
+        "all": "No Threads yet. Start one from a Workflow or a document.",
+        "mine": "You host no Threads in this project.",
+        "shared": "Nobody else hosts a Thread in this project."
+      },
+      "unread": "New entries",
+      "fork": "Fork"
+    },
+    "search": {
+      "label": "Search Threads",
+      "placeholder": "Search Threads…",
+      "searching": "Searching…",
+      "results": "Search results",
+      "none": "Nothing matches “{{query}}”.",
+      "titleMatch": "Title",
+      "entry": "Entry #{{number}}"
+    },
+    "status": {
+      "live": {
+        "label": "Live",
+        "explanation": "The host's connector is online; the agent can answer."
+      },
+      "saved": {
+        "label": "Saved",
+        "explanation": "No connector runs this Thread now. Only the host can write; others can fork it."
+      },
+      "working": {
+        "label": "Working",
+        "explanation": "The agent is working on a turn."
+      },
+      "waitingForHuman": {
+        "label": "Waiting for you",
+        "explanation": "A human step waits for an answer from a participant."
+      },
+      "failed": {
+        "label": "Failed",
+        "explanation": "The last turn or a step failed. Open the Thread to see why."
+      },
+      "closed": {
+        "label": "Closed",
+        "explanation": "Read-only. It can still be forked."
+      }
+    },
+    "start": {
+      "open": "New Thread",
+      "title": "Start a Thread",
+      "onDocument": "On {{document}}",
+      "loadingVersions": "Loading model versions…",
+      "loadingWorkflows": "Loading Workflows…",
+      "noVersionTitle": "No model version yet",
+      "noVersionBody": "A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.",
+      "modelVersion": "Model version",
+      "newest": "Newest",
+      "workflow": "Workflow",
+      "freeOption": "No Workflow",
+      "freeOptionHint": "A free conversation. You can still run steps later.",
+      "noWorkflows": "This model version has no Workflows.",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "threadTitle": "Title",
+      "freeTitle": "New Thread",
+      "subjectTitle": "Thread on {{document}}",
+      "corpus": "Corpus: {{corpus}} at its latest version.",
+      "noCorpus": "No corpus is chosen in Sources.",
+      "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
+      "submit": "Start",
+      "starting": "Starting…"
+    },
+    "page": {
+      "loading": "Loading Thread…"
+    },
+    "header": {
+      "host": "Host: {{host}}",
+      "noConnector": "No connector attached",
+      "connectorOnline": "Connector online",
+      "connectorOffline": "Connector offline",
+      "noRoute": "No agent chosen",
+      "referenceHint": "Copy this reference to cite the Thread as it is now.",
+      "forkOf": "Fork of",
+      "forks_one": "{{count}} fork:",
+      "forks_other": "{{count}} forks:"
+    },
+    "actions": {
+      "goLive": "Go live…",
+      "changeAgent": "Agent and connector…",
+      "detach": "Save (go offline)",
+      "handOff": "Hand off…",
+      "close": "Close",
+      "reopen": "Reopen"
+    },
+    "beside": {
+      "openSource": "Document beside",
+      "closeSource": "Close document",
+      "openOntology": "Ontology beside",
+      "closeOntology": "Close ontology",
+      "resize": "Resize the Thread and the pane beside it",
+      "noSubject": "This Thread has no document.",
+      "openDocumentPage": "Open the document page with this Thread beside it"
+    },
+    "workflow": {
+      "label": "Workflow progress",
+      "title": "Workflow",
+      "active": "Following",
+      "left": "Left",
+      "completed": "Completed",
+      "leave": "Leave Workflow",
+      "resume": "Resume Workflow",
+      "run": "Run",
+      "rerun": "Run again",
+      "skip": "Skip",
+      "states": {
+        "not_due": "Not due",
+        "due": "Due",
+        "in_progress": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      }
+    },
+    "log": {
+      "label": "Entries",
+      "loading": "Loading entries…",
+      "earlier_one": "Show {{count}} earlier entry",
+      "earlier_other": "Show earlier entries ({{count}} before these)",
+      "refilling": "Catching up…",
+      "orderBrokenTitle": "Entries arrived out of order",
+      "orderBrokenBody_one": "The server sent an entry out of order or twice. It is shown in its right place; please report this.",
+      "orderBrokenBody_other": "The server sent {{count}} entries out of order or twice. They are shown in their right place; please report this."
+    },
+    "entry": {
+      "agent": "Agent",
+      "system": "DMW",
+      "copyReference": "Copy reference {{reference}}",
+      "copied": "Copied",
+      "forkHere": "Fork at entry #{{number}}"
+    },
+    "turn": {
+      "reply": "a reply",
+      "step": "step {{step}}",
+      "requested": "Agent turn requested: {{what}}, on {{route}}.",
+      "covers": "Hands over {{entries}}.",
+      "details": "Details",
+      "agentRoute": "agent {{agent}}, {{model}}",
+      "apiRoute": "API {{route}}, {{model}}",
+      "defaultModel": "the agent's default model",
+      "permissionProfile": "Permission profile",
+      "session": "Session",
+      "sessionModes": {
+        "continue": "continued",
+        "fresh": "fresh",
+        "isolated": "isolated"
+      },
+      "tools": "Tools",
+      "basedOn": "Input reflects up to",
+      "inputDigest": "Input digest",
+      "inputPurposes": {
+        "agent_instructions": "Agent instructions",
+        "history_preamble": "History so far",
+        "pending_messages": "Messages handed over",
+        "step_prompt": "Step prompt",
+        "turn_note": "Note"
+      },
+      "outcomes": {
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "answers": "Answers request",
+      "output": "Output",
+      "providerContact": "Provider reached",
+      "providerContacts": {
+        "none": "no",
+        "possible": "maybe",
+        "confirmed": "yes"
+      },
+      "connector": "Connector",
+      "localToolCall": "{{title}} ({{kind}}, {{status}})",
+      "redacted": "Secrets were removed from the result: {{patterns}}."
+    },
+    "toolCall": {
+      "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms",
+      "read": "Read: {{references}}"
+    },
+    "output": {
+      "title": "Step output",
+      "annotations_one": "{{count}} annotation of {{document}} with labels {{labels}}",
+      "annotations_other": "{{count}} annotations of {{document}} with labels {{labels}}",
+      "changeSet": "Proposed change set {{changeSet}} at {{head}}"
+    },
+    "usage": {
+      "summary": "Tokens in {{input}}, out {{output}}, cached {{cached}} · cost {{cost}}",
+      "unknown": "unknown"
+    },
+    "progress": {
+      "working": "The agent is working…",
+      "toolCalls_one": "{{count}} tool call",
+      "toolCalls_other": "{{count}} tool calls",
+      "planStatus": {
+        "pending": "To do",
+        "in_progress": "Doing",
+        "completed": "Done"
+      },
+      "toolStatus": {
+        "pending": "waiting",
+        "in_progress": "running",
+        "completed": "done",
+        "failed": "failed"
+      }
+    },
+    "humanStep": {
+      "title": "Human step {{step}}",
+      "requested": "Step {{step}} asks a participant:",
+      "input": "Input {{slot}}",
+      "cannotAnswer": "Only participants who may write now can answer.",
+      "choose": "Your choice",
+      "comment": "Comment (optional)",
+      "commentRequired": "Comment (required)",
+      "reviewHint": "Confirm the result of {{input}} as it is, with a comment if needed.",
+      "confirm": "Confirm",
+      "send": "Answer",
+      "answered": "Answers #{{entry}}",
+      "chose": "chose {{choice}}",
+      "confirmedResult": "confirmed the result"
+    },
+    "events": {
+      "started": "Started “{{title}}”. Host: {{host}}.",
+      "free": "No Workflow.",
+      "withWorkflow": "Workflow {{workflow}}.",
+      "bindings": "Model {{content}} · corpus {{corpus}} · document {{subject}}",
+      "forkedBy": "Forked by {{user}} from",
+      "fromOffer": "as offered in #{{entry}}",
+      "continuesWith": "Continues with step {{step}}.",
+      "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
+      "noRoute": "no agent",
+      "workflow": {
+        "started": "Workflow {{workflow}} started.",
+        "skipped": "Step {{step}} skipped.",
+        "left": "Left the Workflow; the conversation goes on freely.",
+        "resumed": "Back on the Workflow.",
+        "completed": "Workflow completed."
+      },
+      "hostChanged": "Host role passed from {{from}} to {{to}}.",
+      "hosting": {
+        "went_live": "Live",
+        "saved": "Saved",
+        "closed": "Closed",
+        "reopened": "Reopened"
+      },
+      "hostingReasons": {
+        "attached": "the host attached a connector",
+        "detached": "the host detached the connector",
+        "connector_offline": "the host's connector went offline",
+        "connector_returned": "the host's connector is back",
+        "connector_revoked": "the connector was revoked",
+        "hand_off": "hand-off",
+        "closed_by_participant": "closed",
+        "reopened_by_host": "reopened by the host"
+      },
+      "forkOffered": "Fork offered to {{user}} at #{{entry}}.",
+      "acceptForkOffer": "Fork here",
+      "problem": "Problem",
+      "problemConcerns": "Concerns {{concern}}"
+    },
+    "composer": {
+      "label": "Message",
+      "placeholder": "Write a message. @agent asks the agent; @ names a member.",
+      "send": "Send",
+      "queue": "Queue for the agent",
+      "mentions": "Mentions",
+      "agentCandidate": "the agent",
+      "memberCandidate": "member",
+      "cancelTurn": "Cancel",
+      "cancelling": "Cancelling…",
+      "cannotWrite": {
+        "closed": "This Thread is closed. Fork it to continue.",
+        "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
+      },
+      "outlook": {
+        "answersNow": "The agent will answer.",
+        "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
+        "notAddressed": "Only people read this. Write @agent to ask the agent.",
+        "waitsForHost": "The agent answers once the host's connector is online.",
+        "needsRoute": "The host has not chosen an agent yet."
+      }
+    },
+    "answering": {
+      "label": "Agent answers",
+      "failed": "Not changed",
+      "policies": {
+        "addressed_or_step_due": "when addressed",
+        "every_message": "every message"
+      }
+    },
+    "turnStates": {
+      "queued": "Waiting to start",
+      "dispatched": "Sent to the connector",
+      "running": "Agent working",
+      "cancelling": "Cancelling",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "versions": {
+      "workflow": "Workflow",
+      "step": "Step",
+      "prompt": "Prompt",
+      "contentVersion": "Model version",
+      "corpusVersion": "Corpus version",
+      "subject": "Document",
+      "agentInstructions": "Agent instructions",
+      "historyPreamble": "History method",
+      "serverVersion": "DMW server",
+      "inputEntries": "Input entries",
+      "reduced": "shortened, level {{level}}",
+      "compaction": "Shortened"
+    },
+    "fork": {
+      "title": "Fork at entry #{{entry}}",
+      "explanation": "The fork shares the history up to this entry. You host it; it is saved until you put it live. Nothing runs by itself, and the original is not affected.",
+      "defaultTitle": "{{title}} (fork at #{{entry}})",
+      "atLatest": "Fork",
+      "submit": "Fork"
+    },
+    "hosting": {
+      "attachTitle": "Agent and connector",
+      "attachSubtitle": "The agent runs on your PC, through your connector, for everyone in this Thread.",
+      "loadingConnectors": "Loading your connectors…",
+      "nonePairedTitle": "No connector paired",
+      "nonePairedBody": "A Thread runs its agent on your PC through the DMW connector. Install it, then pair it with this account:",
+      "noneOnlineTitle": "No connector online",
+      "noneOnlineBody": "Your paired connectors are not running. Start one on your PC, then check again:",
+      "pairLink": "Pair a connector",
+      "connectorsLink": "Your connectors",
+      "checkAgain": "Check again",
+      "connector": "Connector",
+      "online": "online",
+      "agent": "Agent or API",
+      "noAgents": "This connector reports no agents.",
+      "model": "Model",
+      "profile": "Permission profile",
+      "capabilityHint": "DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.",
+      "attach": "Put live",
+      "unavailable": {
+        "not_installed": "not installed",
+        "not_logged_in": "not logged in",
+        "failed": "not working",
+        "no_key": "no API key"
+      }
+    },
+    "handOff": {
+      "title": "Hand off",
+      "recipient": "To",
+      "noMembers": "This project has no other members to hand off to.",
+      "kinds": {
+        "hostRole": {
+          "title": "Pass the host role",
+          "description": "They accept with their own connector; the agent then runs on their PC. The Thread stays one Thread."
+        },
+        "fork": {
+          "title": "Offer a fork at #{{entry}}",
+          "description": "They get their own copy from here, hosted by them. This Thread stays yours."
+        }
+      },
+      "send": "Offer",
+      "offerStates": {
+        "pending": "Offer sent",
+        "accepted": "Offer accepted",
+        "declined": "Offer declined",
+        "withdrawn": "Offer withdrawn",
+        "expired": "Offer expired"
+      },
+      "offerLinkHint": "Send this link to the recipient; it opens the offer for them. It expires {{expires}}.",
+      "copyLink": "Copy link",
+      "withdraw": "Withdraw",
+      "forkOfferedTitle": "Fork offered",
+      "forkOfferedBody": "The offer is in the Thread; the recipient can fork there in one step."
+    },
+    "hostOffer": {
+      "title": "{{host}} offers you the host role",
+      "explanation": "If you accept, the agent runs on your PC through your connector, with your subscription, for everyone in this Thread.",
+      "accept": "Accept",
+      "decline": "Decline"
     }
   }
 }

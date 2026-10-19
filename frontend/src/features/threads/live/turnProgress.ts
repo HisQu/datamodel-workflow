@@ -1,0 +1,65 @@
+import type { PlanEntry, ToolCallSnapshot, TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
+
+/**
+ * What a running turn has done so far (threads.md T-15): the agent's text, its tool calls
+ * and its plan. Ephemeral: the server keeps it in memory only and the result is the
+ * `turn_finished` entry, which replaces it. Updates carry a sequence number; an older or
+ * repeated one changes nothing.
+ */
+export interface TurnProgressView {
+  readonly turnId: string;
+  readonly sequence: number;
+  readonly messages: readonly string[];
+  readonly toolCalls: readonly ToolCallSnapshot[];
+  readonly plan: readonly PlanEntry[];
+}
+
+export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: TurnSnapshotMessage): TurnProgressView | null {
+  if (current !== null && current.turnId === snapshot.turn_id && current.sequence >= snapshot.progress_sequence) {
+    return current;
+  }
+  return {
+    turnId: snapshot.turn_id,
+    sequence: snapshot.progress_sequence,
+    messages: snapshot.messages,
+    toolCalls: snapshot.tool_calls,
+    plan: current?.turnId === snapshot.turn_id ? current.plan : [],
+  };
+}
+
+export function applyTurnProgress(current: TurnProgressView | null, progress: TurnProgressMessage): TurnProgressView {
+  const base: TurnProgressView =
+    current?.turnId === progress.turn_id ? current : { turnId: progress.turn_id, sequence: 0, messages: [], toolCalls: [], plan: [] };
+  if (progress.progress_sequence <= base.sequence) {
+    return base;
+  }
+  let messages = [...base.messages];
+  let toolCalls = [...base.toolCalls];
+  let plan = base.plan;
+  for (const event of progress.events) {
+    switch (event.kind) {
+      case "message_delta": {
+        while (messages.length <= event.message_index) {
+          messages.push("");
+        }
+        messages = messages.map((text, index) => (index === event.message_index ? text + event.text : text));
+        break;
+      }
+      case "tool_call": {
+        const snapshot: ToolCallSnapshot = {
+          tool_call_id: event.tool_call_id,
+          title: event.title,
+          tool_kind: event.tool_kind,
+          status: event.status,
+        };
+        const known = toolCalls.some((call) => call.tool_call_id === event.tool_call_id);
+        toolCalls = known ? toolCalls.map((call) => (call.tool_call_id === event.tool_call_id ? snapshot : call)) : [...toolCalls, snapshot];
+        break;
+      }
+      case "plan":
+        plan = event.entries;
+        break;
+    }
+  }
+  return { turnId: base.turnId, sequence: progress.progress_sequence, messages, toolCalls, plan };
+}

@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { EntryPayload, ThreadEntry } from "../../../api/threads/liveMessages";
+import { lastTurnFailed, openHumanStepEntry, threadDisplayStatus, type ThreadStatusFacts } from "./threadStatus";
+
+const IDLE_LIVE: ThreadStatusFacts = {
+  state: "live",
+  openTurnState: undefined,
+  openHumanStepEntry: null,
+  lastTurnFailed: false,
+  workflowProgress: {},
+};
+
+function entry(number: number, payload: EntryPayload): ThreadEntry {
+  return { thread_id: "0192f0c6-0000-7000-8000-00000000000a", number, at: "2026-10-19T12:00:00Z", author: { kind: "system" }, payload };
+}
+
+const humanStep = (number: number) =>
+  entry(number, { kind: "human_step_requested", step_key: "review", step: "step-1@v1", instructions: "Check it.", inputs: [], response: { kind: "text" } });
+const humanInput = (number: number, answers: number) =>
+  entry(number, { kind: "human_input", answers_entry: answers, comment: "Fine.", choice: null, result: null });
+const finished = (number: number, outcome: "completed" | "failed") =>
+  entry(number, {
+    kind: "turn_finished",
+    turn_id: "turn-1",
+    request_entry: number - 1,
+    outcome,
+    stop_reason: null,
+    agent_messages: [],
+    local_tool_calls: [],
+    output_entry: null,
+    usage: { records: [], total: { input_tokens: null, output_tokens: null, cached_input_tokens: null, reasoning_tokens: null, cost: null } },
+    agent: null,
+    session_use: null,
+    agent_compacted_context: false,
+    provider_contact: "none",
+    problem: null,
+    connector_id: null,
+    permission_profile: "dmw_tools_only",
+    started_at: null,
+    finished_at: null,
+    redacted_patterns: [],
+    reported_by: "connector",
+  });
+const later = (number: number) => entry(number, { kind: "workflow_event", event: "resumed", step_key: null, workflow: null });
+
+describe("thread display status", () => {
+  it("shows closed above everything", () => {
+    expect(threadDisplayStatus({ ...IDLE_LIVE, state: "closed", openTurnState: "running" })).toBe("closed");
+  });
+
+  it("shows working only while a live Thread has an open turn", () => {
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openTurnState: "queued" })).toBe("working");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openTurnState: "completed" })).toBe("live");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", openTurnState: "queued" })).toBe("saved");
+  });
+
+  it("shows a waiting human step before a failure", () => {
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("waitingForHuman");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, lastTurnFailed: true })).toBe("failed");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", workflowProgress: { annotate: "failed" } })).toBe("failed");
+  });
+
+  it("folds human steps over entries in order", () => {
+    expect(openHumanStepEntry(null, [humanStep(4)])).toBe(4);
+    expect(openHumanStepEntry(null, [humanStep(4), humanInput(5, 4)])).toBeNull();
+    expect(openHumanStepEntry(4, [humanInput(5, 4)])).toBeNull();
+    expect(openHumanStepEntry(4, [entry(5, { kind: "workflow_event", event: "skipped", step_key: "other", workflow: null })])).toBe(4);
+    expect(openHumanStepEntry(4, [entry(5, { kind: "workflow_event", event: "left", step_key: null, workflow: null })])).toBeNull();
+  });
+
+  it("counts the latest finished turn", () => {
+    expect(lastTurnFailed([finished(3, "failed")])).toBe(true);
+    expect(lastTurnFailed([finished(3, "failed"), later(4)])).toBe(true);
+    expect(lastTurnFailed([finished(3, "failed"), finished(5, "completed")])).toBe(false);
+    expect(lastTurnFailed([])).toBe(false);
+  });
+});

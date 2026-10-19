@@ -13,6 +13,13 @@ export function apiUrl(path: `/${string}`): string {
   return `${API_BASE_URL}${path}`;
 }
 
+/** The `ws:` or `wss:` URL of a WebSocket path of the API, such as `/threads/live`. */
+export function apiWebSocketUrl(path: `/${string}`, pageUrl: string): string {
+  const url = new URL(apiUrl(path), pageUrl);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
+}
+
 function withoutTrailingSlash(baseUrl: string): string {
   const trimmed = baseUrl.trim();
   return trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;

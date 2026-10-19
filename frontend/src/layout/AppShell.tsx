@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
+import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
 import { classNames } from "../ui/styles/classNames";
 import { sectionOfPath } from "./appSections";
@@ -7,7 +8,11 @@ import Sidebar from "./Sidebar";
 import { SIDEBAR_WIDTH_CLASS, useSidebarOpen } from "./sidebarLayout";
 import TopBar from "./TopBar";
 
-/** The working app: top bar with the sections and the project, the sidebar, and the routed page. */
+/**
+ * The working app: top bar with the sections and the project, the sidebar, and the routed
+ * page. The one live socket for Threads belongs to the shell, so the sidebar and the pages
+ * share it.
+ */
 export default function AppShell() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useSidebarOpen();
@@ -16,18 +21,20 @@ export default function AppShell() {
   return (
     <ProjectProvider>
       <CorpusSelectionProvider>
-        <div className="app-shell flex h-screen overflow-hidden">
-          <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={() => { setSidebarOpen(true); }} />
-          <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
-          <main
-            className={classNames(
-              "app-main flex-1 overflow-auto px-6 pt-16 transition-all duration-300 ease-in-out",
-              sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
-            )}
-          >
-            <Outlet />
-          </main>
-        </div>
+        <ThreadLiveProvider>
+          <div className="app-shell flex h-screen overflow-hidden">
+            <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={() => { setSidebarOpen(true); }} />
+            <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
+            <main
+              className={classNames(
+                "app-main flex-1 overflow-auto px-6 pt-16 transition-all duration-300 ease-in-out",
+                sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
+              )}
+            >
+              <Outlet />
+            </main>
+          </div>
+        </ThreadLiveProvider>
       </CorpusSelectionProvider>
     </ProjectProvider>
   );

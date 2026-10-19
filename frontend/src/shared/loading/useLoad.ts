@@ -11,6 +11,8 @@ export type LoadState<T> =
 export interface LoadHandle<T> {
   readonly state: LoadState<T>;
   readonly reload: () => void;
+  /** Load again, but keep showing the current value until the new one arrives. */
+  readonly refresh: () => void;
 }
 
 /**
@@ -55,5 +57,9 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>): LoadHandl
     setState({ status: "loading" });
   }, []);
 
-  return { state, reload };
+  const refresh = useCallback(() => {
+    setRequest((current) => ({ load: current.load, sequence: current.sequence + 1 }));
+  }, []);
+
+  return { state, reload, refresh };
 }

@@ -27,12 +27,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.config.{js,ts}", "scripts/**/*.cjs"],
+    files: ["*.config.{js,ts}", "scripts/**/*.{cjs,mjs}"],
     languageOptions: { globals: globals.node },
   },
   {
     files: ["scripts/**/*.cjs"],
     extends: [js.configs.recommended],
     languageOptions: { sourceType: "commonjs" },
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    extends: [js.configs.recommended],
   },
 );

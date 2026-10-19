@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocumentAddress } from "../shared/references/contentReferences";
-import { appPaths, segmentPathOfFragment } from "./appPaths";
+import { appPaths, entryNumberOfFragment, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
@@ -37,5 +37,16 @@ describe("ontology paths", () => {
   it("leaves out the term when none is selected", () => {
     expect(appPaths.ontology({ version: "1.4.0", termIri: null })).toBe("/ontology/1.4.0");
     expect(appPaths.ontology()).toBe("/ontology");
+  });
+});
+
+describe("thread paths", () => {
+  const THREAD_ID = "0192f0c6-0000-7000-8000-00000000000a";
+
+  it("cites an entry in the fragment, as the reference <thread>#<number> reads", () => {
+    expect(appPaths.thread(THREAD_ID, 12)).toBe(`/threads/${THREAD_ID}#12`);
+    expect(entryNumberOfFragment("#12")).toBe(12);
+    expect(entryNumberOfFragment("#0")).toBeNull();
+    expect(entryNumberOfFragment("#subentry.2")).toBeNull();
   });
 });

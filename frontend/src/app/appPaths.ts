@@ -41,6 +41,7 @@ export const ROUTE_PATTERNS = {
   ontologyTerm: "/ontology/:ontologyVersion/terms/:termIri",
   threads: "/threads",
   thread: "/threads/:threadId",
+  threadHostOffer: "/threads/:threadId/host-offers/:offerId",
   workflows: "/workflows",
   workflow: "/workflows/:workflowAddress",
   reviews: "/reviews",
@@ -86,9 +87,23 @@ export const appPaths = {
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
   threads: () => ROUTE_PATTERNS.threads,
+  /** A Thread, and optionally one of its entries as the fragment (`#12`), as cited. */
+  thread: (threadId: string, entryNumber: number | null = null) => {
+    const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
+    return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
+  },
+  /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
+  threadHostOffer: (threadId: string, offerId: string) =>
+    `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
   workflows: () => ROUTE_PATTERNS.workflows,
   reviews: () => ROUTE_PATTERNS.reviews,
 } as const;
+
+/** The entry number in a Thread page's fragment (`#12`), or `null`. */
+export function entryNumberOfFragment(hash: string): number | null {
+  const text = hash.startsWith(SEGMENT_SEPARATOR) ? hash.slice(1) : hash;
+  return /^[1-9][0-9]{0,8}$/.test(text) ? Number(text) : null;
+}
 
 /** The segment path in a location's fragment (`#subentry.2`), or `null` if there is none. */
 export function segmentPathOfFragment(hash: string): string | null {

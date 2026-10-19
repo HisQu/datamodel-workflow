@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
+import { decodeConnectorStatus, type ConnectorStatus } from "./connectorStatus";
 import { requestJson, withQuery } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
@@ -46,6 +47,11 @@ export interface Connector {
   readonly revokedAt: string | null;
 }
 
+/** A connector as the list shows it: with its presence and latest capability report. */
+export interface ListedConnector extends Connector {
+  readonly status: ConnectorStatus;
+}
+
 const DEVICE_AUTHORIZATION_STATES = enumMembers<DeviceAuthorizationState>({
   pending: true,
   approved: true,
@@ -83,12 +89,16 @@ export function denyDeviceAuthorization(userCode: string): Promise<DeviceAuthori
 }
 
 /** The signed-in user's connectors, active and revoked, newest pairing first. */
-export function listConnectors(signal?: AbortSignal): Promise<readonly Connector[]> {
+export function listConnectors(signal?: AbortSignal): Promise<readonly ListedConnector[]> {
   return requestJson({
     method: "GET",
     path: "/connectors",
     signal,
-    decodeResponse: (body) => readArray(body, "connectors", (item) => decodeConnector(readObject(item, "connector"))),
+    decodeResponse: (body) =>
+      readArray(body, "connectors", (item) => {
+        const connector = readObject(item, "connector");
+        return { ...decodeConnector(connector), status: decodeConnectorStatus(readObject(connector["status"], "status")) };
+      }),
   });
 }
 

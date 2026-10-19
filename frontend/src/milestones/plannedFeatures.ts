@@ -21,8 +21,6 @@ export const PLANNED_FEATURE_SCHEDULES = {
   issueReports: "M2",
   /** Annotations of a document, as outputs of annotation steps (FR-MODEL-7). */
   annotations: "M3",
-  /** Threads and their entry log (FR-THREAD-1 to 9). */
-  threads: "M3",
   /** Workflows and their steps (FR-WF-1 to 6). */
   workflows: "M3",
   /** Whether a connector is online, and the agents and models it reports (FR-CONN-1, 6). */

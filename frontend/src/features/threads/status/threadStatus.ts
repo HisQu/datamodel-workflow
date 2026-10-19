@@ -1,0 +1,91 @@
+import type { ThreadEntry, ThreadStateMessage } from "../../../api/threads/liveMessages";
+import type { StepProgressState, ThreadOverview, ThreadState, TurnState } from "../../../api/threads/threadDecoders";
+import { isTurnOpen } from "../composer/answeringState";
+
+/**
+ * One status per Thread, as the Thread list and the page header show it (FR-UI-3; T3 Code's
+ * Thread list shows one badge per Thread, `pingdotgg/t3code`). Folded from the overview and
+ * what arrived live; pure, so the order of precedence is tested in one place.
+ */
+export type ThreadDisplayStatus = "closed" | "working" | "waitingForHuman" | "failed" | "live" | "saved";
+
+export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "waitingForHuman", "failed", "live", "saved"];
+
+export interface ThreadStatusFacts {
+  readonly state: ThreadState;
+  readonly openTurnState: TurnState | null | undefined;
+  readonly openHumanStepEntry: number | null;
+  readonly lastTurnFailed: boolean;
+  readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
+}
+
+/**
+ * Closed wins; then an agent at work (only a live Thread runs turns); then a human step
+ * waiting for an answer; then a failure the user should look at; else live or saved.
+ */
+export function threadDisplayStatus(facts: ThreadStatusFacts): ThreadDisplayStatus {
+  if (facts.state === "closed") {
+    return "closed";
+  }
+  if (facts.state === "live" && isTurnOpen(facts.openTurnState)) {
+    return "working";
+  }
+  if (facts.openHumanStepEntry !== null) {
+    return "waitingForHuman";
+  }
+  if (facts.lastTurnFailed || Object.values(facts.workflowProgress).includes("failed")) {
+    return "failed";
+  }
+  return facts.state;
+}
+
+/** The facts from the overview, updated by the live state and the entries held. */
+export function threadStatusFacts(
+  overview: ThreadOverview,
+  liveState: ThreadStateMessage | null,
+  entries: readonly ThreadEntry[],
+): ThreadStatusFacts {
+  const openTurn = liveState === null ? overview.openTurn : liveState.open_turn;
+  return {
+    state: liveState?.state ?? overview.state,
+    openTurnState: openTurn === null ? undefined : openTurn.state,
+    openHumanStepEntry: openHumanStepEntry(overview.openHumanStepEntry, entries),
+    lastTurnFailed: lastTurnFailed(entries),
+    workflowProgress: liveState?.workflow_progress ?? overview.workflowProgress,
+  };
+}
+
+/**
+ * The human step waiting for an answer, folded over entries in log order from what the
+ * overview said: a request opens it; an answer to it, or skipping its step, closes it.
+ */
+export function openHumanStepEntry(fromOverview: number | null, entries: readonly ThreadEntry[]): number | null {
+  let open = fromOverview;
+  let openStepKey: string | null = null;
+  for (const entry of entries) {
+    const payload = entry.payload;
+    if (payload.kind === "human_step_requested") {
+      open = entry.number;
+      openStepKey = payload.step_key;
+    } else if (payload.kind === "human_input" && payload.answers_entry === open) {
+      open = null;
+    } else if (payload.kind === "workflow_event" && open !== null && (payload.event === "left" || (payload.event === "skipped" && payload.step_key === openStepKey))) {
+      open = null;
+    }
+  }
+  return open;
+}
+
+/** Whether the latest finished turn failed and nothing was requested since. */
+export function lastTurnFailed(entries: readonly ThreadEntry[]): boolean {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const payload = entries[index]?.payload;
+    if (payload?.kind === "turn_requested") {
+      return false;
+    }
+    if (payload?.kind === "turn_finished") {
+      return payload.outcome === "failed";
+    }
+  }
+  return false;
+}

@@ -63,6 +63,10 @@ export function parseCollectionVersionRef(text: string): CollectionVersionRef | 
   return parts?.version == null ? null : { collectionId: parts.identifier, commit: parts.version };
 }
 
+export function formatCollectionVersionRef(reference: CollectionVersionRef): string {
+  return `${reference.collectionId}${VERSION_SEPARATOR}${reference.commit}`;
+}
+
 export function formatDocumentAddress(address: DocumentAddress): string {
   return address.version === null ? address.documentId : formatDocumentVersionRef({ ...address, version: address.version });
 }

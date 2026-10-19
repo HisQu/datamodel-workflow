@@ -68,3 +68,34 @@ export function createProject(name: string): Promise<ProjectSummary> {
 function decodeProject(project: JsonObject): ProjectSummary {
   return { projectId: readString(project, "id"), name: readString(project, "name") };
 }
+
+export type ProjectRole = ApiSchema<"ProjectRole">;
+
+const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
+
+/** A member of a project, as the Thread views name authors, hosts and mention targets. */
+export interface ProjectMember {
+  readonly userId: string;
+  readonly displayName: string;
+  readonly email: string;
+  readonly role: ProjectRole;
+}
+
+export function listProjectMembers(projectId: string, signal?: AbortSignal): Promise<readonly ProjectMember[]> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/members`,
+    signal,
+    decodeResponse: (body) =>
+      readArray(body, "members", (item) => {
+        const member = readObject(item, "member");
+        const user = readObject(member["user"], "member user");
+        return {
+          userId: readString(user, "id"),
+          displayName: readString(user, "display_name"),
+          email: readString(user, "email"),
+          role: readOneOf(member, "role", PROJECT_ROLES),
+        };
+      }),
+  });
+}

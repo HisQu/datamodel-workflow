@@ -19,11 +19,16 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run check:maintainability && npm run build",
     "api:export": "uv run --directory ../server dmw-export-openapi ../schema/openapi.json",
     "api:types": "openapi-typescript ../schema/openapi.json --output src/api/generated/openapiSchema.ts",
-    "api:generate": "npm run api:export && npm run api:types"
+    "api:generate": "npm run api:export && npm run api:types && npm run live:generate",
+    "live:export": "uv run --directory ../server dmw-export-schemas ../schema",
+    "live:types": "node scripts/generate-live-types.mjs",
+    "live:generate": "npm run live:export && npm run live:types"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@monaco-editor/react": "^4.7.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "i18next": "^26.5.2",
     "i18next-browser-languagedetector": "^8.2.1",
     "monaco-editor": "^0.57.0",
@@ -50,6 +55,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "json-schema-to-typescript": "^16.0.0",
     "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.31",
     "tailwindcss": "^3.4.19",

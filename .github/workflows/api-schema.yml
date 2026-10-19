@@ -1,8 +1,9 @@
 name: api-schema
 
 # The web app's API types are generated from the server's OpenAPI document (architecture
-# §3 row 7, ADR-0006). Fails when schema/openapi.json or the generated types are out of
-# date: run `npm run api:generate` in frontend/ and commit the result.
+# §3 row 7, ADR-0006), and its live message types from schema/thread-live/ (threads.md
+# T-17). Fails when either schema or the generated types are out of date: run
+# `npm run api:generate` in frontend/ and commit the result.
 
 on:
   push:
@@ -50,8 +51,10 @@ jobs:
       - name: Install web app
         working-directory: frontend
         run: npm ci
-      - name: Export the OpenAPI document and generate the types
+      - name: Export the OpenAPI document and the live schema, and generate the types
         working-directory: frontend
         run: npm run api:generate
       - name: Fail if they differ from the committed files
-        run: git diff --exit-code -- schema/openapi.json frontend/src/api/generated
+        run: |
+          git diff --exit-code -- schema/openapi.json schema/thread-live frontend/src/api/generated
+          test -z "$(git status --porcelain --untracked-files=all -- schema/thread-live frontend/src/api/generated)"

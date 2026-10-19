@@ -1,0 +1,211 @@
+import type { ApiSchema } from "../apiSchema";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import {
+  decodeEntriesPage,
+  decodeSearchHits,
+  decodeThreadOverview,
+  decodeThreadSummaries,
+  decodeTurnSummary,
+  type EntriesPage,
+  type ThreadOverview,
+  type ThreadSearchHit,
+  type ThreadSummary,
+  type TurnKind,
+  type TurnSummary,
+} from "./threadDecoders";
+
+/**
+ * Threads (module C, `docs/components/threads.md`): starting, reading, searching, forking
+ * and writing in a Thread. Every write carries the client's idempotency key, so a retry
+ * returns the first result (T-1). Routes: `server/src/dmw/api/routes/threads/conversation.py`.
+ * Hosting (attach, close, hand-off) is in `threadHostingApi.ts`; live updates come over
+ * the browser socket (`features/threads/live/`).
+ */
+
+/** At most this many entries per page (`threads.maximum_entries_per_page`). */
+export const ENTRIES_PAGE_LIMIT = 200;
+const THREAD_LIST_LIMIT = 100;
+const SEARCH_LIMIT = 30;
+
+/** A new idempotency key for one write the user asked for. */
+export function newClientKey(): string {
+  return crypto.randomUUID();
+}
+
+function threadPath(threadId: string, rest = ""): `/${string}` {
+  return `/threads/${encodeURIComponent(threadId)}${rest}`;
+}
+
+/** The project's Threads, most recently active first. */
+export function listThreads(projectId: string, signal?: AbortSignal): Promise<readonly ThreadSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/threads`, { limit: THREAD_LIST_LIMIT }),
+    signal,
+    decodeResponse: decodeThreadSummaries,
+  });
+}
+
+export function readThread(threadId: string, signal?: AbortSignal): Promise<ThreadOverview> {
+  return requestJson({ method: "GET", path: threadPath(threadId), signal, decodeResponse: decodeThreadOverview });
+}
+
+/** Entries of the Thread's path numbered `after + 1` to `after + limit`. */
+export function readEntries(threadId: string, after: number, limit: number, signal?: AbortSignal): Promise<EntriesPage> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(threadPath(threadId, "/entries"), { after, limit }),
+    signal,
+    decodeResponse: decodeEntriesPage,
+  });
+}
+
+export function listForks(threadId: string, signal?: AbortSignal): Promise<readonly ThreadSummary[]> {
+  return requestJson({ method: "GET", path: threadPath(threadId, "/forks"), signal, decodeResponse: decodeThreadSummaries });
+}
+
+/** Entries and titles in every project the user may read. */
+export function searchThreads(query: string, signal?: AbortSignal): Promise<readonly ThreadSearchHit[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/search/threads", { query, limit: SEARCH_LIMIT }),
+    signal,
+    decodeResponse: decodeSearchHits,
+  });
+}
+
+export interface StartThreadRequest {
+  readonly projectId: string;
+  readonly title: string;
+  /** A Workflow `VersionRef`, or `null` for a free Thread. */
+  readonly workflow: string | null;
+  readonly bindings: ThreadBindings;
+  readonly clientRequestId: string;
+}
+
+/** Start a Thread with the server's default settings; the host picks a route on attach. */
+export function startThread(request: StartThreadRequest): Promise<ThreadOverview> {
+  const body = {
+    title: request.title,
+    workflow: request.workflow,
+    bindings: request.bindings,
+    settings: null,
+    client_request_id: request.clientRequestId,
+  } satisfies ApiSchema<"StartThreadBody">;
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(request.projectId)}/threads`,
+    body: jsonBody(body),
+    decodeResponse: decodeThreadOverview,
+  });
+}
+
+export interface ForkRequest {
+  readonly atEntry: number;
+  readonly title: string;
+  readonly clientRequestId: string;
+}
+
+/** A new Thread the user hosts, saved until they attach a connector (T-10). */
+export function forkThread(threadId: string, request: ForkRequest): Promise<ThreadOverview> {
+  const body = {
+    at_entry: request.atEntry,
+    title: request.title,
+    client_request_id: request.clientRequestId,
+  } satisfies ApiSchema<"ForkBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
+}
+
+export interface PostMessageRequest {
+  readonly text: string;
+  readonly mentions: readonly Mention[];
+  readonly clientMessageId: string;
+}
+
+export function postMessage(threadId: string, request: PostMessageRequest): Promise<ThreadEntry> {
+  const body = {
+    text: request.text,
+    mentions: [...request.mentions],
+    client_message_id: request.clientMessageId,
+  } satisfies ApiSchema<"PostMessageBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/messages"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
+export interface TurnRequest {
+  readonly kind: TurnKind;
+  /** A step key of the Workflow, for `step` turns. */
+  readonly stepKey: string | null;
+  readonly clientRequestId: string;
+}
+
+/** Run the agent now: a reply, or a step by key (also a rerun). */
+export function requestTurn(threadId: string, request: TurnRequest): Promise<ThreadEntry> {
+  const body = {
+    kind: request.kind,
+    step_key: request.stepKey,
+    client_request_id: request.clientRequestId,
+  } satisfies ApiSchema<"RequestTurnBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
+export function cancelTurn(threadId: string, turnId: string): Promise<TurnSummary> {
+  return requestJson({
+    method: "POST",
+    path: threadPath(threadId, `/turns/${encodeURIComponent(turnId)}/cancel`),
+    decodeResponse: decodeTurnSummary,
+  });
+}
+
+export interface HumanInputRequest {
+  readonly answersEntry: number;
+  readonly comment: string | null;
+  readonly choice: string | null;
+  /** For `review_output` responses: the confirmed result. */
+  readonly result: ApiSchema<"HumanInputBody">["result"];
+  readonly clientRequestId: string;
+}
+
+export function answerHumanStep(threadId: string, request: HumanInputRequest): Promise<ThreadEntry> {
+  const body = {
+    answers_entry: request.answersEntry,
+    comment: request.comment,
+    choice: request.choice,
+    result: request.result,
+    client_request_id: request.clientRequestId,
+  } satisfies ApiSchema<"HumanInputBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/human-inputs"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
+/** Replace settings, conditional on the last entry the host saw (host only). */
+export function changeSettings(
+  threadId: string,
+  expectedLastEntryNumber: number,
+  settings: ThreadSettings,
+  bindings: ThreadBindings,
+): Promise<ThreadEntry> {
+  const body = {
+    expected_last_entry_number: expectedLastEntryNumber,
+    settings,
+    bindings,
+  } satisfies ApiSchema<"ChangeSettingsBody">;
+  return requestJson({ method: "PATCH", path: threadPath(threadId, "/settings"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
+export type WorkflowActionEvent = ApiSchema<"WorkflowActionBody">["event"];
+
+/** Skip a step, or leave or resume the Workflow (host only, FR-WF-4). */
+export function workflowAction(
+  threadId: string,
+  event: Exclude<WorkflowActionEvent, "started">,
+  stepKey: string | null,
+  expectedLastEntryNumber: number,
+): Promise<ThreadEntry> {
+  const body = {
+    event,
+    step_key: stepKey,
+    workflow: null,
+    expected_last_entry_number: expectedLastEntryNumber,
+  } satisfies ApiSchema<"WorkflowActionBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}

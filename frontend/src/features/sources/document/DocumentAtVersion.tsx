@@ -1,20 +1,21 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { readSourceDocument } from "../../../api/content/sourcesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";
 import OntologyBrowser from "../../ontology/OntologyBrowser";
 import { readOntologySelectionFromQuery, withOntologySelection, ONTOLOGY_QUERY_KEYS } from "../../ontology/ontologySelection";
-import DocumentHeader from "./DocumentHeader";
+import { BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY } from "../../threads/beside/besidePanes";
+import ThreadView from "../../threads/page/ThreadView";
+import StartThreadDialog from "../../threads/start/StartThreadDialog";
+import DocumentHeader, { type DocumentBeside } from "./DocumentHeader";
 import DocumentView from "./DocumentView";
 import SegmentFocus from "./SegmentFocus";
-
-const BESIDE_QUERY_KEY = "beside";
-const ONTOLOGY_BESIDE = "ontology";
 
 interface DocumentAtVersionProps {
   reference: DocumentVersionRef;
@@ -24,12 +25,16 @@ interface DocumentAtVersionProps {
 
 /**
  * One exact document version. With `?beside=ontology`, the ontology browser opens beside the
- * document (UX review §4.4; it replaces the fixed "Split" view of v1).
+ * document; with `?beside=thread&thread=<id>`, a Thread (UX review §4.4; it replaces the fixed
+ * "Split" view of v1). "Start Thread with…" starts one on this document (UX §4.6).
  */
 export default function DocumentAtVersion({ reference, segmentPath }: DocumentAtVersionProps) {
   const { t } = useTranslation();
+  const projects = useProjects();
   const [query, setQuery] = useSearchParams();
-  const ontologyBeside = query.get(BESIDE_QUERY_KEY) === ONTOLOGY_BESIDE;
+  const [starting, setStarting] = useState(false);
+  const besideThreadId = query.get(BESIDE_QUERY_KEY) === "thread" ? query.get(BESIDE_THREAD_QUERY_KEY) : null;
+  const beside: DocumentBeside = query.get(BESIDE_QUERY_KEY) === "ontology" ? "ontology" : besideThreadId === null ? null : "thread";
   const { documentId, version } = reference;
   const load = useCallback(
     (signal: AbortSignal) => readSourceDocument({ documentId, version }, signal),
@@ -37,15 +42,17 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   );
   const { state: document, reload } = useLoad(load);
 
-  const toggleOntologyBeside = () => {
+  const closeBeside = () => {
     const next = new URLSearchParams(query);
-    if (ontologyBeside) {
-      next.delete(BESIDE_QUERY_KEY);
-      Object.values(ONTOLOGY_QUERY_KEYS).forEach((key) => {
-        next.delete(key);
-      });
-    } else {
-      next.set(BESIDE_QUERY_KEY, ONTOLOGY_BESIDE);
+    [BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY, ...Object.values(ONTOLOGY_QUERY_KEYS)].forEach((key) => {
+      next.delete(key);
+    });
+    return next;
+  };
+  const toggleOntologyBeside = () => {
+    const next = closeBeside();
+    if (beside !== "ontology") {
+      next.set(BESIDE_QUERY_KEY, "ontology");
     }
     setQuery(next);
   };
@@ -58,41 +65,51 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   } else {
     documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} />;
   }
+  const documentKey = document.status === "loaded" ? document.value.key : null;
   const documentPane = (
     <div className="space-y-4">
       <DocumentHeader
         reference={reference}
-        documentKey={document.status === "loaded" ? document.value.key : null}
-        ontologyBeside={ontologyBeside}
+        documentKey={documentKey}
+        beside={beside}
         onToggleOntologyBeside={toggleOntologyBeside}
+        onCloseThreadBeside={() => { setQuery(closeBeside()); }}
+        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting(true); } : null}
       />
       {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} />}
       {documentContent}
+      {starting ? (
+        <StartThreadDialog subject={{ document: reference, label: documentKey ?? documentId }} onClose={() => { setStarting(false); }} />
+      ) : null}
     </div>
   );
 
-  if (!ontologyBeside) {
+  if (beside === null) {
     return documentPane;
   }
   return (
     <ResizableSplitPane
-      storageKey="dmw.split.documentOntology"
+      storageKey={beside === "thread" ? "dmw.split.documentThread" : "dmw.split.documentOntology"}
       ariaLabel={t("sources.document.resizeBeside")}
       defaultLeftWidth={50}
       minLeftWidth={24}
       maxLeftWidth={76}
       minLeftPaneSize="320px"
       className="py-4"
-      rightPaneClassName="border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pt-0"
+      rightPaneClassName="border-t border-[var(--app-border)] pt-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-t-0 lg:pl-4 lg:pt-0"
       left={documentPane}
       right={
-        <OntologyBrowser
-          selection={readOntologySelectionFromQuery(query)}
-          onSelectionChange={(selection) => {
-            setQuery(withOntologySelection(query, selection));
-          }}
-          storageScope="beside"
-        />
+        besideThreadId !== null && beside === "thread" ? (
+          <ThreadView key={besideThreadId} threadId={besideThreadId} highlightedEntry={null} hostOfferId={null} beside={null} />
+        ) : (
+          <OntologyBrowser
+            selection={readOntologySelectionFromQuery(query)}
+            onSelectionChange={(selection) => {
+              setQuery(withOntologySelection(query, selection));
+            }}
+            storageScope="beside"
+          />
+        )
       }
     />
   );

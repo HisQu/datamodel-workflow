@@ -902,3 +902,53 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the connector prints the fingerprint next to the code, in the server's form (first 16 bytes of the key's SHA-256, hexadecimal in groups); (b) the page hides the fingerprint during pairing and shows it only in the list.
 - **Proposal:** (a): it costs one line in the connector and lets a careful user match the PC exactly.
 - **Status:** open
+
+### Q-60 · How the recipient of a host offer learns of it
+
+- **Context:** `POST /threads/{t}/host-offers` returns the offer to the host only. No route lists the offers made to a user, and no entry is appended (T-2 has `fork_offered` but no host-offer kind), so the recipient cannot see the offer in DMW. The web app gives the host a link to send, `/threads/<id>/host-offers/<offer id>`, where the recipient accepts with a connector or declines (`frontend/src/features/threads/hosting/`). The host can withdraw only while the dialog is open: after a reload the offer ID is gone.
+- **Options:** (a) `GET /host-offers?to=me` (and `?thread=` for the host's own), shown as an inbox; (b) append a `host_offered` entry (and `host_offer_closed` on decline, withdraw or expiry), so the offer appears live in the Thread like a fork offer; (c) keep the link.
+- **Input:** T-9 calls the hand-off "recorded in the Thread" (FR-THREAD-6); the acceptance is recorded (`host_changed`), the offer is not. Fork offers already work as (b) and need no link.
+- **Proposal:** (b), with (a) for the host's withdraw button after a reload.
+- **Status:** open
+
+### Q-61 · Status of each Thread in the Thread list
+
+- **Context:** `GET /projects/{p}/threads` returns title, state, host and last activity (`ThreadListItemBody`). The T3-style list (FR-UI-3) also shows working, waiting for a human, failed and unread. The web app reads `GET /threads/{id}` for each of the first 30 rows and follows each on the live socket from its last entry, which is one request per row and uses 30 of the socket's 50 subscriptions.
+- **Options:** (a) add to the list item what the projection already holds: `last_entry_number`, the open turn's state, the open human step, and the last turn's outcome; (b) a project-level live feed (Q-62) that sends these; (c) keep the per-row reads.
+- **Proposal:** (a): the list then needs one request, and rows follow live only while visible.
+- **Status:** open
+
+### Q-62 · Project-wide live updates for the Thread list
+
+- **Context:** the browser socket follows single Threads (T-15). A Thread another user starts or forks, and activity in Threads the browser does not follow, appear only when the list is read again; the web app reads it again when the window gets the focus back and after the user's own starts and forks.
+- **Options:** (a) a `subscribe_project {project_id}` message on `/threads/live` that pushes a `thread_listed` item (the list item of Q-61) whenever a Thread of the project is created or changes state; (b) poll the list; (c) keep refresh on focus.
+- **Proposal:** (a), additive to `schema/thread-live/`.
+- **Status:** open
+
+### Q-63 · Which models can run a Thread's steps, before it goes live
+
+- **Context:** the host picks agent and model from the connector's report. Whether a model has what a step requires (`required_capabilities`) is decided only on the server, from the capability manifest, when a turn is prepared; a mismatch becomes a `capability_mismatch` problem entry (T-4). The web app can filter only by readiness (installed, logged in, key present), and says that DMW checks each step.
+- **Options:** (a) the connector status adds, per agent and model, the manifest's answer (yes, no or unknown per capability, and context tokens), and the web app compares it with the steps of the Thread's Workflow; (b) a route that runs the T-4 capability check for a Thread and a proposed route; (c) as now.
+- **Proposal:** (b): one rule in one place, and the dialog can grey out models with the missing capabilities named.
+- **Status:** open
+
+### Q-64 · The agent mention in the browser
+
+- **Context:** whether a message addresses the agent is decided on the server: its text contains `[threads] agent_mention` (T-6). The composer says before sending whether the agent will answer, and mirrors the rule with the shipped default `@agent` (`frontend/src/features/threads/composer/mentions.ts`). An installation that changes the setting would see a wrong hint.
+- **Options:** (a) add `agent_mention` to the Thread overview (`GET /threads/{id}`); (b) a small client-configuration route for settings the web app must mirror; (c) keep the default.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-65 · The server address a connector pairs with, as the web app shows it
+
+- **Context:** a connector pairs with `threads.connector_hub.public_origin`. The web app shows `dmw-connector pair <its own origin>` (Connectors page, and the "no connector" help when a Thread goes live), and the pairing code's `verification_uri_complete` points at the public origin, where no web app is served in development. In development the two origins differ (`127.0.0.1:5173` and the server's port).
+- **Options:** (a) expose the public origin to the web app and show it in the command; (b) settle it with Q-35 (one origin for app and API); (c) keep it.
+- **Proposal:** (b) for deployments, (a) until then.
+- **Status:** open
+
+### Q-66 · Where "read up to" is kept
+
+- **Context:** the unread marker of the Thread list compares a Thread's last entry with the last entry the user saw, which the web app keeps in the browser's local storage (`frontend/src/features/threads/data/readMarks.ts`). It does not follow the user to another browser or PC.
+- **Options:** (a) the server keeps, per user and Thread, the last entry read (one small record, written when a page shows entries); (b) the browser only.
+- **Proposal:** (b) for the MVP; (a) when users work across devices.
+- **Status:** open

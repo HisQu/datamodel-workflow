@@ -1,0 +1,74 @@
+import { useTranslation } from "react-i18next";
+import type { TurnUsage, VersionsUsed } from "../../../api/threads/liveMessages";
+import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
+
+/**
+ * The exact versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16):
+ * Workflow, step, prompt, data bindings, what each placeholder read, and the server. Shown
+ * as references, never as resolved names, so what is shown is what can be reproduced.
+ */
+export default function VersionsUsedList({ versions }: { versions: VersionsUsed }) {
+  const { t } = useTranslation();
+  const rows: [string, string | null][] = [
+    ["workflow", versions.workflow],
+    ["step", versions.step],
+    ["prompt", versions.prompt],
+    ["contentVersion", versions.content_version],
+    ["corpusVersion", versions.corpus_version],
+    ["subject", versions.subject],
+    ["agentInstructions", versions.agent_instructions],
+    ["historyPreamble", versions.history_preamble],
+    ["serverVersion", versions.server_version],
+  ];
+  return (
+    <dl className="space-y-1 text-xs">
+      {rows
+        .filter((row): row is [string, string] => row[1] !== null)
+        .map(([name, value]) => (
+          <DefinitionListItem key={name} term={t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
+            {value}
+          </DefinitionListItem>
+        ))}
+      {versions.input_entries.length === 0 ? null : (
+        <DefinitionListItem term={t("threads.versions.inputEntries")} valueClassName="font-mono">
+          {versions.input_entries.map((number) => `#${String(number)}`).join(", ")}
+        </DefinitionListItem>
+      )}
+      {versions.placeholders.map((placeholder) => (
+        <DefinitionListItem key={placeholder.placeholder} term={`{${placeholder.placeholder}}`} valueClassName="break-all font-mono">
+          {placeholder.selector_kind === null
+            ? placeholder.source
+            : `${placeholder.selector_kind}@${String(placeholder.selector_version ?? "")}`}
+          {placeholder.references_read.length === 0 ? null : ` → ${placeholder.references_read.join(", ")}`}
+          {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
+        </DefinitionListItem>
+      ))}
+      {versions.compaction === null ? null : (
+        <DefinitionListItem term={t("threads.versions.compaction")} valueClassName="font-mono">
+          {`${versions.compaction.method}@${String(versions.compaction.version)}: ${String(versions.compaction.estimated_tokens_before)} → ${String(versions.compaction.estimated_tokens_after)}`}
+        </DefinitionListItem>
+      )}
+    </dl>
+  );
+}
+
+/** Tokens and cost of a turn (T-12). Unknown values are said to be unknown, never 0. */
+export function UsageLine({ usage }: { usage: TurnUsage }) {
+  const { t, i18n } = useTranslation();
+  const { total } = usage;
+  const count = (value: number | null) => (value === null ? t("threads.usage.unknown") : new Intl.NumberFormat(i18n.resolvedLanguage).format(value));
+  const cost =
+    total.cost === null
+      ? t("threads.usage.unknown")
+      : new Intl.NumberFormat(i18n.resolvedLanguage, { style: "currency", currency: total.cost.currency, maximumFractionDigits: 4 }).format(total.cost.amount);
+  return (
+    <span className="app-text-muted text-[11px]">
+      {t("threads.usage.summary", {
+        input: count(total.input_tokens),
+        output: count(total.output_tokens),
+        cached: count(total.cached_input_tokens),
+        cost,
+      })}
+    </span>
+  );
+}

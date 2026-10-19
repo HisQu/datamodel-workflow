@@ -1,0 +1,64 @@
+import type { ListedConnector } from "../../../api/connectorsApi";
+import type { OfferedModel } from "../../../api/connectorStatus";
+import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+
+/**
+ * What a host can run a Thread on, from a connector's latest capability report
+ * (connector.md CN-4): each agent and API route with its models, and whether it is usable
+ * now. Model capabilities are matched by the server per step (T-4: a mismatch becomes a
+ * `capability_mismatch` problem entry naming what is missing), so only readiness is
+ * filtered here.
+ */
+export interface RouteChoice {
+  /** Unique within the connector: `agent:<id>` or `api:<id>`. */
+  readonly key: string;
+  readonly kind: "agent" | "api_key";
+  readonly id: string;
+  readonly title: string;
+  readonly models: readonly OfferedModel[];
+  /** `null` when usable; else why not, as a status to word. */
+  readonly unavailableBecause: "not_installed" | "not_logged_in" | "failed" | "no_key" | null;
+}
+
+export interface HostingChoice {
+  readonly connectorId: string;
+  readonly route: AgentRoute | ApiKeyRoute;
+  readonly permissionProfile: string;
+}
+
+export function onlineConnectors(connectors: readonly ListedConnector[]): ListedConnector[] {
+  return connectors.filter((connector) => connector.state === "active" && connector.status.online);
+}
+
+export function routeChoicesOf(connector: ListedConnector): RouteChoice[] {
+  const agents: RouteChoice[] = connector.status.agents.map((agent) => ({
+    key: `agent:${agent.agentId}`,
+    kind: "agent",
+    id: agent.agentId,
+    // Several configured agents may run the same program, so the ID tells them apart.
+    title: agent.title === null || agent.title === agent.agentId ? agent.agentId : `${agent.title} (${agent.agentId})`,
+    models: agent.models,
+    unavailableBecause: agent.status === "ready" ? null : agent.status,
+  }));
+  const apiRoutes: RouteChoice[] = connector.status.apiRoutes.map((route) => ({
+    key: `api:${route.routeId}`,
+    kind: "api_key",
+    id: route.routeId,
+    title: `${route.routeId} (${route.baseUrlHost})`,
+    models: route.models,
+    unavailableBecause: route.status !== "ready" ? "failed" : route.keyPresent ? null : "no_key",
+  }));
+  return [...agents, ...apiRoutes];
+}
+
+/** The route to store; an agent may keep its own default model (`null`), an API may not. */
+export function routeOf(choice: RouteChoice, modelId: string | null): AgentRoute | ApiKeyRoute | null {
+  if (choice.kind === "agent") {
+    return { kind: "agent", agent_id: choice.id, model_id: modelId };
+  }
+  return modelId === null ? null : { kind: "api_key", route_id: choice.id, model_id: modelId };
+}
+
+export function sameRoute(left: AgentRoute | ApiKeyRoute | null, right: AgentRoute | ApiKeyRoute | null): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}

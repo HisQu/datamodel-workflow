@@ -67,10 +67,6 @@
         "summary": "Hier werden die Annotationen dieses Dokuments über jedem Abschnitt angezeigt.",
         "details": "Annotationen sind Ergebnisse von Annotationsschritten in Threads. Jede hält fest, wie und mit welchen Versionen sie entstand."
       },
-      "threads": {
-        "summary": "Hier werden Threads aufgelistet und geöffnet.",
-        "details": "Ein Thread ist ein gemeinsames Gespräch mit einem Agenten. Er hält jeden Schritt fest: den Prompt, die Eingaben, die verwendeten Versionen und das Ergebnis. Mehrere Threads können gleichzeitig laufen, und jeder Thread lässt sich abzweigen oder übergeben."
-      },
       "workflows": {
         "summary": "Hier entsteht die Workflow-Bibliothek.",
         "details": "Ein Workflow ist eine gespeicherte Folge von Schritten, versioniert wie alle Projektinhalte. Ein Thread kann mit jeder Workflow-Version beginnen."
@@ -168,7 +164,11 @@
         "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
         "resourceKinds": {
           "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
-          "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu."
+          "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
+          "thread": "Es gibt keinen Thread mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
+          "entry": "Der Thread hat keinen Eintrag mit dieser Nummer.",
+          "turn": "Diesen Zug gibt es in dem Thread nicht. Laden Sie den Thread neu.",
+          "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden."
         }
       },
       "resource_already_exists": {
@@ -234,6 +234,106 @@
       "connector_limit_reached": {
         "title": "Zu viele Connectors",
         "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Connectors einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut."
+      },
+      "definition_invalid": {
+        "title": "Definition ungültig",
+        "message": "Workflow, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist."
+      },
+      "thread_log_conflict": {
+        "title": "Der Thread ist weitergelaufen",
+        "message": "Jemand hat im Thread geschrieben, während Sie ihn geändert haben. Sehen Sie sich die neuesten Einträge an und versuchen Sie es erneut."
+      },
+      "idempotency_key_conflict": {
+        "title": "Zweimal mit Änderungen gesendet",
+        "message": "Diese Aktion wurde schon mit anderem Inhalt gesendet. Laden Sie den Thread neu und führen Sie sie erneut aus."
+      },
+      "thread_not_live": {
+        "title": "Der Thread ist nicht live",
+        "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Thread ab, um selbst weiterzumachen."
+      },
+      "thread_busy": {
+        "title": "Der Agent arbeitet",
+        "message": "Warten Sie, bis der Zug des Agenten fertig ist, oder brechen Sie ihn ab, und versuchen Sie es erneut."
+      },
+      "invalid_fork_point": {
+        "title": "Hier kann nicht abgezweigt werden",
+        "message": "Eine Abzweigung kann nicht mitten in einem laufenden Zug beginnen. Zweigen Sie bei einer Nachricht oder einem fertigen Ergebnis ab."
+      },
+      "capability_mismatch": {
+        "title": "Das Modell kann diesen Schritt nicht",
+        "message": "Dem gewählten Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell."
+      },
+      "context_limit_exceeded": {
+        "title": "Zu viel Eingabe",
+        "message": "Die Eingabe des Schritts ist größer, als das Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext."
+      },
+      "secret_detected": {
+        "title": "Sieht nach einem Geheimnis aus",
+        "message": "Der Text enthält etwas, das wie ein Schlüssel, ein Token oder ein Passwort aussieht. Entfernen Sie es und senden Sie erneut; Geheimnisse kommen nie in einen Thread."
+      },
+      "output_invalid": {
+        "title": "Ergebnis ungültig",
+        "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist."
+      },
+      "thread_log_invalid": {
+        "title": "Thread-Protokoll beschädigt",
+        "message": "Der Server hat Einträge gefunden, die nicht zusammenpassen. Bitte melden Sie das mit der Anfragereferenz."
+      },
+      "connector_offline": {
+        "title": "Connector offline",
+        "message": "Dieser Connector läuft nicht. Starten Sie ihn auf Ihrem PC und versuchen Sie es erneut."
+      },
+      "connector_lost": {
+        "title": "Connector verloren",
+        "message": "Der Connector hat während des Zugs nicht mehr geantwortet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt."
+      },
+      "connector_busy": {
+        "title": "Connector ausgelastet",
+        "message": "Der Connector führt so viele Züge aus, wie er darf. Der Zug wird erneut gesendet, sobald einer fertig ist."
+      },
+      "agent_unavailable": {
+        "title": "Agent nicht verfügbar",
+        "message": "Der gewählte Agent ist auf dem PC des Hosts nicht installiert, nicht angemeldet oder funktioniert nicht."
+      },
+      "model_unavailable": {
+        "title": "Modell nicht verfügbar",
+        "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte Modell nicht an. Der Host kann ein anderes wählen."
+      },
+      "permission_profile_unknown": {
+        "title": "Unbekanntes Berechtigungsprofil",
+        "message": "Der Connector des Hosts hat kein Berechtigungsprofil dieses Namens. Der Host kann eines wählen, das er meldet."
+      },
+      "agent_session_unavailable": {
+        "title": "Agentensitzung beendet",
+        "message": "Die Sitzung des Agenten auf dem PC des Hosts ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt."
+      },
+      "agent_failed": {
+        "title": "Der Agent ist gescheitert",
+        "message": "Der Agent hat mit einem Fehler aufgehört. Die Details sagen, was er gemeldet hat."
+      },
+      "turn_interrupted": {
+        "title": "Zug unterbrochen",
+        "message": "Der Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus."
+      },
+      "turn_timed_out": {
+        "title": "Zug dauerte zu lange",
+        "message": "Der Zug lief länger als erlaubt und wurde gestoppt."
+      },
+      "provider_rate_limited": {
+        "title": "Anbieterlimit erreicht",
+        "message": "Der Modellanbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal."
+      },
+      "provider_request_failed": {
+        "title": "Anfrage an den Anbieter fehlgeschlagen",
+        "message": "Der Modellanbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat."
+      },
+      "tool_not_allowed": {
+        "title": "Werkzeug nicht erlaubt",
+        "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf."
+      },
+      "tool_call_limit_exceeded": {
+        "title": "Zu viele Werkzeugaufrufe",
+        "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt."
       }
     },
     "technicalDetail": "Erklärung des Servers: {{detail}}"
@@ -275,13 +375,13 @@
       "segment": "Abschnitt {{segmentPath}}",
       "loadingAnnotations": "Annotationen werden geladen …",
       "startThread": "Thread mit diesem Dokument starten",
-      "startThreadLater": "Threads kommen mit Meilenstein {{milestone}}. Dann lässt sich hier ein Thread starten, mit diesem Dokument schon ausgewählt.",
       "openOntologyBeside": "Ontologie daneben öffnen",
       "closeOntologyBeside": "Ontologie schließen",
-      "resizeBeside": "Dokument und Ontologie in der Größe anpassen",
+      "resizeBeside": "Dokument und Bereich daneben in der Größe anpassen",
       "metadata": "Metadaten",
       "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
-      "findingLatest": "Neueste Version wird gesucht…"
+      "findingLatest": "Neueste Version wird gesucht…",
+      "closeThreadBeside": "Thread schließen"
     },
     "corpus": {
       "label": "Korpus",
@@ -627,6 +727,407 @@
       "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
       "revokeConfirm": "Connector widerrufen",
       "revoking": "Wird widerrufen …"
+    }
+  },
+  "threads": {
+    "people": {
+      "you": "Sie",
+      "unknown": "Jemand (…{{id}})"
+    },
+    "index": {
+      "intro": "Gemeinsame Gespräche mit einem Agenten. Jede Karte zeigt den Status eines Threads: live, arbeitet, wartet auf jemanden, fehlgeschlagen oder gespeichert. Öffnen Sie einen, um mitzulesen, zu schreiben, ihn abzuzweigen oder zu übergeben."
+    },
+    "list": {
+      "title": "Threads",
+      "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",
+      "filterLabel": "Threads zeigen",
+      "filters": {
+        "all": "Alle",
+        "mine": "Meine",
+        "shared": "Geteilte"
+      },
+      "empty": {
+        "all": "Noch keine Threads. Starten Sie einen aus einem Workflow oder einem Dokument.",
+        "mine": "Sie hosten in diesem Projekt keine Threads.",
+        "shared": "Niemand sonst hostet in diesem Projekt einen Thread."
+      },
+      "unread": "Neue Einträge",
+      "fork": "Abzweigung"
+    },
+    "search": {
+      "label": "Threads durchsuchen",
+      "placeholder": "Threads durchsuchen …",
+      "searching": "Suche läuft …",
+      "results": "Suchergebnisse",
+      "none": "Nichts passt zu „{{query}}“.",
+      "titleMatch": "Titel",
+      "entry": "Eintrag #{{number}}"
+    },
+    "status": {
+      "live": {
+        "label": "Live",
+        "explanation": "Der Connector des Hosts ist online; der Agent kann antworten."
+      },
+      "saved": {
+        "label": "Gespeichert",
+        "explanation": "Gerade führt kein Connector diesen Thread aus. Nur der Host kann schreiben; andere können ihn abzweigen."
+      },
+      "working": {
+        "label": "Arbeitet",
+        "explanation": "Der Agent arbeitet an einem Zug."
+      },
+      "waitingForHuman": {
+        "label": "Wartet auf Sie",
+        "explanation": "Ein menschlicher Schritt wartet auf die Antwort einer beteiligten Person."
+      },
+      "failed": {
+        "label": "Fehlgeschlagen",
+        "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Thread, um zu sehen, warum."
+      },
+      "closed": {
+        "label": "Geschlossen",
+        "explanation": "Nur lesbar. Abzweigen geht weiterhin."
+      }
+    },
+    "start": {
+      "open": "Neuer Thread",
+      "title": "Thread starten",
+      "onDocument": "Zu {{document}}",
+      "loadingVersions": "Modellversionen werden geladen …",
+      "loadingWorkflows": "Workflows werden geladen …",
+      "noVersionTitle": "Noch keine Modellversion",
+      "noVersionBody": "Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz.",
+      "modelVersion": "Modellversion",
+      "newest": "Neueste",
+      "workflow": "Workflow",
+      "freeOption": "Kein Workflow",
+      "freeOptionHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
+      "noWorkflows": "Diese Modellversion hat keine Workflows.",
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte",
+      "threadTitle": "Titel",
+      "freeTitle": "Neuer Thread",
+      "subjectTitle": "Thread zu {{document}}",
+      "corpus": "Korpus: {{corpus}} in der neuesten Version.",
+      "noCorpus": "In Quellen ist kein Korpus gewählt.",
+      "hostHint": "Sie sind der Host. Der Agent läuft, sobald Sie den Thread auf Ihrem Connector live schalten.",
+      "submit": "Starten",
+      "starting": "Wird gestartet …"
+    },
+    "page": {
+      "loading": "Thread wird geladen …"
+    },
+    "header": {
+      "host": "Host: {{host}}",
+      "noConnector": "Kein Connector verbunden",
+      "connectorOnline": "Connector online",
+      "connectorOffline": "Connector offline",
+      "noRoute": "Kein Agent gewählt",
+      "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren.",
+      "forkOf": "Abgezweigt aus",
+      "forks_one": "{{count}} Abzweigung:",
+      "forks_other": "{{count}} Abzweigungen:"
+    },
+    "actions": {
+      "goLive": "Live schalten …",
+      "changeAgent": "Agent und Connector …",
+      "detach": "Speichern (offline gehen)",
+      "handOff": "Übergeben …",
+      "close": "Schließen",
+      "reopen": "Wieder öffnen"
+    },
+    "beside": {
+      "openSource": "Dokument daneben",
+      "closeSource": "Dokument schließen",
+      "openOntology": "Ontologie daneben",
+      "closeOntology": "Ontologie schließen",
+      "resize": "Thread und Bereich daneben in der Größe anpassen",
+      "noSubject": "Dieser Thread hat kein Dokument.",
+      "openDocumentPage": "Dokumentseite mit diesem Thread daneben öffnen"
+    },
+    "workflow": {
+      "label": "Workflow-Fortschritt",
+      "title": "Workflow",
+      "active": "Wird befolgt",
+      "left": "Verlassen",
+      "completed": "Abgeschlossen",
+      "leave": "Workflow verlassen",
+      "resume": "Workflow fortsetzen",
+      "run": "Ausführen",
+      "rerun": "Erneut ausführen",
+      "skip": "Überspringen",
+      "states": {
+        "not_due": "Nicht fällig",
+        "due": "Fällig",
+        "in_progress": "Läuft",
+        "done": "Erledigt",
+        "failed": "Fehlgeschlagen",
+        "skipped": "Übersprungen"
+      }
+    },
+    "log": {
+      "label": "Einträge",
+      "loading": "Einträge werden geladen …",
+      "earlier_one": "{{count}} früheren Eintrag zeigen",
+      "earlier_other": "Frühere Einträge zeigen ({{count}} davor)",
+      "refilling": "Wird nachgeholt …",
+      "orderBrokenTitle": "Einträge kamen in falscher Reihenfolge",
+      "orderBrokenBody_one": "Der Server hat einen Eintrag in falscher Reihenfolge oder doppelt geschickt. Er steht an seinem richtigen Platz; bitte melden Sie das.",
+      "orderBrokenBody_other": "Der Server hat {{count}} Einträge in falscher Reihenfolge oder doppelt geschickt. Sie stehen an ihrem richtigen Platz; bitte melden Sie das."
+    },
+    "entry": {
+      "agent": "Agent",
+      "system": "DMW",
+      "copyReference": "Referenz {{reference}} kopieren",
+      "copied": "Kopiert",
+      "forkHere": "Bei Eintrag #{{number}} abzweigen"
+    },
+    "turn": {
+      "reply": "eine Antwort",
+      "step": "Schritt {{step}}",
+      "requested": "Agentenzug angefordert: {{what}}, über {{route}}.",
+      "covers": "Übergibt {{entries}}.",
+      "details": "Details",
+      "agentRoute": "Agent {{agent}}, {{model}}",
+      "apiRoute": "API {{route}}, {{model}}",
+      "defaultModel": "Standardmodell des Agenten",
+      "permissionProfile": "Berechtigungsprofil",
+      "session": "Sitzung",
+      "sessionModes": {
+        "continue": "fortgesetzt",
+        "fresh": "neu",
+        "isolated": "isoliert"
+      },
+      "tools": "Werkzeuge",
+      "basedOn": "Eingabe berücksichtigt bis",
+      "inputDigest": "Prüfsumme der Eingabe",
+      "inputPurposes": {
+        "agent_instructions": "Anweisungen an den Agenten",
+        "history_preamble": "Bisheriger Verlauf",
+        "pending_messages": "Übergebene Nachrichten",
+        "step_prompt": "Prompt des Schritts",
+        "turn_note": "Hinweis"
+      },
+      "outcomes": {
+        "completed": "Abgeschlossen",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      },
+      "answers": "Antwortet auf Anforderung",
+      "output": "Ergebnis",
+      "providerContact": "Anbieter erreicht",
+      "providerContacts": {
+        "none": "nein",
+        "possible": "vielleicht",
+        "confirmed": "ja"
+      },
+      "connector": "Connector",
+      "localToolCall": "{{title}} ({{kind}}, {{status}})",
+      "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}."
+    },
+    "toolCall": {
+      "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms",
+      "read": "Gelesen: {{references}}"
+    },
+    "output": {
+      "title": "Ergebnis des Schritts",
+      "annotations_one": "{{count}} Annotation von {{document}} mit Labels {{labels}}",
+      "annotations_other": "{{count}} Annotationen von {{document}} mit Labels {{labels}}",
+      "changeSet": "Vorgeschlagener Änderungssatz {{changeSet}} bei {{head}}"
+    },
+    "usage": {
+      "summary": "Tokens rein {{input}}, raus {{output}}, zwischengespeichert {{cached}} · Kosten {{cost}}",
+      "unknown": "unbekannt"
+    },
+    "progress": {
+      "working": "Der Agent arbeitet …",
+      "toolCalls_one": "{{count}} Werkzeugaufruf",
+      "toolCalls_other": "{{count}} Werkzeugaufrufe",
+      "planStatus": {
+        "pending": "Offen",
+        "in_progress": "In Arbeit",
+        "completed": "Erledigt"
+      },
+      "toolStatus": {
+        "pending": "wartet",
+        "in_progress": "läuft",
+        "completed": "fertig",
+        "failed": "fehlgeschlagen"
+      }
+    },
+    "humanStep": {
+      "title": "Menschlicher Schritt {{step}}",
+      "requested": "Schritt {{step}} fragt eine beteiligte Person:",
+      "input": "Eingabe {{slot}}",
+      "cannotAnswer": "Antworten können nur Beteiligte, die gerade schreiben dürfen.",
+      "choose": "Ihre Wahl",
+      "comment": "Kommentar (optional)",
+      "commentRequired": "Kommentar (erforderlich)",
+      "reviewHint": "Bestätigen Sie das Ergebnis von {{input}} so, wie es ist, bei Bedarf mit Kommentar.",
+      "confirm": "Bestätigen",
+      "send": "Antworten",
+      "answered": "Antwortet auf #{{entry}}",
+      "chose": "hat {{choice}} gewählt",
+      "confirmedResult": "hat das Ergebnis bestätigt"
+    },
+    "events": {
+      "started": "„{{title}}“ gestartet, Host: {{host}}.",
+      "free": "Kein Workflow.",
+      "withWorkflow": "Workflow {{workflow}}.",
+      "bindings": "Modell {{content}} · Korpus {{corpus}} · Dokument {{subject}}",
+      "forkedBy": "Abgezweigt von {{user}} aus",
+      "fromOffer": "wie in #{{entry}} angeboten",
+      "continuesWith": "Weiter mit Schritt {{step}}.",
+      "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
+      "noRoute": "keinen Agenten",
+      "workflow": {
+        "started": "Workflow {{workflow}} gestartet.",
+        "skipped": "Schritt {{step}} übersprungen.",
+        "left": "Workflow verlassen; das Gespräch geht frei weiter.",
+        "resumed": "Zurück im Workflow.",
+        "completed": "Workflow abgeschlossen."
+      },
+      "hostChanged": "Host-Rolle von {{from}} an {{to}} übergeben.",
+      "hosting": {
+        "went_live": "Live",
+        "saved": "Gespeichert",
+        "closed": "Geschlossen",
+        "reopened": "Wieder geöffnet"
+      },
+      "hostingReasons": {
+        "attached": "der Host hat einen Connector verbunden",
+        "detached": "der Host hat den Connector getrennt",
+        "connector_offline": "der Connector des Hosts ging offline",
+        "connector_returned": "der Connector des Hosts ist zurück",
+        "connector_revoked": "der Connector wurde widerrufen",
+        "hand_off": "Übergabe",
+        "closed_by_participant": "geschlossen",
+        "reopened_by_host": "vom Host wieder geöffnet"
+      },
+      "forkOffered": "Abzweigung bei #{{entry}} an {{user}} angeboten.",
+      "acceptForkOffer": "Hier abzweigen",
+      "problem": "Problem",
+      "problemConcerns": "Betrifft {{concern}}"
+    },
+    "composer": {
+      "label": "Nachricht",
+      "placeholder": "Nachricht schreiben. @agent fragt den Agenten; @ nennt ein Mitglied.",
+      "send": "Senden",
+      "queue": "Für den Agenten einreihen",
+      "mentions": "Erwähnungen",
+      "agentCandidate": "der Agent",
+      "memberCandidate": "Mitglied",
+      "cancelTurn": "Abbrechen",
+      "cancelling": "Wird abgebrochen …",
+      "cannotWrite": {
+        "closed": "Dieser Thread ist geschlossen. Zweigen Sie ihn ab, um weiterzumachen.",
+        "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Zweigen Sie ihn ab, um selbst weiterzumachen."
+      },
+      "outlook": {
+        "answersNow": "Der Agent wird antworten.",
+        "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
+        "notAddressed": "Das lesen nur Menschen. Schreiben Sie @agent, um den Agenten zu fragen.",
+        "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist.",
+        "needsRoute": "Der Host hat noch keinen Agenten gewählt."
+      }
+    },
+    "answering": {
+      "label": "Agent antwortet",
+      "failed": "Nicht geändert",
+      "policies": {
+        "addressed_or_step_due": "wenn angesprochen",
+        "every_message": "auf jede Nachricht"
+      }
+    },
+    "turnStates": {
+      "queued": "Wartet auf den Start",
+      "dispatched": "An den Connector geschickt",
+      "running": "Agent arbeitet",
+      "cancelling": "Wird abgebrochen",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "versions": {
+      "workflow": "Workflow",
+      "step": "Schritt",
+      "prompt": "Prompt",
+      "contentVersion": "Modellversion",
+      "corpusVersion": "Korpusversion",
+      "subject": "Dokument",
+      "agentInstructions": "Anweisungen an den Agenten",
+      "historyPreamble": "Verlaufsmethode",
+      "serverVersion": "DMW-Server",
+      "inputEntries": "Eingabe-Einträge",
+      "reduced": "gekürzt, Stufe {{level}}",
+      "compaction": "Gekürzt"
+    },
+    "fork": {
+      "title": "Bei Eintrag #{{entry}} abzweigen",
+      "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
+      "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
+      "atLatest": "Abzweigen",
+      "submit": "Abzweigen"
+    },
+    "hosting": {
+      "attachTitle": "Agent und Connector",
+      "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
+      "loadingConnectors": "Ihre Connectors werden geladen …",
+      "nonePairedTitle": "Kein Connector gekoppelt",
+      "nonePairedBody": "Ein Thread führt seinen Agenten über den DMW-Connector auf Ihrem PC aus. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+      "noneOnlineTitle": "Kein Connector online",
+      "noneOnlineBody": "Ihre gekoppelten Connectors laufen nicht. Starten Sie einen auf Ihrem PC und prüfen Sie dann erneut:",
+      "pairLink": "Connector koppeln",
+      "connectorsLink": "Ihre Connectors",
+      "checkAgain": "Erneut prüfen",
+      "connector": "Connector",
+      "online": "online",
+      "agent": "Agent oder API",
+      "noAgents": "Dieser Connector meldet keine Agenten.",
+      "model": "Modell",
+      "profile": "Berechtigungsprofil",
+      "capabilityHint": "DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht.",
+      "attach": "Live schalten",
+      "unavailable": {
+        "not_installed": "nicht installiert",
+        "not_logged_in": "nicht angemeldet",
+        "failed": "funktioniert nicht",
+        "no_key": "kein API-Schlüssel"
+      }
+    },
+    "handOff": {
+      "title": "Übergeben",
+      "recipient": "An",
+      "noMembers": "Dieses Projekt hat keine weiteren Mitglieder, an die Sie übergeben können.",
+      "kinds": {
+        "hostRole": {
+          "title": "Host-Rolle übergeben",
+          "description": "Die Person nimmt mit ihrem eigenen Connector an; der Agent läuft dann auf ihrem PC. Der Thread bleibt ein Thread."
+        },
+        "fork": {
+          "title": "Abzweigung bei #{{entry}} anbieten",
+          "description": "Die Person bekommt ab hier eine eigene Kopie, die sie hostet. Dieser Thread bleibt Ihrer."
+        }
+      },
+      "send": "Anbieten",
+      "offerStates": {
+        "pending": "Angebot gesendet",
+        "accepted": "Angebot angenommen",
+        "declined": "Angebot abgelehnt",
+        "withdrawn": "Angebot zurückgezogen",
+        "expired": "Angebot abgelaufen"
+      },
+      "offerLinkHint": "Schicken Sie diesen Link an die Person; er öffnet das Angebot für sie. Er läuft am {{expires}} ab.",
+      "copyLink": "Link kopieren",
+      "withdraw": "Zurückziehen",
+      "forkOfferedTitle": "Abzweigung angeboten",
+      "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt abzweigen."
+    },
+    "hostOffer": {
+      "title": "{{host}} bietet Ihnen die Host-Rolle an",
+      "explanation": "Wenn Sie annehmen, läuft der Agent auf Ihrem PC über Ihren Connector, mit Ihrem Abonnement, für alle in diesem Thread.",
+      "accept": "Annehmen",
+      "decline": "Ablehnen"
     }
   }
 }
