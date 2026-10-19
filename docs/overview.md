@@ -28,7 +28,7 @@ versioned, can be rerun, and can be discussed and curated by the team. (Intent �
 | **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. It also declares the model capabilities it needs (reasoning, text, tools/MCP, skills), so only fitting models can be picked (Q-25). NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
 | **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
 | **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
-| **Memory** | Loose human talk about the datamodel that isn't worth saving as a Workflow step. It is kept as a memory the team and the agent can refer back to "when something goes different directions". | Q-13 answer |
+| **Thread history as memory** | There is no separate memory store. Past Threads are the memory: all Threads can be searched and found, and they can be referenced in other Threads by people (mentions) and by agents (through skills or MCP tools). This covers looser talk about the datamodel that isn't worth saving as a Workflow step, "when something goes different directions". | Q-13, Q-20 answers |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
 | **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology datamodel, the few-shot examples for a version, an annotation label list, a competency question. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
 | **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating means reviewing a proposed new version, like a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15, Q-21 answers |
@@ -100,7 +100,7 @@ humans (answer to Q-13):
 | Entry | What it is | What happens to it |
 |---|---|---|
 | **Step** | A prompt-driven exchange with the agent: template, selectors, tools, output. | It can be saved into a Workflow. "Save as Workflow" collects the steps and the kinds of prompts used, so the Workflow grows out of real work. |
-| **Talk** | Looser messages between humans, or with the agent, about the datamodel. | It is not turned into Workflow steps. It can be kept as a **memory** that the team and the agent can find later, through an MCP tool such as `memory.search`. |
+| **Talk** | Looser messages between humans, or with the agent, about the datamodel. | It is not turned into Workflow steps. It stays in the Thread, which can be searched and referenced later (Q-20). |
 
 The Thread tree still holds both kinds of entry in order, so the full history is never lost.
 Only the step entries go into a saved Workflow.
@@ -172,11 +172,11 @@ flowchart LR
 | 1 | **Accounts and projects** | Own accounts (email and password, invitations), so DMW runs locally. Optional shared login (OIDC) with sibling apps such as ResearchSpace or the CQ Manager, and scoped OAuth tokens for app-to-app data transfer (Q-9). Project members and roles. | users, projects, members |
 | 2 | **Corpus** | Imports a document stack and keeps document versions. Gives documents and their parts to the other parts. | documents, versions |
 | 3 | **Ontology** | Keeps ontology modules and SHACL shapes with their versions. Checks proposed changes against the shapes. | modules, shapes, versions, proposals |
-| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and the memories. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, memories |
+| 4 | **Workflows and Threads** | Saves Workflow versions and runs them as Threads. Holds the shared Thread tree (messages from several users, hand-offs, forks, reruns) and makes all Threads searchable. Saves a Workflow from a Thread's steps. The runner lives here: one runner for every Workflow, small or corpus-wide. | workflows, threads, thread entries, search index |
 | 5 | **Knowledge data and exchange** | Holds extracted data with provenance to the document and Thread node it came from. Exports to and syncs back from ResearchSpace/QLever, NRESE and FactGrid. | extracted graphs, exports, sync state |
 | 6 | **LLM gateway** | Hands each step to the right user's connector and records what comes back in the Thread. Queues steps and keeps per-user rate limits. It never calls a provider itself: all provider traffic goes from the user's PC, from the user's IP (statement on provider traffic). | queue, call log, usage |
 | – | **Versions and collaboration** | Built-in, Git-like source control on a per-project Git repository: branch, commit, diff, merge, log, tag. Ontology diffs compare triples, not text lines. Issues, comments and reviews point at any DMW item: a Thread entry, an ontology class, a document, a commit. Shared by all parts. Conversation itself lives in Threads. ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md).) | Git repository; issues, comments, reviews |
-| – | **DMW MCP server** | Exposes parts 2, 3 and 5, and the memories, as tools for the LLM. No logic of its own. | none |
+| – | **DMW MCP server** | Exposes parts 2, 3 and 5, and Thread search, as tools for the LLM. No logic of its own. | none |
 | – | **Connector** (on the PC) | Barebones T3 Code. Connects outward to the server, so no open ports are needed. Runs each step through the agent the user is logged into (Claude Code, Codex, and others via the Agent Client Protocol), with DMW's MCP server scoped to the Thread. Can also call providers directly with the user's API keys, stored on the PC. The route is chosen per Thread or step (Q-6). The user configures what the agent may do there, including local workspaces (Q-24). | none on the server |
 
 (Intent §3, ¶4.)
@@ -192,7 +192,7 @@ flowchart LR
   repository is mirrored to a Git host: Forgejo/Gitea on the same server, GitLab or
   GitHub ([ADR-0003](adr/0003-built-in-versioning-and-collaboration.md)).
 - **MongoDB** for app records: users, projects, corpus documents, Thread trees,
-  memories, comments, review records and the call log (intent ¶4).
+  comments, review records and the call log (intent ¶4).
 - **Extracted data** as RDF, one named graph per document run, with provenance.
   It is pushed to QLever/ResearchSpace or NRESE for querying.
 
@@ -261,7 +261,7 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-17** How are per-user API keys stored safely?
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
 - **Q-19** Shared Threads: answered, host runs it; agent answers when addressed by default.
-- **Q-20** What becomes a memory, and who can see it?
+- **Q-20** Memories: answered, past Threads are the memory, searchable and referenceable.
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.
 - **Q-23** Competency questions: decided, they live in DMW.

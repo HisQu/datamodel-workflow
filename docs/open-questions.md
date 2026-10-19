@@ -448,7 +448,12 @@ Format: context · options · input (evidence from v1 or practice) · status.
   version it was about?
 - **Proposal:** (c). Each memory links to its Thread point and ontology version, is
   visible project-wide, and can be marked outdated but never silently deleted.
-- **Status:** open
+- **Answer (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-20-what-becomes-a-memory-same-day-verbatim)):**
+  none of these. Memory is simply the Thread history: past Threads that can be
+  searched, found and referenced by other models or agents through skills, or by
+  mentions. There is no separate memory item.
+- **Status:** answered.
 
 ### Q-21 · What one review covers
 

@@ -158,3 +158,7 @@ Both possible!
 ## Answer to Q-19 (when the agent answers), same day, verbatim
 
 yes (c) with (b) as default
+
+## Answer to Q-20 (what becomes a memory), same day, verbatim
+
+i was more thinking of just a bunch of threads in the history that can be searched and found and references to other models/agents by skills or mentions
