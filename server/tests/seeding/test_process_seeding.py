@@ -261,5 +261,6 @@ def test_the_starter_alone_curates_what_the_demo_makes_live() -> None:
         "artifact",
         "step",
         "workflow",
+        "capability_overrides",
     }
     assert {item.kind for item in starter_only.items} < starter_only.curated_kinds

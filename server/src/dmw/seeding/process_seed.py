@@ -102,7 +102,9 @@ class ProcessSeed:
     """`None` for a seed without `corpus/`."""
     curated_kinds: frozenset[ProjectItemKind]
     """Every kind in `items/` and `prepared/`, loaded or not: what the seed has and what a
-    demo on it makes live, so the user can merge both."""
+    demo on it makes live, so the user can merge both. Also `capability_overrides`: an
+    agent may not report what a step requires, such as its context size, and the host then
+    asserts it for the project in a reviewed override (capabilities.md CAP-3)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -130,7 +132,9 @@ def read_process_seed(directory: Path, *, with_prepared: bool = False) -> Proces
         name=directory.resolve().name,
         layers=tuple(layers),
         corpus=_corpus_seed(corpus_directory) if corpus_directory.is_dir() else None,
-        curated_kinds=_kinds_in(directory / ITEMS_DIRECTORY) | _kinds_in(prepared),
+        curated_kinds=_kinds_in(directory / ITEMS_DIRECTORY)
+        | _kinds_in(prepared)
+        | {ProjectItemKind.CAPABILITY_OVERRIDES},
     )
 
 
