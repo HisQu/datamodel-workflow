@@ -74,3 +74,8 @@ Keep grinding!
 ## On the v1 workflow as the shipped example, same morning, verbatim
 
 The workflow modtly exists in v1 so we can confidently say we ll be able to ship that as the working example to test everything is working out for our own mvp i am confident in guiding there where questions arise and condensing to the core of whats useful, throwing out old weight where we can omit it
+
+## On replacing haiu with an ontology lookup skill, same morning, verbatim
+
+Ah and the haiu part might be big so we can probably for now replace that with a skill for ontoloty look up for the llm where it can request data ro look up from the ontology property and tbox graph based on needs until it has enough context.
+If you want you can give me a couple of research prompts that stand for themselves entirely so i can spin off some research agents how to do this part properly, if you want that give me them in markdown codeblocks
